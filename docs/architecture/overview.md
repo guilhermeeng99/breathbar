@@ -1,0 +1,152 @@
+# Architecture overview
+
+Breathbar is a Tauri 2 app. **Rust owns everything that runs all the time**
+(sampling, health engine, menu bar item, notifications). **React only renders the
+panel and settings while they are visible.** This split is the main difference from
+Pacebar, whose polling lives in JavaScript (see
+[ADR-0003](decisions/0003-rust-owns-sampling.md)).
+
+## Stack
+
+| Layer | Choice | Notes |
+| --- | --- | --- |
+| Shell | Tauri 2 (`tray-icon`, `macos-private-api`) | Latest 2.x at scaffold time |
+| Panel window | `tauri-nspanel` (pinned `rev`) | Non-activating NSPanel, like Pacebar |
+| Native APIs | `objc2`, `objc2-foundation`, `objc2-app-kit`, `objc2-service-management`, `libc`, `mach2` | No Swift |
+| Metrics | `sysinfo` (process list, CPU) + direct `sysctl` / `host_statistics64` / `proc_pid_rusage` | see [metrics collection](metrics-collection.md) |
+| Storage scan | `jwalk` or `getattrlistbulk`, utility QoS | see [storage scanning](storage-scanning.md) |
+| Plugins | `tauri-plugin-store`, `-log`, `-notification`, `-updater`, `-process`, `-opener` | Autostart via `SMAppService`, not the plugin |
+| Frontend | React 19, TypeScript (strict), Tailwind CSS 4, Zustand 5, Base UI / shadcn-style components, lucide icons | |
+| Tooling | Bun, Vite, Vitest + Testing Library, `cargo fmt` / `clippy` / `test` | `rust-toolchain.toml` pinned (sysinfo MSRV 1.95) |
+
+## Repository layout (target)
+
+```text
+breathbar/
+├── src/                      # React (panel + settings windows)
+│   ├── main.tsx              # picks root component by window label
+│   ├── app/                  # panel shell, sections
+│   ├── settings-window/
+│   ├── components/ui/        # small design-system primitives
+│   ├── hooks/                # one hook per domain (use-health, use-panel, ...)
+│   ├── lib/                  # pure logic: formatting, i18n, ipc types
+│   ├── stores/               # zustand stores
+│   └── test/setup.ts
+├── src-tauri/
+│   ├── src/
+│   │   ├── main.rs           # calls breathbar_lib::run()
+│   │   ├── lib.rs            # setup, plugin registration, command handler
+│   │   ├── panel.rs          # NSPanel creation/positioning (adapted from Pacebar)
+│   │   ├── tray.rs           # status item: icon, title, tooltip, a11y label
+│   │   ├── dock.rs           # activation policy switching for settings window
+│   │   ├── sampler/          # metric collectors (macOS-specific, thin)
+│   │   │   ├── mod.rs        # scheduler + Sample struct
+│   │   │   ├── memory.rs     # pressure, vm stats, swap
+│   │   │   ├── cpu.rs
+│   │   │   ├── processes.rs  # sysinfo + phys_footprint + app grouping
+│   │   │   ├── disk.rs
+│   │   │   └── system.rs     # thermal, low power, uptime, frontmost app
+│   │   ├── health/           # PURE: engine, thresholds, reasons, forecast
+│   │   ├── notify/           # notification policy (pure) + delivery
+│   │   ├── storage_scan/     # category scanner (M5)
+│   │   ├── apps.rs           # icons, names, quit/force quit, deny-list
+│   │   ├── i18n.rs           # loads ../locales/*.json
+│   │   └── commands.rs       # #[tauri::command] surface
+│   ├── capabilities/default.json
+│   └── tauri.conf.json
+├── locales/                  # pt-BR.json, en.json (shared by Rust and React)
+├── docs/                     # this documentation
+└── .github/workflows/        # ci.yml, release.yml
+```
+
+## Data flow
+
+```mermaid
+flowchart LR
+    subgraph Rust core
+        S[Sampler thread<br/>utility QoS] -->|Sample| H[Health engine<br/>pure]
+        H -->|HealthReport| T[Tray: icon, title,<br/>tooltip, a11y]
+        H -->|events| N[Notification policy]
+        H -->|HealthReport| C[(Latest state<br/>Mutex)]
+        P[Process snapshot<br/>top apps] --> C
+    end
+    subgraph WebView - only while visible
+        UI[React panel]
+    end
+    C -->|"get_snapshot (command)"| UI
+    C -->|"health:update (event, panel open only)"| UI
+    UI -->|"quit_app, open_settings, ..."| A[Commands]
+```
+
+1. A **sampler thread** wakes on a schedule, collects a `Sample`, and feeds the
+   **health engine**.
+2. The engine returns a `HealthReport { verdict, reasons, dims, since }`.
+3. Rust updates the **tray** only when the rendered output changed (dedupe).
+4. The **notification policy** (pure) decides whether to notify.
+5. The latest report + top-apps snapshot live in a `Mutex<AppState>`.
+6. When the panel opens, React calls `get_snapshot` and subscribes to
+   `health:update` events; Rust emits them **only while the panel is visible**.
+
+## Sampling schedule
+
+| What | Panel closed | Panel open |
+| --- | --- | --- |
+| Memory pressure, VM stats, swap, total CPU, thermal | every 5 s | every 2 s |
+| Process list (CPU + footprint, grouped per app) | every 30 s, or every 5 s while verdict ≠ OK | every 2 s |
+| Disk free (`statfs`) | every 60 s | every 10 s |
+| Disk "available" (important usage key) | every 5 min + on wake | on open |
+| Storage category scan (M5) | daily, background QoS | on demand |
+
+Timers pause on system sleep and resume on wake (`NSWorkspace` notifications).
+Thermal and power state changes are event-driven (`NSProcessInfo` notifications).
+
+## IPC
+
+- Commands are `#[tauri::command]` in `commands.rs`, registered in one
+  `generate_handler!`. Arguments from JS are **camelCase** (Tauri converts them).
+- DTOs: `#[derive(Serialize)] #[serde(rename_all = "camelCase")]`, mirrored by
+  TypeScript types in `src/lib/ipc.ts`.
+- Events: `health:update`, `panel:shown`, `panel:hidden`, `settings:changed`.
+
+Initial command surface:
+
+| Command | Purpose |
+| --- | --- |
+| `get_snapshot` | Latest `HealthReport` + top apps + storage summary |
+| `set_panel_visible` | Panel open/close notifications from the UI (drives sampling rate) |
+| `quit_app { pid, force }` | Graceful/forced quit with deny-list check |
+| `reveal_in_finder { path }` | Storage actions |
+| `open_system_settings { pane }` | Deep links (storage, privacy) |
+| `get_settings` / `set_settings` | Typed settings (store plugin) |
+| `init_panel`, `hide_panel`, `reposition_panel` | Panel management (from Pacebar) |
+
+## Threads and energy
+
+- Sampler runs on a dedicated `std::thread` at `QOS_CLASS_UTILITY`; storage scans at
+  `QOS_CLASS_BACKGROUND`.
+- **No** App Nap disabling, **no** `backgroundThrottling: "disabled"`, **no** WebKit
+  inactive-scheduling override (all three exist in Pacebar for its JS polling; we
+  don't need them).
+- App Nap may stretch the sampler's timers in a windowless accessory app. If
+  measurements in M1 show ticks drifting far beyond schedule, use the narrowest
+  `NSProcessInfo.beginActivity` option for the sampler only — never the blanket
+  opt-out Pacebar uses. Document the result in the devlog.
+- One long-lived `sysinfo::System`, refreshed with
+  `ProcessRefreshKind::nothing().with_cpu().with_memory()` — never `everything()`.
+
+## Security and privacy
+
+- Strict CSP (no remote origins except the updater endpoint, which Rust calls).
+- No telemetry, no local HTTP server, no analytics plugin
+  ([ADR-0005](decisions/0005-no-telemetry.md)).
+- Capabilities file grants only what the windows use.
+- Quit/force-quit and future cleanups require confirmation and a deny-list.
+
+## Testing
+
+| Layer | How |
+| --- | --- |
+| `health`, `notify` policy, formatting, forecast | Pure Rust unit tests with synthetic sample streams (`cargo test`), run in CI |
+| Collectors | Thin wrappers; smoke tests that run on macOS CI (values are in plausible ranges) |
+| React | Vitest + Testing Library, colocated `*.test.tsx`; Tauri API mocked |
+| Manual | Accuracy checklist vs Activity Monitor and Finder (NFR-3) at M1, M3 and M5 |

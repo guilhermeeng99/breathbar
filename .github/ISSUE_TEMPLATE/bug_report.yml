@@ -1,0 +1,30 @@
+name: Bug report
+description: Something is wrong or inaccurate
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did Breathbar show or do, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+  - type: input
+    id: version
+    attributes:
+      label: Breathbar version
+  - type: input
+    id: macos
+    attributes:
+      label: macOS version and Mac model
+      placeholder: macOS 15.2, MacBook Air M2 16 GB
+    validations:
+      required: true
+  - type: textarea
+    id: compare
+    attributes:
+      label: Activity Monitor / Finder comparison (for wrong numbers)

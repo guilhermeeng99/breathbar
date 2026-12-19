@@ -1,0 +1,89 @@
+# Requirements
+
+Numbered so specs, issues, PRs and tests can reference them (`FR-12`, `NFR-3`).
+Priority: **P0** = needed for the first usable builds (v0.1–v0.2), **P1** = v1.0, **P2** = later.
+The milestone column maps to the [roadmap](../roadmap.md).
+
+## Functional requirements
+
+### Menu bar
+
+| ID | Requirement | Priority | Milestone |
+| --- | --- | --- | --- |
+| FR-1 | Breathbar runs as a menu bar–only app (no Dock icon, no Cmd-Tab entry), except while the Settings window is open | P0 | M0 |
+| FR-2 | The menu bar icon reflects the overall verdict with a distinct **shape and color** per level; monochrome template glyph when OK | P0 | M1 |
+| FR-3 | Display modes: (A) icon only — default; (B) icon + word when not OK; (C) icon + one number (user picks memory pressure, CPU or free disk); (D) compact text for power users | P0 (A, B) / P1 (C, D) | M1 / M4 |
+| FR-4 | The status item has an accessibility label stating the verdict and main reason | P0 | M1 |
+| FR-5 | Hovering the icon shows a native tooltip with at most 4 lines: verdict, top reason, storage, "click for details" | P0 | M1 |
+| FR-6 | Rich hover card (small non-activating panel) instead of the native tooltip | P2 | Later |
+
+### Panel
+
+| ID | Requirement | Priority | Milestone |
+| --- | --- | --- | --- |
+| FR-10 | Clicking the icon toggles a panel anchored under it; it closes on click-outside, Esc, or clicking the icon again | P0 | M0 |
+| FR-11 | The panel opens over full-screen apps and on every Space | P0 | M0 |
+| FR-12 | **Verdict card**: big verdict word, one-sentence reason, "since N min" | P0 | M3 |
+| FR-13 | **Why** section: up to 3 ranked reasons, "temporary" tag where applicable, "Nothing heavy right now" when OK | P0 | M3 |
+| FR-14 | **Top apps** with a Memory / CPU switch: top 5 apps grouped per app, with icon, name, heat bar and one human value; the rest folded into "Other apps" and "macOS (system)" rows | P0 | M3 |
+| FR-15 | Expanding an app shows its individual processes | P1 | M3 |
+| FR-16 | **Storage** section: stacked bar (used / purgeable / free), "X GB free of Y GB", forecast line when available | P0 | M3 |
+| FR-17 | Storage section lists top space consumers by category (see FR-40) | P1 | M5 |
+| FR-18 | Footer: open Activity Monitor, open System Settings › Storage, settings, quit Breathbar | P0 | M3 |
+| FR-19 | Panel height adapts to content, up to 80% of the screen, then scrolls | P0 | M3 |
+| FR-20 | While open, the panel refreshes live (every 2 s) | P0 | M3 |
+
+### Actions
+
+| ID | Requirement | Priority | Milestone |
+| --- | --- | --- | --- |
+| FR-30 | "Quit" on an app row: graceful quit (`NSRunningApplication.terminate`) after confirmation | P0 | M4 |
+| FR-31 | If the app is still running ~5 s after quit, offer "Force quit" with a second confirmation | P1 | M4 |
+| FR-32 | A deny-list prevents quitting Finder, Dock, WindowServer, loginwindow, SystemUIServer and Breathbar itself | P0 | M4 |
+| FR-33 | "Show in Finder" for any storage item | P1 | M5 |
+| FR-34 | Destructive cleanups (empty Trash, delete unused simulators, clear DerivedData) — always to Trash or via the official tool, always confirmed | P2 | Later |
+
+### Storage insights
+
+| ID | Requirement | Priority | Milestone |
+| --- | --- | --- | --- |
+| FR-40 | Category scan of known heavy locations: Trash, Downloads, app caches, iOS backups, Docker, Xcode (DerivedData, Archives, DeviceSupport, simulators), `node_modules` (bounded), package-manager caches, Mail/Messages attachments, local Time Machine snapshots | P1 | M5 |
+| FR-41 | Scans run in the background at low priority, are cached, and refresh on demand or daily | P1 | M5 |
+| FR-42 | Locations blocked by macOS privacy (TCC) are reported as "N places I can't see" with a guided Full Disk Access flow; never fail silently | P1 | M5 |
+| FR-43 | Disk-full forecast as specified in the [health model](health-model.md#4-storage) | P0 | M2 |
+
+### Notifications
+
+| ID | Requirement | Priority | Milestone |
+| --- | --- | --- | --- |
+| FR-50 | Notifications follow the [notification policy](health-model.md#notification-policy) (events, hysteresis, cooldown, daily cap) | P0 | M4 |
+| FR-51 | Settings: turn notifications off; mute per app | P1 | M4 |
+| FR-52 | Notification action buttons ("Quit Docker", "Ignore today") | P2 | Later |
+
+### Settings and lifecycle
+
+| ID | Requirement | Priority | Milestone |
+| --- | --- | --- | --- |
+| FR-60 | Launch at login (off by default, offered in settings and onboarding) via `SMAppService` | P0 | M4 |
+| FR-61 | Language: system default, override pt-BR / English | P0 | M3 |
+| FR-62 | Text size: Normal / Large / Extra large | P0 | M3 |
+| FR-63 | Theme follows the system (light/dark) | P0 | M3 |
+| FR-64 | First-run onboarding explaining the three states in one screen | P1 | M4 |
+| FR-65 | Automatic updates (signed, background download, "restart to update") | P1 | M6 |
+| FR-66 | Reopening the app (e.g. from Finder/Spotlight) opens the panel — fallback when the icon is hidden behind the notch | P0 | M0 |
+
+## Non-functional requirements
+
+| ID | Requirement | How it is checked |
+| --- | --- | --- |
+| NFR-1 | **Lightweight**: average CPU < 1% and memory footprint < 150 MB (including WebView) with the panel closed | Measured in Activity Monitor during M1/M3 exit; documented in devlog |
+| NFR-2 | **No App Nap defeat**: sampling runs in Rust at utility QoS; the WebView is not kept awake while hidden | Code review + ADR-0003 |
+| NFR-3 | **Accurate**: per-**process** footprint matches Activity Monitor's "Memory" column (± 10%) for same-user processes (per-app values are their sum); "available" storage matches Finder | Manual comparison checklist at M1, M3 and M5 exits |
+| NFR-4 | **Private**: no telemetry, no analytics, no network calls except the updater endpoint | Code review; CSP denies other origins |
+| NFR-5 | **Accessible**: VoiceOver labels everywhere, keyboard navigation, WCAG AA contrast in light and dark, never color alone | Checklist per UI spec |
+| NFR-6 | **Bilingual**: every user-facing string exists in pt-BR and English; one shared catalog for Rust and React | CI check for missing keys |
+| NFR-7 | **Tested**: the health engine and formatting logic have unit tests; CI runs `cargo fmt`, `clippy`, `cargo test`, `tsc`, `vitest` on every PR | CI |
+| NFR-8 | **Platform**: macOS 14+ on Apple Silicon | `minimumSystemVersion` in bundle config |
+| NFR-9 | **Signed and notarized releases** so Gatekeeper and TCC grants work across updates | Release checklist (M6) |
+| NFR-10 | **Small files**: source files stay under ~400 lines; split when bigger | Review |
+| NFR-11 | **Never destructive by default**: nothing is deleted or killed without explicit confirmation | Review + tests for deny-list |
