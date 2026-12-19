@@ -15,7 +15,10 @@ You will get an acknowledgement within 7 days.
   ([ADR-0005](docs/architecture/decisions/0005-no-telemetry.md)).
 - No local servers or open ports.
 - Nothing is deleted or quit without explicit user confirmation.
-- Releases are signed and notarized from v1.0 ([ADR-0002](docs/architecture/decisions/0002-distribution-outside-app-store.md)).
+- Releases are signed with the project's self-signed certificate and published
+  with SHA-256 checksums. They are **not notarized** by Apple
+  ([ADR-0011](docs/architecture/decisions/0011-free-distribution-self-signed.md)).
+  Updates are verified with the updater's minisign key.
 
 ## Supported versions
 

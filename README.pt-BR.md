@@ -18,7 +18,15 @@ misteriosos. O Breathbar faz essa leitura por você e entrega um **veredito**, o
 > [!NOTE]
 > **Status: planejamento.** Ainda não há app para baixar. O projeto está sendo
 > construído em público seguindo um [processo guiado por specs](docs/process/spec-driven-development.md).
-> Veja o [roadmap](docs/roadmap.md).
+> Veja o [roadmap](docs/roadmap.md). A primeira versão pública será a
+> **v1.0.0**, quando o roadmap inteiro estiver pronto.
+>
+> O Breathbar será sempre gratuito. As versões sairão no GitHub Releases,
+> assinadas com o certificado do próprio projeto, mas **sem notarização da
+> Apple**. Por isso, na primeira vez é preciso um passo extra (Ajustes do Sistema
+> › Privacidade e Segurança › **Abrir Mesmo Assim**, ou uma instalação de uma
+> linha pelo Terminal). Veja o
+> [ADR-0011](docs/architecture/decisions/0011-free-distribution-self-signed.md).
 
 ## Como vai ser
 

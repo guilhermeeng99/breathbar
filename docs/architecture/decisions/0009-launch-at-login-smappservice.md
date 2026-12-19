@@ -17,6 +17,8 @@ System Settings › General › Login Items.
 
 ## Consequences
 
-A few lines of Rust instead of a plugin. Requires a bundled `.app` (an ad-hoc
-signature is enough for development), so test it with `bun tauri build`, not
-`tauri dev`.
+A few lines of Rust instead of a plugin. Requires a bundled `.app`, so test it
+with `bun tauri build`, not `tauri dev`. Releases are self-signed, not notarized
+([ADR-0011](0011-free-distribution-self-signed.md)); SPEC-0016 must confirm
+`SMAppService` works with that signature, and fall back to a LaunchAgent plist if
+it does not.

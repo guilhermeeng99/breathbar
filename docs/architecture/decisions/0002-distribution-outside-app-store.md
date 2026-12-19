@@ -1,6 +1,6 @@
 # ADR-0002: Distribute outside the Mac App Store — no sandbox, Developer ID, notarized
 
-- **Status:** Accepted
+- **Status:** Accepted; signing and notarization superseded by [ADR-0011](0011-free-distribution-self-signed.md)
 - **Date:** 2026-12-19
 
 ## Context

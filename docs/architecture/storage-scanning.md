@@ -39,8 +39,9 @@ Design notes for FR-40…FR-42. The detailed spec will be written in
   API.
 - Deep link: `x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles`
   (re-verify on macOS 26/27 when implementing).
-- TCC grants are tied to the code signature: only signed builds keep the grant
-  across updates ([ADR-0002](decisions/0002-distribution-outside-app-store.md)). In
+- TCC grants are tied to the code signature: builds signed with the project's
+  self-signed certificate should keep the grant across updates; ad-hoc builds do
+  not ([ADR-0011](decisions/0011-free-distribution-self-signed.md)). In
   `tauri dev`, access is attributed to the terminal — test with signed builds.
 
 ## Actions

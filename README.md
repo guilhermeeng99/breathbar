@@ -17,7 +17,14 @@ behind it, and **one honest action**.
 > [!NOTE]
 > **Status: planning.** There is no app to download yet. The project is being
 > built in the open following a [spec-driven process](docs/process/spec-driven-development.md).
-> See the [roadmap](docs/roadmap.md) for what comes next.
+> See the [roadmap](docs/roadmap.md) for what comes next. The first public
+> release will be **v1.0.0**, when the whole roadmap is done.
+>
+> Breathbar will always be free. Releases will be published on GitHub Releases,
+> signed with the project's own certificate but **not notarized by Apple**, so the
+> first launch needs one extra step (System Settings › Privacy & Security ›
+> **Open Anyway**, or a one-line terminal install). See
+> [ADR-0011](docs/architecture/decisions/0011-free-distribution-self-signed.md).
 
 ## What it will look like
 

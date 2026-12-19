@@ -5,6 +5,12 @@ Milestones are small and end in something you can run. Each milestone lists its
 the requirements it covers, and **exit criteria** that must be checked before it
 is marked done. Progress is tracked here and in GitHub milestones.
 
+**Release policy.** The owner will start using Breathbar only when the whole
+roadmap is done, so there are **no public releases before v1.0.0**. M0–M5 end in
+internal checkpoints: a build that runs on the owner's Mac and proves the
+milestone, nothing published. Releases are free: self-signed, not notarized, on
+GitHub Releases ([ADR-0011](architecture/decisions/0011-free-distribution-self-signed.md)).
+
 Status legend: ⬜ not started · 🟨 in progress · ✅ done
 
 | Milestone | Theme | Release | Status |
@@ -12,10 +18,10 @@ Status legend: ⬜ not started · 🟨 in progress · ✅ done
 | M0 | Foundation: app shell, tray, empty panel, CI | — | ⬜ |
 | M1 | Live metrics in the menu bar | — | ⬜ |
 | M2 | Health engine (verdict + reasons) | — | ⬜ |
-| M3 | Panel UI v1 | **v0.1.0** (dev preview) | ⬜ |
-| M4 | Actions, notifications, settings, launch at login | v0.2.0 | ⬜ |
-| M5 | Storage insights | v0.3.0 | ⬜ |
-| M6 | Signed release, updater, Homebrew | **v1.0.0** | ⬜ |
+| M3 | Panel UI v1 | — | ⬜ |
+| M4 | Actions, notifications, settings, launch at login, signing identity | — | ⬜ |
+| M5 | Storage insights | — | ⬜ |
+| M6 | Release pipeline, updater, install guide | **v1.0.0** (first public release) | ⬜ |
 | Later | Rich hover card, history, GPU, cleanups, … | — | — |
 
 ---
@@ -80,7 +86,7 @@ Exit criteria:
 - [ ] Icon/tooltip driven by the engine; a manual stress test (e.g. open many
       browser tabs, `yes > /dev/null` × N) flips the verdict and recovers after 3 min
 
-## M3 — Panel UI v1 → **v0.1.0**
+## M3 — Panel UI v1
 
 Goal: the panel from the [UX spec](product/ux-spec.md) with live data.
 
@@ -98,24 +104,30 @@ Exit criteria:
 - [ ] Contrast checked in light and dark
 - [ ] Memory with panel closed for 10 min < 150 MB total (app + WebView)
 - [ ] Accuracy checklist (NFR-3) repeated with the panel's numbers
-- [ ] Tagged `v0.1.0` (ad-hoc signed dev preview, built locally / CI artifact)
+- [ ] Checkpoint: a local `bun tauri build` bundle runs on the owner's Mac (not published)
 
-## M4 — Actions, notifications, settings → v0.2.0
+## M4 — Actions, notifications, settings, signing identity
 
 Specs:
 - `SPEC-0014` Quit / force quit with deny-list and confirmations
 - `SPEC-0015` Notification policy & delivery (plain notifications via plugin)
 - `SPEC-0016` Launch at login (`SMAppService`) and onboarding screen
 - `SPEC-0017` Display modes C and D
+- `SPEC-0024` Self-signed code-signing identity: create the certificate, back it
+  up, local signing script, CI secret
+  ([ADR-0011](architecture/decisions/0011-free-distribution-self-signed.md))
 
-Covers: FR-3 (C, D), FR-30…FR-32, FR-50, FR-51, FR-60, FR-64, NFR-11.
+Covers: FR-3 (C, D), FR-30…FR-32, FR-50, FR-51, FR-60, FR-64, NFR-9 (identity), NFR-11.
 
 Exit criteria:
 - [ ] Notification policy unit-tested (hysteresis, cooldown, daily cap)
 - [ ] Quitting an app with unsaved changes shows its own save dialog (graceful)
-- [ ] Launch at login verified on an ad-hoc-signed bundled build (`bun tauri build`)
+- [ ] Launch at login and notifications verified on a bundle signed with the
+      project certificate (`bun tauri build`); fallbacks applied if not
+- [ ] Two builds signed with the same certificate report the same designated
+      requirement (`codesign -d -r-`)
 
-## M5 — Storage insights → v0.3.0
+## M5 — Storage insights
 
 Specs:
 - `SPEC-0018` Category scanner (rules in [storage scanning](architecture/storage-scanning.md))
@@ -129,26 +141,27 @@ Exit criteria:
       impact; results cached
 - [ ] No TCC prompt appears unless the user opts in
 - [ ] Accuracy checklist (NFR-3) repeated, including category sizes vs Finder
-- [ ] Verified on an ad-hoc-signed bundled build; until M6, Full Disk Access must
-      be granted again after each update (documented in release notes)
+- [ ] Full Disk Access granted to one signed build is still granted after
+      installing a newer build signed with the same certificate
 
-## M6 — Signed release → **v1.0.0**
+## M6 — First public release → **v1.0.0**
 
 Specs:
-- `SPEC-0021` Signing, notarization and release workflow (aarch64 DMG,
-  `latest.json`, version-sync check, tag-driven)
-- `SPEC-0022` In-app updater
-- `SPEC-0023` Homebrew cask, README screenshots, landing section
+- `SPEC-0021` Release workflow: tag-driven CI, aarch64 DMG + zip signed with the
+  project certificate, SHA-256 checksums, `latest.json`, version-sync check. No
+  notarization.
+- `SPEC-0022` In-app updater (minisign)
+- `SPEC-0023` Install guide (pt-BR + English) with screenshots of the "Open
+  Anyway" step, one-line terminal install script, optional Homebrew tap (Q4)
 
 Covers: FR-65, NFR-9.
 
-Prerequisite (owner decision): Apple Developer Program membership.
-
 Exit criteria:
-- [ ] Downloaded DMG opens without Gatekeeper warnings on a clean Mac
+- [ ] On a clean Mac, both install paths (DMG + "Open Anyway", terminal script)
+      work by following only the README
+- [ ] An update installed by the updater opens with no Gatekeeper prompt
 - [ ] Full Disk Access survives an update
-- [ ] Installing with Homebrew works (own tap first, e.g.
-      `brew install --cask guilhermeeng99/tap/breathbar`; see Q4)
+- [ ] Every P0 and P1 requirement is done (this is the first version the owner uses)
 
 ## Later (P2 backlog)
 
@@ -162,11 +175,16 @@ Exit criteria:
 
 | # | Question | Needed by |
 | --- | --- | --- |
-| Q1 | Will we get an Apple Developer Program membership (US$ 99/yr)? | M6 |
 | Q2 | App icon and menu bar glyph design (who draws them?) | M1 |
 | Q3 | Bundle identifier: `io.github.guilhermeeng99.breathbar` or a custom domain? | M0 |
-| Q4 | Homebrew: own tap first or official `homebrew-cask`? (official cask has popularity requirements) | M6 |
-| Q5 | Bring a basic "what is using my disk" view (folders that need no privacy prompt: caches, Xcode, simulators, Docker, package caches) forward to M3, and move launch at login + storage notifications to M3? | M3 |
+| Q4 | Homebrew: does Homebrew still accept un-notarized casks in a third-party tap? If yes, ship `guilhermeeng99/tap`; if not, skip Homebrew | M6 |
 | Q6 | Is the native tooltip enough for "hover = summary", or should the rich hover card (FR-6) move up? Decide at M1 exit | M1 |
 | Q7 | Add a short-window storage rule (e.g. available dropped > 10 GB in 60 min) to catch sudden fills like Docker pulls or Xcode builds? | M2 |
-| Q8 | Should Developer ID signing (Q1) arrive by M5, so the Full Disk Access flow can be verified properly? | M5 |
+
+### Resolved
+
+| # | Question | Answer (2026-12-19) |
+| --- | --- | --- |
+| Q1 | Will we get an Apple Developer Program membership (US$ 99/yr)? | **No.** Free distribution, self-signed, not notarized ([ADR-0011](architecture/decisions/0011-free-distribution-self-signed.md)) |
+| Q5 | Bring a basic disk view, launch at login and storage notifications forward to M3? | **No.** Nothing is used before v1.0, so storage insights stay in M5 |
+| Q8 | Should signing arrive by M5, so Full Disk Access can be verified? | **Yes, for free:** the self-signed identity is SPEC-0024 in M4 |

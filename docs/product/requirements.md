@@ -1,7 +1,8 @@
 # Requirements
 
 Numbered so specs, issues, PRs and tests can reference them (`FR-12`, `NFR-3`).
-Priority: **P0** = needed for the first usable builds (v0.1–v0.2), **P1** = v1.0, **P2** = later.
+Priority: **P0** = core, built first (M0–M4); **P1** = also required for v1.0 (M5–M6); **P2** = later.
+There are no public releases before v1.0: P0 and P1 together are the first usable version.
 The milestone column maps to the [roadmap](../roadmap.md).
 
 ## Functional requirements
@@ -69,7 +70,7 @@ The milestone column maps to the [roadmap](../roadmap.md).
 | FR-62 | Text size: Normal / Large / Extra large | P0 | M3 |
 | FR-63 | Theme follows the system (light/dark) | P0 | M3 |
 | FR-64 | First-run onboarding explaining the three states in one screen | P1 | M4 |
-| FR-65 | Automatic updates (signed, background download, "restart to update") | P1 | M6 |
+| FR-65 | Automatic updates (minisign-verified, background download, "restart to update") | P1 | M6 |
 | FR-66 | Reopening the app (e.g. from Finder/Spotlight) opens the panel — fallback when the icon is hidden behind the notch | P0 | M0 |
 
 ## Non-functional requirements
@@ -84,6 +85,6 @@ The milestone column maps to the [roadmap](../roadmap.md).
 | NFR-6 | **Bilingual**: every user-facing string exists in pt-BR and English; one shared catalog for Rust and React | CI check for missing keys |
 | NFR-7 | **Tested**: the health engine and formatting logic have unit tests; CI runs `cargo fmt`, `clippy`, `cargo test`, `tsc`, `vitest` on every PR | CI |
 | NFR-8 | **Platform**: macOS 14+ on Apple Silicon | `minimumSystemVersion` in bundle config |
-| NFR-9 | **Signed and notarized releases** so Gatekeeper and TCC grants work across updates | Release checklist (M6) |
+| NFR-9 | **Free, verifiable releases**: signed with the project's self-signed certificate (stable identity, so TCC grants survive updates), SHA-256 checksums, a documented one-time Gatekeeper step; no paid Apple account ([ADR-0011](../architecture/decisions/0011-free-distribution-self-signed.md)) | Release checklist (M6) |
 | NFR-10 | **Small files**: source files stay under ~400 lines; split when bigger | Review |
 | NFR-11 | **Never destructive by default**: nothing is deleted or killed without explicit confirmation | Review + tests for deny-list |
