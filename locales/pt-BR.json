@@ -3,6 +3,7 @@
     "name": "Breathbar"
   },
   "panel": {
-    "placeholder": "Em breve: como está o seu Mac."
+    "placeholder": "Em breve: como está o seu Mac.",
+    "quit": "Sair do Breathbar"
   }
 }

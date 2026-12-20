@@ -75,6 +75,13 @@ Everything is documented before it is built. Start at the
 | [Roadmap](docs/roadmap.md) | Milestones and exit criteria |
 | [Dev log](docs/devlog/README.md) | Step-by-step history, problems and solutions |
 
+## Known limitations
+
+- **VoiceOver cannot open the panel from the menu bar icon yet.** The icon is
+  announced as "Breathbar", but pressing it does nothing. Workaround: open
+  Breathbar again from Finder or Spotlight, which shows the panel. Planned for M1.
+- The app icon and the menu bar glyph are placeholders until a real design.
+
 ## Contributing
 
 Contributions are welcome once the foundation (milestone M0) lands. Please read

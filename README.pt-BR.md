@@ -59,6 +59,14 @@ Apple Silicon**.
 A documentação técnica fica em inglês (padrão de projetos open source) e começa no
 [índice](docs/README.md). O app em si terá português do Brasil como primeiro idioma.
 
+## Limitações conhecidas
+
+- **O VoiceOver ainda não abre o painel pelo ícone da barra de menus.** O ícone é
+  anunciado como "Breathbar", mas acioná-lo não faz nada. Alternativa: abra o
+  Breathbar de novo pelo Finder ou pelo Spotlight, o que mostra o painel.
+  Previsto para a M1.
+- O ícone do app e o da barra de menus são provisórios até o design definitivo.
+
 ## Licença
 
 [MIT](LICENSE) © 2026 Guilherme Passos. Projeto independente, sem vínculo com a

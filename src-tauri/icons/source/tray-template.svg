@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 44" width="44" height="44">
+  <!-- Placeholder menu bar glyph until Q2 (M1): a ring with a breath wave.
+       Template image: black on transparent; macOS tints it for the menu bar. -->
+  <circle cx="22" cy="22" r="15" fill="none" stroke="#000" stroke-width="3.5"/>
+  <path d="M10 22 C14 14, 18 14, 22 22 S30 30, 34 22" fill="none" stroke="#000"
+        stroke-width="3.5" stroke-linecap="round"/>
+</svg>
