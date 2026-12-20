@@ -29,7 +29,7 @@ fn downloads_hook_runs_one_open_and_one_rescan_from_false_only() {
         let env = Fake::with(&[("Downloads", result)]);
         state::lock(env.shared()).access.downloads_denied = !denied;
         let spawner = JoinSpawn::default();
-        on_settings_changed_with(&env, &spawner, prefs(false, false), prefs(true, false));
+        on_settings_changed_with(&env, &spawner, &prefs(false, false), &prefs(true, false));
         assert_eq!(spawner.used(), 1);
         assert_eq!(env.opened(), vec![downloads.clone()]);
         assert_eq!(env.rescans(), 1);
@@ -38,7 +38,7 @@ fn downloads_hook_runs_one_open_and_one_rescan_from_false_only() {
     for (old, new) in [(false, false), (true, true), (true, false)] {
         let env = Fake::default();
         let spawner = JoinSpawn::default();
-        on_settings_changed_with(&env, &spawner, prefs(old, false), prefs(new, false));
+        on_settings_changed_with(&env, &spawner, &prefs(old, false), &prefs(new, false));
         assert_eq!((spawner.used(), env.rescans()), (0, 0), "{old} -> {new}");
         assert!(env.opened().is_empty());
     }
@@ -48,12 +48,12 @@ fn downloads_hook_runs_one_open_and_one_rescan_from_false_only() {
 fn node_modules_hook_requests_one_rescan_and_opens_nothing() {
     let env = Fake::default();
     let spawner = JoinSpawn::default();
-    on_settings_changed_with(&env, &spawner, prefs(false, false), prefs(false, true));
+    on_settings_changed_with(&env, &spawner, &prefs(false, false), &prefs(false, true));
     assert_eq!((spawner.used(), env.rescans()), (0, 1));
     assert!(env.opened().is_empty());
     for (old, new) in [(false, false), (true, true), (true, false)] {
         let env = Fake::default();
-        on_settings_changed_with(&env, &spawner, prefs(false, old), prefs(false, new));
+        on_settings_changed_with(&env, &spawner, &prefs(false, old), &prefs(false, new));
         assert_eq!(env.rescans(), 0, "{old} -> {new}");
     }
 }
@@ -68,7 +68,7 @@ fn allow_downloads_runs_the_apply_chain_and_step_8a() {
     let env = Fake::with(&[("Downloads", Ok(()))]);
     let spawner = JoinSpawn::default();
     let mut steps = 0;
-    let hook = |old, new| on_settings_changed_with(&env, &spawner, old, new);
+    let hook = |old: &Settings, new: &Settings| on_settings_changed_with(&env, &spawner, old, new);
     let view = apply::set_with(&state, allow_downloads_patch(), |_, _| steps += 1, hook).unwrap();
     assert_eq!(view.settings, prefs(true, false), "only its field");
     assert_eq!(steps, 1);
@@ -78,7 +78,7 @@ fn allow_downloads_runs_the_apply_chain_and_step_8a() {
 
     env.reset_counts();
     let mut steps = 0;
-    let hook = |old, new| on_settings_changed_with(&env, &spawner, old, new);
+    let hook = |old: &Settings, new: &Settings| on_settings_changed_with(&env, &spawner, old, new);
     apply::set_with(&state, allow_downloads_patch(), |_, _| steps += 1, hook).unwrap();
     assert_eq!((steps, spawner.used(), env.rescans()), (0, 1, 0));
     assert!(env.opened().is_empty());

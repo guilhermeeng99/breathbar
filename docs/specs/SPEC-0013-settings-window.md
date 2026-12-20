@@ -578,7 +578,7 @@ own language. Rust uses only `settings.window.title`; it is listed in
 `settings window: focus existing`, `tray: stale diff dropped`, `settings
 window: ready ignored (test hook)`. `warn!`: the ready fallback. `error!`: bad
 file moved aside, save failed, window build failed, any failed step of §3.3.
-Settings values contain no user data, so they may appear at `info!`.
+Settings values are logged through a redacting `Debug` (SPEC-0015 §3.7: the muted apps appear as a count, never keys or names), so they may appear at `info!`.
 
 ### 3.13 Files
 
@@ -937,3 +937,5 @@ trigger. They are in the owner checklist with the exact commands.
 | 2026-12-20 | Code review fixes | Repeated save failures re-announce the error: failure count as the alert `key` (§8), with a regression test |
 | 2026-12-20 | SPEC-0019 contract delta (§3.10) | §3.3 gains step 8a (the Downloads and `node_modules` opt-in hooks); `height_for` retuned to 805 / 950 / 1145 for the "Armazenamento" fieldset (765 / 925 / 1092 after SPEC-0019's code review); the settings golden gains `"scanDownloads":false,"scanNodeModules":false` after `trayMetric` (SPEC-0015/0016 not merged yet, see SPEC-0019 §8) |
 | 2026-12-20 | SPEC-0019 code review fixes | `height_for` 765 / 925 / 1092 (one-line storage notes): AC-15 holds at Normal on a 1440x900 screen with the Dock; Grande now clamps there too (scrolls), like Muito grande; step 8a is reached through `apply::set_with` (testable seam) |
+| 2026-12-20 | Changed by SPEC-0015 | `Settings` gains `notificationsEnabled` (default true) and `mutedApps` (after `trayMetric`, canonical order shared with SPEC-0016/0017); it loses `Copy`, its derived `Default` (hand-written, every field) and derived `Debug` (redacting: `muted_apps: <n>`); `SettingsView` loses `Copy`. AC-1 golden: `{"version":1,"language":"system","textSize":"normal","displayMode":"a","trayMetric":"memory","notificationsEnabled":true,"mutedApps":[]}`. `SettingsPatch` gains `notificationsEnabled`. §3.3 generalised to `apply::update<E>(app, FnOnce(&Settings) -> Result<Settings, E>) -> Result<SettingsView, UpdateError<E>>` (`SettingsState::apply` under the lock); `set` uses `Infallible`. §3.12 sentence amended. TS `SettingsPatch = Partial<Pick<Settings, PatchKey>>`. Capabilities: both files add `allow-set-app-muted` and `notification:allow-is-permission-granted`; `capabilities.test.ts` checks the exact set (9) and that `notification:*` is only that one. `height_for` 860 / 1010 / 1190 (measured with 3 muted apps) |
+| 2026-12-20 | SPEC-0015 merged after SPEC-0019 | Golden `{"version":1,"language":"system","textSize":"normal","displayMode":"a","trayMetric":"memory","notificationsEnabled":true,"mutedApps":[],"scanDownloads":false,"scanNodeModules":false}`; §3.3 is `apply::update_with` (steps 1–3, 4–8, 8a, 9) behind `update<E>`/`set`; `height_for` 990 / 1205 / 1410 (both groups; every size clamps on a 900 pt screen with the Dock). See SPEC-0015 §8 |

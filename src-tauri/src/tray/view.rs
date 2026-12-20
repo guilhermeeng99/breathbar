@@ -6,10 +6,14 @@ use serde::{Deserialize, Serialize};
 
 use super::metric::{Title, TrayDisplay, compact_title, metric_title, shown_free};
 use crate::health::rules::by_real_free;
-use crate::health::{
-    CauseId, Certainty, Culprit, CulpritKey, HealthReport, Level, Reason, ReasonKind, StorageLevel,
-};
+#[cfg(test)]
+use crate::health::{CauseId, Certainty, Culprit, CulpritKey};
+use crate::health::{HealthReport, Level, Reason, ReasonKind, StorageLevel};
 use crate::i18n::format::{format_disk, format_memory, format_percent};
+/// The culprit display-name rule now lives in `i18n::names` (SPEC-0015 §3.5).
+pub use crate::i18n::names::display_name as culprit_name;
+#[cfg(test)]
+pub use crate::i18n::names::fit_name;
 use crate::i18n::{Catalog, Locale};
 use crate::sampler::Sample;
 
@@ -127,8 +131,6 @@ pub const KEYS: &[&str] = &[
 
 /// UX spec §1: at most 12 characters of title.
 pub const TITLE_MAX: usize = 12;
-/// App names in the tooltip are cut to this many characters plus `…`.
-pub const APP_NAME_MAX: usize = 32;
 
 /// Cuts `text` to `max - 1` characters plus `…` when it has more than `max`.
 pub fn fit(text: &str, max: usize) -> String {
@@ -142,16 +144,6 @@ pub fn fit(text: &str, max: usize) -> String {
 
 pub fn fit_title(text: &str) -> String {
     fit(text, TITLE_MAX)
-}
-
-/// App names longer than `APP_NAME_MAX` keep `APP_NAME_MAX` characters plus `…`.
-pub fn fit_name(name: &str) -> String {
-    if name.chars().count() <= APP_NAME_MAX {
-        return name.to_owned();
-    }
-    let mut out: String = name.chars().take(APP_NAME_MAX).collect();
-    out.push('…');
-    out
 }
 
 fn level_key(level: Level) -> &'static str {
@@ -180,34 +172,6 @@ pub fn starting_view(locale: Locale, catalog: &Catalog) -> TrayView {
         tooltip: name.clone(),
         a11y_label: name,
         disk_badge: false,
-    }
-}
-
-/// The display name of a culprit: the cause label (§3.10), `app.system` for
-/// System, else the app name cut to `APP_NAME_MAX`.
-pub fn culprit_name(c: &Culprit, locale: Locale, catalog: &Catalog) -> String {
-    let t = |key: &str, vars: &[(&str, &str)]| catalog.t(locale, key, vars);
-    if let Some(cause) = c.cause {
-        let label = t(cause_key(cause.id), &[]);
-        let label = match cause.certainty {
-            Certainty::Measured => label,
-            Certainty::Probable => t("cause.probable", &[("label", &label)]),
-        };
-        return t("cause.temporary", &[("label", &label)]);
-    }
-    match c.key {
-        CulpritKey::System => t("app.system", &[]),
-        CulpritKey::App(_) => fit_name(&c.name),
-    }
-}
-
-fn cause_key(id: CauseId) -> &'static str {
-    match id {
-        CauseId::Spotlight => "cause.spotlight",
-        CauseId::Photos => "cause.photos",
-        CauseId::ICloud => "cause.icloud",
-        CauseId::TimeMachine => "cause.timeMachine",
-        CauseId::MacosUpdate => "cause.macosUpdate",
     }
 }
 

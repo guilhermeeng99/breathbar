@@ -38,7 +38,12 @@ describe("quit controls (SPEC-0014 AC-9)", () => {
     renderPanel();
     accept(snapshotWith(1, readyApps([quittable("a"), row("finder", 1, 0)])));
     expect(hover("finder")).toBeNull();
-    expect(li("finder").querySelector("button")).toBeNull();
+    // SPEC-0015 §3.8: a one-process row without canQuit expands to the toggle only.
+    fireEvent.click(rowButton("finder"));
+    const region = li("finder").querySelector(".apps-region") as HTMLElement;
+    expect(within(region).queryByRole("group")).toBeNull();
+    expect(within(region).queryAllByRole("button")).toEqual([]);
+    expect(within(region).getByRole("checkbox", { name: "Don't notify me about this app" })).toBeVisible();
     for (const kind of ["others", "system"]) {
       expect(document.querySelector(`.apps-row--${kind} button`)).toBeNull();
     }
@@ -57,7 +62,8 @@ describe("quit controls (SPEC-0014 AC-9)", () => {
     fireEvent.click(rowButton("b"));
     const region = li("b").querySelector(".apps-region") as HTMLElement;
     const order = [...region.children].map((c) => c.getAttribute("role") ?? c.tagName);
-    expect(order).toEqual(["group", "UL"]);
+    // SPEC-0015 §3.8: the mute toggle comes last, outside the actions group.
+    expect(order).toEqual(["group", "UL", "DIV"]);
   });
 
   it("opening focuses Cancel; Enter there cancels with no invoke; Esc cancels and keeps the panel", () => {

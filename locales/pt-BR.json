@@ -40,7 +40,13 @@
       }
     },
     "pending": "Medindo os apps…",
-    "unavailable": "Não foi possível listar os apps agora."
+    "unavailable": "Não foi possível listar os apps agora.",
+    "mute": {
+      "label": "Não avisar sobre este app",
+      "errorSave": "Não consegui salvar. Tente de novo.",
+      "errorUnknown": "Este app não está mais aberto.",
+      "errorFull": "Limite de 100 apps silenciados. Libere algum em Ajustes."
+    }
   },
   "quit": {
     "hover": "Sair",
@@ -89,6 +95,27 @@
     "settings": "Ajustes",
     "openFailed": "Não consegui abrir {target}."
   },
+  "notify": {
+    "storageLow": {
+      "title": "Disco quase cheio",
+      "body": "Restam {available} livres. Veja o que está ocupando espaço.",
+      "bodyNoValue": "Veja o que está ocupando espaço."
+    },
+    "storageCritical": {
+      "title": "Disco cheio",
+      "body": "Restam só {available}. O Mac pode travar e não consegue se atualizar.",
+      "bodyNoValue": "O Mac pode travar e não consegue se atualizar."
+    },
+    "critical": {
+      "title": "Seu Mac está sobrecarregado",
+      "culprit": "Quem mais usa: {app}.",
+      "generic": "O Mac está sem folga e tudo pode ficar lento."
+    },
+    "runaway": {
+      "title": "{app} está pesando",
+      "body": "{app} usa o processador em segundo plano há {minutes} min."
+    }
+  },
   "settings": {
     "window": {
       "title": "Ajustes do Breathbar"
@@ -118,6 +145,15 @@
       "system": "Sistema",
       "ptBR": "Português (Brasil)",
       "en": "English"
+    },
+    "notifications": {
+      "legend": "Notificações",
+      "enabled": "Avisar quando algo precisar de atenção",
+      "hint": "No máximo 3 avisos por dia. O macOS também controla os avisos em Ajustes do Sistema › Notificações.",
+      "muted": "Apps silenciados",
+      "mutedEmpty": "Nenhum app silenciado.",
+      "unmute": "Voltar a avisar",
+      "unmuteLabel": "Voltar a avisar sobre {app}"
     },
     "error": {
       "save": "Não consegui salvar essa mudança. Tente de novo.",

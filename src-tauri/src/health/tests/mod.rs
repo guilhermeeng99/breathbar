@@ -8,6 +8,7 @@ mod cpu;
 mod hysteresis;
 mod live;
 mod memory;
+mod notify_fields;
 mod report;
 mod thermal_storage;
 

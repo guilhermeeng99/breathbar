@@ -12,7 +12,7 @@ import {
 } from "./settings-store";
 
 const view = (revision: number, over: Partial<SettingsView["settings"]> = {}, locale: SettingsView["locale"] = "pt-BR"): SettingsView => ({
-  settings: { language: "system", textSize: "normal", displayMode: "a", trayMetric: "memory", scanDownloads: false, scanNodeModules: false, ...over },
+  settings: { language: "system", textSize: "normal", displayMode: "a", trayMetric: "memory", notificationsEnabled: true, mutedApps: [], scanDownloads: false, scanNodeModules: false, ...over },
   locale,
   revision,
 });

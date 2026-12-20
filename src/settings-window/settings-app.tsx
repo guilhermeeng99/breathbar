@@ -1,9 +1,10 @@
 import { invoke } from "@tauri-apps/api/core";
 import { Fragment, type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { useT } from "@/lib/i18n-context";
-import { type Settings, type SettingsPatch, saveSettings, TRAY_METRICS } from "@/lib/settings";
+import { type PatchKey, type Settings, type SettingsPatch, saveSettings, TRAY_METRICS } from "@/lib/settings";
 import { TEXT_SIZES } from "@/lib/text-size";
 import { selectDegraded, selectSettings, useSettingsStore } from "@/stores/settings-store";
+import { NotificationsGroup } from "./notifications-group";
 import { StorageFieldset } from "./storage-fieldset";
 
 /** `settings_ready` is called once per WebView, also under StrictMode. */
@@ -18,7 +19,8 @@ function command(name: string) {
   invoke(name).catch((error: unknown) => console.error(`${name} failed`, error));
 }
 
-type Field = keyof Settings;
+/** What a choice changes: one `set_settings` field. */
+type Field = PatchKey;
 
 type Option = {
   value: string;
@@ -76,8 +78,9 @@ function Group({ field, legend, options, checked, disabled, onPick, checkedRef, 
 
 /**
  * The Settings window (SPEC-0013 §3.10, UX §4): display (with the mode C
- * metric and the mode D notch note, SPEC-0017), text size, language, and
- * "Armazenamento" (SPEC-0019 §3.7; before "Sobre" once that exists).
+ * metric and the mode D notch note, SPEC-0017), text size, language,
+ * notifications (SPEC-0015) and "Armazenamento" (SPEC-0019 §3.7; before
+ * "Sobre" once that exists).
  * A choice applies at once (no Save button); saves are serialised, one
  * `set_settings` in flight at a time, each with only its own field.
  */
@@ -221,6 +224,12 @@ export function SettingsApp() {
             { value: "pt-BR", label: t("settings.language.ptBR") },
             { value: "en", label: t("settings.language.en") },
           ]}
+        />
+        <NotificationsGroup
+          enabled={shown.notificationsEnabled}
+          muted={shown.mutedApps}
+          disabled={degraded}
+          onEnabled={(on) => pick("notificationsEnabled", on)}
         />
         <StorageFieldset
           scanDownloads={shown.scanDownloads}

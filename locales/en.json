@@ -40,7 +40,13 @@
       }
     },
     "pending": "Measuring apps…",
-    "unavailable": "Couldn't list the apps right now."
+    "unavailable": "Couldn't list the apps right now.",
+    "mute": {
+      "label": "Don't notify me about this app",
+      "errorSave": "Couldn't save. Try again.",
+      "errorUnknown": "This app is no longer open.",
+      "errorFull": "You can mute up to 100 apps. Unmute one in Settings."
+    }
   },
   "quit": {
     "hover": "Quit",
@@ -89,6 +95,27 @@
     "settings": "Settings",
     "openFailed": "Couldn't open {target}."
   },
+  "notify": {
+    "storageLow": {
+      "title": "Disk almost full",
+      "body": "{available} left. See what is taking up space.",
+      "bodyNoValue": "See what is taking up space."
+    },
+    "storageCritical": {
+      "title": "Disk full",
+      "body": "Only {available} left. Your Mac may freeze and cannot update.",
+      "bodyNoValue": "Your Mac may freeze and cannot update."
+    },
+    "critical": {
+      "title": "Your Mac is overloaded",
+      "culprit": "Using the most: {app}.",
+      "generic": "Your Mac has no room to spare, so everything may slow down."
+    },
+    "runaway": {
+      "title": "{app} is weighing on your Mac",
+      "body": "{app} has been using the processor in the background for {minutes} min."
+    }
+  },
   "settings": {
     "window": {
       "title": "Breathbar Settings"
@@ -118,6 +145,15 @@
       "system": "System",
       "ptBR": "Português (Brasil)",
       "en": "English"
+    },
+    "notifications": {
+      "legend": "Notifications",
+      "enabled": "Notify me when something needs attention",
+      "hint": "At most 3 a day. macOS also controls them in System Settings › Notifications.",
+      "muted": "Muted apps",
+      "mutedEmpty": "No muted apps.",
+      "unmute": "Notify again",
+      "unmuteLabel": "Notify again about {app}"
     },
     "error": {
       "save": "Couldn't save that change. Try again.",

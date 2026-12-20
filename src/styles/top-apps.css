@@ -250,3 +250,29 @@
     border: 2px solid var(--bb-fg);
   }
 }
+
+/* SPEC-0015 §3.8: "Não avisar sobre este app", last in the expanded region. */
+.mute-toggle {
+  padding: 0.125rem 0;
+}
+
+.mute-toggle-label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: var(--bb-hit);
+}
+
+.mute-toggle-label input {
+  margin: 0;
+  accent-color: var(--bb-accent);
+}
+
+.mute-toggle-label input:focus-visible {
+  outline: 2px solid var(--bb-focus);
+  outline-offset: 2px;
+}
+
+.mute-toggle-alert {
+  margin: 0;
+}

@@ -85,3 +85,33 @@
   font-size: 0.875rem;
   color: var(--bb-fg);
 }
+
+/* Notifications (SPEC-0015 §3.8): the hint under the checkbox, the muted list. */
+.settings-muted-title {
+  margin: 0.5rem 0 0.25rem;
+}
+
+.settings-muted {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.settings-muted-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-height: var(--bb-hit);
+  font-size: 1rem;
+}
+
+.settings-muted-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.settings-muted-empty {
+  margin-inline-start: 0;
+}

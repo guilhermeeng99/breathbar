@@ -8,7 +8,7 @@ import type { Settings, SettingsView } from "@/lib/settings";
 import { resetSettingsStore, useSettingsStore } from "@/stores/settings-store";
 import { resetSettingsReady, SettingsApp } from "./settings-app";
 
-const BASE: Settings = { language: "system", textSize: "normal", displayMode: "a", trayMetric: "memory", scanDownloads: false, scanNodeModules: false };
+const BASE: Settings = { language: "system", textSize: "normal", displayMode: "a", trayMetric: "memory", notificationsEnabled: true, mutedApps: [], scanDownloads: false, scanNodeModules: false };
 
 function seed(revision = 0, settings: Settings = BASE, locale: Locale = "pt-BR") {
   useSettingsStore.getState().receive({ settings, locale, revision });
@@ -48,19 +48,19 @@ describe("SettingsApp (AC-7)", () => {
   it.each([
     [
       "pt-BR",
-      ["Exibição na barra de menus", "Tamanho do texto", "Idioma", "Armazenamento"],
+      ["Exibição na barra de menus", "Tamanho do texto", "Idioma", "Notificações", "Armazenamento"],
       ["Só o ícone", "Ícone e uma palavra quando algo pesa", "Ícone e um número", "Texto compacto"],
       ["Normal", "Grande", "Muito grande"],
       ["Sistema", "Português (Brasil)", "English"],
     ],
     [
       "en",
-      ["Menu bar display", "Text size", "Language", "Storage"],
+      ["Menu bar display", "Text size", "Language", "Notifications", "Storage"],
       ["Icon only", "Icon, plus a word when something is heavy", "Icon and a number", "Compact text"],
       ["Normal", "Large", "Extra large"],
       ["System", "Português (Brasil)", "English"],
     ],
-  ] as const)("%s: four groups in UX order (Armazenamento last until Sobre exists), C and D enabled", (locale, legends, display, sizes, languages) => {
+  ] as const)("%s: five groups in UX order (Armazenamento last until Sobre exists), C and D enabled", (locale, legends, display, sizes, languages) => {
     show(locale);
     const groups = screen.getAllByRole("group");
     expect(groups.map((g) => g.querySelector("legend")?.textContent)).toEqual(legends);

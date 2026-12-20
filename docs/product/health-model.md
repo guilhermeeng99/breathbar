@@ -236,14 +236,21 @@ Only these events notify:
 
 | Event | Re-arm (hysteresis) | Cooldown |
 | --- | --- | --- |
-| Storage enters `Low` or `Critical` | storage back to `Ok` | 24 h per level, unless it drops to a worse level |
-| Overall `Critical` caused by memory or thermal, sustained for **2 min** (storage has its own event) | 10 min continuously not Critical | 4 h |
-| Runaway background app | that app below the threshold for 10 min | 4 h per app |
+| Storage enters `Low` or `Critical` | storage back to `Ok` while the disk is known | 24 h per level, unless it drops to a worse level |
+| Overall `Critical` caused by memory or thermal, sustained for **2 min** of the *live* condition (memory Critical and not only held by the exit hold, or thermal Critical; storage has its own event) | 10 min continuously not Critical (held levels) | 4 h |
+| Runaway background app | that app out of the hot list for 10 min | 4 h per app |
 
-Global cap: **3 notifications per day**. Never notify for a `Strained` verdict except the storage-`Low` and runaway-app
+Global cap: **3 notifications in any rolling 24 hours**. Never notify for a `Strained` verdict except the storage-`Low` and runaway-app
 events above, and never for
-spikes, or for recovery. Suppressed while the panel is open. Users can mute a
+spikes, or for recovery. Users can mute a
 specific app ("Não avisar sobre este app") or all notifications.
+
+A fired event consumes its arm and gets exactly one outcome: dropped (off,
+muted, panel open, Breathbar's own window focused, cooldown, cap) or
+delivered. Dropped events are never queued or retried, so a Low entered while
+the panel is open is not notified until storage is Ok again. Only a delivery
+spends a cooldown and a cap slot. The numbers live in `notify::thresholds`
+(SPEC-0015 §3.3), not in `health::thresholds`.
 
 ## Test strategy
 
@@ -257,8 +264,9 @@ HealthEngine::step(&mut self, sample: &Sample, processes: Option<&ProcessSnapsho
 `Instant` (monotonic) drives the "for N seconds" windows and the exit holds; `wall`
 (unix seconds, read together with `now`) gives display times: a time `t` shows as
 `wall − (now − t)`. It drives everything that must survive sleep and restarts:
-notification cooldowns, the daily cap and "since N min". Cooldowns and the cap are
-persisted in the settings store. The daily forecast sample uses the publisher's
+notification cooldowns, the daily cap and "since N min". Cooldowns, the cap and
+the storage arm are persisted in `notify-state.json` next to the settings file
+(SPEC-0015 §3.4), not in the settings themselves. The daily forecast sample uses the publisher's
 `Option<WallTime>` (unix seconds and the local date from `localtime_r`; `None` when
 the date is unknown); the engine only receives the forecaster's result,
 `forecast: Option<&Forecast>` (SPEC-0007 D12, SPEC-0008). No `chrono`.

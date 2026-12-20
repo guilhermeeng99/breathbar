@@ -4,6 +4,7 @@ import { Meter } from "@/components/ui/meter";
 import { useLocale, useT } from "@/lib/i18n-context";
 import type { AppRowDto } from "@/lib/ipc";
 import { type Dimension, meterText, valueOf, valueText } from "@/lib/top-apps";
+import { MuteToggle } from "./mute-toggle";
 import { ProcessList } from "./process-list";
 import { QuitActions, QuitHoverButton, QuitStatus } from "./quit-controls";
 
@@ -37,11 +38,12 @@ export function hasQuit(row: AppRowDto): boolean {
 }
 
 /**
- * The rule-9 change (SPEC-0014 §3.1 item 2, shared with SPEC-0015 §3.8):
- * every app row whose expanded region is not empty is expandable.
+ * The rule-9 change (SPEC-0014 §3.1 item 2, SPEC-0015 §3.8): expandable ⇔
+ * app row (not an aggregate). Every app row's region holds at least the mute
+ * toggle, whatever its `processCount`, `canQuit` or deny-list status.
  */
-export function isExpandable(row: AppRowDto): boolean {
-  return hasQuit(row) || row.processCount >= 2;
+export function isExpandable(_row: AppRowDto): boolean {
+  return true;
 }
 
 function AppIcon({ icon }: { icon: string | null | undefined }) {
@@ -54,8 +56,9 @@ function AppIcon({ icon }: { icon: string | null | undefined }) {
  * One app row (SPEC-0011 §3.6): the disclosure button holds only icon, name
  * and chevron, so its accessible name is the app name; the meter and the
  * value are its siblings. The expanded region holds, in order, the quit
- * action bar or confirmation (SPEC-0014) and the process list. Rows with an
- * empty region have no button.
+ * action bar or confirmation (SPEC-0014, `canQuit` only), the process list
+ * (≥ 2 processes) and the mute toggle (always, outside the actions group;
+ * SPEC-0015 §3.8).
  */
 export function AppRow(props: Props) {
   const {
@@ -74,7 +77,6 @@ export function AppRow(props: Props) {
   } = props;
   const t = useT();
   const locale = useLocale();
-  const expandable = isExpandable(row);
   const quit = hasQuit(row);
   const valueId = `${idBase}-v`;
   const listId = `${idBase}-p`;
@@ -97,39 +99,34 @@ export function AppRow(props: Props) {
       <span className="apps-name" title={row.name} data-user-data>
         {row.name}
       </span>
-      {expandable &&
-        (expanded ? (
-          <ChevronDown className="apps-chevron bb-icon" aria-hidden="true" />
-        ) : (
-          <ChevronRight className="apps-chevron bb-icon" aria-hidden="true" />
-        ))}
+      {expanded ? (
+        <ChevronDown className="apps-chevron bb-icon" aria-hidden="true" />
+      ) : (
+        <ChevronRight className="apps-chevron bb-icon" aria-hidden="true" />
+      )}
     </>
   );
 
   return (
     <li className="apps-row" data-key={row.key}>
-      {expandable ? (
-        <button
-          type="button"
-          className="apps-head apps-head--button"
-          data-nav-item
-          tabIndex={tabIndex}
-          aria-expanded={expanded}
-          aria-controls={listId}
-          aria-describedby={valueId}
-          onClick={() => onToggle(row.key, !expanded)}
-          onKeyDown={onKeyDown}
-          onFocus={() => onFocusRow(row.key)}
-          ref={(el) => () => {
-            // Ref cleanup runs before React detaches the node, so focus is still on it.
-            if (el !== null && document.activeElement === el) onFocusedUnmount(row.key);
-          }}
-        >
-          {head}
-        </button>
-      ) : (
-        <span className="apps-head">{head}</span>
-      )}
+      <button
+        type="button"
+        className="apps-head apps-head--button"
+        data-nav-item
+        tabIndex={tabIndex}
+        aria-expanded={expanded}
+        aria-controls={listId}
+        aria-describedby={valueId}
+        onClick={() => onToggle(row.key, !expanded)}
+        onKeyDown={onKeyDown}
+        onFocus={() => onFocusRow(row.key)}
+        ref={(el) => () => {
+          // Ref cleanup runs before React detaches the node, so focus is still on it.
+          if (el !== null && document.activeElement === el) onFocusedUnmount(row.key);
+        }}
+      >
+        {head}
+      </button>
       <span className="apps-bar" data-nonzero={value > 0 || undefined}>
         <Meter value={value} max={max} label={row.name} valueText={meterText(row, dim, ramBytes, locale, t)} />
       </span>
@@ -138,16 +135,15 @@ export function AppRow(props: Props) {
       </span>
       {!missing && <QuitHoverButton row={row} onOpen={() => onToggle(row.key, true)} />}
       {quit && <QuitStatus row={row} missing={missing} origin="row" />}
-      {expandable && (
-        <div id={listId} className="apps-region" hidden={!expanded}>
-          {quit && (
-            <div role="group" className="apps-quit" aria-label={t("quit.actionsLabel", { app: row.name })}>
-              <QuitActions row={row} missing={missing} origin="row" />
-            </div>
-          )}
-          {row.processCount >= 2 && <ProcessList row={row} dim={dim} />}
-        </div>
-      )}
+      <div id={listId} className="apps-region" hidden={!expanded}>
+        {quit && (
+          <div role="group" className="apps-quit" aria-label={t("quit.actionsLabel", { app: row.name })}>
+            <QuitActions row={row} missing={missing} origin="row" />
+          </div>
+        )}
+        {row.processCount >= 2 && <ProcessList row={row} dim={dim} />}
+        <MuteToggle appKey={row.key} />
+      </div>
     </li>
   );
 }

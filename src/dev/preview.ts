@@ -4,6 +4,7 @@
  *   http://localhost:1420/?fixture=snapshot-strained&text=xlarge&lang=en
  *   http://localhost:1420/?window=settings&lang=en   (layout only; saves fail)
  *   http://localhost:1420/?window=settings&mode=c    (a stored display mode, SPEC-0017)
+ *   http://localhost:1420/?window=settings&muted=3   (that many muted apps, SPEC-0015)
  * It seeds the settings store as `get_settings` would (SPEC-0013 §3.9).
  */
 import { mockIPC } from "@tauri-apps/api/mocks";
@@ -30,12 +31,14 @@ export async function startPreview(root: HTMLElement) {
   const locale: Locale = lang === "en" || lang === "pt-BR" ? lang : pickLocale(navigator.languages);
   const mode = DISPLAY_MODES.find((m) => m === params.get("mode"));
   const label = params.get("window") === "settings" ? "settings" : "main";
+  const muted = Math.min(100, Math.max(0, Number(params.get("muted")) || 0));
   const view: SettingsView = {
     settings: {
       ...DEFAULT_SETTINGS,
       textSize: isTextSize(text) ? text : "normal",
       displayMode: mode ?? DEFAULT_SETTINGS.displayMode,
       language: lang === "en" || lang === "pt-BR" ? lang : "system",
+      mutedApps: Array.from({ length: muted }, (_, i) => ({ key: `exe:/preview/${i}`, name: `Docker Desktop ${i + 1}` })),
     },
     locale,
     revision: 0,

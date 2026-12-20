@@ -8,6 +8,7 @@ use tauri::{AppHandle, LogicalSize, Manager, WebviewUrl, WebviewWindow, WebviewW
 
 use crate::dock;
 use crate::i18n::{Catalog, Locale};
+use crate::notify;
 use crate::panel::{self, HideReason};
 use crate::settings::apply::SettingsState;
 use crate::settings::{Settings, TextSize};
@@ -19,18 +20,19 @@ const READY_FALLBACK: Duration = Duration::from_millis(1500);
 
 /// The content height for a text size: the pt-BR layout (the longer one) in
 /// its tallest state (mode C with its metric group, the mode D notch note,
-/// SPEC-0019's "Armazenamento" fieldset with its two notes) plus a two-line
-/// error line fits with no scrollbar (SPEC-0013 AC-15, SPEC-0017 AC-10,
-/// SPEC-0019 AC-20). Measured in the browser preview at 440 pt with a
-/// one-line error and the one-line storage notes: 744 / 900 / 1065 pt
-/// (SPEC-0019 §7, code review fix), plus one more line. Normal stays within
-/// a 1440x900 screen with the Dock (test `the_default_size_is_not_clamped_on_a_900_pt_screen`); on a short screen
-/// `fitted_height` clamps and the content scrolls.
+/// the notifications group with 3 muted apps, SPEC-0019's "Armazenamento"
+/// fieldset with its one-line notes) plus a two-line error line fits with no
+/// scrollbar (SPEC-0013 AC-15, SPEC-0017 AC-10, SPEC-0015 §3.8, SPEC-0019
+/// AC-20). Measured in the browser preview at 440 pt with a one-line error:
+/// 964 / 1176 / 1377 pt (SPEC-0015 §8, merge with SPEC-0019), plus one more
+/// line. Longer muted lists scroll; short
+/// screens clamp (`fitted_height`): on a 1440x900 screen with the Dock every
+/// size clamps to 772 pt and scrolls.
 pub fn height_for(size: TextSize) -> f64 {
     match size {
-        TextSize::Normal => 765.0,
-        TextSize::Large => 925.0,
-        TextSize::Xlarge => 1092.0,
+        TextSize::Normal => 990.0,
+        TextSize::Large => 1205.0,
+        TextSize::Xlarge => 1410.0,
     }
 }
 
@@ -143,7 +145,7 @@ fn open_on_main(app: &AppHandle) {
     }
     dock::show(app);
     let view = app.state::<SettingsState>().view();
-    let w = match build(app, view.locale, view.settings) {
+    let w = match build(app, view.locale, view.settings.text_size) {
         Ok(w) => w,
         Err(e) => {
             log::error!("settings window: could not be built: {e}");
@@ -153,6 +155,8 @@ fn open_on_main(app: &AppHandle) {
     };
     let handle = app.clone();
     w.on_window_event(move |event| {
+        // SPEC-0015 §3.6: Breathbar is the active app while Settings is focused.
+        notify::focus::on_window_event(LABEL, event);
         if let tauri::WindowEvent::Destroyed = event {
             dock::hide(&handle);
             log::info!("settings window: closed");
@@ -173,7 +177,7 @@ fn open_on_main(app: &AppHandle) {
     });
 }
 
-fn build(app: &AppHandle, locale: Locale, settings: Settings) -> tauri::Result<WebviewWindow> {
+fn build(app: &AppHandle, locale: Locale, text_size: TextSize) -> tauri::Result<WebviewWindow> {
     if app.state::<Hooks>().fail_build {
         return Err(std::io::Error::other("BREATHBAR_SETTINGS_FAIL_BUILD test hook").into());
     }
@@ -181,7 +185,7 @@ fn build(app: &AppHandle, locale: Locale, settings: Settings) -> tauri::Result<W
     let work_area = work_area_height(app.primary_monitor().ok().flatten());
     WebviewWindowBuilder::new(app, LABEL, WebviewUrl::App("index.html".into()))
         .title(title(locale))
-        .inner_size(SETTINGS_WIDTH, fitted_height(settings.text_size, work_area))
+        .inner_size(SETTINGS_WIDTH, fitted_height(text_size, work_area))
         .resizable(false)
         .maximizable(false)
         .minimizable(true)
@@ -222,9 +226,10 @@ pub fn close(app: &AppHandle) {
 
 /// Steps 6–7 of SPEC-0013 §3.3: title in the new language, height for the
 /// new text size.
-pub fn on_settings_changed(app: &AppHandle, old: Settings, new: Settings, locale: Locale) {
+pub fn on_settings_changed(app: &AppHandle, old: &Settings, new: &Settings, locale: Locale) {
     let language = old.language != new.language;
     let size = old.text_size != new.text_size;
+    let new_size = new.text_size;
     if !(language || size) || !is_open(app) {
         return;
     }
@@ -237,7 +242,7 @@ pub fn on_settings_changed(app: &AppHandle, old: Settings, new: Settings, locale
         }
         if size {
             let work_area = work_area_height(w.current_monitor().ok().flatten());
-            let height = fitted_height(new.text_size, work_area);
+            let height = fitted_height(new_size, work_area);
             let target = LogicalSize::new(SETTINGS_WIDTH, height);
             if let Err(e) = w.set_size(target) {
                 log::error!("settings window: set_size failed: {e}");
@@ -253,7 +258,7 @@ mod tests {
     #[test]
     fn tall_screens_get_the_full_height() {
         for size in [TextSize::Normal, TextSize::Large, TextSize::Xlarge] {
-            assert_eq!(fitted_height(size, Some(1_200.0)), height_for(size));
+            assert_eq!(fitted_height(size, Some(1_600.0)), height_for(size));
             assert_eq!(fitted_height(size, None), height_for(size));
         }
     }
@@ -267,26 +272,13 @@ mod tests {
             assert!(h + TITLEBAR <= work_area, "{size:?}: {h}");
         }
         assert_eq!(fitted_height(TextSize::Xlarge, Some(work_area)), 772.0);
-        assert_eq!(fitted_height(TextSize::Normal, Some(1_000.0)), 765.0);
-    }
-
-    /// SPEC-0013 AC-15 at the default text size (SPEC-0019 code review fix):
-    /// Normal is not clamped on a 1440x900 screen with the Dock, so it never
-    /// scrolls there.
-    #[test]
-    fn the_default_size_is_not_clamped_on_a_900_pt_screen() {
-        let work_area = 800.0;
-        assert_eq!(
-            fitted_height(TextSize::Normal, Some(work_area)),
-            height_for(TextSize::Normal)
-        );
-        assert!(height_for(TextSize::Normal) + TITLEBAR <= work_area);
+        assert_eq!(fitted_height(TextSize::Normal, Some(work_area)), 772.0);
     }
 
     #[test]
     fn a_tiny_or_bogus_work_area_keeps_a_usable_height() {
         assert_eq!(fitted_height(TextSize::Xlarge, Some(200.0)), MIN_HEIGHT);
-        assert_eq!(fitted_height(TextSize::Large, Some(0.0)), 925.0);
-        assert_eq!(fitted_height(TextSize::Large, Some(f64::NAN)), 925.0);
+        assert_eq!(fitted_height(TextSize::Large, Some(0.0)), 1205.0);
+        assert_eq!(fitted_height(TextSize::Large, Some(f64::NAN)), 1205.0);
     }
 }

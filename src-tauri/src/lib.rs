@@ -8,6 +8,7 @@ mod forecast_io;
 mod health;
 mod i18n;
 mod icons;
+mod notify;
 mod panel;
 mod panel_dto;
 mod panel_feed;
@@ -100,6 +101,8 @@ fn log_plugin<R: tauri::Runtime>() -> tauri::plugin::TauriPlugin<R> {
 pub fn run() {
     let builder = tauri::Builder::default()
         .plugin(log_plugin())
+        // SPEC-0015 §3.6: notifications from Rust only (the JS API is not granted).
+        .plugin(tauri_plugin_notification::init())
         // Registers the panel registry that `to_panel` uses; must come before setup.
         .plugin(tauri_nspanel::init())
         // No app menu: Cmd-H/Cmd-W/Cmd-Q would bypass the panel's own handling.
@@ -117,6 +120,7 @@ pub fn run() {
             commands::settings_ready,
             commands::get_snapshot,
             commands::quit_app,
+            commands::set_app_muted,
             system_links::open_system_settings,
             icons::get_app_icons,
             system_links::open_activity_monitor,
@@ -132,12 +136,13 @@ pub fn run() {
             let dir = app.path().app_data_dir().map_err(|e| e.to_string());
             let (settings, settings_path) =
                 settings::file::open(settings::file::settings_path(dir.clone()));
-            log::info!("settings: loaded {settings:?}");
+            log::info!("{}", settings::apply::loaded_line(&settings));
             let locale = settings::effective_locale(settings.language, system);
+            let tray_display = settings.tray_display();
             app.manage(SettingsState::new(settings, settings_path, system));
             app.manage(I18n::new(locale));
             app.manage(settings_window::Hooks::from_env());
-            let tray_state = TrayState::from_env(settings.tray_display(), locale);
+            let tray_state = TrayState::from_env(tray_display, locale);
             let forced = tray_state.forced();
             app.manage(ForcedLevel(forced));
             app.manage(panel_feed::fixture_from_env(forced));
@@ -175,7 +180,14 @@ pub fn run() {
                 (sampler::disk::history_path_for(fake.is_some(), env, default), fake)
             };
             let (history, history_path) = forecast_io::open(path);
-            let publisher = TrayPublisher::new(app.handle().clone(), history, history_path);
+            // SPEC-0015 §3.6: mode and ledger, then (Live only) the bundle id
+            // and the click handler, all before the sampler.
+            let notifier = notify::Notifier::load(app.handle());
+            notify::deliver::setup_live(app.handle(), notifier.mode());
+            #[cfg(debug_assertions)]
+            notify::test_hook::spawn(app.handle(), notifier.mode());
+            let publisher =
+                TrayPublisher::new(app.handle().clone(), history, history_path, notifier);
             sampler::spawn(app.handle(), publisher, fake_disk)?;
             // SPEC-0018 §3.8: the scanner starts after the sampler. Its
             // overrides (and SPEC-0019's BREATHBAR_FAKE_FDA) are debug-only.

@@ -21,7 +21,7 @@ function manifestCommands(): string[] {
 const permissionOf = (command: string) => `allow-${command.replaceAll("_", "-")}`;
 
 describe("capabilities (AC-11)", () => {
-  it("settings.json: the settings window and exactly its seven permissions", () => {
+  it("settings.json: the settings window and exactly its nine permissions", () => {
     expect(settings.windows).toEqual(["settings"]);
     expect(new Set(settings.permissions)).toEqual(
       new Set([
@@ -32,10 +32,26 @@ describe("capabilities (AC-11)", () => {
         "allow-close-settings",
         "allow-settings-ready",
         "allow-quit-breathbar",
+        // SPEC-0015 §3.10.
+        "allow-set-app-muted",
+        "notification:allow-is-permission-granted",
       ]),
     );
-    expect(settings.permissions).toHaveLength(7);
+    expect(settings.permissions).toHaveLength(9);
   });
+
+  it("main.json grants the mute command (SPEC-0015 §3.10)", () => {
+    expect(main.permissions).toContain("allow-set-app-muted");
+  });
+
+  it.each(Object.entries(files))(
+    "%s: the notification plugin's injected script may only ask is_permission_granted (SPEC-0015 §3.10)",
+    (_name, cap) => {
+      expect(cap.permissions).toContain("notification:allow-is-permission-granted");
+      const plugin = cap.permissions.filter((p) => p.startsWith("notification:"));
+      expect(plugin).toEqual(["notification:allow-is-permission-granted"]);
+    },
+  );
 
   it("main.json: the panel reads settings and opens the window, nothing more", () => {
     expect(main.windows).toEqual(["main"]);

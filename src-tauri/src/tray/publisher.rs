@@ -11,9 +11,11 @@ use crate::forecast_io;
 use crate::health::HealthEngine;
 use crate::health::engine::log_step;
 use crate::health::forecast::{DiskForecaster, DiskHistory, WallTime};
+use crate::notify::{self, Notifier};
 use crate::panel;
 use crate::panel_feed::{self, PanelFixture};
 use crate::sampler::{self, Publisher};
+use crate::settings;
 use crate::state::{self, AppState, SharedAppState};
 
 /// Owns the health engine and SPEC-0008's forecaster; each tick runs
@@ -26,16 +28,24 @@ pub struct TrayPublisher {
     /// `None` = no saving this run (SPEC-0008 §3.6).
     history_path: Option<PathBuf>,
     elevated: Option<bool>,
+    /// SPEC-0015: the notification policy and delivery.
+    notifier: Notifier,
 }
 
 impl TrayPublisher {
-    pub fn new(app: AppHandle, history: DiskHistory, history_path: Option<PathBuf>) -> Self {
+    pub fn new(
+        app: AppHandle,
+        history: DiskHistory,
+        history_path: Option<PathBuf>,
+        notifier: Notifier,
+    ) -> Self {
         Self {
             app,
             engine: HealthEngine::new(),
             forecaster: DiskForecaster::new(history),
             history_path,
             elevated: None,
+            notifier,
         }
     }
 }
@@ -92,6 +102,24 @@ impl Publisher for TrayPublisher {
         if let (Some(r), Some(seq)) = (&report, seq) {
             let forced = self.app.try_state::<ForcedLevel>().and_then(|f| f.0);
             panel_feed::emit_for(&self.app, visible, fixture, forced, state, r, seq);
+        }
+        // SPEC-0015 §3.1: the engine's report, never the forced one. The panel
+        // lock is taken before any other; `app_active` is an atomic.
+        if let Some(r) = &report {
+            let panel_visible = panel::is_visible(&self.app);
+            let active = notify::focus::app_active();
+            let prefs = settings::apply::notify_prefs(&self.app);
+            let known = state.latest.as_ref().is_some_and(|s| s.disk.is_some());
+            self.notifier.observe(
+                &self.app,
+                r,
+                known,
+                panel_visible,
+                active,
+                &prefs,
+                Instant::now(),
+                sampler::system::now_unix(),
+            );
         }
         elevate
     }

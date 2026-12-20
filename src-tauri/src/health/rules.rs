@@ -73,6 +73,12 @@ impl RuleState {
         self.active.is_some()
     }
 
+    /// Active and kept only by the exit hold: the condition is not holding
+    /// (SPEC-0015 §3.2). `Unknown` leaves `clear_since`, so this, as it was.
+    pub fn clearing(&self) -> bool {
+        self.active.is_some() && self.clear_since.is_some()
+    }
+
     /// `(since, since_wall)` while active.
     pub fn since(&self) -> Option<(Instant, u64)> {
         self.active

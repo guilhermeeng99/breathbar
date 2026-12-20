@@ -8,17 +8,33 @@ export type LanguagePref = "system" | "pt-BR" | "en";
 export type DisplayMode = "a" | "b" | "c" | "d";
 /** The number of mode C (SPEC-0017); kept in every mode. */
 export type TrayMetric = "memory" | "cpu" | "disk";
+/** An app the user asked not to be notified about (SPEC-0015 §3.7). */
+export type MutedApp = { key: string; name: string };
 export type Settings = {
   language: LanguagePref;
   textSize: TextSize;
   displayMode: DisplayMode;
   trayMetric: TrayMetric;
+  notificationsEnabled: boolean;
+  mutedApps: MutedApp[];
   /** SPEC-0019 §3.7: the Downloads opt-in (macOS asks once it is turned on). */
   scanDownloads: boolean;
   /** SPEC-0019 §3.7: the `node_modules` opt-in (FR-40). */
   scanNodeModules: boolean;
 };
-export type SettingsPatch = Partial<Settings>;
+/**
+ * Mirrors Rust's strict `SettingsPatch` fields (SPEC-0015 §3.7): `mutedApps`
+ * changes only through `set_app_muted`. Later specs extend this one list.
+ */
+export type PatchKey =
+  | "language"
+  | "textSize"
+  | "displayMode"
+  | "trayMetric"
+  | "notificationsEnabled"
+  | "scanDownloads"
+  | "scanNodeModules";
+export type SettingsPatch = Partial<Pick<Settings, PatchKey>>;
 /** `revision` −1 marks a degraded view (the load failed). */
 export type SettingsView = { settings: Settings; locale: Locale; revision: number };
 
@@ -27,6 +43,8 @@ export const DEFAULT_SETTINGS: Settings = {
   textSize: "normal",
   displayMode: "a",
   trayMetric: "memory",
+  notificationsEnabled: true,
+  mutedApps: [],
   scanDownloads: false,
   scanNodeModules: false,
 };
@@ -39,6 +57,10 @@ function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
 }
 
+function isMutedApp(value: unknown): value is MutedApp {
+  return isObject(value) && typeof value.key === "string" && typeof value.name === "string";
+}
+
 function isSettings(value: unknown): value is Settings {
   return (
     isObject(value) &&
@@ -46,6 +68,9 @@ function isSettings(value: unknown): value is Settings {
     isTextSize(value.textSize) &&
     (DISPLAY_MODES as readonly unknown[]).includes(value.displayMode) &&
     (TRAY_METRICS as readonly unknown[]).includes(value.trayMetric) &&
+    typeof value.notificationsEnabled === "boolean" &&
+    Array.isArray(value.mutedApps) &&
+    value.mutedApps.every(isMutedApp) &&
     typeof value.scanDownloads === "boolean" &&
     typeof value.scanNodeModules === "boolean"
   );
@@ -84,5 +109,16 @@ export async function loadSettings(
 export async function saveSettings(patch: SettingsPatch): Promise<SettingsView> {
   const view = await invoke<unknown>("set_settings", { patch });
   if (!isSettingsView(view)) throw new Error("set_settings returned an unexpected value");
+  return view;
+}
+
+/**
+ * `set_app_muted` (SPEC-0015 §3.7): Rust resolves the name from its own
+ * snapshot. Rejects with the `MuteError` string (`"unknown"`, `"full"`,
+ * `"save"`) or an `Error` for an invalid reply.
+ */
+export async function setAppMuted(key: string, muted: boolean): Promise<SettingsView> {
+  const view = await invoke<unknown>("set_app_muted", { key, muted });
+  if (!isSettingsView(view)) throw new Error("set_app_muted returned an unexpected value");
   return view;
 }

@@ -13,7 +13,10 @@ use super::thresholds::{
     SWAP_GROWTH_BYTES, SWAP_GROWTH_MIN_PRESSURE_PCT, SWAPOUT_CRITICAL_BYTES, UPTIME_HINT_SECS,
 };
 use super::window::{MemPoint, MemRing, Sustained};
-use super::{Dimension, Dims, HealthReport, Level, Reason, ReasonKind, Severity, StorageLevel};
+use super::{
+    Dimension, Dims, HealthReport, Level, Reason, ReasonKind, Runaway as RunawayApp, Severity,
+    StorageLevel,
+};
 use crate::processes::ProcessSnapshot;
 use crate::sampler::{PressureLevel, Sample, ThermalState};
 
@@ -215,6 +218,16 @@ impl HealthEngine {
             }
         };
         self.verdict = Some((verdict, since));
+        let mut runaways: Vec<RunawayApp> = self
+            .runaway
+            .active()
+            .map(|(key, since_wall, culprit)| RunawayApp {
+                key: key.to_owned(),
+                name: culprit.name.clone(),
+                since_wall,
+            })
+            .collect();
+        runaways.sort_by(|a, b| a.key.cmp(&b.key));
         HealthReport {
             verdict,
             since,
@@ -222,6 +235,7 @@ impl HealthEngine {
             reasons,
             cpu_hot_apps: self.runaway.hot_apps().to_vec(),
             forecast,
+            runaways,
         }
     }
 

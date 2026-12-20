@@ -7,6 +7,13 @@ All notable user-facing changes. Format based on
 ## [Unreleased]
 
 ### Added
+- Notifications (SPEC-0015): Breathbar tells you, rarely and silently, when
+  the disk is almost full or full, when your Mac has been overloaded for 2
+  minutes, or when an app has been using the processor in the background for
+  5 minutes. At most 3 a day, never while the panel is open, never for short
+  spikes or recovery; a click opens the panel. Ajustes has a "Notificações"
+  group (on by default) with the muted apps, and every app in "Quem mais usa"
+  can be expanded to tick "Não avisar sobre este app".
 - Places I can't see (SPEC-0019): when macOS hides places like the Trash, Mail
   or iPhone backups, the storage section shows one quiet row, "Lugares que não
   consigo ver (N)". Opening it explains why, that it is optional, and how to

@@ -167,6 +167,14 @@ impl Runaway {
         self.apps.values().any(|e| e.rule.is_active())
     }
 
+    /// Every active rule is in its exit hold (true when none is active).
+    pub fn all_clearing(&self) -> bool {
+        self.apps
+            .values()
+            .filter(|e| e.rule.is_active())
+            .all(|e| e.rule.clearing())
+    }
+
     pub fn hot_apps(&self) -> &[String] {
         &self.hot
     }
