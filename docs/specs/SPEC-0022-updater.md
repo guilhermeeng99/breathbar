@@ -428,33 +428,44 @@ soft-merge rule of §3.6 (SPEC-0013 AC-15 re-run).
      records it in §7 and the observation moves to the owner's AC-15.
   8. Cleans up the key, server and processes on exit (`trap`).
 - **Owner pre-release mode** (`updater-e2e.sh --owner`, run by the owner only;
-  the agent never runs it, because it raises Gatekeeper and TCC prompts on
-  purpose). Same builds as steps 1–4, then:
+  the agent never runs it, because it runs the app on the owner's real data
+  and needs Full Disk Access granted by hand). Same builds as steps 1–4, then:
   1. Refuses to start if `/Applications/Breathbar.app` exists (asks the owner
      to move their copy away; never overwrites it).
-  2. Packs the old bundle in a DMG (`hdiutil create`) and serves it with the
-     update. The owner downloads it in Safari from `http://127.0.0.1:<port>/`
-     (a real browser download, so a real `com.apple.quarantine`), drags
-     `Breathbar.app` to `/Applications` in Finder, opens it, and approves it
-     with "Open Anyway": the exact first-install state of SPEC-0023.
-     **Amended 2026-12-20 (SPEC-0023 §3.11):** on macOS 27 a quarantined,
-     un-notarized download is moved to the Trash on open and there is no
-     Open Anyway. The owner removes the quarantine with `xattr` from the DMG
-     before opening it and from `/Applications/Breathbar.app` before the
-     first open, which is SPEC-0023's manual install state (the installer's
-     state has no quarantine either). Safari's "Open safe files after
-     downloading" is turned off first (or Chrome is used), because Safari
-     would otherwise open the DMG itself and macOS 27 would trash it.
-  3. The owner grants Full Disk Access to `/Applications/Breathbar.app`, checks
-     SPEC-0019's probe, and quits it. The script relaunches it with `open -n
-     --env BREATHBAR_UPDATER_ENDPOINT=… --env BREATHBAR_UPDATER_PUBKEY=…`
-     (no auto-apply, no `NO_ESCALATION`); the owner clicks "Reiniciar para
-     atualizar" in the panel.
-  4. The owner records: any App Management or password prompt during the swap;
-     that 0.0.1 opens with no Gatekeeper prompt, also when opened again from
-     Finder after quitting; that FDA is still granted. The script prints
-     `xattr -l` of the installed bundle and `check-signature.sh` output.
-  5. Cleanup is printed, not done: move `/Applications/Breathbar.app` to the
+  2. **Amended 2026-12-20 (SPEC-0023 §3.11, terminal installer primary):**
+     the script installs the old bundle itself with `ditto` into
+     `/Applications` (no quarantine: the end state of `scripts/install.sh`,
+     the install path both READMEs lead with), fails if
+     `com.apple.quarantine` is present or `check-signature.sh` fails, records
+     the DR, and opens it once normally, so 0.0.0 runs from `/Applications`
+     with the owner's real data. (Was: a DMG downloaded in Safari, `xattr`
+     on the DMG and the app, Open Anyway; on macOS 27 an un-notarized browser
+     download is moved to the Trash with no Open Anyway, so that is no longer
+     the first-install state.)
+  3. The owner grants Full Disk Access (System Settings › Privacy & Security
+     › Full Disk Access, Breathbar on; the owner authenticates), checks that
+     the storage section shows no hidden places (SPEC-0019's probe), and
+     quits it. The script waits for the process to end, records the size of
+     the app log (`~/Library/Logs/<bundle id>/Breathbar.log`) and relaunches
+     it with `open -n --env BREATHBAR_UPDATER_ENDPOINT=… --env
+     BREATHBAR_UPDATER_PUBKEY=…` (no auto-apply, no `NO_ESCALATION`); the
+     owner clicks "Reiniciar para atualizar" in the panel, then quits 0.0.1
+     and reopens it from Finder.
+  4. Prints one `PASS:`/`FAIL:` line each (exit 1 on any `FAIL`): installed
+     version 0.0.1; no `com.apple.quarantine`; `check-signature.sh`; DR
+     unchanged; **FDA kept**, read from the app's own log, only past the
+     recorded offset: the first `privacy: fda=<State>` after "Breathbar 0.0.1
+     started" must be `Granted` (`log_fda_after_update` in
+     `scripts/lib/updater-e2e-checks.sh`); no Gatekeeper prompt (the owner
+     answers y/n). The owner records any App Management or password prompt
+     during the swap in §7.
+  5. Prompts: each waits for a line on stdin, or, with
+     `BREATHBAR_E2E_AUTOCONTINUE_FILE=<path>`, for that file to exist (1 s
+     polls, 15 min limit; its first line is the reply; it is deleted), so an
+     agent can drive the script from another process while the owner does the
+     clicks (`owner_reply`; Vitest cases in
+     `src/test/updater-e2e-checks.test.ts`).
+  6. Cleanup is printed, not done: move `/Applications/Breathbar.app` to the
      Trash and remove its Full Disk Access entry in System Settings (the owner
      does both; same bundle id and DR as a real install).
   Limit: these are debug-profile bundles (the endpoint hooks are
@@ -622,13 +633,15 @@ done; none of them blocks merging the implementation):
       `main` and the `v*` tag.
 - [ ] AC-15 (owner, pre-release, **satisfies M6 exit criteria 2 and 3 for
       v1.0.0**; run **before** v1.0.0 is published, per the release sequence
-      of SPEC-0023 §3.9): `updater-e2e.sh --owner` (§3.8): an old bundle downloaded as a
-      DMG in Safari, installed in `/Applications` with the quarantine removed
-      by `xattr` before the first open (SPEC-0023 §3.11; was: approved once
-      with "Open Anyway") and granted Full Disk Access, updates to 0.0.1 from the local
-      server; 0.0.1 opens with no Gatekeeper prompt (also reopened from
-      Finder), FDA is still granted (SPEC-0019's probe reports no hidden
-      places), and any App Management or password prompt during the swap is
+      of SPEC-0023 §3.9): `updater-e2e.sh --owner` (§3.8): an old bundle
+      installed in `/Applications` by the script as the terminal installer
+      does (`ditto`, no quarantine; SPEC-0023 §3.11; was: a DMG downloaded in
+      Safari, then `xattr`, before that Open Anyway), opened once and granted
+      Full Disk Access, updates to 0.0.1 from the local server; the script
+      prints `PASS` for: 0.0.1 installed, no quarantine, `check-signature.sh`,
+      same DR, FDA kept (`privacy: fda=Granted` logged by 0.0.1 after the
+      relaunch), no Gatekeeper prompt (owner's answer, also reopened from
+      Finder); any App Management or password prompt during the swap is
       recorded. This is the check that answers the App Management risk (§6).
 - [ ] AC-16 (owner, after v1.0.1 is public): confirmation with real releases:
       a v1.0.0 install (terminal installer or manual path, SPEC-0023 §3.11)
@@ -656,7 +669,7 @@ M6, specs README, devlog, CHANGELOG.
 
 - **App Management (macOS 13+)** may ask the user to allow Breathbar to
   modify an app, since a self-signed bundle has no Team ID. Answered only by
-  AC-15 (owner, bundle in `/Applications` after a real browser download); the
+  AC-15 (owner, bundle in `/Applications` as the terminal installer leaves it); the
   agent's AC-12 runs in a temp dir and cannot settle it. If it appears, the
   install guide (SPEC-0023) documents it and the install error text stays
   honest. No workaround that weakens a protection; the agent never answers the
@@ -829,6 +842,17 @@ in both locales and at Muito grande.
   AppleDouble files, same CDHash in zip/tar.gz/DMG, `.sig` key = pubkey,
   `version:0.0.0`). `updater-e2e.sh` itself still needs the SPEC-0024
   identity (owner, AC-12/AC-13 unchanged).
+- **Owner mode follows the terminal installer (2026-12-20):** after SPEC-0023's
+  amendment (#46: macOS 27 trashes un-notarized browser downloads, no Open
+  Anyway; the READMEs lead with `scripts/install.sh`), `updater-e2e.sh
+  --owner` no longer serves a DMG or asks for Safari and `xattr`: it `ditto`s
+  0.0.0 into `/Applications` itself, checks quarantine and signature, opens
+  it, waits for the FDA grant and the quit, relaunches with the endpoint
+  overrides, and ends with six `PASS`/`FAIL` lines; "FDA kept" is read from
+  the real log past a recorded offset (`log_fda_after_update`). Prompts go
+  through `owner_reply` (stdin, or `BREATHBAR_E2E_AUTOCONTINUE_FILE`).
+  Vitest: canned-log cases for the FDA check, the prompt modes and the owner
+  block's shape. Not run by the agent (real data, `/Applications`, TCC).
 - Dependencies: `tauri-plugin-updater = "2.14"` (2.14.1, FR-65; pulls
   `reqwest`/`rustls`, `minisign-verify`, `tar`, `flate2`, `zip`); dev-dependency
   `tauri` with feature `test` (same 2.13.1). No npm package.
@@ -847,3 +871,4 @@ in both locales and at Muito grande.
 | 2026-12-20 | Owner's pubkey committed (SPEC-0021 AC-10); AC-1 pins `EXPECTED_KEYNUM` = `99FFF3C4B8AFBF6C`; §7 AC-1/AC-14 rows and the debug build row updated | SPEC-0021 owner step done; AC-1 asks the agent to pin the key number with the commit |
 | 2026-12-20 | AC-14 Pass: updater key backup complete (private Google Drive folder) | Owner added `breathbar-updater.key`; sizes checked; local folder in the Trash |
 | 2026-12-20 | §3.8 owner mode and AC-15/AC-16: the first install removes the quarantine with `xattr` instead of Open Anyway | SPEC-0023 §3.11: on macOS 27 a browser-downloaded, un-notarized app is moved to the Trash with no Open Anyway; `updater-e2e.sh --owner` prompt updated |
+| 2026-12-20 | §3.8 owner mode, AC-15, §6: the script installs 0.0.0 into `/Applications` with `ditto` (no quarantine, as `scripts/install.sh`) instead of a browser-downloaded DMG + `xattr`; FDA kept is checked automatically from the `privacy: fda=` log line after the relaunch; `PASS`/`FAIL` lines; prompts accept `BREATHBAR_E2E_AUTOCONTINUE_FILE` | SPEC-0023 amendment (#46): the terminal installer is the primary install path on macOS 27; an agent can drive the prompts while the owner clicks |
