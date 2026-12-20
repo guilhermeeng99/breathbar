@@ -24,6 +24,7 @@ Entry template:
 
 | Date | Entry |
 | --- | --- |
+| 2026-12-20 | [SPEC-0005: process snapshot](2026-12-20-spec-0005-processes.md) |
 | 2026-12-20 | [SPEC-0004: sampler and collectors](2026-12-20-spec-0004-sampler.md) |
 | 2026-12-20 | [M1 specs (autonomous mode)](2026-12-20-m1-specs.md) |
 | 2026-12-20 | [SPEC-0002: menu bar item and panel](2026-12-20-spec-0002-menu-bar-panel.md) |

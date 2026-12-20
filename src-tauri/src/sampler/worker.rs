@@ -14,22 +14,16 @@ use super::memory::MemoryReader;
 use super::schedule::{Event, Job, Plan, Scheduler};
 use super::sysctl::CollectError;
 use super::{CpuSample, MemorySample, Msg, Publisher, Sample, ThermalState, system};
+use crate::processes::{self, ProcessSnapshot};
 use crate::state::{self, SharedAppState};
 
 /// A collector error kind is logged at most once per this period.
 const ERROR_LOG_PERIOD: Duration = Duration::from_secs(600);
 
-/// The process job. SPEC-0005's `ProcessSampler` implements it; until then it
-/// is a no-op.
+/// The process job, implemented by SPEC-0005's `ProcessSampler`. `None` keeps
+/// the previous snapshot.
 pub trait ProcessRunner {
-    fn refresh(&mut self, used_bytes: u64);
-}
-
-/// Placeholder until SPEC-0005 (no priming, no snapshot).
-pub struct NoProcesses;
-
-impl ProcessRunner for NoProcesses {
-    fn refresh(&mut self, _used_bytes: u64) {}
+    fn refresh(&mut self, used_bytes: u64) -> Option<ProcessSnapshot>;
 }
 
 /// Moves the calling thread to the utility QoS class. Returns the call's rc.
@@ -153,6 +147,7 @@ impl<P: Publisher, R: ProcessRunner> Worker<P, R> {
         if plan.run.is_empty() {
             return;
         }
+        let mut processes = None;
         for job in plan.run.iter() {
             match job {
                 Job::Fast => self.run_fast(),
@@ -173,7 +168,7 @@ impl<P: Publisher, R: ProcessRunner> Worker<P, R> {
                 // `fast` holds this plan's MemorySample when Fast ran and
                 // succeeded, else the latest sample's.
                 Job::Processes => match &self.fast {
-                    Some(f) => self.procs.refresh(f.memory.used),
+                    Some(f) => processes = self.procs.refresh(f.memory.used),
                     None => log::debug!("sampler: no memory sample yet, process job skipped"),
                 },
             }
@@ -203,6 +198,9 @@ impl<P: Publisher, R: ProcessRunner> Worker<P, R> {
         let snapshot = {
             let mut guard = state::lock(state);
             guard.latest = Some(sample);
+            if processes.is_some() {
+                guard.processes = processes;
+            }
             guard.clone()
         };
         let elevate = self.publisher.publish(&snapshot);
@@ -289,8 +287,9 @@ pub fn run(app: AppHandle, rx: Receiver<Msg>, publisher: impl Publisher) {
             "sampler: started (qos=default, pthread_set_qos_class_self_np returned {rc})"
         ),
     }
-    // SPEC-0005: `ProcessSampler::new()` (priming refresh) goes here, before `now`.
-    let procs = NoProcesses;
+    // SPEC-0005: created and primed before `now`, so the first `Processes` job
+    // (start delay 1 s) is well past `primed_at() + 250 ms`.
+    let procs = processes::start();
     let state = app.state::<SharedAppState>();
     let mut worker = Worker::new(publisher, procs, Instant::now());
     worker.step(Event::Start, Duration::ZERO, &state);

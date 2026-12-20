@@ -34,8 +34,11 @@ libc = "0.2.192"
 mach2 = "0.8.1"
 # Sampler: RcBlock for the notification observers.
 block2 = "0.6"
+# Process snapshot (SPEC-0005 §3.3): enumeration, start times and CPU time per pid.
+sysinfo = { version = "0.40.5", default-features = false, features = ["system"] }
 objc2-foundation = { version = "0.3.2", features = [
   "NSArray",
+  "NSBundle",
   "NSDictionary",
   "NSError",
   "NSGeometry",

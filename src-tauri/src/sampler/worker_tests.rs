@@ -39,8 +39,9 @@ impl Publisher for FakePublisher {
 struct FakeProcs(Arc<Mutex<Seen>>);
 
 impl ProcessRunner for FakeProcs {
-    fn refresh(&mut self, used_bytes: u64) {
+    fn refresh(&mut self, used_bytes: u64) -> Option<ProcessSnapshot> {
         self.0.lock().unwrap().process_used.push(used_bytes);
+        None
     }
 }
 

@@ -10,10 +10,10 @@ in the spec that implements them.
 
 | Crate | Version (2026-12) | Used for |
 | --- | --- | --- |
-| `sysinfo` | 0.40.x (MSRV 1.95; constructors return `Result`) | process enumeration, per-process CPU, total CPU fallback |
+| `sysinfo` | 0.40.5, `default-features = false`, `features = ["system"]` (MSRV 1.95; constructors return `Result`) | process enumeration, start times, per-process CPU time |
 | `libc` | 0.2.19x | `sysctlbyname`, `proc_pid_rusage`, `proc_pidpath`, `statfs`, `kill` |
 | `mach2` | 0.8.x | `host_statistics64(HOST_VM_INFO64)`, `host_processor_info` |
-| `objc2-foundation` / `objc2-app-kit` | 0.3.x | `NSProcessInfo`, `NSURL` resource keys, `NSRunningApplication`, `NSWorkspace`, `NSImage` |
+| `objc2-foundation` / `objc2-app-kit` | 0.3.x | `NSProcessInfo`, `NSURL` resource keys, `NSBundle` (app names), `NSRunningApplication`, `NSWorkspace`, `NSImage` |
 | `objc2-service-management` | 0.3.x | `SMAppService` (launch at login) |
 
 ## CPU
@@ -21,9 +21,15 @@ in the spec that implements them.
 - **Total**: `host_processor_info(PROCESSOR_CPU_LOAD_INFO)` ticks per core, delta
   between samples (free the array with `vm_deallocate`). Fallback: `sysinfo`
   `global_cpu_usage()` (samples ≥ 200 ms apart; first reading is junk).
-- **Per process**: `sysinfo` `refresh_processes_specifics(All, true,
-  ProcessRefreshKind::nothing().with_cpu().with_memory())` → `cpu_usage()`
-  (100% = one core). Breathbar divides by logical CPU count to show "% of the Mac".
+- **Per process** ([SPEC-0005](../specs/SPEC-0005-process-snapshot.md) §3.3):
+  `sysinfo` `refresh_processes_specifics(All, true,
+  ProcessRefreshKind::nothing().with_cpu())` (`.with_cpu()` refreshes
+  `accumulated_cpu_time()`; no `.with_memory()`, which is RSS). CPU % comes from
+  Breathbar's own `accumulated_cpu_time()` deltas per `(pid, start_time)`, **not**
+  `cpu_usage()`: in 0.40.5 that value is only updated when CPU time grew, so a
+  stopped or idle process keeps its last non-zero value for ever. 100 = one core;
+  Breathbar divides by the logical CPU count to show "% of the Mac". A process seen
+  for the first time reads 0.
 - **Gotcha**: if reading `proc_pid_rusage` times directly, they are mach absolute
   time units on Apple Silicon — multiply by `mach_timebase_info` (125/3).
 
@@ -80,28 +86,68 @@ if r == 0 {
 Fails with `EPERM` for root and other users' processes (including `kernel_task` and
 `WindowServer`). Those go into the **macOS (system)** bucket, computed as
 `max(0, used − Σ readable footprints)` (used = app + wired + compressed), labelled "about".
+It is a **lower bound**: footprints count compressed pages at their uncompressed
+size, `used` counts the compressor at its compressed size, so under compression the
+bucket shrinks and can read 0 (SPEC-0005 §6, AC-14).
 
 ## Grouping processes into apps
 
+Implemented in [SPEC-0005](../specs/SPEC-0005-process-snapshot.md) (`processes/`,
+pure `group.rs` / `paths.rs` / `hosts.rs`).
+
 1. **Responsible PID** — `responsibility_get_pid_responsible_for_pid(pid)`, a
-   private libSystem symbol used by Activity Monitor and Stats. Resolve with `dlsym`
-   at runtime; if missing, skip to (2).
+   private libSystem symbol used by Activity Monitor and Stats. Resolved once with
+   `dlsym`; if missing (logged once at `info`), skip to (2). The host bundle is the
+   **main bundle** of the responsible process's executable: for
+   `<B>.app/Contents/MacOS/<file>`, `<B>.app`, climbing out of helper bundles
+   (a bundle inside another `.app` whose parent directory is not `Applications`, so
+   Simulator inside Xcode stays Simulator).
 2. **Outermost `.app` in the executable path** — `proc_pidpath`, cut at the first
    `*.app/` component (`…/Google Chrome.app/…/Google Chrome Helper (Renderer).app/…`
    → `Google Chrome.app`).
-3. **Parent chain** — walk `ppid` up to `launchd`.
+3. **Parent chain** — only when the SPI is missing or fails: walk `ppid` up (stop at
+   pid ≤ 1, 32 hops or a cycle). With the SPI, a process that disclaimed
+   responsibility stays its own row.
 
-**Exception — terminals and IDEs.** If the responsible app is a terminal or IDE
-(Terminal, iTerm, VS Code, …) or the process's `proc_pidpath` lies outside that
-app's bundle, the process is listed as its **own row**, named after its executable
-(`node`, `cargo`, `ffmpeg`). "Quit" on that row targets that pid (SIGTERM, then a
-confirmed SIGKILL) — never the host app. Covered by tests in SPEC-0014.
+**Keys are namespaced**, so two kinds never merge: `<bundle id>` (lower-case),
+`bundle:<path>` (bundle without an id), `exe:<path>` (standalone process),
+`name:<process name>` (no path), and `own:` + `exe:`/`name:` for own rows.
 
-Names and icons: `NSRunningApplication::runningApplicationWithProcessIdentifier` →
-`localizedName`, `bundleIdentifier`, `icon`. Without a running instance:
-`NSWorkspace::iconForFile(bundle_path)`. Icons are converted to PNG (via
-`NSBitmapImageRep`), base64-encoded, and **cached by bundle id**. AppKit calls run on
-the main thread (`run_on_main_thread`).
+**Exception — terminals and IDEs.** It applies when the responsible app is a
+terminal or IDE **and** the process's executable lies outside that app's bundle:
+
+- executable inside some other `.app` → that app's **normal row** (main-bundle
+  rule; e.g. `electron .` from Terminal is one "Electron" row, Xcode's `usr/bin/git`
+  counts under Xcode);
+- executable in no `.app` → its **own row**, keyed `own:exe:<path>` and named after
+  the executable (`node`, `cargo`, `rustc`); all processes of that executable form
+  one row;
+- `.xpc` services attributed to the host → the responsible process's own row if it
+  is one, otherwise an own row named after the XPC executable (in practice one
+  shared `com.apple.WebKit.WebContent` row).
+
+"Quit" on an own row targets **those pids** (SIGTERM per pid, then a confirmed
+SIGKILL), never the host app; an app row can also hold pids the app did not launch,
+which SPEC-0014 must quit per pid. Covered by tests in SPEC-0014.
+
+Dev hosts (exact ids, ASCII case-insensitive, plus the prefix `com.jetbrains.`):
+`com.apple.Terminal`, `com.googlecode.iterm2`, `dev.warp.Warp-Stable`,
+`dev.warp.Warp-Preview`, `com.mitchellh.ghostty`, `net.kovidgoyal.kitty`,
+`org.alacritty`, `com.github.wez.wezterm`, `co.zeit.hyper`, `org.tabby`,
+`com.microsoft.VSCode`, `com.microsoft.VSCodeInsiders`,
+`com.todesktop.230313mzl4w4u92` (Cursor), `com.google.antigravity`, `dev.zed.Zed`,
+`dev.zed.Zed-Preview`, `com.google.android.studio`, `com.anthropic.claude-code`
+(the Claude Code CLI host). Not listed: Xcode, Claude desktop.
+
+**Names** come from the bundle's `Info.plist` on the sampler thread, never the main
+thread: `NSBundle bundleWithPath` → `CFBundleDisplayName`, else `CFBundleName`, else
+the file stem; localised for the system languages; inside an autorelease pool;
+cached per bundle path for the app's lifetime (`NSBundle` caches each bundle for the
+life of the process anyway), so names refresh only on restart.
+
+**Icons** are deferred to SPEC-0011 (M3): `NSWorkspace::iconForFile(bundle_path)`,
+converted to PNG via `NSBitmapImageRep` and cached by bundle id, run lazily on the
+main thread (`run_on_main_thread`) for the visible rows only.
 
 ## Disk
 

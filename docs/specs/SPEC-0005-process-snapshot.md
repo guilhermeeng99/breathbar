@@ -2,12 +2,12 @@
 
 | Field | Value |
 | --- | --- |
-| Status | Approved (autonomous mode, 2026-12-20) |
+| Status | In progress (owner checks pending) |
 | Milestone | M1 |
 | Requirements | NFR-3 (per-process footprint ± 10%), NFR-1 (cost), NFR-2; inputs to FR-5 (tooltip reason) and FR-14/FR-15 (top apps, M3) |
 | Related ADRs | [ADR-0003](../architecture/decisions/0003-rust-owns-sampling.md), [ADR-0004](../architecture/decisions/0004-memory-pressure-and-footprint.md), [ADR-0005](../architecture/decisions/0005-no-telemetry.md) |
 | Depends on | SPEC-0004 (scheduler, `AppState`, `MemorySample.used`, the §3.3 scheduling contract); consumed by SPEC-0006 (tooltip reason), whose `RenderOutcome.elevate_processes` sets the 5 s cadence |
-| Branch / PR | `spec/0005-process-snapshot` / #? |
+| Branch / PR | `spec/0005-process-snapshot` (cut from `spec/0004-sampler-and-collectors`) / #? |
 | Created / Done | 2026-12-20 / — |
 
 ## 1. Summary
@@ -634,7 +634,7 @@ is a few hundred bytes each. Add the pid and bundle caches (and `NSBundle`'s own
 Agent checks run on this Mac (macOS 27, Apple Silicon) with a release build unless
 noted. "Owner check" items go to the [owner checklist](../owner-checklist.md).
 
-- [ ] AC-1: Unit tests (`paths.rs`):
+- [x] AC-1: Unit tests (`paths.rs`):
       - `main_bundle` for an app's main executable, for Simulator inside Xcode
         (→ `Simulator.app`), for a helper app's main executable in
         `Contents/Frameworks/…/X Helper.app/Contents/MacOS/X Helper` (→ the
@@ -643,11 +643,11 @@ noted. "Owner check" items go to the [owner checklist](../owner-checklist.md).
         (`Xcode.app/Contents/Developer/usr/bin/git` → `Xcode.app`);
       - `outermost_app` with zero, one and nested `.app` components;
       - `is_inside` with a look-alike prefix (`Foo.app` vs `Foo.app2`).
-- [ ] AC-2: Unit tests (`hosts.rs`): every listed id matches, also in other letter
+- [x] AC-2: Unit tests (`hosts.rs`): every listed id matches, also in other letter
       case, including `com.anthropic.claude-code`; `com.jetbrains.goland` matches
       by prefix; `com.apple.dt.Xcode`, `com.anthropic.claudefordesktop` and
       `com.jetbrainsx.foo` do not.
-- [ ] AC-3: Table-driven tests (`tests.rs`) with a fake `BundleLookup`, one case
+- [x] AC-3: Table-driven tests (`tests.rs`) with a fake `BundleLookup`, one case
       each:
       - Chrome helpers grouped through the responsible pid;
       - the same helpers with `Responsible::Unsupported` (outermost `.app`);
@@ -688,13 +688,13 @@ noted. "Owner check" items go to the [owner checklist](../owner-checklist.md).
       - CPU: 250 raw over 10 CPUs → 25.0, and a value above 100 is clamped;
       - the sort is total (equal memory → CPU → key);
       - `top_by_memory(5)` and `top_by_cpu(5)` with fewer than 5 apps.
-- [ ] AC-4: Unit tests (`mod.rs`):
+- [x] AC-4: Unit tests (`mod.rs`):
       - `should_refresh` is false 199 ms after the last refresh and true at 200 ms
         and with no previous refresh;
       - `cpu_raw`: 1000 ms of CPU over 2000 ms → 50.0; an unchanged CPU time → 0.0
         (the stale-value case); no previous value → 0.0; a CPU time lower than the
         previous one (never expected) → 0.0, no panic.
-- [ ] AC-5: Smoke tests (not ignored; run in CI on macOS):
+- [x] AC-5: Smoke tests (not ignored; run in CI on macOS):
       - `footprint(own pid)` is `Read(n)` with `n > 0`;
       - `footprint(1)` is `Unreadable` (launchd is root);
       - a pid that does not exist is `Gone`;
@@ -703,14 +703,14 @@ noted. "Owner check" items go to the [owner checklist](../owner-checklist.md).
         contain the test's own pid, and `system_bucket_bytes ≤ used_bytes`.
 
       No exact values are asserted, so the tests are not flaky on CI runners.
-- [ ] AC-6: The responsibility symbol resolves on macOS 27: a smoke test that
+- [x] AC-6: The responsibility symbol resolves on macOS 27: a smoke test that
       `responsible_pid(own pid)` is not `Unsupported`, plus the `Debug` line
       `responsibility SPI: available` at start in a **debug build** (`bun tauri
       build --debug`, run
       `src-tauri/target/debug/bundle/macos/Breathbar.app`, read
       `~/Library/Logs/io.github.guilhermeeng99.breathbar/Breathbar.log`). Without the symbol, grouping still works: AC-3 runs the
       Chrome-like fixtures with `Responsible::Unsupported`.
-- [ ] AC-7: **Per-process accuracy, agent check (NFR-3).**
+- [x] AC-7: **Per-process accuracy, agent check (NFR-3).**
       1. Run `cargo test --release -- --ignored dump_footprints --nocapture`. It
          prints `FP <pid> <bytes>` for every readable process.
       2. Within 1 s, run `top -l 1 -stats pid,mem`. `top` is setuid root, and its
@@ -728,7 +728,7 @@ noted. "Owner check" items go to the [owner checklist](../owner-checklist.md).
       4. For one multi-process app (a browser), check that the sum of its processes
          in Activity Monitor is within ± 10% of the app row from
          `cargo test --release -- --ignored dump_snapshot --nocapture`.
-- [ ] AC-9: **Grouping, agent check.** `dump_snapshot` prints every row (key, name,
+- [x] AC-9: **Grouping, agent check.** `dump_snapshot` prints every row (key, name,
       `own_row`, pids) and, for every readable pid, its responsible pid and path.
       1. Run `cargo test --release -- --ignored dump_snapshot --nocapture`. A
          scratchpad script checks, mechanically: for every pid `p` whose
@@ -747,7 +747,7 @@ noted. "Owner check" items go to the [owner checklist](../owner-checklist.md).
       and the Terminal row does not contain `yes`'s pid. Also from the same dump:
       the agent shell's own children (`cargo`, the test binary) are not in a
       "Claude Code" row.
-- [ ] AC-10: **CPU sanity, agent check.**
+- [x] AC-10: **CPU sanity, agent check.**
       1. The ignored test `busy_child_cpu` spawns `yes > /dev/null`.
       2. It refreshes twice, 2 s apart.
       3. It asserts that the child's raw CPU is between 80 and 110, and that the
@@ -758,7 +758,7 @@ noted. "Owner check" items go to the [owner checklist](../owner-checklist.md).
          child.
 
       Run with `cargo test --release -- --ignored busy_child_cpu`.
-- [ ] AC-11: **Cost, agent check (NFR-1).**
+- [x] AC-11: **Cost, agent check (NFR-1).**
       `cargo test --release -- --ignored process_refresh_cost --nocapture` runs 10
       refreshes 2 s apart and prints the CPU time of each, from
       `getrusage(RUSAGE_SELF)` deltas.
@@ -768,7 +768,7 @@ noted. "Owner check" items go to the [owner checklist](../owner-checklist.md).
       - cold refresh plus name lookups ≤ 300 ms.
 
       Record the process count, median and max in §7.
-- [ ] AC-12: **No main-thread work, review check.**
+- [x] AC-12: **No main-thread work, review check.**
       - `processes/` has no `MainThreadMarker`, `run_on_main_thread` or AppKit type.
       - `objc2-app-kit` is not used in it.
       - Every `NSBundle` call is inside `autoreleasepool`.
@@ -785,7 +785,7 @@ noted. "Owner check" items go to the [owner checklist](../owner-checklist.md).
       Pass: the second median is < 5 MB above the first. This shows no leak from
       the caches or missing autorelease pools. Record both medians (and the mean
       CPU of each window, an extra NFR-1 data point at the elevated cadence) in §7.
-- [ ] AC-14: **System bucket under compression, agent check (record only).**
+- [x] AC-14: **System bucket under compression, agent check (record only).**
       Run `dump_snapshot` once normally and once while
       `memory_pressure -l warn` holds the Mac at the warning level (stop it right
       after; it frees its memory on exit). Record `used`, Σ readable footprints,
@@ -899,15 +899,80 @@ public API and no extra binary.
 
 ## 7. Verification
 
-Filled when implementation is complete.
+Run on the test Mac (macOS 27, Apple Silicon, 10 logical CPUs, 16 KiB pages) on
+2026-12-20. Release builds unless noted.
+
+| AC | Result |
+| --- | --- |
+| AC-1 | Pass: 8 tests in `paths.rs` (main executable, Simulator in Xcode → `Simulator.app`, helper apps in Chrome and `X.app`, Electron under `node_modules`, Xcode's `usr/bin/git` → `Xcode.app`, zero/one/nested `.app`, `Foo.app` vs `Foo.app2`, file name and `.xpc`) |
+| AC-2 | Pass: 3 tests in `hosts.rs`: all 18 ids in original, lower and upper case; `com.jetbrains.*` by prefix; `com.apple.dt.Xcode`, `com.anthropic.claudefordesktop`, `com.jetbrainsx.foo`, `com.jetbrains.` and `""` do not match |
+| AC-3 | Pass: 18 table-driven tests (`tests.rs` 11, `host_tests.rs` 7) covering every listed case |
+| AC-4 | Pass: `should_refresh_guard` (199 ms false, 200 ms and `None` true) and `cpu_raw_arithmetic` (1000 ms over 2000 ms → 50.0; unchanged → 0.0; no previous → 0.0; lower than previous → 0.0; zero interval → 0.0) |
+| AC-5 | Pass: `footprint(own) = Read(n > 0)`, `footprint(1) = Unreadable`, `footprint(999 999) = Gone`; `sampler_smoke`: the guard refuses a refresh right after priming, then a refresh 250 ms later has readable > 0, unreadable > 0, the test's pid in a row and bucket ≤ used |
+| AC-6 | Pass: `own_path_and_responsible_pid` (not `Unsupported`); debug bundle log: `responsibility SPI: available` at 12:11:27.819, 19 ms after `sampler: started` |
+| AC-7 | Pass: `dump_footprints` (467 readable pids) vs `top -l 1 -stats pid,mem` (780 pids): 49 processes ≥ 20 MiB in `top`, **37** of them readable and compared (the other 12 belong to root or other users), **0** outside ± 10%, worst ratio **1.022** |
+| AC-8 | **Owner check**, in the [owner checklist](../owner-checklist.md) |
+| AC-9 | Pass: (1) **54** pids whose responsible pid is another process with a non-dev-host bundle, **0** violations (5 Chrome-helper/WebKit pids among them); (2) `yes` from `open -a Terminal run-yes.command`: row `own:exe:/usr/bin/yes`, `own_row = true`, pid 57354 with responsible pid 57340 (Terminal), and the Terminal row holds only `[57340]`; (3) the agent's own children are own rows (`own:exe:…/cargo`, `own:exe:/bin/bash`, `own:exe:/bin/zsh`, the test binary), and the "Claude Code" row (`com.anthropic.claude-code`) holds only the CLI's own pid |
+| AC-10 | Pass: `busy_child_cpu`: raw **99.9** (one core), row `own:exe:/usr/bin/yes` `cpu_pct` **9.99** = raw / 10; after `SIGSTOP`, raw **0.00** on the second refresh |
+| AC-11 | Pass: `process_refresh_cost` with **782** processes: steady-state CPU per refresh 19.0–25.8 ms, **median 21.1 ms** (budget 35), **max 25.8 ms**; cold (`new()` with its priming refresh + first refresh with 53 bundle name lookups) **78.1 ms** (budget 300) |
+| AC-12 | Pass (review): no `MainThreadMarker`, `run_on_main_thread`, AppKit type or `objc2_app_kit` in `processes/`; the only `NSBundle` calls are in `bundle::read_meta`, inside `autoreleasepool` |
+| AC-13 | Pass at the **30 s** cadence (release bundle binary started directly; `BREATHBAR_FORCE_LEVEL` arrives with SPEC-0006, so the 5 s cadence could not be forced yet and that run moves to SPEC-0006): `top -l 121 -s 5`, first sample dropped, 120 samples each. Minutes 5–15: median `mem` **22.0 MiB** (22–23), mean CPU **0.091%**; minutes 20–30: median **22.0 MiB** (22–23), mean CPU **0.077%**. Growth 0 MB (< 5 MB). The extra `refresh_memory_growth` test below covers the refresh count of the 5 s cadence |
+| AC-14 | Recorded (below) |
+
+**AC-14, system bucket under compression** (`dump_snapshot`; compressor = `vm_stat`
+"Pages occupied by compressor" × 16 KiB):
+
+| Run | `used` | Σ readable footprints | Bucket | Compressor |
+| --- | --- | --- | --- | --- |
+| At rest | 8.18 GiB | 5.82 GiB | 2.36 GiB | 1.47 GiB |
+| `memory_pressure -l warn` (level 2, reached after 30 s) | 12.13 GiB | 14.90 GiB | **0** | 6.47 GiB |
+
+As expected (§6): under pressure Σ readable footprints exceeds `used`, so the
+bucket saturates at 0. SPEC-0007 must not rely on it under pressure.
+
+**In the app** (debug bundle, `open -n …/Breathbar.app`): the first
+`processes: refreshed apps=375 readable=476 unreadable=317 took=37ms` came 1.16 s
+after the priming refresh, in the same `ran [Fast,DiskFree,DiskAvailable,Processes]`
+tick; then one every 30 s (`ran [Fast,Processes]`), `took=37ms` (debug build, wall).
+
+**Extra, memory growth** (`refresh_memory_growth`, release): 240 refreshes back to
+back after 20 warm-up ones (as many as AC-13's 20 minutes at 5 s): own footprint
+6.31 MiB → 5.98 MiB (−0.33 MiB), 54 bundles cached. No growth.
+
+Checks run from the worktree root: `bun install --frozen-lockfile`,
+`bun run typecheck`, `bun run test` (39 tests), `bun run build`; in `src-tauri`:
+`cargo fmt --check`, `cargo clippy --all-targets --locked -- -D warnings`,
+`cargo test --locked` (109 passed, 7 ignored; 41 passed and 5 ignored in `processes`); `bun tauri build --debug` and `bun tauri build`.
 
 ## 8. Implementation log
 
-Filled during/after implementation.
-
-- **Done:** …
-- **Problems → solutions:** …
-- **Follow-ups:** …
+- **Done:**
+  - `src-tauri/src/processes/`: `mod.rs` (types, `ProcessSampler`, `should_refresh`,
+    `cpu_raw`, `start()`, AC-4 tests), `group.rs`, `paths.rs`, `hosts.rs`,
+    `bundle.rs`, `ffi.rs`, `tests.rs` + `host_tests.rs` (AC-3), `live_tests.rs`
+    (AC-5 smoke; ignored `dump_snapshot`, `busy_child_cpu`, `process_refresh_cost`,
+    `refresh_memory_growth`; `dump_footprints` is in `ffi.rs`).
+  - SPEC-0004 plug-in, kept minimal: `ProcessRunner::refresh` returns
+    `Option<ProcessSnapshot>`; `execute` stores it in `AppState.processes` (only
+    when `Some`, so a refused refresh keeps the previous snapshot) under the same
+    lock as the sample, before the publisher runs; `worker::run` creates the
+    sampler with `processes::start()` before `now` (on `Err`: `error!` log,
+    `processes` stays `None`); `NoProcesses` removed; `FakeProcs` returns `None`.
+    The scheduler is unchanged: its 1 s start delay already puts the first
+    `Processes` job more than 250 ms after priming.
+  - `state.rs`: `pub processes: Option<ProcessSnapshot>`. `lib.rs`: `mod processes;`.
+  - Dependencies: `sysinfo = { version = "0.40.5", default-features = false,
+    features = ["system"] }` (process enumeration, start times and CPU time; no
+    rayon, no disk/network/GPU code). `objc2-foundation` gains the `NSBundle`
+    feature (app names off the main thread). `libc` was already a direct
+    dependency (SPEC-0004).
+- **Problems → solutions:** see the
+  [devlog](../devlog/2026-12-20-spec-0005-processes.md).
+- **Follow-ups:**
+  - SPEC-0006: consume `state.processes` in the tooltip; re-run AC-13 with
+    `BREATHBAR_FORCE_LEVEL=strained` (5 s cadence).
+  - SPEC-0011: icons; DTO; the bundle-id merge of two installs.
+  - M1 exit: revisit Xcode and Claude desktop on the dev-host list (§6).
 
 ## 9. Changes to this spec
 
@@ -917,3 +982,4 @@ Filled during/after implementation.
 | 2026-12-20 | Contract refinements: key also falls back to bundle path and `name:<process>`; `top_by_memory`, `top_by_cpu` and `readable_cpu_pct` helpers; icons deferred to SPEC-0011 | Found while designing; recorded here and reported to the M1 contract owner |
 | 2026-12-20 | Revised after independent review: CPU % from `accumulated_cpu_time()` deltas instead of sysinfo's stale `cpu_usage()` (finding 1); scheduling contract with SPEC-0004 (prime, first `Processes` ≥ prime + 250 ms, `Fast` before `Processes`, which `used_bytes`) (finding 0, D7); `com.anthropic.claude-code` added to the dev hosts (finding 2); terminal/IDE exception refined: inside another `.app` → that app by the main-bundle rule (which now climbs out of helper bundles), in no `.app` → own row, exact XPC rule (finding 3, D9); namespaced keys `own:`/`exe:`/`bundle:`/`name:` (finding 4); `Clone, Debug` derives, no `Arc` (finding 5); AC-9 made mechanical and Automation-free (finding 6); AC-13 uses `BREATHBAR_FORCE_LEVEL` in a release build and `top -l 121 -s 5` (finding 7, D8, D10); system bucket stated as a lower bound, AC-14 under pressure, flagged for SPEC-0007 (finding 8); doc-update list covers the AND condition and `.with_memory()` (finding 9); `NSBundle` cache documented, names refresh on restart, no cache clearing (finding 10); cadence follows `RenderOutcome.elevate_processes` (D1); AC-6 log check in a debug build (D10) | Independent review of the M1 specs and the central M1 decisions D1–D11 |
 | 2026-12-20 | Cross-spec consistency pass | Terminal/IDE-attributed executables inside another app's bundle now go into that app's normal row (app key, `own_row = false`, merged with the running app); own rows only for executables outside any `.app` (§3.1 key 5, §3.4 step 3, §3.5, AC-3, §6 note for SPEC-0014); exact `processes: refreshed …` debug line (§3.3 step 7); AC-13 binary path `Contents/MacOS/breathbar`; roadmap M1 SPEC-0005 line added to the docs to update (icon cache → SPEC-0011/M3) |
+| 2026-12-20 | Implementation deviations: (1) the AC-4 tests live in `mod.rs` but the AC-3 cases are split across `tests.rs` and `host_tests.rs`, and the ignored live tests (except `dump_footprints`, in `ffi.rs`) in `live_tests.rs`, to keep files under ~400 lines; (2) `Cargo.lock` also gains `ntapi` 0.4.3, sysinfo's Windows-only dependency, which is not compiled on macOS; (3) the XPC rule of §3.4 step 3 is applied to executables inside a `.xpc` bundle, looking one level up at the responsible process; (4) a responsible pid that is not in the enumeration (born mid-refresh) is added as a path-only `Gone` entry, so `group()` keeps the §3.2 signature; (5) `GroupTotals` also carries `readable_bytes`; (6) AC-13 ran at the 30 s cadence because `BREATHBAR_FORCE_LEVEL` comes with SPEC-0006, plus an extra in-process growth test; (7) `ProcessRunner::refresh` returns `Option<ProcessSnapshot>` (SPEC-0004 trait change) | Found while implementing |

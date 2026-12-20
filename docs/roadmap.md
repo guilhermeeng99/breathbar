@@ -98,7 +98,8 @@ Goal: the panel from the [UX spec](product/ux-spec.md) with live data.
 Specs:
 - `SPEC-0009` Panel shell & design tokens (light/dark, text sizes, a11y baseline)
 - `SPEC-0010` Verdict card + reasons
-- `SPEC-0011` Top apps (Memory/CPU switch, grouping, expand to processes)
+- `SPEC-0011` Top apps (Memory/CPU switch, grouping, expand to processes; app
+  icons and their cache, moved from SPEC-0005)
 - `SPEC-0012` Storage summary (bar, free, forecast line)
 - `SPEC-0013` Settings window v1 (language, text size, display mode)
 

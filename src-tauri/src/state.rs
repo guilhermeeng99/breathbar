@@ -3,12 +3,13 @@
 
 use std::sync::{Mutex, MutexGuard};
 
+use crate::processes::ProcessSnapshot;
 use crate::sampler::Sample;
 
 #[derive(Clone, Debug, Default)]
 pub struct AppState {
     pub latest: Option<Sample>,
-    // SPEC-0005 adds: pub processes: Option<ProcessSnapshot>,
+    pub processes: Option<ProcessSnapshot>,
 }
 
 pub type SharedAppState = Mutex<AppState>;
