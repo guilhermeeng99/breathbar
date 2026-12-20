@@ -250,12 +250,17 @@ fn tooltip_forecast_hidden_while_storage_critical() {
         (r.dims.storage.level, r.forecast),
         (StorageLevel::Critical, None)
     );
-    // Critical by hysteresis with available ≥ 10 GB: SPEC-0007 §3.5 gives the
-    // real-free wording; either way, no forecast suffix.
+    // Critical by hysteresis with available ≥ 10 GB and real free ≥ 7 GB:
+    // SPEC-0007 §3.5 gives the available wording, with no forecast suffix.
+    let v = view(&st.sample, &r, DisplayMode::A, PT);
+    assert_eq!(v.tooltip.lines().nth(2), Some("Disco: 12 GB livres"));
+    // Real free below 7 GB in the same zone: the real-free wording.
+    st.sample.disk = Some(disk(12 * GB, 6 * GB));
+    let r = st.at(7).clone();
     let v = view(&st.sample, &r, DisplayMode::A, PT);
     assert_eq!(
         v.tooltip.lines().nth(2),
-        Some("Disco: 8,0 GB realmente livres")
+        Some("Disco: 6,0 GB realmente livres")
     );
     st.sample.disk = Some(disk(9 * GB, 8 * GB));
     let r = st.at(10).clone();

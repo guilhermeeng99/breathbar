@@ -51,10 +51,14 @@ impl fmt::Display for LoadError {
     }
 }
 
-/// A missing file is an empty history.
+/// A missing file is an empty history. Bytes that are not UTF-8 are a content
+/// problem (`History`, moved aside by `open`), not an I/O error.
 pub fn load(path: &Path) -> Result<DiskHistory, LoadError> {
-    match fs::read_to_string(path) {
-        Ok(text) => DiskHistory::from_json(&text).map_err(LoadError::History),
+    match fs::read(path) {
+        Ok(bytes) => String::from_utf8(bytes)
+            .map_err(|e| HistoryError::Json(e.to_string()))
+            .and_then(|text| DiskHistory::from_json(&text))
+            .map_err(LoadError::History),
         Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(DiskHistory::default()),
         Err(e) => Err(LoadError::Io(e)),
     }

@@ -98,6 +98,16 @@ fn file_cases() {
     assert!(dir.join(BAD_FILE_NAME).exists());
     assert!(!path.exists());
 
+    // Bytes that are not UTF-8: corrupt content, moved aside, saving stays on.
+    let _ = fs::remove_file(dir.join(BAD_FILE_NAME));
+    fs::write(&path, [0xff, 0xfe, 0x00]).unwrap();
+    assert!(matches!(load(&path), Err(LoadError::History(_))));
+    let (opened, kept) = open(Some(path.clone()));
+    assert_eq!(opened, DiskHistory::default());
+    assert_eq!(kept.as_deref(), Some(path.as_path()));
+    assert!(dir.join(BAD_FILE_NAME).exists());
+    assert!(!path.exists());
+
     // A directory where the file should be: an I/O error disables saving.
     fs::create_dir_all(&path).unwrap();
     let (_, kept) = open(Some(path.clone()));

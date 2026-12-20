@@ -97,6 +97,50 @@ fn ac8_band_machine() {
     assert_eq!(storage_next(Low, None), Low, "None keeps the state");
     assert!(by_real_free(Critical, &disk(400 * GB, 3 * GB)));
     assert!(!by_real_free(Critical, &disk(4 * GB, 3 * GB)));
+    // 10–15 GB exit zone: the real-free wording only while real free < 7 GB.
+    let zone = STORAGE_CRITICAL_AVAILABLE + 2 * GB;
+    assert!(!by_real_free(
+        Critical,
+        &disk(zone, STORAGE_CRITICAL_EXIT_REAL_FREE)
+    ));
+    assert!(by_real_free(
+        Critical,
+        &disk(zone, STORAGE_CRITICAL_EXIT_REAL_FREE - 1)
+    ));
+}
+
+/// R7, R9 and R11 display times are written on entry: a republish with a
+/// sub-second `now`/`wall` offset and a wake (wall advances, `Instant` does
+/// not) leave every `since_wall` as it was (§3.4, AC-12).
+#[test]
+fn stateless_since_wall_is_written_once() {
+    let mut s = Stream::new();
+    s.sample.thermal = ThermalState::Serious;
+    s.sample.low_power = true;
+    s.sample.uptime_secs = UPTIME_HINT_SECS + 1;
+    let since = |r: &HealthReport| {
+        let mut v: Vec<(&'static str, u64)> = r
+            .reasons
+            .iter()
+            .map(|x| (x.kind.name(), x.since_wall))
+            .collect();
+        v.sort();
+        v
+    };
+    let first = since(s.at(0));
+    assert_eq!(
+        first,
+        vec![("Hot", WALL0), ("LongUptime", WALL0), ("LowPower", WALL0)]
+    );
+    // Same sample, 900 ms later by `Instant`, but `wall` already ticked over.
+    let now = s.t(0) + Duration::from_millis(900);
+    let r = s.engine.step(&s.sample, None, None, now, WALL0 + 1);
+    assert_eq!(since(&r), first, "no 1 s jitter");
+    // A one-hour sleep: new epoch, `Instant` +10 s, wall +3610 s.
+    s.sample.epoch += 1;
+    s.sample.at = s.t(10);
+    let r = s.engine.step(&s.sample, None, None, s.t(10), WALL0 + 3610);
+    assert_eq!(since(&r), first, "no drift across a sleep");
 }
 
 #[test]

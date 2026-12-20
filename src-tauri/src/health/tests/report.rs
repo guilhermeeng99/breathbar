@@ -189,6 +189,8 @@ fn forecast_since_and_critical_gate() {
     assert_eq!(r.dims.storage.level, StorageLevel::Critical);
     assert_eq!(r.forecast, None);
     assert_eq!(kinds(&r), vec!["DiskFull"]);
+    assert!(!r.reasons[0].by_real_free, "real free ≥ 7 GB");
+    assert_eq!(r.reasons[0].value, Some(12 * GB));
     s.sample.disk = Some(disk(16 * GB, 8 * GB));
     let r = s.at(10).clone();
     assert_eq!(r.dims.storage.level, StorageLevel::Low);

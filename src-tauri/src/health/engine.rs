@@ -26,12 +26,18 @@ pub fn wall_of(now: Instant, wall: u64, t: Instant) -> u64 {
     }
 }
 
-/// The start of a stateless condition (R3/R4 entry, R7–R9, R11).
-fn track(start: &mut Option<Instant>, holds: bool, at: Instant) {
+/// The start of a stateless condition (R7–R9, R11) and its display time,
+/// written once on entry (§3.4: display times change only with the state).
+fn track(
+    start: &mut Option<(Instant, u64)>,
+    holds: bool,
+    at: Instant,
+    wall_of: &impl Fn(Instant) -> u64,
+) {
     if !holds {
         *start = None;
     } else if start.is_none() {
-        *start = Some(at);
+        *start = Some((at, wall_of(at)));
     }
 }
 
@@ -53,10 +59,10 @@ pub struct HealthEngine {
     r4: RuleState,
     r5: RuleState,
     storage: StorageLevel,
-    hot_start: Option<Instant>,
-    warm_start: Option<Instant>,
-    low_power_start: Option<Instant>,
-    uptime_start: Option<Instant>,
+    hot_start: Option<(Instant, u64)>,
+    warm_start: Option<(Instant, u64)>,
+    low_power_start: Option<(Instant, u64)>,
+    uptime_start: Option<(Instant, u64)>,
     dims: Option<Dims>,
     verdict: Option<(Level, u64)>,
     forecast_since: Option<u64>,
@@ -157,22 +163,25 @@ impl HealthEngine {
                 ThermalState::Serious | ThermalState::Critical
             ),
             at,
+            &wall_of,
         );
         track(
             &mut self.warm_start,
             sample.thermal == ThermalState::Fair,
             at,
+            &wall_of,
         );
-        track(&mut self.low_power_start, sample.low_power, at);
+        track(&mut self.low_power_start, sample.low_power, at, &wall_of);
         track(
             &mut self.uptime_start,
             sample.uptime_secs > UPTIME_HINT_SECS,
             at,
+            &wall_of,
         );
         // 5. Dimensions.
         let dims = self.update_dims(sample, storage, now, wall);
         // 6. Reasons.
-        let mut reasons = self.reasons(sample, processes, &dims, forecast, &wall_of);
+        let mut reasons = self.reasons(sample, processes, &dims, forecast);
         // 7. Verdict.
         let verdict = [
             dims.memory.level,
@@ -184,13 +193,13 @@ impl HealthEngine {
         .max()
         .unwrap_or(Level::Ok);
         if verdict != Level::Ok
-            && let Some(start) = self.uptime_start
+            && let Some((_, since_wall)) = self.uptime_start
         {
             let mut r = Reason::plain(
                 ReasonKind::LongUptime,
                 Severity::Info,
                 Dimension::Uptime,
-                wall_of(start),
+                since_wall,
             );
             r.value = Some(sample.uptime_secs / 86_400);
             reasons.push(r);

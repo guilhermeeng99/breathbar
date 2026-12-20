@@ -185,7 +185,7 @@ fn disk_full(available: u64, real_free: u64) -> (Sample, HealthReport) {
         ..ok_sample()
     };
     let mut full = reason(ReasonKind::DiskFull, Severity::Critical, vec![]);
-    full.by_real_free = available >= STORAGE_CRITICAL_AVAILABLE;
+    full.by_real_free = by_real_free(StorageLevel::Critical, s.disk.as_ref().unwrap());
     (
         s,
         report(Level::Critical, StorageLevel::Critical, vec![full]),

@@ -554,8 +554,10 @@ The last three are new; the health model gets them in the same PR (Docs to updat
       livres — enche em ~8 dias" / "Disk: 38 GB free — full in ~8 days"; forecast 1
       → the `One` form; OK level with forecast shows it; the real-free line never
       has a suffix, even with a hand-built report that has both; a report from
-      the engine with storage Critical at 12 GB and a falling trend shows
-      SPEC-0006's line with no suffix; no forecast → SPEC-0006's line unchanged.
+      the engine with storage Critical at 12 GB (real free 8 GB) and a falling
+      trend shows the available line "Disco: 12 GB livres" with no suffix (real
+      free ≥ 7 GB, SPEC-0007 §3.5), and the real-free line once real free drops
+      to 6 GB; no forecast → SPEC-0006's line unchanged.
       The two `tray.tooltip.diskForecast*` keys exist in both catalogs and in
       `tray::view::KEYS`.
 - [x] AC-14: Manual (debug build): a throw-away scratchpad script reads this
@@ -720,7 +722,7 @@ Agent run, 2026-12-20, on the owner's Mac (time zone GMT, so local midnight is
 | AC-10 | Pass. `forecast_io::tests::file_cases` (also: a directory in the file's place is an I/O error and disables saving) |
 | AC-11 | Pass. `forecaster_stream`: 20 days × 100 steps, exactly one save and one trend recompute per day, forecast equal to `project(trend(..))` on every step |
 | AC-12 | Pass. `health::tests::report::{forecast_reason_is_info_only, forecast_since_and_critical_gate}` (a)–(e) |
-| AC-13 | Pass. `tray::view::tests::health_reasons::{tooltip_forecast_suffix, tooltip_forecast_hidden_while_storage_critical}`; both keys in both catalogs and in `KEYS`. The engine-made report at 12 GB with storage Critical shows no suffix; its disk line is the real-free form, because SPEC-0007 §3.5's `by_real_free` holds in the 10–15 GB exit zone (SPEC-0007 §8 follow-up) |
+| AC-13 | Pass. `tray::view::tests::health_reasons::{tooltip_forecast_suffix, tooltip_forecast_hidden_while_storage_critical}`; both keys in both catalogs and in `KEYS`. The engine-made report at 12 GB with storage Critical shows no suffix; with real free 8 GB its disk line is the available form ("Disco: 12 GB livres"), and with real free 6 GB the real-free form (SPEC-0007 §3.5 as changed by the code review fixes) |
 | AC-14 | Pass. Fixture from `df -k /` (capacity 494 332 366 848 B, available 11 775 975 424 B): 9 daily points 2026-12-11…2026-12-19 at 09:00, from available + 9 GB down to available + 1 GB, written by a throw-away scratchpad script. Debug app with `open -n --env BREATHBAR_DISK_HISTORY=<fixture>` (16:21:41): `forecast: history path overridden`, `history loaded (9 points)`, the app read `available=12.6GB`, `forecast: points=10 slope=-0.93GB/day forecast=Some(Forecast { days: 3, decline_per_day: 934298831 })`; an independent Python least-squares over the saved file gives the same slope (−934 298 831 B/day) and d = 2.83 → 3. `tray: apply … tooltip="…Disk: 12 GB free — full in ~3 days…"`. The fixture gained today's point (2026-12-20, 12 643 278 848 B). After a normal run (15:48), `~/Library/Application Support/io.github.guilhermeeng99.breathbar/disk-history.json` existed with only `version`, `capacity` and one `points` entry (`day`, `unix`, `available`) |
 | AC-15 | Pass. `thresholds::tests::values_match_the_health_model`; no new dependency (`Cargo.lock` unchanged); largest files `forecast/tests.rs` 323, `forecast_io.rs` 136, `forecast/history.rs` 165 lines; SPEC-0007 AC-19's purity grep matches nothing |
 
@@ -740,6 +742,18 @@ Agent run, 2026-12-20, on the owner's Mac (time zone GMT, so local midnight is
      its own; the first appended point saves it.
   3. A successful save logs `forecast: history saved (N points)` at `debug`.
 - **Problems → solutions:** see SPEC-0007 §8 (the 10–15 GB real-free wording).
+- **Code review fixes (2026-12-20):**
+  1. `forecast_io::load` used `fs::read_to_string`, so a history file whose
+     bytes are not UTF-8 failed as `io::ErrorKind::InvalidData` →
+     `LoadError::Io`: the file was never moved aside and saving was disabled on
+     every launch. `load` now reads bytes with `fs::read` and maps a UTF-8
+     failure to `HistoryError::Json` (`LoadError::History`), so §3.6's
+     move-aside path applies and saving stays on. Test: `file_cases` writes
+     `[0xff, 0xfe, 0x00]` and expects `open` → `Some(path)` and
+     `disk-history.bad.json`.
+  2. AC-13: SPEC-0007 §3.5's `by_real_free` now needs real free < 7 GB, so
+     the engine-made 12 GB Critical report (real free 8 GB) shows the available
+     line; the test also checks real free 6 GB → the real-free line.
 - **Follow-ups:** tune the constants with real-use `forecast:` debug lines; Q7
   (short-window storage rule) is answered "no for M2" in the roadmap.
 
@@ -751,3 +765,4 @@ Agent run, 2026-12-20, on the owner's Mac (time zone GMT, so local midnight is
 | 2026-12-20 | Revised after independent review | The forecaster moves to `TrayPublisher` (with `history_path: Option<PathBuf>`, None = no saving); the engine gets one input, `step(..., wall: u64, forecast: Option<Forecast>)`, and `new()`, `wall: u64` stay as SPEC-0007 has them; `WallTime` is the forecaster's only (#0, #2). Critical gate: no forecast or reason while storage is Critical, covering the 10–15 GB hysteresis (#1). AC-14 fixture uses this Mac's capacity and today's `available`, expected days checked against the `forecast:` log (#3). Only the two tooltip keys join `KEYS`; the panel reason sentence moves to SPEC-0010; no `reason.*` prefix (#5). `DiskForecast` reason's `since_wall`, `value` and fields defined (#6). §7 commands run from the root with subshells (#7). Roadmap Q7 answered: no for M2 (#8). New AC-12 cases. Rules longer than `EXIT_HOLD` (orchestrator decision on D7) do not apply to this spec | Independent review findings #0–#3, #5–#8 (#4 refuted) and the M2 cross-spec decisions |
 | 2026-12-20 | Cross-spec alignment (SPEC-0007/0008) | Binding cross-spec decisions. `step(&mut self, sample, processes, forecast: Option<&Forecast>, now: Instant, wall: u64)` (argument order and borrow; the gate uses `.copied()`). `Option<WallTime>` wherever the local date may be unknown (§3.2 decision text, §6 resolution 10, health-model doc edit). Purity: `clock.rs` and `file.rs` leave `health/forecast/` for one impure `src-tauri/src/forecast_io.rs` (split into `forecast_io/{clock.rs,file.rs}` past ~400 lines); AC-2/AC-10/AC-15 and §5/§7 paths follow. Order: pure types and history/forecaster first or with SPEC-0007; one PR for both recommended (header, §6). Publisher order observe → save → step → render, history loaded before `sampler::spawn`; Info reason-line fallback defined in SPEC-0007 §3.10. Q7 wording matches SPEC-0007 §2. `reason.*` prefix owned by SPEC-0010; `reason.storage.forecast` / `reason.storage.forecastOne` named here and adopted there (§3.7, §6) |
 | 2026-12-20 | Implementation deviations (§8): `forecast_io::{open, history_path}` helpers, tests in `forecast_io_tests.rs`; capacity set silently on first record; debug save line | Implementation (one PR with SPEC-0007) |
+| 2026-12-20 | Code review fixes | A non-UTF-8 history file is corrupt content (moved aside, saving on), not an I/O error (§3.6). AC-13 expectation follows SPEC-0007 §3.5's new `by_real_free` rule (real free < 7 GB): Critical at 12 GB with real free 8 GB shows "Disco: 12 GB livres". See §8 |

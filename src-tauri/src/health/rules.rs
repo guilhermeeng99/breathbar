@@ -106,10 +106,14 @@ pub fn storage_next(from: StorageLevel, disk: Option<&DiskSample>) -> StorageLev
     }
 }
 
-/// `DiskFull.by_real_free`: Critical while available alone would not be.
+/// `DiskFull.by_real_free`: Critical while available alone would not be, and
+/// real free space is what keeps it there (below the 7 GB exit value). In the
+/// 10–15 GB exit zone with `real_free` ≥ 7 GB the available wording is used.
 /// The tray then shows `real_free` with its own wording (SPEC-0006 §3.6).
 pub fn by_real_free(storage: StorageLevel, disk: &DiskSample) -> bool {
-    storage == StorageLevel::Critical && disk.available >= STORAGE_CRITICAL_AVAILABLE
+    storage == StorageLevel::Critical
+        && disk.available >= STORAGE_CRITICAL_AVAILABLE
+        && disk.real_free < STORAGE_CRITICAL_EXIT_REAL_FREE
 }
 
 /// The "shown free" bytes of a disk reason.

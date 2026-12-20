@@ -339,9 +339,11 @@ are.
   | Low | same | Ok if `available ≥ STORAGE_LOW_EXIT_AVAILABLE`, else Low |
   | Critical | — (stays) unless `available ≥ STORAGE_CRITICAL_EXIT_AVAILABLE` **and** `real_free ≥ STORAGE_CRITICAL_EXIT_REAL_FREE` | then Ok if `available ≥ STORAGE_LOW_EXIT_AVAILABLE`, else Low |
 
-  `DiskFull.by_real_free` is true when storage is Critical and
-  `available ≥ STORAGE_CRITICAL_AVAILABLE`, that is, available space alone would
-  not have made it Critical. The tray then shows the real-free wording
+  `DiskFull.by_real_free` is true when storage is Critical,
+  `available ≥ STORAGE_CRITICAL_AVAILABLE` (available space alone would
+  not have made it Critical) **and** `real_free < STORAGE_CRITICAL_EXIT_REAL_FREE`
+  (real free space is what keeps it Critical). In the 10–15 GB exit zone with
+  `real_free ≥ 7 GB` the available wording is used. The tray then shows the real-free wording
   (SPEC-0006 §3.6, "shown free"). This replaces SPEC-0006's `real_free <
   available` test, which can no longer decide it under the band hysteresis.
 - **Uptime (R11).** It is decided after the verdict, because it needs it. It never
@@ -846,7 +848,8 @@ snapshots. Boundary inputs are written from `thresholds::*` ± 1 unit (1 byte,
     `STORAGE_LOW_EXIT_AVAILABLE`;
   - `disk: None` → Ok with no reason;
   - `by_real_free` true for available 400 GB with real free 3 GB, false for
-    available 4 GB.
+    available 4 GB; in the 10–15 GB exit zone, false with real free
+    `STORAGE_CRITICAL_EXIT_REAL_FREE` and true one byte below.
 - [x] AC-9: Uptime. `UPTIME_HINT_SECS + 1` with memory Strained → `LongUptime`
   with `value` = 14 days. Exactly `UPTIME_HINT_SECS` → none. More than 14 days
   with verdict Ok → none.
@@ -1175,8 +1178,8 @@ scratchpad; on this disk-low Mac the glyph is amber throughout, as D13 predicts.
   - `tray_view` test for "storage Critical at 12 GB" (SPEC-0008 AC-13) expected
     the plain disk line, but §3.5 defines `by_real_free` as storage Critical with
     `available ≥ 10 GB`, which holds in the 10–15 GB hysteresis zone, so the line
-    is the real-free form ("Disco: 8,0 GB realmente livres"). The test asserts
-    that form (and no suffix); follow-up below.
+    is the real-free form ("Disco: 8,0 GB realmente livres"). Resolved by the
+    code review fixes below: `by_real_free` now also needs `real_free < 7 GB`.
   - Debug `took=` medians were above 300 µs under load. The culprit selection
     sorted ~390 rows every step; it is now one top-n pass. The runaway pass hashed
     every row's key and scanned every row against the host list per snapshot; it
@@ -1185,11 +1188,24 @@ scratchpad; on this disk-low Mac the glyph is amber throughout, as D13 predicts.
     drain fed the sample); found while removing it, fixed, and covered by
     `sampler::worker::tests::epoch_and_front_pids`.
 - **Follow-ups:**
-  - `by_real_free` in the 10–15 GB Critical exit zone shows `real_free` even
-    when it is above 5 GB (e.g. "8,0 GB realmente livres"). Consider requiring
-    `real_free < STORAGE_CRITICAL_EXIT_REAL_FREE` too (spec change).
   - AC-23 (memory stress) and AC-24 (owner) remain; the D13 substitution needs
     the owner's acceptance.
+
+- **Code review fixes (2026-12-20):**
+  1. R7 (Hot), R8 (Warm), R9 (LowPower) and R11 (LongUptime) recomputed their
+     `since_wall` every step as `wall − (now − start)`, which jittered by 1 s
+     (whole-second `wall` and `as_secs`) and drifted by the sleep length after a
+     wake (`Instant` stops in sleep, `wall` does not). `hot_start`,
+     `warm_start`, `low_power_start` and `uptime_start` are now
+     `Option<(Instant, u64)>` with the display time written once on entry, like
+     `RuleState`. Test: `thermal_storage::stateless_since_wall_is_written_once`
+     (sub-second republish and a new epoch with wall +1 h).
+  2. `by_real_free` (§3.5) requires `real_free < STORAGE_CRITICAL_EXIT_REAL_FREE`
+     as well (orchestrator decision): Critical at 10–15 GB available with real
+     free ≥ 7 GB shows "Disco: 12 GB livres". Tests: `ac8_band_machine`,
+     `report::forecast_since_and_critical_gate`,
+     `tray::view::tests::health_reasons::tooltip_forecast_hidden_while_storage_critical`.
+  3. SPEC-0008's history loader: see SPEC-0008 §8.
 
 ## 9. Changes to this spec
 
@@ -1215,3 +1231,4 @@ are numbered D1–D13 and referenced above.
 | 2026-12-20 | Revised after independent review | Report types defined in §3.4 (`HealthReport`, `Dims`, `DimState<L>`, full `ReasonKind`, `Severity`, `StorageLevel`, `Dimension`, derives) (#4). D7 rewritten: R3/R6 uncovered windows are `Eval::Unknown`, not clear; new AC-10 cases for R1/R3/R6 across a wake and a gap; `snap_reset_at` (#0). SPEC-0008 contract adopted: `new(DiskHistory)`, `step(…, wall: Option<WallTime>)`, `disk_history()`, `HealthReport.{forecast, disk_history_changed}`, `ReasonKind::DiskForecast { days }` as Info reason text only (FR-43, never a level); display times from `sample.wall`, not `now_unix()` at publish (#5). Purity rule and AC-19 grep scoped by path (`forecast/clock.rs`, `forecast/file.rs`, `tests/`) (#2). AC-19 threshold grep bounded and `from_secs` limited to `health/` and `tray/` (#3). Runaway stress window T0 + 330–370 s, plus an exact check from the first `hot=` ≥ 1 line (#1). Non-host frontmost precondition (#7). D13 for the disk-low exit, roadmap and owner-checklist items (#6). AC-7 reworded (#10). §3.9 AC-15 → AC-21 (#11). Gap-reset log line, rerun rule and §6 risk (#8, uncertain, applied as docs and logging only). Presence-gate false-positive risk recorded in §6 (#9, uncertain, not hardened) | Independent review of SPEC-0007 and the orchestrator's cross-spec decisions |
 | 2026-12-20 | Cross-spec alignment (SPEC-0007/0008) | Binding cross-spec decisions. `step(&mut self, sample, processes, forecast: Option<&Forecast>, now: Instant, wall: u64)`; `new()` takes no history; `disk_history()` and `HealthReport.disk_history_changed` removed; `HealthReport.forecast` is the gated value, copied unchanged by `forced`. `ReasonKind::DiskForecast` is a unit variant (`value = Some(days)`, `since_wall` per SPEC-0008 §3.5) and joins the §3.5 and §3.8 lists. D12 changes accordingly: display times come from the (`now`, `wall`) pair, not `sample.wall`. Purity: SPEC-0008's clock and file I/O move to `src-tauri/src/forecast_io.rs`; the AC-19 `clock.rs` / `file.rs` exclusions are removed (`std::fs` added to the grep). Order: SPEC-0008's pure parts first or in the same PR; one PR for both recommended (header, §6). `TrayPublisher { app, engine, forecaster, history_path }`, observe → save → step → render, history loaded before `sampler::spawn`; reason-line fallback arm for Info kinds. Q7 answered by SPEC-0008. `reason.*` keys owned by SPEC-0010 (§6) |
 | 2026-12-20 | Implementation deviations (§8): `runaway.rs` and `engine_parts.rs` added; R6 evaluations carried between snapshots; `is_dev_host` for `is_host`; `RuleState` field layout; `forced` culprit source; first verdict log line; explicit `NSRunningApplication` feature | Implementation (one PR with SPEC-0008) |
+| 2026-12-20 | Code review fixes | §3.5 `by_real_free` also needs `real_free < STORAGE_CRITICAL_EXIT_REAL_FREE`, so the 10–15 GB exit zone with real free ≥ 7 GB uses the available wording (orchestrator decision; AC-8 case added). R7–R9/R11 display times stored on entry instead of recomputed each step (§3.4 "written only when its state changes"; 1 s jitter and post-sleep drift). See §8 |

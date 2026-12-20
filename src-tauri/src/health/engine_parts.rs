@@ -84,7 +84,6 @@ impl HealthEngine {
         processes: Option<&ProcessSnapshot>,
         dims: &Dims,
         forecast: Option<Forecast>,
-        wall_of: &impl Fn(Instant) -> u64,
     ) -> Vec<Reason> {
         let mut out = Vec::new();
         let total = sample.cpu.total_pct;
@@ -146,7 +145,7 @@ impl HealthEngine {
                     .with_culprits(vec![culprit.clone()]),
             );
         }
-        if let Some(start) = self.hot_start {
+        if let Some((_, since_wall)) = self.hot_start {
             let severity = if sample.thermal == ThermalState::Critical {
                 Severity::Critical
             } else {
@@ -156,23 +155,23 @@ impl HealthEngine {
                 ReasonKind::Hot,
                 severity,
                 Dimension::Thermal,
-                wall_of(start),
+                since_wall,
             ));
         }
-        if let Some(start) = self.warm_start {
+        if let Some((_, since_wall)) = self.warm_start {
             out.push(Reason::plain(
                 ReasonKind::Warm,
                 Severity::Info,
                 Dimension::Thermal,
-                wall_of(start),
+                since_wall,
             ));
         }
-        if let Some(start) = self.low_power_start {
+        if let Some((_, since_wall)) = self.low_power_start {
             out.push(Reason::plain(
                 ReasonKind::LowPower,
                 Severity::Info,
                 Dimension::Thermal,
-                wall_of(start),
+                since_wall,
             ));
         }
         if let Some(d) = sample.disk.as_ref() {
