@@ -371,7 +371,9 @@ for the frontmost app); whichever of 0015/0016 merges second wires it:
    `.inner_size(ONBOARDING_WIDTH, height_for(text_size))`, `.resizable(false)`,
    `.maximizable(false)`, `.minimizable(false)`, `.center()`, `.visible(false)`,
    `.theme(None)`. `ONBOARDING_WIDTH = 480`; heights start at 560 / 620 / 690 pt
-   and are tuned so pt-BR fits without a scrollbar (AC-19). Build error →
+   and are tuned so pt-BR fits without a scrollbar (AC-19); since the owner's
+   Mac check they are 665 / 780 / 990 and "Começar" sits in a footer outside
+   the scrolling content (§8). Build error →
    `error!`, `dock::release(app, "onboarding", false)`, and the flag stays `false` (shown next launch).
 3. **Ready**: `onboarding_ready` shows and focuses it (activates the app; fine on
    a first launch the user started). Same 1.5 s fallback and `warn!` as
@@ -998,6 +1000,49 @@ Results (2026-12-20, macOS 27.0.1):
     the background `mark_onboarded` save finishes, so onboarding can show
     again next launch; §3.8 counts closing (button, Cmd-W, Começar) as seen,
     not quitting.
+- **Owner's Mac check fix (2026-12-20):** on the signed release build in
+  `/Applications` (macOS 27, English, Normal text size) the "Welcome to
+  Breathbar" window (480 × 610 pt) cut the bottom ~10 pt of "Get started"
+  and showed no bottom padding.
+  - Cause: the window was sized to the preview's measured content (597 pt)
+    with only 13 pt to spare, and the button was the last item of the
+    scrolling content: any extra height pushed it under the bottom edge,
+    and the overlay scrollbar gave no hint. The real window's content was
+    about 610 + 10 (cut) + 16 (padding) ≈ 636 pt, ~39 pt more than the
+    preview; the new 48 pt margin covers that.
+    The preview itself still measures 597 pt in both Chromium and a
+    WKWebView on macOS 27, so the exact source of the difference was not
+    reproduced outside the app.
+  - Fix: "Get started" moved into a footer (`.onboarding-actions`) outside
+    the scroll container: `main.onboarding-window` is a flex column, the
+    content (`.settings-scroll`, `min-height: 0`) takes the rest and
+    scrolls, the footer (`flex: none`, padding `0.75rem 1.25rem 1rem`, a
+    separator line on top) never does. The button is always whole and keeps
+    its bottom padding at any height, including when `fit` clamps the
+    window to a short screen. Tab order unchanged (switch → language →
+    Get started).
+  - Heights re-measured (dev preview with mocked IPC, `?window=onboarding&lang=…&text=…&login=…`,
+    480 pt wide, scroll container `scrollHeight` + footer `offsetHeight`;
+    Chromium in the Browser pane and an offscreen `WKWebView` gave the same
+    numbers):
+
+    | Text size | en (off) | pt-BR (off) | en / pt-BR `needsApproval` | `height_for` |
+    | --- | --- | --- | --- | --- |
+    | Normal | 613 | 613 | 692 / 692 | 610 → **665** |
+    | Grande | 705 | 731 | 796 / 845 | 725 → **780** |
+    | Muito grande | 856 | 940 | 958 / 1068 | 930 → **990** |
+
+    `height_for` = max of the two locales with the switch off + 48 pt
+    (`HEIGHT_MARGIN`), rounded up to 5 pt; `unavailable` is the same as off
+    or shorter. The approval note (`needsApproval`, after a user action) and
+    a save-error line are taller: there the content scrolls and the footer
+    stays. On a 1440 × 900 screen with the Dock, Grande and Muito grande are
+    clamped to 772 pt and scroll.
+  - Regression tests: Rust `heights_leave_a_margin_above_the_measured_content`
+    (every size ≥ measured + 48) and the `fit` value at Normal (665);
+    Vitest `%s: the start button is in a footer outside the scrolling
+    content` (pt-BR and en) and `the footer never shrinks and the content
+    scrolls above it` (settings.css rules).
 
 ## 9. Changes to this spec
 
@@ -1008,3 +1053,4 @@ Results (2026-12-20, macOS 27.0.1):
 | 2026-12-20 | Cross-spec consistency pass (M4) | `is_available` reads the Info.plist id (`objectForInfoDictionaryKey("CFBundleIdentifier")`, objc2-foundation 0.3.2 `NSBundle.rs:376-378`, downcast via objc2 0.6.5 `retained.rs:325`) before SPEC-0015's `set_application`, not `bundleIdentifier()` which SPEC-0015's swizzle can turn into `com.apple.Terminal`; AC-2 fakes that case (§3.2, header). `update` now has SPEC-0015's shared fallible signature `update<E>(app, FnOnce(&Settings) -> Result<Settings, E>) -> Result<SettingsView, UpdateError<E>>`, `set`/`mark_onboarded` use `Infallible` (§3.7). Canonical field order shared with 0015/0017: `onboarded` declared last; AC-4 checks it is last instead of one exact string; full golden given; hand-written `Default` gains `onboarded` if SPEC-0015 is in; TS `SettingsPatch` is the shared `Pick<…, PatchKey>` without `onboarded`. `onboarding.json` grants `notification:allow-is-permission-granted` once SPEC-0015 is in (§3.5, AC-10). Onboarding window events feed SPEC-0015's `notify::focus` (§3.8, AC-5) so a notification during onboarding is `Drop(AppActive)`. §4 preamble notes debug bundles stay in notification dry run. Step 9 logs through SPEC-0015's redacting `Debug`. §6 lists the shared pieces | Verified cross-spec review findings (SPEC-0015/0017) |
 | 2026-12-20 | Implemented; status In progress (owner checks pending) | AC-1–AC-11 and AC-22 verified, AC-12 in part (§7); AC-13–AC-19 and AC-21 moved to the owner checklist (the agent could not interact with its window); AC-20, AC-23–AC-26 owner. Deviations in §8: `radio-group.tsx`, onboarding resize on text size, AC-2's `rg` scope, `error!` in `apply`, lock-only `objc2-security`, heights 610/725/930 and 860/1010/1165 |
 | 2026-12-20 | Code review fixes | `useLoginItem`: busy (switch disabled) until the first status read; stale `get_login_item` reads dropped after a change or `login-item:changed` (generation counter); the login error line remounts per failure (`failures` key) so VoiceOver re-announces it. Each with a regression test (§8). Merge with SPEC-0015/0019 recorded in §8 |
+| 2026-12-20 | Owner Mac check: "Get started" clipped | "Get started" moved to a footer outside the scrolling content; heights re-measured in the dev preview (613 / 731 / 940 pt) and set to 665 / 780 / 990 (+48 pt margin); regression tests in Rust and Vitest (§8) |

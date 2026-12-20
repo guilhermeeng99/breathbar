@@ -146,3 +146,11 @@ All notable user-facing changes. Format based on
   shows a placeholder window in Portuguese or English. No user-facing features yet.
 - ADR-0011: free distribution (self-signed, not notarized); no public release
   before v1.0.0.
+
+### Fixed
+- The welcome window no longer cuts off **Começar** (Get started) at the
+  bottom: the button sits in its own footer and the window is a little
+  taller, at every text size (SPEC-0016).
+- While the folders are being checked, the storage section says "Verificando
+  as pastas…" once instead of twice, and no longer shows a "Verificar agora"
+  that does nothing until the check ends (SPEC-0020).

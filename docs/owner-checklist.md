@@ -14,7 +14,8 @@ links to its detailed section; the boxes live there, not here.
    `837aebe81bc46485be5924fcbf434da4593345fa`, expires 2036-12-17). The agent
    committed the certificate and set `CERT_SHA1` and the README "verify" lines.
    Backup done (AC-12): p12 + password in the private Google Drive folder
-   Projetos/Breathbar; the local folder is in the Trash. Left: the AC-10 launch check.
+   Projetos/Breathbar; the local folder is in the Trash. AC-10 (launch from
+   `/Applications`) done 2026-12-20: SPEC-0024 is Done.
    → [SPEC-0024](#spec-0024-about-5-minutes)
 2. **Updater key** (SPEC-0021): **done 2026-12-20** (key number
    `99FFF3C4B8AFBF6C`). The `signing` environment has the `main` and `v*`
@@ -33,6 +34,16 @@ links to its detailed section; the boxes live there, not here.
 4. **Checks on your Mac**, spec by spec, on builds signed with step 1's
    identity (`scripts/sign-local.sh`). Also remove the stale "Media & Apple
    Music" grant (SPEC-0018 section). → [Checks on your Mac](#checks-on-your-mac)
+   **Partly done 2026-12-20** (signed release bundle in `/Applications`,
+   [devlog](devlog/2026-12-20-owner-mac-check.md)). That run covered, without
+   ticking any box below whose exact steps it did not follow: SPEC-0002 tray
+   icon and panel basics (icon in the menu bar, panel opens from it);
+   SPEC-0016 onboarding shown on first launch and done; SPEC-0020 a scan on
+   the real home (26.5 s, no TCC prompt); SPEC-0017 modes A/B/C applied live
+   and mode D hid the item behind the notch/overflow. It also found two UI
+   bugs, fixed in the next PR: "Get started" clipped in onboarding (SPEC-0016
+   AC-19) and "Checking folders…" shown twice (SPEC-0020). Re-check both on
+   the next signed build.
 5. **First rc tag**, never published: after the agent's `0.1.0-rc.1` bump PR,
    `scripts/release.sh --tag 0.1.0-rc.1`, check the draft, delete or keep it
    (SPEC-0021 AC-11, [runbook](process/releasing.md)).
@@ -395,6 +406,10 @@ selects or opens folders; it never moves or deletes anything.
       Detalhes, each with a visible focus ring; Enter and Space activate;
       Esc closes. At Grande and Muito grande nothing clips or overlaps and
       the reveal buttons sit below the about text.
+- [ ] **Re-check (2026-12-20 fix):** during a first scan with no result,
+      "Verificando as pastas…" shows once (under the heading) and the scan
+      line offers no "Verificar agora"; during a rescan with rows, it shows
+      once in the scan line (SPEC-0020 §8).
 - [ ] **AC-15, VoiceOver and wording:** VoiceOver reads the list as a list
       with its count, each row's name, size, sentence and "Mostrar no
       Finder: {name}", the toggle's expanded state, and announces
@@ -662,7 +677,9 @@ tail -f ~/Library/Logs/io.github.guilhermeeng99.breathbar/Breathbar.log | grep -
       Começar with a visible ring; Space toggles; arrows change the language;
       Return on Começar finishes.
 - [ ] **AC-19, sizes:** onboarding and Settings at Normal / Grande / Muito
-      grande, pt-BR and English: no clipped text. Settings is now taller than
+      grande, pt-BR and English: no clipped text. (2026-12-20 run: "Get
+      started" was clipped at 610 pt, English, Normal; fixed with a footer
+      and 665 / 780 / 990 pt heights, SPEC-0016 §8. Check it again.) Settings is now taller than
       most laptop work areas (with notifications, login, storage and "Sobre":
       measured 1261 / 1563 / 1815 pt), so it is clamped and scrolls there;
       say whether that is acceptable or you want a wider/two-column Settings
@@ -722,10 +739,15 @@ Needed for the M4 checks and the v1.0 release. Runbook:
       the agent; it commits the public certificate, runs AC-8…AC-11 and AC-13,
       and sets `CERT_SHA1` in `scripts/install.sh` with the README "verify"
       lines (SPEC-0023). Done 2026-12-20: AC-8, AC-9, AC-11 (CI `signing-check.yml` green), AC-13 pass (SPEC-0024 §7).
-- [ ] **AC-10:** copy the signed release bundle from `scripts/sign-local.sh`
+- [x] **AC-10:** copy the signed release bundle from `scripts/sign-local.sh`
       to `/Applications`, open it (Open Anyway once), check the tray icon and
       panel, and that the log shows `sampler: sample` and a process snapshot
-      with footprints (hardened runtime breaks nothing).
+      with footprints (hardened runtime breaks nothing). Done 2026-12-20
+      (CDHash `e0db8538…1012`; no Gatekeeper prompt for a local copy, so
+      "Open Anyway" stays with SPEC-0023 O-2; SPEC-0024 §7). The
+      `sampler: sample` line itself was not seen (it is debug-level): accepted
+      on substitute evidence, `sampler: started` in the log plus the panel's
+      live verdict and per-app numbers.
 
 ## Release (SPEC-0021..0023, M6) — only you tag and publish
 

@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Locale } from "@/lib/i18n";
 import type { PanelSnapshot, RescanAck, StorageScanDto } from "@/lib/ipc";
 import { resetPanelStore, usePanelStore } from "@/stores/panel-store";
+import storageCss from "@/styles/storage.css?raw";
 import { mockResizeObserver } from "@/test/resize-observer";
 import { captureListeners, fixtures, renderPanel } from "@/test/render-panel";
 
@@ -172,5 +173,47 @@ describe("scan line (AC-7)", () => {
     fireEvent.click(button());
     expect(rescans()).toHaveLength(0);
     expect(announce()).toBeEmptyDOMElement();
+  });
+
+  /** Visible elements whose whole text is `text` (the `sr-only` status excluded). */
+  const visible = (text: string) =>
+    [...document.querySelectorAll("p, span")].filter((el) => el.textContent === text && !el.closest(".sr-only"));
+  const statuses = (text: string) => screen.getAllByRole("status").filter((el) => el.textContent === text);
+
+  // Regression (owner's Mac check, 2026-12-20): "Checking folders…" showed
+  // twice (list and scan line) and the line offered "· Check now" while running.
+  describe.each([
+    ["pt-BR", "Verificando as pastas…", "Verificar agora"],
+    ["en", "Checking folders…", "Check now"],
+  ] as const)("running shows the text once (%s)", (locale, running, scanNow) => {
+    it("first scan, no result: the list says it, the line offers nothing", async () => {
+      show(withScan({ result: null, lastAttemptUnix: null }, 0, fixtures["snapshot-scan-never"]), locale);
+      fireEvent.click(button());
+      await flush();
+      expect(visible(running)).toHaveLength(1);
+      expect(visible(running)[0]).toHaveClass("cat-note");
+      expect(statuses(running)).toHaveLength(1);
+      expect(line()).not.toHaveTextContent("·");
+      expect(line().querySelector("span")).toBeNull();
+      // Still in the DOM (focus kept), disabled, hidden unless keyboard-focused.
+      expect(button()).toHaveTextContent(scanNow);
+      expect(button()).toHaveAttribute("aria-disabled", "true");
+      expect(button()).toHaveClass("scan-button");
+    });
+
+    it("with a previous result: rows in the list, the line says it", () => {
+      show(withScan({ running: true }), locale);
+      expect(visible(running)).toHaveLength(1);
+      expect(line()).toContainElement(visible(running)[0] as HTMLElement);
+      expect(line()).not.toHaveTextContent("·");
+      expect(document.querySelectorAll("#storage-category-list > li")).toHaveLength(3);
+      expect(statuses(running)).toHaveLength(0);
+    });
+  });
+
+  it("the disabled button is hidden only without keyboard focus", () => {
+    const start = storageCss.indexOf('.scan-button[aria-disabled="true"]:not(:focus-visible) {');
+    expect(start).toBeGreaterThan(-1);
+    expect(storageCss.slice(start, storageCss.indexOf("}", start))).toMatch(/clip-path: inset\(50%\)/);
   });
 });

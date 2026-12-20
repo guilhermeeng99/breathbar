@@ -29,4 +29,4 @@ milestone are listed in the [roadmap](../roadmap.md).
 | [SPEC-0021](SPEC-0021-release-workflow.md) | Release workflow | M6 | In progress (owner step pending) |
 | [SPEC-0022](SPEC-0022-updater.md) | In-app updater | M6 | In progress (owner checks pending) |
 | [SPEC-0023](SPEC-0023-install-guide.md) | Install guide | M6 | In progress (owner step pending) |
-| [SPEC-0024](SPEC-0024-self-signed-identity.md) | Self-signed code-signing identity | M4 | In progress (owner step pending) |
+| [SPEC-0024](SPEC-0024-self-signed-identity.md) | Self-signed code-signing identity | M4 | Done |
