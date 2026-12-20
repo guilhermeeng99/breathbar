@@ -264,7 +264,7 @@ The roadmap and the M0 section list the same order.
       `gh api repos/guilhermeeng99/breathbar/rulesets/<id>` matches
       `.github/rulesets/main.json`.
 - [x] AC-7: A second push to the same PR cancels the earlier run.
-- [ ] AC-8: Warm-cache run times are recorded in §7. Target: the whole workflow
+- [x] AC-8: Warm-cache run times are recorded in §7. Target: the whole workflow
       takes under 10 minutes.
 - [x] AC-9: Every `uses:` line is pinned to a 40-character SHA with a version
       comment, and every checkout sets `persist-credentials: false`.
@@ -315,7 +315,7 @@ links go in §7.
 | AC-5 | ✅ #9 (unknown permission in the capability) failed **Rust** and **App build**; Frontend passed. |
 | AC-6 | ✅ Ruleset id `30038843`, created from the file after `main` was green. A direct `git push origin main` was rejected with "GH013 … Changes must be made through a pull request. 3 of 3 required status checks are expected." The live ruleset equals the file, after adding the two default fields GitHub fills in (`required_reviewers: []`, `require_extra_approval_for_unattributed_changes: true`). |
 | AC-7 | ✅ A second push to #6 cancelled the first run (`50606724564 cancelled`). |
-| AC-8 | ◐ The first warm-cache run is this results PR (#10); times are recorded in the devlog entry. Cold runs already finish under 4 minutes. |
+| AC-8 | ✅ Warm cache (PR #10): Rust 31 s, App build 40 s, Frontend 17 s. The whole workflow takes about 1 minute, against a target of 10. |
 | AC-9 | ✅ All 11 `uses:` lines are pinned to 40-character SHAs with version comments, checked against the tags with `gh api`. Every checkout sets `persist-credentials: false`. |
 | AC-10 | ◐ Dependabot ran for all three ecosystems right after the merge (`bun`, `cargo`, `github_actions`; all successful), and the `dependabot.yml` check passed on #3. It opened no PRs yet (nothing past the cooldown), so "first PRs pass CI" is still pending. The dependency graph API returned 404 for the tokens used, so whether Bun alerts appear was not confirmed. |
 | AC-11 | ✅ `AGENTS.md` lists each job's commands in the same order as `ci.yml`; `CONTRIBUTING.md` points to it. |
