@@ -16,10 +16,14 @@ links to its detailed section; the boxes live there, not here.
    Backup done (AC-12): p12 + password in the private Google Drive folder
    Projetos/Breathbar; the local folder is in the Trash. Left: the AC-10 launch check.
    → [SPEC-0024](#spec-0024-about-5-minutes)
-2. **Updater key** (SPEC-0021): with your admin `gh` account,
-   `scripts/create-updater-key.sh --set-github-secrets`, back it up, tell the
-   agent; it commits `plugins.updater.pubkey` and pins its key number. The
-   `release-tags` ruleset it needs is already live.
+2. **Updater key** (SPEC-0021): **done 2026-12-20** (key number
+   `99FFF3C4B8AFBF6C`). The `signing` environment has the `main` and `v*`
+   policies and the two updater secrets; the agent committed
+   `plugins.updater.pubkey` and pinned its key number (SPEC-0021 AC-10).
+   Backup: private Google Drive folder "Projetos/Breathbar/Chave de
+   atualização (updater)" holds the password, the `.pub` and a README.
+   Left: add `breathbar-updater.key` there, then delete
+   `~/Breathbar-updater-20261220/`.
    → [SPEC-0021](#spec-0021-about-10-minutes)
 3. **Confirm the release job layout**: SPEC-0021 was amended during
    implementation to split the release into `build` → `sign` → `updater-sign`
@@ -52,10 +56,11 @@ and a check → download → verify → `ready` run against a local server (spec
 (SPEC-0024) is not set up yet. Every step below uses a throwaway minisign key
 and a server on `127.0.0.1`; nothing reaches GitHub.
 
-- [ ] **AC-14:** the updater key, done once in the
-      [SPEC-0021 section](#spec-0021-about-10-minutes) below (its AC-10). The
-      agent then commits `plugins.updater.pubkey` and pins its key number in
-      `src-tauri/src/updater/config_tests.rs` (`EXPECTED_KEYNUM`).
+- [ ] **AC-14:** the updater key, done in the
+      [SPEC-0021 section](#spec-0021-about-10-minutes) below (its AC-10) on
+      2026-12-20; the pubkey is committed and `EXPECTED_KEYNUM` pins
+      `99FFF3C4B8AFBF6C`. Tick it once `breathbar-updater.key` is in the Drive
+      backup folder.
 - [ ] **AC-12 / AC-13 (needs the signing identity):** from the repository
       root, `scripts/updater-e2e.sh`. About 5 minutes: two signed debug builds,
       then the old 0.0.0 bundle (in a temp folder, never `/Applications`)
@@ -734,19 +739,20 @@ Runbook: [releasing](process/releasing.md). Needs the SPEC-0024 identity first
 - [x] The `release-tags` ruleset is live (id 30068266, created 2026-12-20 and
       checked against `.github/rulesets/release-tags.json`, SPEC-0021 AC-9):
       only admins can create, move or delete `v*` tags.
-- [ ] From the repository root, with your **admin** account active
+- [x] From the repository root, with your **admin** account active
       (`gh auth switch` to it), run
       `scripts/create-updater-key.sh --set-github-secrets` once. It creates the
       updater key, writes its public key into `src-tauri/tauri.conf.json`, adds
       the `v*` tag rule to the `signing` environment and uploads the two updater
       secrets. Without the flag it prints the `gh` commands instead (AC-10).
-- [ ] Store `breathbar-updater.key` and `password.txt` in your password manager
-      (one entry, "Breathbar updater key"), then delete the output folder
-      `~/Breathbar-updater-YYYYMMDD/`. Losing either means installed copies can
-      no longer auto-update.
-- [ ] Leave the `tauri.conf.json` change in the working tree and tell the agent;
-      it commits the pubkey. If the script stopped midway, follow what it
-      printed (runbook §6, "Interrupted run").
+      Done 2026-12-20: key number `99FFF3C4B8AFBF6C`; `signing` has `main` +
+      `v*` and the four secrets (checked read-only by the agent).
+- [ ] Back up `breathbar-updater.key` and `password.txt`: private Google Drive
+      folder "Projetos/Breathbar/Chave de atualização (updater)". The password,
+      the `.pub` and a README are there; **add `breathbar-updater.key`**, then
+      delete the output folder `~/Breathbar-updater-20261220/`. Losing either
+      means installed copies can no longer auto-update.
+- [x] The agent committed the pubkey and pinned its key number (2026-12-20).
 - [ ] First tag, after the agent's `0.1.0-rc.1` bump PR is merged, with your
       **admin** account still active (only admins may create or delete `v*`
       tags): `scripts/release.sh --tag 0.1.0-rc.1`. **A pushed tag is public**

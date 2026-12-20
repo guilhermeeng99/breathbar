@@ -7,9 +7,9 @@ use serde_json::Value;
 
 use super::env::ENDPOINT;
 
-/// The key number of the owner's key, pinned when SPEC-0021's owner run
-/// commits `plugins.updater.pubkey` (AC-1, AC-14). `None` until then.
-const EXPECTED_KEYNUM: Option<[u8; 8]> = None;
+/// The key number of the owner's key (AC-1, AC-14), in the box's byte order.
+/// minisign prints it reversed: `99FFF3C4B8AFBF6C` (owner run of 2026-12-20).
+const EXPECTED_KEYNUM: Option<[u8; 8]> = Some([0x6c, 0xbf, 0xaf, 0xb8, 0xc4, 0xf3, 0xff, 0x99]);
 
 const CONF: &str = include_str!("../../tauri.conf.json");
 const TEST_PUB: &str = include_str!("../../tests/fixtures/updater/test.pub");

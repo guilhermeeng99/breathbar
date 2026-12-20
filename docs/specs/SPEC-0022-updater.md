@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Status | In progress (owner checks pending) |
+| Status | In progress (owner checks pending; key committed and pinned 2026-12-20) |
 | Milestone | M6 |
 | Requirements | FR-65, NFR-9 (the update part: same identity and no Gatekeeper step after the first install), NFR-4 (CSP unchanged), NFR-1, NFR-2 (no extra wake-ups worth measuring), NFR-5, NFR-6, NFR-10 |
 | Related ADRs | [ADR-0005](../architecture/decisions/0005-no-telemetry.md), [ADR-0011](../architecture/decisions/0011-free-distribution-self-signed.md), [ADR-0002](../architecture/decisions/0002-distribution-outside-app-store.md), [ADR-0003](../architecture/decisions/0003-rust-owns-sampling.md) |
@@ -683,11 +683,11 @@ Run on 2026-12-20 from the worktree root (macOS 27, Apple silicon).
 | `bun install --frozen-lockfile`, `typecheck`, `test`, `build` | pass; Vitest 52 files / 784 tests |
 | `cargo fmt --check`, `cargo clippy --all-targets --locked -- -D warnings` | clean |
 | `cargo test --locked` | 523 passed, 16 ignored (31 `updater::*` + `settings::tests_updater`) |
-| `bun tauri build --debug` | builds with no pubkey and no `createUpdaterArtifacts` (§3.1-7: the committed config changes no build) |
+| `bun tauri build --debug` | builds with no pubkey and no `createUpdaterArtifacts` (§3.1-7: the committed config changes no build); again on 2026-12-20 with the owner's pubkey committed: builds, no updater artifacts, no signing key needed |
 
 | AC | Result | How |
 | --- | --- | --- |
-| AC-1 | pass | `updater::config_tests`: exact endpoint, `requireSignedVersion`, no `createUpdaterArtifacts`, no other key; pubkey absent (valid state) and `EXPECTED_KEYNUM = None`; the decoder accepts `test.pub` and rejects `""`, a double encoding, the raw box and junk; plus a CSP test (AC-8) |
+| AC-1 | pass | `updater::config_tests`: exact endpoint, `requireSignedVersion`, no `createUpdaterArtifacts`, no other key; at implementation the pubkey was absent (valid state) with `EXPECTED_KEYNUM = None`; since 2026-12-20 the owner's pubkey is committed and `EXPECTED_KEYNUM` pins key number `99FFF3C4B8AFBF6C` (bytes `6c bf af b8 c4 f3 ff 99` as in the key box; minisign prints them reversed), `pubkey_is_absent_or_decodes` passes; the decoder accepts `test.pub` and rejects `""`, a double encoding, the raw box and junk; plus a CSP test (AC-8) |
 | AC-2 | pass | `updater::schedule::tests` (7): startup delay from thread start, 24 h / 4 h, `auto` off, clock back, `MAX_WAIT`, panel rule on its boundaries, at most 4 offline panel checks an hour |
 | AC-3 | pass | `updater::machine::tests` (9) with a fake `Source`; every transition published once |
 | AC-4 | pass | `updater::source::mock_server_tests`: `TcpListener` on 127.0.0.1:0, mock runtime with the plugin and `test.pub` as is; newer → `Some` + download equals the payload; equal, older, `204` → `None`; `404` → `NotFound`; tampered payload, other key, 9.9.9 vs signed 1.2.3, unversioned → `Signature`; only `linux-x86_64` → `Target`; manifests with both SPEC-0021 platform keys |
@@ -700,7 +700,8 @@ Run on 2026-12-20 from the worktree root (macOS 27, Apple silicon).
 | AC-11 | pass | Ran `make-updater-fixtures.sh` twice (`TMPDIR` in the scratch folder): its temp folder is gone after each run, no `secret key` in the output, `check-no-private-keys.sh` green; the second run's fixtures (committed) pass AC-4 |
 | AC-12 | **not run (owner)** | `updater-e2e.sh` stops at `sign-local.sh`: "no packaging/macos/breathbar-codesign.cer" (SPEC-0024's owner step is pending). Its key step ran and its temp folder was removed. Moved to the owner checklist |
 | AC-13 | partly | Files: every new file under its §3.12 limit; docs of §5 updated. RSS: needs AC-12's real package; in the local-server run below RSS was 97.7 MB at launch and 94.2 MB in `Ready` (611-byte fixture package), so staging adds nothing visible. Owner's AC-12 run prints the real line |
-| AC-14–AC-16 | owner | Owner checklist, "SPEC-0022" section |
+| AC-14 | owner, nearly done | 2026-12-20: key `99FFF3C4B8AFBF6C` created, pubkey committed and pinned (AC-1), the two minisign secrets in `signing`, policies `main` + `v*` (SPEC-0021 AC-10, verified with read-only `gh api`). Open: the owner is adding `breathbar-updater.key` to the private Google Drive folder "Projetos/Breathbar/Chave de atualização (updater)" (password, `.pub` and README already there) |
+| AC-15, AC-16 | owner | Owner checklist, "SPEC-0022" section |
 
 Extra (not an AC): the same debug bundle with `BREATHBAR_UPDATER_ENDPOINT` →
 `serve-static.ts` on 127.0.0.1 (fixture manifest 1.2.3, `test.pub` via
@@ -833,3 +834,4 @@ in both locales and at Muito grande.
 | 2026-12-20 | Implemented; status In progress (owner checks pending) | AC-1–AC-11 pass, AC-13 in part, AC-12 blocked by the missing signing identity (owner); deviations in §8 (`Source::download` returns bytes, generic `prepare_with`, `remaining`/`wait` helpers, last-attempt-only panel rule, loopback `no_proxy`, relaunch loses debug env overrides); merged after SPEC-0019: full golden pinned, `height_for` 1500 / 1860 / 2170 |
 | 2026-12-20 | Code review fixes | `updater-e2e.sh`: AC-12 counts only sampler ticks after the 0.0.1 start line, within 30 s; AC-13 measures `Ready` in its own run without `APPLY_WHEN_READY`; checks in `scripts/lib/updater-e2e-checks.sh` with Vitest tests (§3.8, AC-13). `get_update_status`/`update:changed` carry a `seq` (`Stamped`), the store drops older values and bootstraps after its listeners (§3.5, §3.7). Details in §8 |
 | 2026-12-20 | Rebased after SPEC-0020/0021/0023; e2e and fixture scripts use SPEC-0021's archive recipe (`updater_tgz`) and `tauri signer sign --app-version` instead of `createUpdaterArtifacts` (§3.2, §3.8, §8) | SPEC-0021's amended job layout makes the release tar.gz with `tar` in `package.sh`; the tests must exercise the same archive |
+| 2026-12-20 | Owner's pubkey committed (SPEC-0021 AC-10); AC-1 pins `EXPECTED_KEYNUM` = `99FFF3C4B8AFBF6C`; §7 AC-1/AC-14 rows and the debug build row updated | SPEC-0021 owner step done; AC-1 asks the agent to pin the key number with the commit |

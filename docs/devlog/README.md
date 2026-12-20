@@ -27,6 +27,7 @@ Entry template:
 
 | Date | Entry |
 | --- | --- |
+| 2026-12-20 | [Updater key created, pubkey committed](2026-12-20-updater-key.md) |
 | 2026-12-20 | [Signing identity created, certificate committed](2026-12-20-signing-identity.md) |
 | 2026-12-20 | [M6 wrap-up: feature-complete for v1.0](2026-12-20-m6-wrap-up.md) |
 | 2026-12-20 | [SPEC-0022: in-app updater](2026-12-20-spec-0022.md) |
