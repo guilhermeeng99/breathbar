@@ -173,6 +173,7 @@ pub fn classify_root_errno(errno: i32, root: &Path, ctx: &AccessContext) -> Opti
 | --- | --- | --- |
 | relative path; any `.` or `..` component | the syscall path would differ from the checked one | `Skip` |
 | `~/Desktop`, `~/Documents`, `~/Library/Mobile Documents`, `~/Library/CloudStorage`, `*.photoslibrary`, `~/Library/Application Support/AddressBook`, `~/Library/Calendars`, `/Volumes/*`, anything outside `~` not listed by SPEC-0018 | TCC folder prompts, iCloud downloads, Photos/Contacts/Calendars prompts, removable and network volume prompts | `Skip` |
+| `~/Library/Caches/{com.apple.AMPLibraryAgent,com.apple.iTunes,com.apple.iTunesCloud,com.apple.itunescloudd,com.apple.Music,com.apple.podcasts,com.apple.TV,tvapp_bag}` | walking `~/Library/Caches` raised a `kTCCServiceMediaLibrary` prompt (SPEC-0018 AC-13 run, 2026-12-20; the folder is not logged, so every Apple Music/TV/iTunes cache) | `Skip` |
 | `~/Downloads` | own TCC prompt | `Open` if `scan_downloads && !downloads_denied`; `Blocked(DownloadsDenied)` if denied; else `Blocked(DownloadsNotAllowed)` |
 | `~/Library/Containers/*`, `~/Library/Group Containers/*` | other apps' data: may prompt "access data from other apps" (macOS 14+, group containers 15+) | `Open` only if `fda == Granted`; else `Blocked(FullDiskAccess)` **without touching** |
 | FDA-only places (`~/.Trash`, `~/Library/Mail`, `~/Library/Messages`, `~/Library/Application Support/MobileSync`, `~/Library/Safari`) | TCC-protected; fail with a silent `EPERM` (§3.1-2), but nothing gains from touching them | `Open` only if `fda == Granted`; else `Blocked(FullDiskAccess)` **without touching** |
@@ -217,15 +218,22 @@ the scanner, `refresh` and SPEC-0020's reveal all call it by this name.
 
 ```rust
 // privacy/fda.rs
-pub trait Opener { fn open_dir(&self, path: &Path) -> Result<(), i32>; } // Err(errno)
-pub struct RealOpener;                                                    // libc::open + close
+pub trait Opener { fn open_dir(&self, home: &Path, rel: &str) -> Result<(), i32>; } // Err(errno)
+pub struct RealOpener;                                    // privacy::nofollow openat + close
 pub fn probe(home: &Path, opener: &dyn Opener) -> FdaState;               // privacy::fda::probe
 ```
 
 Probes, in order, all directories under the real home: `Library/Safari`,
-`.Trash`, `Library/Mail`, `Library/Messages`. The real opener calls
-`libc::open(path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC)`
-and closes the descriptor at once: **no byte is read**, no directory is listed.
+`.Trash`, `Library/Mail`, `Library/Messages`. The real opener goes through
+`privacy::nofollow` (shared with SPEC-0018's walker): it opens the home once
+(`nofollow::open_home`; the home path itself may contain a symlink such as
+`/var` → `/private/var`), then calls
+`openat(home_fd, rel, O_RDONLY | O_DIRECTORY | O_NOFOLLOW_ANY | O_NONBLOCK | O_CLOEXEC)`
+(`nofollow::DIR_FLAGS`, via `nofollow::open_dir_below`) and closes both
+descriptors at once: **no byte is read**, no directory is listed. A symlink in
+any component below the home (`~/Library` → elsewhere) fails with `ELOOP`,
+which counts as an "other error", so the probe never opens a place outside
+the home.
 First success → `Granted` (later probes not called). Else any `EPERM` →
 `Denied`. Else (all `ENOENT`, or only other errors such as `EACCES`) →
 `Unknown`, which the gate and the UI treat like `Denied`. SPEC-0018's
@@ -499,9 +507,12 @@ Still to edit in this spec's implementation PR:
       directories under the given home; first success → `Granted` (later
       probes not called); `EPERM` + `ENOENT` → `Denied`; all `ENOENT` →
       `Unknown`; `EACCES` alone → `Unknown`; no path outside the home (no
-      `TCC.db`) is ever passed to the opener. The real opener's flag constant
-      is `O_RDONLY|O_DIRECTORY|O_NOFOLLOW|O_NONBLOCK|O_CLOEXEC` and it never
-      calls `read` (code review + test of the constant).
+      `TCC.db`) is ever passed to the opener (it receives the home and a
+      relative path). The real opener uses `privacy::nofollow`:
+      `openat(home_fd, rel, O_RDONLY|O_DIRECTORY|O_NOFOLLOW_ANY|O_NONBLOCK|O_CLOEXEC)`
+      (`nofollow::DIR_FLAGS`), refuses a symlinked ancestor below the home
+      (`ELOOP`), and never calls `read` (code review + tests of the constant
+      and of a symlinked `~/Library` in a temporary home).
 - [ ] AC-2: `gate` table tests: every row of §3.3, including look-alikes
       (`~/Desktop2` → `Open`, `~/Documents/../Library/Caches` → `Skip`,
       `~/Library/./Caches` → `Skip`, relative `Library/Caches` → `Skip`,
@@ -685,3 +696,5 @@ Filled during/after implementation.
 | 2026-12-20 | Draft | M5 |
 | 2026-12-20 | Revised after independent review | (1) One FDA contract owned here: `StorageDto.access: AccessDto` with `fda` `granted`/`denied`/`unknown`, `blockedCount`, exported `AccessRow({ access })`; SPEC-0020's `full_disk_access`/`FdaDto`/`"missing"`/`blocked_count`/`FdaCard` replaced (§3.10); row label follows UX §3.4 ("Lugares que não consigo ver (N)"). (2) Settings: "Armazenamento" is a new fieldset after "Início de sessão"; `scanDownloads` after `onboarded`; hand-written `Default`, full golden re-pinned, `height_for` retuned; AC-20; UX §4 line in files table. (3) Downloads hook is step 8a of SPEC-0013's apply chain (`privacy::on_downloads_enabled`), covering `allow_downloads` and `set_settings`; AC-10 covers both and the no-op transitions. (4) Probe drops TCC.db and reuses SPEC-0018's `fda::probe` (Safari, .Trash, Mail, Messages), extended to three values. (5) `AccessState::default().fda == Unknown`; `refresh(BeforeScan)` is synchronous and returns the value the scan uses; only Launch/PanelShown spawn. (6) §3.1-4 listing claim marked unverified; AC-13 gains a read-only before/after FDA-list check. (7) `Privacy_FilesAndFolders` evidence recorded as weaker; AC-14 accepts the fallback; denied item names the path. (8) `gate` skips relative and `.`/`..` paths, no normalisation. (9) AC-4 tests thread ids/injected spawner instead of `MainThreadMarker`. (10) SPEC-0022 exit rule cited; AC-11 guards it. (11) `BREATHBAR_FAKE_FDA` changes only the UI; AC-19. (12) One `BlockedPlace` per catalog unit; sub-folder errors only mark `complete: false`; `fullDiskAccess` only for FDA-gated roots | Independent review findings (contract mismatch with SPEC-0020, settings integration, hook location, probe target, race on scan start, unverified TCC side effect, deep-link evidence, path normalisation, vacuous test, relaunch exit rule, debug override prompt risk, blocked-place granularity) |
 | 2026-12-20 | Cross-spec consistency pass (M5/M6) | Probe is `privacy/fda.rs` `pub fn probe(home, &dyn Opener) -> FdaState` (§3.2, §3.4, AC-1), no `storage_scan::fda`, no `BREATHBAR_SCAN_FDA`; `gate` blocks FDA-only places (`.Trash`, Mail, Messages, MobileSync, Safari) without touching them unless `fda == Granted`, "catalog gate" wording removed (§3.3, AC-2, AC-3); root-only `BlockedPlace { category, part, root, reason }` per `(category, part)`, gated or errored sub-folders only in `unreadable_dirs`, ids `deviceBackups`/`mailMessages` (§3.3); new `access_context` builds every context; `BREATHBAR_FAKE_FDA`: UI follows the fake, context narrows only (`denied`/`unknown` anywhere, `granted` only with `BREATHBAR_SCAN_HOME`), AC-19 split into UI and new AC-21; AC-3 asserts `unreadable_dirs`, `complete: false` moved to SPEC-0020 AC-1; `Settings.scan_node_modules` opt-in with checkbox, strings, rescan hook (§2, §3.7, §3.8, AC-9, AC-10); field order `… onboarded, scanDownloads, scanNodeModules, autoCheckUpdates`, fieldsets "Início de sessão" → "Armazenamento" → "Atualizações" → "Sobre", soft merge with SPEC-0022 (second pins golden, retunes `height_for`); §3.10 reduced to the SPEC-0013 delta (siblings aligned); screen checks: agent only through an already-granted tool, else owner | Verified cross-spec findings (SPEC-0018/0019/0020/0022 contract mismatches, FR-40 opt-in had no owner) |
+| 2026-12-20 | §3.3: `Skip` rows for the Apple media caches under `~/Library/Caches` (added by SPEC-0018's implementation, which writes `gate` first). Observation for §3.1-2 / AC-13: on the debug bundle the probe produced one `kTCCServiceSystemPolicyAllFiles` request with `preflight=no` from sandboxd (result `authValue=0`, no `AUTHREQ_PROMPTING`), so "no `preflight=no` request at all" does not hold for the app; AC-13 should look for `AUTHREQ_PROMPTING` | SPEC-0018 AC-12/AC-13 bundle run: one MediaLibrary prompt 24 ms into the `appCaches` walk |
+| 2026-12-20 | §3.4, AC-1: the probe is `openat(home_fd, rel, O_RDONLY\|O_DIRECTORY\|O_NOFOLLOW_ANY\|O_NONBLOCK\|O_CLOEXEC)` via `privacy::nofollow` (home opened once, followed); `Opener::open_dir(home, rel)` | Aligns the text with SPEC-0018's code review fix: `O_NOFOLLOW` only refused a symlink in the last component, so a symlinked `~/Library` could be followed out of the home |

@@ -14,8 +14,8 @@ Pacebar, whose polling lives in JavaScript (see
 | Panel window | `tauri-nspanel` 2.1.x from crates.io | Non-activating NSPanel, like Pacebar |
 | Native APIs | `objc2`, `objc2-foundation`, `objc2-app-kit`, `objc2-service-management`, `libc`, `mach2` | No Swift |
 | Metrics | `sysinfo` (process list, CPU) + direct `sysctl` / `host_statistics64` / `proc_pid_rusage` | see [metrics collection](metrics-collection.md) |
-| Storage scan | `jwalk` or `getattrlistbulk`, utility QoS | see [storage scanning](storage-scanning.md) |
-| Plugins | `tauri-plugin-log`, `-notification`, `-updater`, `-process` | Autostart via `SMAppService`, not the plugin. No `-opener`: System Settings and Activity Monitor open through `system_links.rs` (`NSWorkspace`, a closed list of targets, SPEC-0012). No `-store`: settings are a typed `settings.json` written atomically with `std::fs` (SPEC-0013 §3.2), like the disk history (SPEC-0008); both use `atomic_file.rs` |
+| Storage scan | `getattrlistbulk`, background QoS ([SPEC-0018](../specs/SPEC-0018-category-scanner.md) §3.2) | see [storage scanning](storage-scanning.md) |
+| Plugins | `tauri-plugin-log`, `-notification`, `-updater`, `-process` | Autostart via `SMAppService`, not the plugin. No `-opener`: System Settings and Activity Monitor open through `system_links.rs` (`NSWorkspace`, a closed list of targets, SPEC-0012). No `-store`: settings are a typed `settings.json` written atomically with `std::fs` (SPEC-0013 §3.2), like the disk history (SPEC-0008) and the scan cache (SPEC-0018); all three use `atomic_file.rs` |
 | Frontend | React 19, TypeScript (strict), Tailwind CSS 4, Zustand 5, Base UI / shadcn-style components, lucide icons | |
 | Tooling | Bun, Vite, Vitest + Testing Library, `cargo fmt` / `clippy` / `test` | `rust-toolchain.toml` pinned (sysinfo MSRV 1.95) |
 

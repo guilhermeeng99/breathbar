@@ -1,7 +1,9 @@
 # Storage scanning (milestone M5)
 
-Design notes for FR-40…FR-42. The detailed spec will be written in
-`docs/specs/` when M5 starts; this page fixes the constraints.
+Design notes for FR-40…FR-42. The scanner is
+[SPEC-0018](../specs/SPEC-0018-category-scanner.md) (implemented: `src-tauri/src/storage_scan/`,
+path policy in `src-tauri/src/privacy/gate.rs`, owned by
+[SPEC-0019](../specs/SPEC-0019-full-disk-access.md)); this page fixes the constraints.
 
 ## Categories
 
@@ -30,6 +32,12 @@ Design notes for FR-40…FR-42. The detailed spec will be written in
   triggers a TCC prompt).
 - Run at `QOS_CLASS_BACKGROUND`, with a time budget; cache results with a timestamp;
   re-scan daily or on demand.
+- Read metadata with `getattrlistbulk` (one syscall per batch of entries, no
+  `lstat` per file); never descend a directory whose `ATTR_DIR_MOUNTSTATUS` marks
+  a mount point or trigger (`ATTR_CMN_DEVID` alone misses mount points).
+- Never touch the Apple media caches under `~/Library/Caches` (`com.apple.Music`,
+  `com.apple.iTunesCloud`, `com.apple.TV`, …): walking them raised a Media &
+  Apple Music (`kTCCServiceMediaLibrary`) prompt (2026-12-20).
 - Unreadable locations (EPERM) are **reported**, not hidden: "N places I can't see".
 
 ## Full Disk Access

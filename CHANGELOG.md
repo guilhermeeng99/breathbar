@@ -7,6 +7,15 @@ All notable user-facing changes. Format based on
 ## [Unreleased]
 
 ### Added
+- Category scanner (SPEC-0018, no UI yet): once a day in the background, and
+  on request, Breathbar measures app caches, Xcode, package caches, Docker,
+  Trash, Downloads, iPhone backups, Mail and Messages attachments (and, if you
+  opt in later, `node_modules` folders) and counts local Time Machine
+  snapshots. It reads only folder metadata, never follows links or enters other
+  volumes, and never touches a place that could show a privacy prompt
+  (Desktop, Documents, iCloud, Photos, Downloads without your consent, Apple
+  media caches); places it cannot see without Full Disk Access are reported,
+  not hidden. Results are kept in a small file with sizes only, no paths.
 - Settings window (SPEC-0013): "Ajustes" in the panel (or Cmd-,) opens a small
   window to choose the menu bar display (icon only, or icon plus a word when
   something is heavy), the text size (Normal / Grande / Muito grande) and the

@@ -154,7 +154,7 @@ Exit criteria:
 ## M5 — Storage insights
 
 Specs:
-- `SPEC-0018` Category scanner (rules in [storage scanning](architecture/storage-scanning.md))
+- [`SPEC-0018`](specs/SPEC-0018-category-scanner.md) Category scanner (rules in [storage scanning](architecture/storage-scanning.md)) — implemented, owner checks pending
 - `SPEC-0019` Full Disk Access flow and "places I can't see"
 - `SPEC-0020` Storage section v2 (categories, Show in Finder)
 

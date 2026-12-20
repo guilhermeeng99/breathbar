@@ -1,0 +1,171 @@
+//! The category table (SPEC-0018 §3.4), pure. Roots are relative to the home;
+//! the order is the scan order. Path policy is not here: `privacy::gate`
+//! decides what may be touched. Carve-outs are derived from the table.
+
+use std::path::{Path, PathBuf};
+
+use super::{CategoryId, PartId};
+
+/// A root below the home.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Root {
+    Fixed(&'static str),
+    /// Every `Library/Developer/Xcode/*DeviceSupport` directory, expanded by the
+    /// walker (and by the cache path rebuild).
+    DeviceSupportGlob,
+}
+
+/// One catalog unit `(category, part)`: the granularity of `BlockedPlace`.
+#[derive(Clone, Copy, Debug)]
+pub struct Unit {
+    pub category: CategoryId,
+    pub part: Option<PartId>,
+    pub roots: &'static [Root],
+}
+
+/// The parent of the `deviceSupport` glob.
+pub const XCODE_DIR: &str = "Library/Developer/Xcode";
+
+/// `*DeviceSupport` (e.g. `iOS DeviceSupport`, `watchOS DeviceSupport`).
+pub fn is_device_support(name: &[u8]) -> bool {
+    name.len() > b"DeviceSupport".len() && name.ends_with(b"DeviceSupport")
+}
+
+const fn unit(category: CategoryId, part: Option<PartId>, roots: &'static [Root]) -> Unit {
+    Unit {
+        category,
+        part,
+        roots,
+    }
+}
+
+use CategoryId as C;
+use PartId as P;
+use Root::Fixed as F;
+
+/// Catalog order. `nodeModules` has no static root: a bounded search (§3.5).
+pub const CATALOG: &[Unit] = &[
+    unit(C::Trash, None, &[F(".Trash")]),
+    unit(C::Downloads, None, &[F("Downloads")]),
+    unit(C::AppCaches, None, &[F("Library/Caches")]),
+    unit(
+        C::Xcode,
+        Some(P::DerivedData),
+        &[F("Library/Developer/Xcode/DerivedData")],
+    ),
+    unit(
+        C::Xcode,
+        Some(P::Archives),
+        &[F("Library/Developer/Xcode/Archives")],
+    ),
+    unit(C::Xcode, Some(P::DeviceSupport), &[Root::DeviceSupportGlob]),
+    unit(
+        C::Xcode,
+        Some(P::Simulators),
+        &[
+            F("Library/Developer/CoreSimulator/Devices"),
+            F("Library/Developer/CoreSimulator/Caches"),
+        ],
+    ),
+    unit(C::PackageCaches, Some(P::Npm), &[F(".npm")]),
+    unit(C::PackageCaches, Some(P::Yarn), &[F("Library/Caches/Yarn")]),
+    unit(C::PackageCaches, Some(P::Pnpm), &[F("Library/pnpm/store")]),
+    unit(C::PackageCaches, Some(P::Bun), &[F(".bun/install/cache")]),
+    unit(
+        C::PackageCaches,
+        Some(P::Cargo),
+        &[F(".cargo/registry"), F(".cargo/git")],
+    ),
+    unit(
+        C::PackageCaches,
+        Some(P::Gradle),
+        &[F(".gradle/caches"), F(".gradle/wrapper/dists")],
+    ),
+    unit(C::PackageCaches, Some(P::Maven), &[F(".m2/repository")]),
+    unit(C::PackageCaches, Some(P::Pip), &[F("Library/Caches/pip")]),
+    unit(C::PackageCaches, Some(P::Go), &[F("go/pkg/mod")]),
+    unit(
+        C::PackageCaches,
+        Some(P::Homebrew),
+        &[F("Library/Caches/Homebrew")],
+    ),
+    unit(
+        C::PackageCaches,
+        Some(P::CocoaPods),
+        &[F("Library/Caches/CocoaPods")],
+    ),
+    unit(
+        C::Docker,
+        None,
+        &[F("Library/Containers/com.docker.docker/Data/vms")],
+    ),
+    unit(
+        C::DeviceBackups,
+        None,
+        &[F("Library/Application Support/MobileSync/Backup")],
+    ),
+    unit(C::MailMessages, Some(P::MailData), &[F("Library/Mail")]),
+    unit(
+        C::MailMessages,
+        Some(P::MessagesAttachments),
+        &[F("Library/Messages/Attachments")],
+    ),
+    unit(C::NodeModules, None, &[]),
+];
+
+/// Category ids in catalog order, each once.
+pub fn categories() -> Vec<CategoryId> {
+    let mut out: Vec<CategoryId> = Vec::new();
+    for u in CATALOG {
+        if !out.contains(&u.category) {
+            out.push(u.category);
+        }
+    }
+    out
+}
+
+/// The units of `id`, in catalog order.
+pub fn units(id: CategoryId) -> impl Iterator<Item = &'static Unit> {
+    CATALOG.iter().filter(move |u| u.category == id)
+}
+
+/// Categories reported with `parts`.
+pub fn is_multi_part(id: CategoryId) -> bool {
+    units(id).any(|u| u.part.is_some())
+}
+
+/// The static roots of `id` (one part, or every part with `None`). The
+/// `deviceSupport` glob is not expanded here.
+pub fn roots(id: CategoryId, part: Option<PartId>, home: &Path) -> Vec<PathBuf> {
+    units(id)
+        .filter(|u| part.is_none() || u.part == part)
+        .flat_map(|u| u.roots.iter())
+        .filter_map(|r| match r {
+            Root::Fixed(rel) => Some(home.join(rel)),
+            Root::DeviceSupportGlob => None,
+        })
+        .collect()
+}
+
+/// Other units' roots strictly below one of `unit`'s roots: skipped by its walk
+/// (so `appCaches` leaves `Yarn`, `pip`, `Homebrew` and `CocoaPods` to
+/// `packageCaches`).
+pub fn carve_outs(unit: &Unit, home: &Path) -> Vec<PathBuf> {
+    let own: Vec<PathBuf> = static_roots(unit, home);
+    CATALOG
+        .iter()
+        .filter(|u| !std::ptr::eq(*u, unit))
+        .flat_map(|u| static_roots(u, home))
+        .filter(|r| own.iter().any(|o| r != o && r.starts_with(o)))
+        .collect()
+}
+
+fn static_roots(unit: &Unit, home: &Path) -> Vec<PathBuf> {
+    unit.roots
+        .iter()
+        .filter_map(|r| match r {
+            Root::Fixed(rel) => Some(home.join(rel)),
+            Root::DeviceSupportGlob => None,
+        })
+        .collect()
+}

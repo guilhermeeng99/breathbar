@@ -2,13 +2,13 @@
 
 | Field | Value |
 | --- | --- |
-| Status | Approved (autonomous mode, 2026-12-20) |
+| Status | In progress (owner checks pending) |
 | Milestone | M5 |
 | Requirements | FR-40, FR-41; data for FR-17, FR-33 and FR-42 (their UI is SPEC-0019/0020); NFR-1, NFR-2, NFR-3, NFR-4, NFR-10, NFR-11 |
 | Related ADRs | [ADR-0003](../architecture/decisions/0003-rust-owns-sampling.md), [ADR-0005](../architecture/decisions/0005-no-telemetry.md), [ADR-0011](../architecture/decisions/0011-free-distribution-self-signed.md) |
 | Depends on | SPEC-0004 (`AppState`, `Sample.low_power`, `Sample.thermal`, thread/QoS pattern), SPEC-0008 (`app_data_dir`, move-aside helper), SPEC-0013 (`atomic_file::write_atomic`, settings file), SPEC-0019 (**contract owner** of the `privacy` module: `FdaState`, `privacy::fda::probe`, `gate`, `classify_root_errno`, `access_context`, `AccessContext`, `AccessState`, `BlockedPlace`, `refresh(BeforeScan)`, `BREATHBAR_FAKE_FDA`; §3.6; and of the `scanNodeModules` setting, §3.5), SPEC-0024 (signed build for AC-13). **Consumed by** SPEC-0019 (`AccessState.blocked`, `request_rescan(AccessChanged)` on an access change and from its settings hooks) and SPEC-0020 (`ScanState`/`ScanReport`, measured paths, `request_rescan(User)`; it owns `StorageScanDto`, its builder, the `rescan_storage` command and fixtures). **Merge order:** SPEC-0018 → SPEC-0019 → SPEC-0020; SPEC-0019 must be approved before this spec's implementation starts (§3.6) |
 | Branch / PR | `spec/0018-category-scanner` / #? |
-| Created / Done | 2026-12-20 / — |
+| Created / Done | 2026-12-20 / — (implemented 2026-12-20; AC-13 and the AC-14 Finder check are owner checks) |
 
 ## 1. Summary
 
@@ -234,8 +234,12 @@ for review and asserted by AC-3, not decided here.
 directory, **first** `privacy::gate(path, &ctx)`: `Skip` → not touched, not
 counted; `Blocked(r)` → not touched, not descended: at a catalog root it
 becomes that unit's `BlockedPlace` (§3.6), below a root it only adds
-`unreadable_dirs += 1`; `Open` → `open(path, O_RDONLY | O_DIRECTORY |
-O_NOFOLLOW | O_CLOEXEC)`. An `open` error at a catalog or part root goes
+`unreadable_dirs += 1`; `Open` → `openat(home_fd, path below the home,
+O_RDONLY | O_DIRECTORY | O_NOFOLLOW_ANY | O_NONBLOCK | O_CLOEXEC)`, where
+`home_fd` is the home opened once (the home path itself may contain a
+symlink). No component below the home may be a symlink (`ELOOP`): a
+symlinked parent such as `~/.cargo` or `~/Library/Developer` is never
+followed, since `gate` judges the path text. An `open` error at a catalog or part root goes
 through `privacy::classify_root_errno`: `Some(r)` → that unit's
 `BlockedPlace`; `None` → `unreadable_dirs += 1`. An `open` error below a root
 is never classified: `unreadable_dirs += 1` (SPEC-0019 §3.3). Then
@@ -281,7 +285,8 @@ Descend` holds the scan-wide hard-link set and per-category sums:
 - Bytes are `ATTR_FILE_ALLOCSIZE` (allocated, so sparse files such as
   `Docker.raw` count what they use). Directory blocks are not counted
   (§3.2: totals still matched `du`).
-- Root itself (after `gate` says `Open`): `lstat`; a symlink or a
+- Root itself (after `gate` says `Open`): the same no-follow `openat` +
+  `fstat`; a symlink in any component below the home (`ELOOP`) or a
   non-directory root is absent; a privacy errno per `classify_root_errno` →
   blocked root; other errors → unreadable.
 - Each read root becomes a `MeasuredPath { path, bytes }` of its category
@@ -527,7 +532,7 @@ Until SPEC-0020 merges, scan results are visible only in `AppState` and the
 
 ## 4. Acceptance criteria
 
-- [ ] AC-1: `parse` decodes hand-built buffers: file, dir, symlink, `Other`,
+- [x] AC-1: `parse` decodes hand-built buffers: file, dir, symlink, `Other`,
   an entry with `ATTR_CMN_ERROR`, invalid attrs packed as zero (mount status
   on a file, file attrs on a dir), a dir with mount status
   `DIR_MNTSTATUS_MNTPOINT`, a dir with `DIR_MNTSTATUS_TRIGGER`, two entries
@@ -535,13 +540,13 @@ Until SPEC-0020 merges, scan results are visible only in `AppState` and the
   `/System/Volumes` (checked in as bytes) whose mounted entries parse with
   mount status 1; a truncated or overrunning length gives `ParseError`, no
   panic.
-- [ ] AC-2: `Tally` (pure): a hard link seen twice (also across two
+- [x] AC-2: `Tally` (pure): a hard link seen twice (also across two
   categories) counts once, in the first; symlinks ignored; a dir flagged as
   mount point or trigger **with the same `dev` as the root** is not descended
   and not counted as unreadable; other-device dirs and files ignored and not
   descended; `SF_DATALESS` dirs not descended; sums use allocated bytes; error
   entries increment `unreadable_dirs`.
-- [ ] AC-3: Catalog: every root is relative and under home; no root gets
+- [x] AC-3: Catalog: every root is relative and under home; no root gets
   `Skip` from `privacy::gate`; derived carve-outs remove exactly `Yarn`, `pip`,
   `Homebrew`, `CocoaPods` from `appCaches`; with a default `AccessContext`
   (`fda: Denied`, no opt-in) `gate` gives `downloads` →
@@ -550,7 +555,7 @@ Until SPEC-0020 merges, scan results are visible only in `AppState` and the
   other root; with `fda: Granted` and the opt-in, every root is `Open`. No FDA
   probe, gate or path list exists under `storage_scan/` besides the catalog
   roots, and no `BREATHBAR_SCAN_FDA` anywhere (grep test).
-- [ ] AC-4: Fixture home, `fda: Denied`, no Downloads opt-in: `downloads` is
+- [x] AC-4: Fixture home, `fda: Denied`, no Downloads opt-in: `downloads` is
   `Blocked(DownloadsNotAllowed)`; `trash`, `docker`, `deviceBackups` and
   `mailMessages` are `Blocked(FullDiskAccess)`; the walker never calls
   `open`/`lstat` under any of those roots (walker records attempted paths in
@@ -560,7 +565,7 @@ Until SPEC-0020 merges, scan results are visible only in `AppState` and the
   `unreadable_dirs = 1`, status `Measured` and no `BlockedPlace`.
   `AccessState.blocked` has at most one entry per `(category, part)`; the
   cache JSON contains none of them.
-- [ ] AC-5: Live temp tree (CI): nested dirs, a 1 GiB `set_len` sparse file with
+- [x] AC-5: Live temp tree (CI): nested dirs, a 1 GiB `set_len` sparse file with
   4 KiB written, a hard link, a symlink to a large outside dir, a 0o000 dir,
   and a mount point: a 1 MB APFS disk image (`hdiutil create`, then `hdiutil
   attach -nobrowse -mountpoint <tree>/mnt`, detached at the end) holding a
@@ -569,30 +574,30 @@ Until SPEC-0020 merges, scan results are visible only in `AppState` and the
   mounted volume add nothing and are not entered (attempted-path record); the
   0o000 dir gives `unreadable_dirs = 1`; the sparse file counts its
   allocation, not 1 GiB.
-- [ ] AC-6: `node_modules` rules: skip list, hidden dirs, depth 6, no search
+- [x] AC-6: `node_modules` rules: skip list, hidden dirs, depth 6, no search
   inside a found `node_modules`, gate and mount-point rules applied to every
   searched dir, visit cap → `Partial`; option off → absent.
-- [ ] AC-7: Budgets: tiny injected caps produce `Partial` then `Skipped`
+- [x] AC-7: Budgets: tiny injected caps produce `Partial` then `Skipped`
   exactly as §3.7 says; entry cap affects only its category.
-- [ ] AC-8: `next_action` table: launch delay, no `last`, 24 h boundary
+- [x] AC-8: `next_action` table: launch delay, no `last`, 24 h boundary
   (−1 s / 0 / +1 s), clock set back > 1 h, low power defers a due daily scan
   below 72 h and not at 72 h (−1 s / 0), `Serious` and `Critical` defer even
   past 72 h, `Fair` does not defer, neither power nor heat defers on-demand,
   wait never exceeds 1 h.
-- [ ] AC-9: `decide` (pure): `Started` when idle; `AlreadyRunning` while
+- [x] AC-9: `decide` (pure): `Started` when idle; `AlreadyRunning` while
   running; `TooSoon` < 60 s after a finish for `User`, `Started` for
   `AccessChanged`; **two calls in a row** give `Started` then
   `AlreadyRunning`; `AccessChanged` while running sets `rerun`. Worker test
   (fake scan body): two quick `User` requests plus a daily wake run exactly
   one scan; `rerun` runs exactly one more.
-- [ ] AC-10: Cache: round trip; bad JSON, `version: 2`, unknown id → moved to
+- [x] AC-10: Cache: round trip; bad JSON, `version: 2`, unknown id → moved to
   `storage-scan.bad.json`, no report; the JSON has no `/` character in any
   value (no paths); the cached report reaches `AppState` at thread start with
   rebuilt `paths` for catalog categories and none for `nodeModules`.
-- [ ] AC-11: `count_snapshots` on sample outputs (0, 2, header only, garbage);
+- [x] AC-11: `count_snapshots` on sample outputs (0, 2, header only, garbage);
   a failed attempt (injected panic) sets `last_failed`, keeps the previous
   report and updates `last_attempt_unix`.
-- [ ] AC-12: Thread runs at `QOS_CLASS_BACKGROUND` (live test, like the
+- [x] AC-12: Thread runs at `QOS_CLASS_BACKGROUND` (live test, like the
   sampler's). Agent check on this Mac: debug bundle launched with
   `BREATHBAR_FAKE_FDA=denied` and a temp `BREATHBAR_SCAN_CACHE` through
   LaunchServices (`open -n <bundle> --env …`, so the app, not the terminal, is
@@ -619,7 +624,7 @@ Until SPEC-0020 merges, scan results are visible only in `AppState` and the
   crossed), minus one `du -skx` invocation over its carve-out roots (for
   `appCaches`). Owner check: `~/Library/Developer` within 5 % of Finder's Get
   Info "on disk" (owner checklist; repeats at the M5 exit with FDA).
-- [ ] AC-15: Read-only: no `unlink`, `rename`, `write` or `open` of a regular
+- [x] AC-15: Read-only: no `unlink`, `rename`, `write` or `open` of a regular
   file in `storage_scan/` except `cache.rs` (code review + a grep test for
   `remove_file|remove_dir|O_WRONLY|O_RDWR|File::create` outside `cache.rs`).
 
@@ -675,11 +680,105 @@ Until SPEC-0020 merges, scan results are visible only in `AppState` and the
 
 ## 7. Verification
 
-Filled when implementation is complete.
+Run 2026-12-20 on macOS 27.0.1 (Mac17,4), this worktree, debug bundle started
+with `open -n --env …` (LaunchServices, so the app is the TCC responsible
+process). Another agent's bundle ran at the same time; this run's lines were
+told apart by the `scan:` target and by pid in the TCC log.
+
+```bash
+(cd src-tauri && cargo fmt --check && cargo clippy --all-targets --locked -- -D warnings && cargo test --locked)
+bun install --frozen-lockfile && bun run typecheck && bun run test && bun run build
+bun tauri build --debug
+B=src-tauri/target/debug/bundle/macos/Breathbar.app
+open -n --env BREATHBAR_FAKE_FDA=denied --env BREATHBAR_SCAN_CACHE=$SCRATCH/scan.json --env BREATHBAR_SCAN_DELAY_SECS=25 "$B"
+footprint <pid>                      # before (12 s) and after the scan
+/usr/bin/log show --last 13m --predicate 'subsystem == "com.apple.TCC"'
+```
+
+| AC | Result |
+| --- | --- |
+| AC-1 | Pass. `parse::tests`: file, dir, symlink, `Other`, an error entry (also one with only `RETURNED_ATTRS` + `ERROR`), file without mount status and dir without file attributes, `MNTPOINT`, `TRIGGER`, two entries back to back, truncated/overrunning lengths, a name reference outside the entry, an unrequested attribute. `testdata/system_volumes.bin` (888 bytes, recorded with a scratch C program on `/System/Volumes`): exactly the seven entries `mount` lists (`Hardware`, `Update`, `Preboot`, `xarts`, `VM`, `Data`, `iSCPreboot`) have mount status 1, and every entry has the parent's `devid`. Layout finding: attributes not valid for an entry are **absent** (not zero-packed) and their bits clear, even with `FSOPT_PACK_INVAL_ATTRS`; `ATTR_CMN_ERROR` is returned (value 0) for every entry; the parser follows the returned set |
+| AC-2 | Pass. `tally::tests` |
+| AC-3 | Pass. `storage_scan::tests` (roots relative and under home, never `Skip`; derived carve-outs = `Yarn`, `pip`, `Homebrew`, `CocoaPods`; default/granted verdicts per root; grep: no probe, gate or path list under `storage_scan/`, no scanner FDA variable anywhere); `privacy::tests` for SPEC-0019 AC-1…AC-3 and AC-21 |
+| AC-4 | Pass. `live_tests::ac4_*`: denied context → five categories `blocked` with the §3.4 reasons, six `BlockedPlace`s (one per unit), attempted-path record has nothing under the FDA roots, `Library/Containers`, `Library/Messages` or the skipped media cache; granted context: `.npm` at `0o000` → one `BlockedPlace { packageCaches, npm, ~/.npm, System }`, a `0o000` sub-folder of `Library/Caches` → `unreadable_dirs = 1`, `measured`. The cache JSON has no `BlockedPlace` (no paths at all, AC-10) |
+| AC-5 | Pass, mount part included. `hdiutil create -size 4m -fs APFS` + `attach -nobrowse -mountpoint` worked without root (1 MB APFS images are too small to hold the test file, hence 4 MB); total = Σ `st_blocks × 512` over the tree minus `mnt`; symlink to `/usr` and `mnt` never in the attempted record; `mounts_skipped = 1`; `unreadable_dirs = 1`; sparse file counted < 1 MiB |
+| AC-6 | Pass. `node_modules::tests` (rules) and `live_tests::ac6_node_modules_search` (depth 6 found, 7 not; nested and hidden ignored; `Documents`/`Music` at the top skipped and never touched; visit cap 2 → `partial`; option off → absent) |
+| AC-7 | Pass. `live_tests::ac7_budgets`: CPU cap 0 → `trash`/`downloads` blocked, `appCaches` `partial`, `xcode`, `packageCaches`, `docker` `skipped`; entry cap 3 → only `appCaches` `partial` |
+| AC-8 | Pass. `cadence::tests` + `worker::tests::hot_is_serious_or_critical` |
+| AC-9 | Pass. `storage_scan::tests::decide_rules`; `worker::tests` (two `User` requests + daily wake → one scan; `AccessChanged` during a scan → exactly one more; queued `AccessChanged` drained → one more) |
+| AC-10 | Pass. `cache::tests` (round trip, bad JSON / version 2 / unknown id / unknown status moved to `storage-scan.bad.json`, no `/` in the JSON) and `worker::tests::cached_report_reaches_state_with_rebuilt_paths` |
+| AC-11 | Pass. `snapshots::tests`, `worker::tests::failed_attempt_keeps_the_previous_report` (injected panic) |
+| AC-12 | Pass (agent). Live QoS test passes. Bundle run, real home, `BREATHBAR_FAKE_FDA=denied`: log `scan: Daily done in 141375 ms, cpu 15443 ms, fullDiskAccess=false, 7 categories, 4 blocked, 0 partial, 0 mount points skipped, probed=Denied` (no abort condition). CPU 15.4 s ≤ 30 s (debug build); `phys_footprint` 25 MB before, 27 MB after, peak 28 MB (+3 MB ≤ 20 MB). The wall time includes ~111 s blocked on the prompt of AC-13 |
+| AC-13 | **Failed on the first run, fixed, not re-verified.** No project certificate exists yet (`packaging/macos/` absent, SPEC-0024 owner step pending), so the run used the ad-hoc debug bundle. TCC log for this pid: `kTCCServiceSystemPolicyAllFiles preflight=no` from sandboxd at the probe (result `authValue=0`, no `AUTHREQ_PROMPTING`: silent, see SPEC-0019 §9), and **one `kTCCServiceMediaLibrary` prompt** (`AUTHREQ_PROMPTING`) 24 ms into the `appCaches` walk, answered "Allow" on screen 111 s later (`authValue=2, authReason=2`). The path is not logged; the walk order points at `~/Library/Caches/com.apple.iTunesCloud`. Fix: SPEC-0019's `gate` gained `Skip` rows for the Apple media caches (§9). Not re-run, because a new ad-hoc build is a new TCC identity and an incomplete fix would show the user another prompt. Report shape was as expected: `trash`, `deviceBackups`, `mailMessages` blocked (`fullDiskAccess`), `downloads` blocked (`downloadsNotAllowed`), `docker` absent (Launch Services does not know `com.docker.docker` on this Mac). Owner checklist |
+| AC-14 | Agent part pass. `du -skx` (one invocation per category's roots): `appCaches` 16 871 260 160 B (`du` minus carve-outs: 16 871 260 160, equal), `packageCaches` 22 879 981 568 (equal), `xcode` 35 158 462 464 vs 35 175 493 632 (0.05 %, `DerivedData` changed between the two). That run read the media caches (granted mid-scan); with the new `Skip` rows `appCaches` is ~15 MB (0.09 %) lower than `du`. Finder check: owner |
+| AC-15 | Pass. `storage_scan::tests::read_only_outside_cache` (test files excluded: they build temp trees) |
 
 ## 8. Implementation log
 
-Filled during/after implementation.
+- `privacy.rs`, `privacy/gate.rs`, `privacy/fda.rs`, `privacy/tests.rs`: the
+  minimal SPEC-0019 code, written to its §3.3–§3.4 text: `FdaState`, `Gate`,
+  `BlockReason`, `AccessContext`, `BlockedPlace`, `AccessState { fda,
+  checked_at, downloads_denied, blocked }`, `Trigger::BeforeScan`, `FakeFda`,
+  `access_context`, `refresh` (+ testable `refresh_with`), `real_home`
+  (`NSHomeDirectory`, feature `NSPathUtilities` of the existing
+  `objc2-foundation`; no new crate).
+- `storage_scan/`: `mod.rs` (types, `decide`, `request_rescan`, `ScanConfig`,
+  `spawn`), `catalog.rs`, `parse.rs`, `tally.rs`, `walk.rs` (`DirReader`,
+  `Walker`, `Budget`, `Limits`), `node_modules.rs`, `snapshots.rs`,
+  `cadence.rs`, `cache.rs`, `run.rs` (the per-category scan body, split out of
+  `worker.rs` to stay under 400 lines), `worker.rs` (`Env` trait, `run_loop`,
+  `run_once`, `Live`), tests. `state.rs` gains `storage_scan` and `access`;
+  `lib.rs` calls `storage_scan::spawn` after `sampler::spawn`.
+- Deviations:
+  - **Atomic write**: at first SPEC-0013's `atomic_file::write_atomic` was not
+    on `main`, so `cache::save` wrote `<file>.tmp`, `sync_all`, `rename`
+    inline. Resolved on the rebase onto SPEC-0013 (below). The move-aside
+    stays inline (SPEC-0008 has no shared helper, only the same inline
+    rename).
+  - **Settings**: `scanDownloads`/`scanNodeModules` do not exist yet; the scan
+    uses `false` (and `BREATHBAR_SCAN_NODE_MODULES=1` in debug builds).
+  - **Planner `last`** is `last_attempt_unix` (equal to
+    `report.scanned_at_unix` after a load), so a failed attempt waits for the
+    next daily slot instead of retrying in a loop.
+  - `next_action_with(launch_delay, …)` carries `BREATHBAR_SCAN_DELAY_SECS`;
+    `next_action` keeps the spec's signature.
+  - **Docker presence**: `URLForApplicationWithBundleIdentifier` runs on the
+    main thread (`run_on_main_thread`, 2 s timeout, else absent).
+  - After the budget runs out, a remaining category is reported `skipped` only
+    if it is not absent (a `gate`-blocked root or an existing root directory:
+    `gate` + the no-follow `stat_dir` only).
+  - The `node_modules` search opens directories at depth ≤ 5 and matches
+    `node_modules` at depth ≤ 6 (home = 0).
+  - The info log line counts categories with status `blocked`.
+  - `request_rescan` and `ScannerHandle.tx` carry `#[allow(dead_code)]` until
+    SPEC-0019/0020 call them; no debug trigger was added, so AC-13's scan is
+    the first daily scan (`BREATHBAR_SCAN_DELAY_SECS`, empty cache).
+- Problems: see the devlog (MediaLibrary prompt; bulk layout).
+- Code review fixes (2026-12-20): `lstat` and `O_NOFOLLOW` only refused a
+  symlink in the last component, so a symlinked ancestor of a root
+  (`~/.cargo`, `~/.gradle`, `~/Library/Developer` moved to an external
+  disk) was walked in full, with `root_dev` taken from the foreign volume.
+  New `privacy/nofollow.rs`: the home is opened once and every directory
+  below it is opened with `openat(home_fd, rel, O_NOFOLLOW_ANY)`.
+  `DirReader::lstat` became `stat_dir` (`openat` + `fstat`, `ELOOP` → root
+  absent, unreadable below a root); `DirReader::new` takes the home. The
+  `*DeviceSupport` listing is one function (`walk::device_support_dirs`,
+  behind `gate`) used by the walker and by `cache::rebuild_paths` (was
+  `fs::read_dir`). `fda::Opener::open_dir` takes `(home, rel)` and
+  `RealOpener` uses the same no-follow open (SPEC-0019 §3.4 still names
+  `open(…O_NOFOLLOW…)`; its flags are now `O_NOFOLLOW_ANY` via `openat`). Regression tests:
+  `storage_scan/nofollow_tests.rs` (symlinked `~/.cargo` and
+  `~/Library/Developer`: no cargo part, no Xcode bytes, nothing entered
+  below them, non-canonical temp home still read) and
+  `privacy::tests::real_opener_refuses_symlinked_ancestor`.
+- Rebase onto SPEC-0013 (2026-12-20): conflicts only in docs (CHANGELOG,
+  devlog index, owner checklist, architecture overview), resolved keeping
+  both sides; `state.rs`, `lib.rs` (scanner spawned after the sampler, after
+  SPEC-0013's settings setup) and `Cargo.toml` merged cleanly. `cache::save`
+  now calls `atomic_file::write_atomic` (same `<file>.tmp`, `sync_all`,
+  rename; the cache tests are unchanged and pass). SPEC-0019 §3.4/AC-1 now
+  describe the probe's `openat(home_fd, rel, …O_NOFOLLOW_ANY…)` through
+  `privacy::nofollow`.
 
 ## 9. Changes to this spec
 
@@ -688,3 +787,6 @@ Filled during/after implementation.
 | 2026-12-20 | Draft | M5 start |
 | 2026-12-20 | Revised after independent review | Mount points: request `ATTR_DIR_MOUNTSTATUS`, never descend `MNTPOINT`/`TRIGGER` (device kept as second guard), §3.2 note, AC-1/2/5. Access policy: SPEC-0019's `privacy` module is the only owner (probe, `gate`, `classify_errno`, `BREATHBAR_FAKE_FDA`, Downloads opt-in); `fda.rs` and `BREATHBAR_SCAN_FDA` dropped; scanner emits `BlockedPlace`s (AppState only) and writes the shared code first (merge order 0018 → 0019 → 0020); AC-3/4/13. DTO: SPEC-0020 owns `StorageScanDto`, builder, `rescan_storage`, fixtures, wording; §3.11 reduced to scanner-side `ScanState` (`last_attempt_unix`, `last_failed`, per-path bytes); ids aligned (`deviceBackups`, `mailMessages`), snapshots a field. Agent checks force denial (`FAKE_FDA=denied` honoured on real home, `open -n`, abort on `fullDiskAccess=true`/`probed=Granted`). Rescan race: flag set in the decision lock, channel drained after each scan, AC-9 double-call case. Low Power deferral capped at 72 h, `hot` = `matches!(Serious \| Critical)`, AC-8. AC-13 lists ids; AC-14 uses `du -skx` per category set | Independent review findings (1 blocker, 3 major, 4 minor) |
 | 2026-12-20 | Cross-spec consistency pass (M5/M6) | Probe named `privacy::fda::probe` in `privacy/fda.rs` (SPEC-0019 owns it; this PR writes it first), `access_context` builds the scan context, AC-3 grep reads "no probe, gate or path list under `storage_scan/`"; `gate` blocks `.Trash`, Mail, Messages and MobileSync without FDA before any syscall (§3.4 table, §3.6, AC-3, AC-4, §6); `BlockedPlace` is SPEC-0019's `{ category, part, root, reason }`, one per `(category, part)`, roots only via `classify_root_errno`; errors or non-`Open` verdicts below a root only add `unreadable_dirs`; `blocked_dirs` and the 1 000 cap dropped (§3.3, §3.5, §3.7, §3.9 JSON, §3.11, AC-4, AC-7); Caches EPERM note rewritten; `BREATHBAR_FAKE_FDA` rules cited from SPEC-0019 §3.4/AC-21 (§3.10); `scanNodeModules` owned by SPEC-0019 §3.7 (§2, §3.4, §3.5, §3.10); `rescan_storage` defined by SPEC-0020, settings hooks call `request_rescan(AccessChanged)` (§3.8) | Verified cross-spec findings (probe ownership, blocked-place granularity, FDA-only roots, debug override, node_modules opt-in owner, rescan command owner) |
+| 2026-12-20 | Implementation: §7, §8; media-cache `Skip` rows (SPEC-0019 §3.3) | AC-12/AC-13 bundle run raised a `kTCCServiceMediaLibrary` prompt while walking `~/Library/Caches` |
+| 2026-12-20 | Code review fixes | §3.5: directories and roots are opened relative to the home fd with `O_NOFOLLOW_ANY` (no symlink in any component below the home; `ELOOP` → absent root or unreadable dir); `lstat` of roots replaced by `openat` + `fstat`; `*DeviceSupport` listing and FDA probe use the same no-follow open; §8 | Review finding: a symlinked ancestor of a catalog root was followed and walked on another volume |
+| 2026-12-20 | Rebased onto SPEC-0013: `cache::save` uses `atomic_file::write_atomic`; §8 | The §8 deviation said to switch once SPEC-0013 merged |
