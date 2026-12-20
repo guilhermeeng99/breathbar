@@ -5,10 +5,12 @@ import { Section } from "@/components/ui/section";
 import { useOpenTarget } from "@/hooks/use-open-target";
 import { formatDisk } from "@/lib/format";
 import { useLocale, useT } from "@/lib/i18n-context";
-import { openSystemSettings, type StorageDto } from "@/lib/ipc";
+import { type CategoryId, openSystemSettings, type StorageDto } from "@/lib/ipc";
 import { levelWordsKey, storageHeadline, storageSegments } from "@/lib/storage";
 import { usePanelStore } from "@/stores/panel-store";
 import { AccessRow } from "./access-row";
+import { CategoryList } from "./category-list";
+import { ScanStatus, useRescan } from "./scan-status";
 import { StorageBar } from "./storage-bar";
 
 /** How long after `panel:shown` a missing disk sample counts as unreadable. */
@@ -73,7 +75,25 @@ function Details({ storage }: { storage: StorageDto }) {
   );
 }
 
-function Body({ storage }: { storage: StorageDto }) {
+/**
+ * SPEC-0020 §3.3: what takes the most space, SPEC-0019's "places I can't
+ * see" row in its slot, then when the folders were last checked.
+ */
+function ScanArea({ storage, onRevealFailed }: BodyProps) {
+  const atUnix = usePanelStore((s) => s.snapshot?.atUnix ?? 0);
+  const rescan = useRescan(storage.scan);
+  return (
+    <>
+      <CategoryList scan={storage.scan} phase={rescan.phase} onRevealFailed={onRevealFailed} />
+      <AccessRow access={storage.access} />
+      <ScanStatus scan={storage.scan} atUnix={atUnix} rescan={rescan} />
+    </>
+  );
+}
+
+type BodyProps = { storage: StorageDto; onRevealFailed: (id: CategoryId) => void };
+
+function Body({ storage, onRevealFailed }: BodyProps) {
   const t = useT();
   const locale = useLocale();
   const logged = useRef(false);
@@ -116,6 +136,7 @@ function Body({ storage }: { storage: StorageDto }) {
           {t("storage.realFreeNote", { available: formatDisk(storage.available, locale) })}
         </p>
       )}
+      <ScanArea storage={storage} onRevealFailed={onRevealFailed} />
       <Details storage={storage} />
     </>
   );
@@ -124,14 +145,28 @@ function Body({ storage }: { storage: StorageDto }) {
 /**
  * The Armazenamento section (SPEC-0012 §3.4): bar, Finder's free number (or
  * the real one when that is what keeps the disk Critical), size and forecast,
- * the level in words, Detalhes and the manage button; SPEC-0019's
- * "Lugares que não consigo ver" row at the end.
+ * the level in words, Detalhes and the manage button; SPEC-0020's category
+ * list, SPEC-0019's "Lugares que não consigo ver" row and the scan line
+ * before Detalhes. The status line carries the last open or reveal failure.
  */
 export function StorageSection() {
   const t = useT();
   const storage = usePanelStore((s) => s.snapshot?.storage ?? null);
   const unavailable = useUnavailable(storage === null);
-  const manage = useOpenTarget(openStorage);
+  // "manage" or the category of the last failed reveal: the last failure wins.
+  const [lastFailure, setLastFailure] = useState<"manage" | CategoryId | null>(null);
+  const manage = useOpenTarget(() =>
+    openStorage().catch((error: unknown) => {
+      setLastFailure("manage");
+      throw error;
+    }),
+  );
+  let status = "";
+  if (lastFailure === "manage") {
+    if (manage.failed) status = t("storage.openFailed");
+  } else if (lastFailure !== null) {
+    status = t("storage.scan.revealFailed", { category: t(`storage.category.${lastFailure}.name`) });
+  }
   return (
     <div className="storage" data-level={storage?.level}>
       <Section
@@ -144,17 +179,15 @@ export function StorageSection() {
         }
       >
         {storage ? (
-          <Body storage={storage} />
+          <Body storage={storage} onRevealFailed={setLastFailure} />
         ) : (
           <p className="storage-secondary text-secondary">
             {t(unavailable ? "storage.unavailable" : "storage.reading")}
           </p>
         )}
         <p role="status" aria-live="polite" className="storage-status text-secondary">
-          {manage.failed ? t("storage.openFailed") : ""}
+          {status}
         </p>
-        {/* SPEC-0019 §3.6: at the end until SPEC-0020 moves it into its slot. */}
-        {storage && <AccessRow access={storage.access} />}
       </Section>
     </div>
   );

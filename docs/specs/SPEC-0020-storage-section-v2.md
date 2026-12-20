@@ -2,13 +2,13 @@
 
 | Field | Value |
 | --- | --- |
-| Status | Approved (autonomous mode, 2026-12-20) |
+| Status | In progress (owner checks pending); approved in autonomous mode, 2026-12-20 |
 | Milestone | M5 |
 | Requirements | FR-17, FR-33; FR-41 (the on-demand trigger and the "last checked" time); supports FR-42 (places SPEC-0019's `AccessRow`), FR-12 (the verdict's storage suggestion now leads here), FR-20, FR-62, NFR-3 (category sizes), NFR-4, NFR-5, NFR-6, NFR-10. **Not** FR-34: nothing is deleted, moved or emptied |
 | Related ADRs | [ADR-0003](../architecture/decisions/0003-rust-owns-sampling.md), [ADR-0005](../architecture/decisions/0005-no-telemetry.md) (no network), [ADR-0011](../architecture/decisions/0011-free-distribution-self-signed.md) (TCC grants and signed builds) |
 | Depends on | SPEC-0009 (snapshot envelope, store, `viewEpoch` remount, fixtures, `Section`/`Button`, `format.ts`), SPEC-0010 (`formatDuration`, `elapsed`, storage suggestion), SPEC-0012 (`StorageDto` and its builder, section layout, `system_links.rs` main-thread helper, `HideReason::Handoff`, the section's status line, `useOpenTarget`), SPEC-0018 (scanner: `ScanState`, cached `ScanReport`, `request_rescan`), SPEC-0019 (`StorageDto.access: AccessDto`, `AccessRow`, `privacy::gate`, `access_context`, `privacy::fda::probe`, the `scanNodeModules` opt-in). **Merge order:** after SPEC-0012, SPEC-0018 and SPEC-0019 |
-| Branch / PR | `spec/0020-storage-section-v2` / #? |
-| Created / Done | 2026-12-20 / — |
+| Branch / PR | `spec/0020-storage-section-v2` / #35 |
+| Created / Done | 2026-12-20 / implemented 2026-12-20, owner checks pending |
 
 ## 1. Summary
 
@@ -406,7 +406,7 @@ preview (SPEC-0009 §3.4).
 
 Agent-checkable unless marked **owner**.
 
-- [ ] AC-1: `StorageScanDto::build` (Rust): rows only for measured ≥ 1 MB and
+- [x] AC-1: `StorageScanDto::build` (Rust): rows only for measured ≥ 1 MB and
       count-only with ≥ 1; sub-1 MB → `hiddenCount`; blocked/absent/not opted
       in → no row; order bytes desc, ties by enum order, count-only last;
       `revealable` false for count-only and pathless; `complete: false` for a
@@ -416,7 +416,7 @@ Agent-checkable unless marked **owner**.
       `blockedCount` key (those are `storage.access`); JSON keys exactly as §3.2 (camelCase, ids as camelCase strings); no
       string in the serialised DTO contains `/` (no path crosses IPC). Every
       fixture deserialises.
-- [ ] AC-2: `reveal_plan` (Rust, table): largest first; `.Trash`, `.npm` →
+- [x] AC-2: `reveal_plan` (Rust, table): largest first; `.Trash`, `.npm` →
       `open_folders`; `DerivedData` + `Archives` (same parent) → one window;
       40 `node_modules` in 40 projects → 3 paths; a symlink, a missing path and
       a path outside `home` are dropped; nothing left after `exists` → `Gone`.
@@ -427,7 +427,7 @@ Agent-checkable unless marked **owner**.
       input with `fda: Granted`, `scan_downloads: true` → calls and a plan).
       `StorageScanDto::build` with the same `fda: Denied` context gives those
       rows `revealable: false`.
-- [ ] AC-3: `reveal_in_finder` (Rust): `"trash"` deserialises; `"Trash"`,
+- [x] AC-3: `reveal_in_finder` (Rust): `"trash"` deserialises; `"Trash"`,
       `"/Users/x"`, `"../x"`, `""` are rejected; no result → `NotScanned`;
       category absent from the result → `NotScanned`; errors serialise as
       `"notScanned"|"gone"|"notOpened"|"mainThreadUnavailable"`. The command
@@ -435,19 +435,19 @@ Agent-checkable unless marked **owner**.
       `reveal_in_finder` returns `NotScanned` and `rescan_storage` sends
       nothing to the scanner. `RescanAck` serialises as `{ "startedAtUnix":
       n, "outcome": "started"|"alreadyRunning"|"tooSoon" }`.
-- [ ] AC-4: ACL: `build.rs` manifest and `capabilities/main.json` list
+- [x] AC-4: ACL: `build.rs` manifest and `capabilities/main.json` list
       `reveal_in_finder` and `rescan_storage` (test reads both with
       `include_str!`); the settings window's capability does not; CSP and
       plugins unchanged (`git diff` of `tauri.conf.json`, `Cargo.toml`,
       `package.json` dependencies empty).
-- [ ] AC-5: `scanPhase` (Vitest, table): every row of §3.3's table, plus the
+- [x] AC-5: `scanPhase` (Vitest, table): every row of §3.3's table, plus the
       overlaps: `failed` + `running` → `running`; result + `failed`, not
       running → `readyAfterFailure`; held ack + `lastAttemptUnix: null` →
       `running`; ack with `lastAttemptUnix` equal to `startedAtUnix` and
       `running: false` → not running; ack `tooSoon` + result → `ready`; held
       ack, `running: false`, no newer attempt for 10 s → the snapshot's own
       phase; `visibleRows` 3 when collapsed, all when expanded.
-- [ ] AC-6: Category list (Vitest, pt-BR and en, `snapshot-scan-ready.json`):
+- [x] AC-6: Category list (Vitest, pt-BR and en, `snapshot-scan-ready.json`):
       heading text; 3 `<li>` collapsed, 8 expanded; toggle text "Mostrar todas
       (8)" / "Show all (8)"; the **toggle button** has `aria-expanded`
       `"false"`/`"true"` and `aria-controls="storage-category-list"`, and the
@@ -456,7 +456,7 @@ Agent-checkable unless marked **owner**.
       cópias" / "3 copies" and no button; `revealable: false` → no button; each
       button's accessible name is "Mostrar no Finder: {name}"; collapsed again
       after the `viewEpoch` remount; `nothingBig` for 0 rows; no `a[href]`.
-- [ ] AC-7: Scan line (Vitest, mocked `invoke`, fake timers): "Verificado há
+- [x] AC-7: Scan line (Vitest, mocked `invoke`, fake timers): "Verificado há
       3 h" / "Checked 3 h ago" for `atUnix − finishedAtUnix` = 10 800; one
       `invoke("rescan_storage")` per click, none while running or within 1 s;
       after the ack the button is `aria-disabled` until a snapshot with
@@ -466,17 +466,17 @@ Agent-checkable unless marked **owner**.
       region is empty on first render, then "Verificando as pastas…", then
       "Pastas verificadas." (or the failure text); never/failed phases show
       their texts; `failedKeep` shows with rows.
-- [ ] AC-8: Reveal button (Vitest): one `invoke("reveal_in_finder", {
+- [x] AC-8: Reveal button (Vitest): one `invoke("reveal_in_finder", {
       category: "downloads" })` per click (also for a double click within 1 s);
       a rejection logs `console.error` and puts "Não consegui mostrar Downloads
       no Finder. Verifique de novo." in SPEC-0012's status line.
-- [ ] AC-9: Suggestion (Vitest): with rows, the verdict's storage suggestion
+- [x] AC-9: Suggestion (Vitest): with rows, the verdict's storage suggestion
       calls no command, bumps `storageFocus`, and focus lands on the `h3`;
       without rows it invokes `open_system_settings { pane: "storage" }` as in
       SPEC-0010.
-- [ ] AC-10: Catalog: every §3.7 key in both locales with those exact texts
+- [x] AC-10: Catalog: every §3.7 key in both locales with those exact texts
       (parity test + Vitest table); SPEC-0012's `storage.*` keys unchanged.
-- [ ] AC-11: SPEC-0012 not broken: its AC-1 to AC-11 tests pass unchanged
+- [x] AC-11: SPEC-0012 not broken: its AC-1 to AC-11 tests pass unchanged
       except for the added `scan` field in fixtures and builders.
 - **Prompt rule for every on-screen check (AC-12 to AC-14):** the agent never
   grants, answers or resets a TCC/privacy permission. **Screenshot rule:** the
@@ -531,7 +531,7 @@ Agent-checkable unless marked **owner**.
       each row's name, size, about and "Mostrar no Finder: {name}", the
       expanded state, and announces "Verificando as pastas…" / "Pastas
       verificadas."; the about texts and the 3-row default look right.
-- [ ] AC-16: Files under 400 lines; `bun run typecheck`, `bun run test`,
+- [x] AC-16: Files under 400 lines; `bun run typecheck`, `bun run test`,
       `cargo clippy -D warnings`, `cargo test` pass.
 
 ## 5. Test plan
@@ -600,17 +600,106 @@ owner checklist (AC-12b, AC-13b, AC-15, window cap); roadmap M5.
 
 ## 7. Verification
 
-Filled when implementation is complete.
+Run on 2026-12-20 in the implementation worktree (macOS 27, Apple silicon).
+The spec's `cargo test --locked panel_dto storage_actions` is not valid cargo
+syntax (one filter only); the whole suite was run instead.
 
-Commands: `cargo test --locked panel_dto storage_actions`; `bun run test`;
-the AC-3 grep; `bun tauri build --debug`; `lsappinfo front`; the log grep for
-`reveal:`/`storage_scan:`; `du -skx` on `open` roots only, Finder Get Info (AC-13a); TCC `log show` (AC-12a).
+| AC | Result | Evidence |
+| --- | --- | --- |
+| AC-1 | Pass | `panel_dto::storage_scan::tests` (7 tests): filter (≥ 1 MB, exactly 1 MB is a row, `hiddenCount`), blocked/skipped/absent/not-opted-in → no row, order (bytes desc, `appCaches`/`xcode` tie by enum order, `localSnapshots` last), `complete` false for `Partial` and for `Measured` + `unreadable_dirs = 1` (the `EPERM` Caches case), `revealable` false for count-only/pathless/no context, JSON keys exact, no `fullDiskAccess`/`blockedCount`, no string with `/`, id words; `fixtures_round_trip` covers the 4 new fixtures (12 in Rust's list) |
+| AC-2 | Pass | `storage_actions::reveal_plan::tests` (9): largest first, `.npm`/`.Trash` opened, `DerivedData` + `Archives` one window, 40 projects → 3 paths, symlink/missing/outside-home dropped (outside home never `lstat`ed), `Gone`; **gate before touch**: Docker container, `Downloads`, `.Trash` with `fda: Denied`, `scan_downloads: false` → `NotScanned` and **0** recorded `exists` calls; with `Granted` + opt-in → 3 calls and a plan. `gated_rows_are_not_revealable_without_access` (AC-1 suite) gives the same rows `revealable: false` |
+| AC-3 | Pass | `storage_actions::tests`: `"trash"` accepted; `"Trash"`, `"/Users/x"`, `"../x"`, `""`, `1`, `null` rejected; no result / absent / blocked / `localSnapshots` / no context → `NotScanned` with an `exists` that panics if called; fixture mode → `NotScanned`; `rescan_outcome(fixture)` → `tooSoon` and the request closure never runs; error words; `RescanAck` JSON. Grep test `reveal_signature_has_no_path_argument` (no `String`/`PathBuf`/`&str`/`Path` in the signature) |
+| AC-4 | Pass | `storage_actions::tests::acl_lists_commands` (build.rs + `main.json` list both; `settings.json` and `onboarding.json` do not); Vitest `capabilities.test.ts` (every manifest command granted). `git diff origin/main -- src-tauri/tauri.conf.json src-tauri/Cargo.toml src-tauri/Cargo.lock package.json bun.lock` is empty |
+| AC-5 | Pass | `src/lib/storage-scan.test.ts`: every §3.3 row, the overlaps, held ack + `null`, equal `lastAttemptUnix` → not running, `tooSoon` + result → `ready`, the 10 s drop (9 999 ms still running, 10 000 ms the snapshot's own phase, kept while Rust says running), `visibleRows` |
+| AC-6 | Pass | `category-list.test.tsx` (pt-BR and en on `snapshot-scan-ready.json`): heading, 3 → 8 `<li>`, toggle text, `aria-expanded`/`aria-controls` on the toggle only, `id` on the `<ul>`, "30 GB", "pelo menos 12 GB"/"at least 12 GB", "3 cópias"/"3 copies" without a button, `revealable: false` rows without a button, accessible name "Mostrar no Finder: Downloads" starting with the visible label, collapsed after the remount, `nothingBig`, no `a[href]` |
+| AC-7 | Pass | `scan-status.test.tsx` (11 tests, mocked `invoke`, fake timers where timing matters): "Verificado há 3 h"/"Checked 3 h ago" with `datetime="PT10800S"`; one `rescan_storage` per click, none while running or within 1 s; `aria-disabled` until a snapshot with `lastAttemptUnix ≥ startedAtUnix` and `running: false`; `tooSoon` never disables and keeps rows and time; status empty → "Verificando as pastas…" → "Pastas verificadas." or the failure text; `failedKeep` with rows; never/failed texts; the 10 s drop; remount clears |
+| AC-8 | Pass | `category-list.test.tsx`: one `reveal_in_finder { category: "downloads" }` per double click, a second after 1 s; a rejection logs and puts "Não consegui mostrar Downloads no Finder. Verifique de novo." in the section's status line |
+| AC-9 | Pass | `category-list.test.tsx`: with rows the suggestion calls no command, `storageFocus` 0 → 1, `scrollIntoView({ block: "start", behavior: "smooth" })`, focus on the `h3`; without rows `open_system_settings { pane: "storage" }`. SPEC-0010's own suggestion tests pass unchanged |
+| AC-10 | Pass | `storage-scan.test.ts` catalog table (18 `storage.scan.*` keys and 10 × name/about, both locales, exact texts) and the locale parity tests; SPEC-0012's `storage.*` table unchanged and green |
+| AC-11 | Pass, with two test edits | SPEC-0012's suites pass. Besides the added `scan` field in the `storage()` helpers, two expectations changed because this spec moves things: the manage-button test reads SPEC-0012's status line by `:scope > .storage-status` (the section now also holds the scan line's always-present `sr-only` status, §3.3), and SPEC-0019's "sits at the end" test now asserts the §3.3 slot (after the list, before the scan line and Detalhes) |
+| AC-12a | **Owner** | Needs a real scan of the real home on a SPEC-0024-signed build and clicks in the panel; this run's rules forbid scanning the real home and the agent has no granted screen tool. Steps in the owner checklist (SPEC-0020 section) |
+| AC-12b | Owner | Owner checklist |
+| AC-13a | **Owner** | Same reason as AC-12a (the DTO bytes come from a real-home scan); the owner checklist has the `du -skx` commands, on `open` roots only |
+| AC-13b | Owner | Owner checklist |
+| AC-14 | Partly (agent: sizes); keyboard owner | Vite preview with mocked IPC at 360 pt (`?fixture=snapshot-scan-ready&lang=pt-BR`, Normal and `text=xlarge`): nothing clips, the size stays on line 1 ("pelo menos 12 GB"), long names wrap, at Muito grande the reveal buttons wrap below the about text. Tab order, visible focus, Enter/Space and Esc in the real panel need screen control: owner checklist |
+| AC-15 | Owner | Owner checklist (VoiceOver, about texts, 3-row default, window cap 3) |
+| AC-16 | Pass | Every new or changed source file < 400 lines (largest: `ipc.ts` 304, `panel_feed.rs` 301); the locale catalogs are data files at 432 lines (§8). `bun run typecheck`, `bun run test` (51 files, 800 tests), `bun run build`, `cargo fmt --check`, `cargo clippy --all-targets --locked -- -D warnings`, `cargo test --locked` (515 passed, 16 ignored), `bun tauri build --debug` all clean |
 
 ## 8. Implementation log
 
-- **Done:** …
-- **Problems → solutions:** …
-- **Follow-ups:** …
+- **Done:** `panel_dto/storage_scan.rs` (`CategoryIdDto` with `scan_id()`,
+  `StorageScanDto::build` over a `ScanInput { scan: &ScanState, ctx:
+  Option<&AccessContext> }`); `StorageDto.scan`; `panel_dto::build` gains the
+  scan input; `panel_feed::scan_context` builds the context with SPEC-0019's
+  `access_context` on `access.scan_home` with the stored FDA value, the fake,
+  `downloads_denied` and the `scanDownloads` setting (no probe per publish).
+  The publisher already receives a full `AppState` clone; `get_snapshot` and
+  `bump_seq` clone `storage_scan` in the lock they already take.
+  `storage_actions/{mod,reveal_plan}.rs` with `reveal_in_finder`,
+  `rescan_storage`, `plan_for`, `rescan_outcome`, `lstat_kind`; registered in
+  `lib.rs`, `build.rs`, `capabilities/main.json`. Frontend: `ipc.ts` types and
+  wrappers, `storage-scan.ts`, `CategoryList`, `ScanStatus` + `useRescan`, a
+  `ScanArea` in `storage-section.tsx` (list → `AccessRow` → scan line, before
+  Detalhes), `panel-store.storageFocus`/`focusStorage()`, the verdict
+  suggestion, `storage.css` rows, 4 new fixtures and `scan` in the 14 others,
+  18 + 20 strings per locale; the dev preview answers `rescan_storage` with
+  `tooSoon`, like Rust's fixture mode.
+- **Decisions inside the spec:**
+  - `system_links::on_main_sync` was already `pub` (SPEC-0016 shared it), so
+    the "make it `pub(crate)`" step needed no change.
+  - Window cap: an item that would need a 4th window is skipped; later items
+    that share an already-used window are still taken (the spec's "taken
+    until three windows" read as a cap, not a stop). With 40 projects this
+    gives the 3 largest, as AC-2 requires.
+  - Count-only rows are `complete: true` (nothing was unreadable).
+  - Paths are deduplicated before `lstat` (the `*DeviceSupport` glob can
+    repeat one).
+  - The ack and the phase live in `useRescan`, called once by the section's
+    `ScanArea`, so the list ("running" without a result, `aria-busy`) and the
+    scan line share one phase; both components get the store's scan through
+    that parent.
+  - The section's status line keeps "last failure wins" with a `lastFailure`
+    state (`"manage"` or a category id); the manage button's failure still
+    clears on its own later success.
+  - `.cat-size` carries `data-user-data`: SPEC-0009's "no hard-coded text"
+    test rejects "30 GB" (`formatDisk`'s units are the same in both locales),
+    as it already exempts user paths.
+  - While `running` the button keeps the label it would have
+    (`rescan`/`scanNow`), with `aria-disabled`.
+- **Problems → solutions:**
+  - SPEC-0012's manage test found two `role="status"` in the section → it
+    selects SPEC-0012's own line (`:scope > .storage-status`); AC-11 note.
+  - A scan that ends before the ack arrives would never be announced (the
+    phase never shows `running`) → the announcement follows a small
+    `idle → requested → held` step: when a held ack is dropped and the phase
+    is not running, "Pastas verificadas." (or the failure) is announced.
+    Regression test "a scan that ends before the ack arrives".
+  - `reveal` borrowed a temporary `State` across the lock (E0716) → bound to a
+    local first.
+  - The dev preview's `mockIPC` answered `rescan_storage` with `null` → it
+    answers `{ startedAtUnix, outcome: "tooSoon" }`.
+  - SPEC-0009's AC-13 text walker failed on the sizes → `data-user-data` (above).
+- **Deviations:** the locale catalogs grow to 432 lines each (single JSON
+  files read whole by Rust and TS; splitting them is out of scope).
+  AC-12a, AC-13a and AC-14's keyboard part moved to the owner (no real-home
+  scan and no granted screen tool in this run).
+- **Follow-ups:** `panel_feed::scan_context` calls `access_context`, which
+  logs one `warn!` per call when the debug-only `BREATHBAR_FAKE_FDA=granted`
+  is set without a fixture home: with the panel open that is one line per
+  2 s, in that debug misconfiguration only. The owner may prefer a window
+  cap of 1 (AC-15).
+- **Code review fixes (2026-12-20):** the category `<ul>` now carries an
+  explicit `role="list"`. `.cat-list` uses `list-style: none`, and WebKit
+  (the panel's WKWebView) drops list semantics for such lists, so VoiceOver
+  would not announce "list, N items" (AC-15). jsdom always reports a `ul` as a
+  list, so the regression test in `category-list.test.tsx` asserts the
+  attribute itself.
+- **Rebase on main (2026-12-20):** rebased after SPEC-0021 (#33) and
+  SPEC-0023 (#34). Conflicts only in `CHANGELOG.md`, `docs/devlog/README.md`
+  and `docs/specs/README.md`, resolved keeping both sides (newest on top;
+  SPEC-0021 keeps main's "In progress (owner step pending)"). No code
+  conflict; all local checks re-run green (Vitest 800, cargo 515 + 16
+  ignored).
 
 ## 9. Changes to this spec
 
@@ -619,3 +708,5 @@ the AC-3 grep; `bun tauri build --debug`; `lsappinfo front`; the log grep for
 | 2026-12-20 | Draft | M5 planning. Decisions: scan state inside SPEC-0012's `StorageDto` (no envelope change); reveal by category id with Rust's allow-list from the latest good scan, `lstat` re-check, no symlinks, under `~`, ≤ 3 Finder windows, dot-folders opened instead of selected; `rescan_storage` only triggers SPEC-0018's configured scan; rows ≥ 1 MB, top 3 then "show all"; "last checked" from Rust clocks; verdict suggestion leads to the list; no deletions (FR-34) |
 | 2026-12-20 | Revised after independent review | (1) AC-12/AC-13 split into agent parts on a no-FDA signed build (open categories only, `du` only on open roots, TCC log + screenshots) and owner parts (Trash, Downloads after FDA and the Downloads opt-in; relaunch with cached result and FDA revoked), plus an explicit rule: the agent screenshots any TCC prompt, never answers it, records a failure. (2) Reveal gates every cached path with SPEC-0019's `privacy::gate` on a current `AccessContext` (FDA re-probed) before any `lstat`; `revealable` uses the same gate; Rust test proves zero `exists` calls for gated paths; the fresh-process App Data prompt question is avoided by design and left to the owner check rather than tested on the owner's TCC state. (3) Accuracy compares the DTO's exact `bytes` with `du -skx` (±1 %), excludes `complete:false`, adds Finder Get Info (exit criterion). (4) `rescan_storage` is SPEC-0018's command, now returning `RescanAck { startedAtUnix, outcome }`; `tooSoon` never holds `running`; ack dropped after ~10 s with no new attempt. (5) `scanPhase` precedence running > failedNoResult > readyAfterFailure > ready > never; null `lastAttemptUnix` older than any ack; overlaps in AC-5. (6) `panel_dto::build` and its two call sites listed as a SPEC-0009 change; fixture-mode reveal returns `notScanned`, rescan is a no-op, AC-14 checks focus/activation only. (7) Toggle button carries `aria-expanded` and `aria-controls="storage-category-list"` | Independent review findings (TCC owner preconditions, cached-result reveal prompt risk, NFR-3/Finder coverage, stuck running state, ambiguous phases, missing contract change, misplaced ARIA) |
 | 2026-12-20 | Cross-spec consistency pass (M5/M6) | FDA contract is SPEC-0019's: `StorageScanDto.full_disk_access`/`FdaDto`/`"missing"` and `ScanResultDto.blocked_count` removed, UI reads `storage.access.fda`/`blockedCount`, `FdaCard` → `<AccessRow access={storage.access} />` (header, §1 sketch, §2, §3.1–§3.3, §3.8 fixtures `access.fda: "denied"`, AC-1, AC-12a, AC-14, §6); `rescan_storage` defined and registered here around SPEC-0018's `request_rescan(User)`, "SPEC-0018 change" item dropped (§2, §3.1, §3.5, §6); SPEC-0018 names used (`ScanState`, `ScanReport`, `scanned_at_unix` → `finishedAtUnix`, `complete` = `Measured` and `unreadable_dirs == 0`), the "if SPEC-0019 already…" hedge removed; reveal uses `privacy::fda::probe` + `access_context`; `gate` now blocks FDA-only places without FDA, so AC-2/AC-12b stand; `complete: false` from an `EPERM` Caches sub-folder asserted in AC-1 (moved from SPEC-0019 AC-3); `nodeModules` row depends on SPEC-0019's `scanNodeModules`; screenshot rule: agent only via an already-granted screen tool, else owner (AC-12a, AC-13a, AC-14, §5) | Verified cross-spec findings (duplicate FDA contract, rescan command owner, gate vs revealable, screenshot rule) |
+| 2026-12-20 | Implemented; status In progress (owner checks pending) | AC-1 to AC-11 and AC-16 pass, AC-14 sizes checked in the dev preview (§7); AC-12a, AC-13a and the keyboard part of AC-14 moved to the owner (no real-home scan and no granted screen tool in this run); decisions and deviations in §8 |
+| 2026-12-20 | Code review fixes | Category `<ul>` gets explicit `role="list"` so WebKit/VoiceOver keeps list semantics despite `list-style: none` (AC-15); regression test asserts the attribute | Confirmed code review finding (VoiceOver would not read the list with its count) |

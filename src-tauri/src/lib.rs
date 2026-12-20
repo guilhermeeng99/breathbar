@@ -23,6 +23,7 @@ mod sampler;
 mod settings;
 mod settings_window;
 mod state;
+mod storage_actions;
 mod storage_scan;
 mod system_links;
 mod tray;
@@ -135,7 +136,9 @@ pub fn run() {
             commands::get_app_info,
             system_links::open_project_page,
             commands::onboarding_ready,
-            commands::finish_onboarding
+            commands::finish_onboarding,
+            storage_actions::reveal_in_finder,
+            storage_actions::rescan_storage
         ])
         .setup(|app| {
             log::info!("Breathbar {} started", env!("CARGO_PKG_VERSION"));

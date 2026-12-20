@@ -167,7 +167,7 @@ Exit criteria:
 Specs:
 - [`SPEC-0018`](specs/SPEC-0018-category-scanner.md) Category scanner (rules in [storage scanning](architecture/storage-scanning.md)) — implemented, owner checks pending
 - [`SPEC-0019`](specs/SPEC-0019-full-disk-access.md) Full Disk Access flow and "places I can't see" — implemented, owner checks pending
-- `SPEC-0020` Storage section v2 (categories, Show in Finder)
+- [`SPEC-0020`](specs/SPEC-0020-storage-section-v2.md) Storage section v2 (categories, Show in Finder) — implemented, owner checks pending
 
 Covers: FR-17, FR-33, FR-40…FR-42.
 

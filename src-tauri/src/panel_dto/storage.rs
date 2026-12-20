@@ -1,6 +1,7 @@
 //! The storage sub-DTO (SPEC-0009 §3.1), extended by SPEC-0012 §3.2 with
 //! `level` and `byRealFree`, and by SPEC-0019 §3.6 with `access` (the one
-//! Full Disk Access / blocked-places contract). PURE.
+//! Full Disk Access / blocked-places contract), and by SPEC-0020 §3.2 with
+//! `scan` (what takes the most space). PURE.
 
 use std::os::unix::ffi::OsStrExt;
 use std::path::Path;
@@ -11,6 +12,8 @@ use crate::health::{HealthReport, StorageLevel, by_real_free};
 use crate::privacy::{AccessState, BlockReason, FdaState};
 use crate::sampler::DiskSample;
 use crate::storage_scan::{CategoryId, PartId};
+
+use super::storage_scan::{ScanInput, StorageScanDto};
 
 /// At most this many places travel in the snapshot; `blocked_count` counts all.
 pub const MAX_PLACES: usize = 20;
@@ -32,6 +35,8 @@ pub struct StorageDto {
     pub by_real_free: bool,
     /// Full Disk Access and the places the scanner could not see (SPEC-0019).
     pub access: AccessDto,
+    /// The category list and its scan state (SPEC-0020).
+    pub scan: StorageScanDto,
 }
 
 /// SPEC-0019 §3.6. SPEC-0020 consumes it as is.
@@ -115,6 +120,7 @@ pub fn build(
     disk: Option<&DiskSample>,
     report: &HealthReport,
     access: &AccessState,
+    scan: ScanInput<'_>,
 ) -> Option<StorageDto> {
     let level = report.dims.storage.level;
     disk.map(|d| StorageDto {
@@ -125,6 +131,7 @@ pub fn build(
         level: level.into(),
         by_real_free: by_real_free(level, d),
         access: build_access(access),
+        scan: StorageScanDto::build(scan),
     })
 }
 
@@ -145,6 +152,15 @@ mod tests {
         AccessState::default()
     }
 
+    fn no_scan() -> ScanInput<'static> {
+        static EMPTY: std::sync::LazyLock<crate::storage_scan::ScanState> =
+            std::sync::LazyLock::new(Default::default);
+        ScanInput {
+            scan: &EMPTY,
+            ctx: None,
+        }
+    }
+
     fn report_for(d: DiskSample) -> (DiskSample, HealthReport) {
         let mut s = Stream::new();
         s.sample.disk = Some(d.clone());
@@ -155,7 +171,7 @@ mod tests {
     #[test]
     fn no_disk_is_none() {
         let (_, r) = report_for(disk(210 * GB, 200 * GB));
-        assert_eq!(build(None, &r, &none()), None);
+        assert_eq!(build(None, &r, &none(), no_scan()), None);
     }
 
     /// AC-1: Ok with a forecast.
@@ -166,7 +182,7 @@ mod tests {
             days: 12,
             decline_per_day: 1,
         });
-        let dto = build(Some(&d), &r, &none()).unwrap();
+        let dto = build(Some(&d), &r, &none(), no_scan()).unwrap();
         assert_eq!(
             dto,
             StorageDto {
@@ -180,6 +196,7 @@ mod tests {
                     fda: FdaState::Unknown,
                     ..AccessDto::default()
                 },
+                scan: StorageScanDto::default(),
             }
         );
     }
@@ -187,7 +204,7 @@ mod tests {
     #[test]
     fn critical_by_real_free() {
         let (d, r) = report_for(disk(400 * GB, 3 * GB));
-        let dto = build(Some(&d), &r, &none()).unwrap();
+        let dto = build(Some(&d), &r, &none(), no_scan()).unwrap();
         assert_eq!(dto.level, StorageLevelDto::Critical);
         assert!(dto.by_real_free);
         assert_eq!(dto.forecast_days, None, "gated while Critical");
@@ -196,7 +213,7 @@ mod tests {
     #[test]
     fn critical_by_available_is_not_real_free() {
         let (d, r) = report_for(disk(9 * GB, 9 * GB));
-        let dto = build(Some(&d), &r, &none()).unwrap();
+        let dto = build(Some(&d), &r, &none(), no_scan()).unwrap();
         assert_eq!(dto.level, StorageLevelDto::Critical);
         assert!(!dto.by_real_free);
     }
@@ -205,7 +222,7 @@ mod tests {
     fn low_level() {
         let (d, r) = report_for(disk(20 * GB, 15 * GB));
         assert_eq!(
-            build(Some(&d), &r, &none()).unwrap().level,
+            build(Some(&d), &r, &none(), no_scan()).unwrap().level,
             StorageLevelDto::Low
         );
     }
@@ -215,7 +232,7 @@ mod tests {
     fn forced_level_keeps_real_storage() {
         let (d, r) = report_for(disk(210 * GB, 200 * GB));
         let forced = r.forced(Level::Critical, None);
-        let dto = build(Some(&d), &forced, &none()).unwrap();
+        let dto = build(Some(&d), &forced, &none(), no_scan()).unwrap();
         assert_eq!(dto.level, StorageLevelDto::Ok);
         assert!(!dto.by_real_free);
     }
@@ -223,7 +240,7 @@ mod tests {
     #[test]
     fn json_keys_and_words() {
         let (d, r) = report_for(disk(400 * GB, 3 * GB));
-        let v = serde_json::to_value(build(Some(&d), &r, &none()).unwrap()).unwrap();
+        let v = serde_json::to_value(build(Some(&d), &r, &none(), no_scan()).unwrap()).unwrap();
         let Value::Object(map) = &v else {
             panic!("not an object")
         };
@@ -238,7 +255,8 @@ mod tests {
                 "capacity",
                 "forecastDays",
                 "level",
-                "realFree"
+                "realFree",
+                "scan"
             ]
         );
         assert_eq!(v["level"], "critical");

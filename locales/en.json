@@ -238,7 +238,69 @@
       "free": "Free right now"
     },
     "meterLabel": "Disk usage",
-    "meterText": "{used} used ({percent}), {purgeable} that macOS frees on its own, {free} free right now, of {capacity}"
+    "meterText": "{used} used ({percent}), {purgeable} that macOS frees on its own, {free} free right now, of {capacity}",
+    "scan": {
+      "heading": "What takes up the most space",
+      "reveal": "Show in Finder",
+      "showAll": "Show all ({n})",
+      "showFewer": "Show fewer",
+      "atLeast": "at least {size}",
+      "copies": "{n} copies",
+      "copiesOne": "1 copy",
+      "lastChecked": "Checked {duration} ago",
+      "rescan": "Check again",
+      "scanNow": "Check now",
+      "retry": "Try again",
+      "running": "Checking folders…",
+      "done": "Folders checked.",
+      "never": "I haven't checked the folders yet.",
+      "failed": "Couldn't check the folders.",
+      "failedKeep": "The last check failed; these are the previous numbers.",
+      "nothingBig": "Nothing big in the folders I checked.",
+      "revealFailed": "Couldn't show {category} in Finder. Check again."
+    },
+    "category": {
+      "trash": {
+        "name": "Trash",
+        "about": "Files you deleted. They free space only when the Trash is emptied."
+      },
+      "downloads": {
+        "name": "Downloads",
+        "about": "Files downloaded from the internet and other apps."
+      },
+      "appCaches": {
+        "name": "Temporary app files",
+        "about": "Copies apps rebuild when they need them."
+      },
+      "deviceBackups": {
+        "name": "iPhone and iPad backups",
+        "about": "Copies of your devices kept on this Mac."
+      },
+      "docker": {
+        "name": "Docker",
+        "about": "Docker images and containers, kept in one file."
+      },
+      "xcode": {
+        "name": "Xcode",
+        "about": "Build files, app archives and simulators."
+      },
+      "nodeModules": {
+        "name": "node_modules folders",
+        "about": "JavaScript project dependencies; a project downloads them again when needed."
+      },
+      "packageCaches": {
+        "name": "Developer tool downloads",
+        "about": "Packages kept by npm, Cargo, Gradle and Homebrew."
+      },
+      "mailMessages": {
+        "name": "Mail and Messages attachments",
+        "about": "Files received in email and messages."
+      },
+      "localSnapshots": {
+        "name": "Local Time Machine copies",
+        "about": "macOS deletes these copies on its own when it needs space."
+      }
+    }
   },
   "tray": {
     "level": {

@@ -203,6 +203,12 @@
         }
       ],
       "blockedCount": 3
+    },
+    "scan": {
+      "running": false,
+      "lastAttemptUnix": null,
+      "failed": false,
+      "result": null
     }
   }
 }

@@ -1,0 +1,269 @@
+{
+  "seq": 40,
+  "atUnix": 1797757200,
+  "health": {
+    "verdict": "ok",
+    "sinceUnix": 1797750000,
+    "reasons": []
+  },
+  "apps": {
+    "status": "ready",
+    "rows": [
+      {
+        "key": "exe:/usr/local/bin/google-chrome",
+        "name": "Google Chrome",
+        "memoryBytes": 4194304000,
+        "cpuPct": 0.0,
+        "hasIcon": false,
+        "processCount": 3,
+        "processes": [
+          {
+            "pid": 501,
+            "name": "Google Chrome Helper (Renderer)",
+            "memoryBytes": 2097152000,
+            "cpuPct": 0.0
+          },
+          {
+            "pid": 500,
+            "name": "Google Chrome",
+            "memoryBytes": 1048576000,
+            "cpuPct": 0.0
+          },
+          {
+            "pid": 502,
+            "name": "Google Chrome Helper (GPU)",
+            "memoryBytes": 1048576000,
+            "cpuPct": 0.0
+          }
+        ],
+        "canQuit": true,
+        "ownRow": false,
+        "quit": null,
+        "quitExtra": [],
+        "quitExtraCount": 0
+      },
+      {
+        "key": "com.example.visualstudiocode",
+        "name": "Visual Studio Code",
+        "memoryBytes": 4094689280,
+        "cpuPct": 1.5,
+        "hasIcon": true,
+        "processCount": 1,
+        "processes": [
+          {
+            "pid": 507,
+            "name": "Visual Studio Code",
+            "memoryBytes": 4094689280,
+            "cpuPct": 1.5
+          }
+        ],
+        "canQuit": true,
+        "ownRow": false,
+        "quit": null,
+        "quitExtra": [],
+        "quitExtraCount": 0
+      },
+      {
+        "key": "com.example.slack",
+        "name": "Slack",
+        "memoryBytes": 3995074560,
+        "cpuPct": 3.25,
+        "hasIcon": true,
+        "processCount": 1,
+        "processes": [
+          {
+            "pid": 514,
+            "name": "Slack",
+            "memoryBytes": 3995074560,
+            "cpuPct": 3.25
+          }
+        ],
+        "canQuit": true,
+        "ownRow": false,
+        "quit": null,
+        "quitExtra": [],
+        "quitExtraCount": 0
+      },
+      {
+        "key": "com.example.spotify",
+        "name": "Spotify",
+        "memoryBytes": 3895459840,
+        "cpuPct": 12.5,
+        "hasIcon": true,
+        "processCount": 1,
+        "processes": [
+          {
+            "pid": 521,
+            "name": "Spotify",
+            "memoryBytes": 3895459840,
+            "cpuPct": 12.5
+          }
+        ],
+        "canQuit": true,
+        "ownRow": false,
+        "quit": null,
+        "quitExtra": [],
+        "quitExtraCount": 0
+      },
+      {
+        "key": "com.example.xcode",
+        "name": "Xcode",
+        "memoryBytes": 3795845120,
+        "cpuPct": 0.5,
+        "hasIcon": true,
+        "processCount": 1,
+        "processes": [
+          {
+            "pid": 528,
+            "name": "Xcode",
+            "memoryBytes": 3795845120,
+            "cpuPct": 0.5
+          }
+        ],
+        "canQuit": true,
+        "ownRow": false,
+        "quit": null,
+        "quitExtra": [],
+        "quitExtraCount": 0
+      },
+      {
+        "key": "exe:/usr/local/bin/safari",
+        "name": "Safari",
+        "memoryBytes": 3696230400,
+        "cpuPct": 0.0,
+        "hasIcon": false,
+        "processCount": 1,
+        "processes": [
+          {
+            "pid": 535,
+            "name": "Safari",
+            "memoryBytes": 3696230400,
+            "cpuPct": 0.0
+          }
+        ],
+        "canQuit": true,
+        "ownRow": false,
+        "quit": null,
+        "quitExtra": [],
+        "quitExtraCount": 0
+      }
+    ],
+    "systemBucketBytes": 3221225472,
+    "memoryOrder": [
+      "exe:/usr/local/bin/google-chrome",
+      "com.example.visualstudiocode",
+      "com.example.slack",
+      "com.example.spotify",
+      "com.example.xcode",
+      "exe:/usr/local/bin/safari"
+    ],
+    "cpuOrder": [
+      "com.example.spotify",
+      "com.example.slack",
+      "com.example.visualstudiocode",
+      "com.example.xcode",
+      "exe:/usr/local/bin/google-chrome",
+      "exe:/usr/local/bin/safari"
+    ],
+    "appCount": 6,
+    "totalMemoryBytes": 23671603200,
+    "totalCpuPct": 17.75,
+    "systemBucketCpuPct": 2.5,
+    "ramBytes": 17179869184
+  },
+  "storage": {
+    "capacity": 494384795648,
+    "available": 210000000000,
+    "realFree": 180000000000,
+    "forecastDays": null,
+    "level": "ok",
+    "byRealFree": false,
+    "access": {
+      "fda": "denied",
+      "awaitingGrant": false,
+      "scanned": true,
+      "places": [
+        {
+          "category": "trash",
+          "part": null,
+          "displayPath": "~/.Trash",
+          "reason": "fullDiskAccess"
+        },
+        {
+          "category": "mailMessages",
+          "part": "mailData",
+          "displayPath": "~/Library/Mail",
+          "reason": "fullDiskAccess"
+        }
+      ],
+      "blockedCount": 2
+    },
+    "scan": {
+      "running": false,
+      "lastAttemptUnix": 1797746400,
+      "failed": false,
+      "result": {
+        "finishedAtUnix": 1797746400,
+        "categories": [
+          {
+            "id": "downloads",
+            "bytes": 30000000000,
+            "count": null,
+            "complete": true,
+            "revealable": true
+          },
+          {
+            "id": "xcode",
+            "bytes": 22000000000,
+            "count": null,
+            "complete": true,
+            "revealable": true
+          },
+          {
+            "id": "appCaches",
+            "bytes": 12400000000,
+            "count": null,
+            "complete": false,
+            "revealable": true
+          },
+          {
+            "id": "docker",
+            "bytes": 9000000000,
+            "count": null,
+            "complete": true,
+            "revealable": false
+          },
+          {
+            "id": "packageCaches",
+            "bytes": 6500000000,
+            "count": null,
+            "complete": true,
+            "revealable": true
+          },
+          {
+            "id": "deviceBackups",
+            "bytes": 3200000000,
+            "count": null,
+            "complete": true,
+            "revealable": false
+          },
+          {
+            "id": "nodeModules",
+            "bytes": 1500000000,
+            "count": null,
+            "complete": true,
+            "revealable": false
+          },
+          {
+            "id": "localSnapshots",
+            "bytes": null,
+            "count": 3,
+            "complete": true,
+            "revealable": false
+          }
+        ],
+        "hiddenCount": 2
+      }
+    }
+  }
+}

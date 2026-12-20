@@ -100,7 +100,9 @@ the home view.
 │  Armazenamento                       │
 │  ▓▓▓▓▓▓▓▓▓▓▓▓▓▓░░▒  38 GB livres     │
 │  de 494 GB · enche em ~12 dias       │
-│  Lixeira 12 GB · Downloads 30 GB …   │  ← M5
+│  O que mais ocupa espaço             │  ← M5
+│  Downloads 30 GB · Mostrar no Finder │
+│  Verificado há 3 h · Verificar…      │
 ├──────────────────────────────────────┤
 │  Monitor de Atividade · Ajustes de   │
 │  Armazenamento                       │
@@ -113,8 +115,10 @@ the home view.
 - Word in state color + shape icon, one reason sentence, relative time ("há 4 min").
 - When not OK, at most **one** primary suggestion button, chosen by the top reason:
   memory/CPU → "Quit {app}" (arrives with SPEC-0014); storage → "See what is
-  using the disk" / pt-BR "Ver o que ocupa o disco" (until M5 delivers FR-40,
-  this opens System Settings › Storage); thermal → none (explain instead).
+  using the disk" / pt-BR "Ver o que ocupa o disco" (with rows in the storage
+  section's category list it scrolls there and focuses its heading, SPEC-0020;
+  without rows it opens System Settings › Storage); thermal → none (explain
+  instead).
 - The sentence and the duration come from catalog keys (SPEC-0010 §3.5); the
   memory sentences say "o disco como memória extra", never "swap" (§6).
 - Optional later: 30-min verdict sparkline (P2).
@@ -175,9 +179,14 @@ is not shown in the list (technical word, §6). Hidden when OK and replaced by
   cheio"), so the level is never colour alone.
 - A collapsed **Detalhes** button shows the legend with the three values (the
   word "purgeable" appears only there). SPEC-0012.
-- M5: category rows with size and "Mostrar no Finder"; a "Lugares que não consigo
-  ver" row when Full Disk Access is missing, with a button that opens the right
-  System Settings pane and a one-sentence explanation.
+- M5 (SPEC-0020): "O que mais ocupa espaço", category rows (≥ 1 MB, largest
+  first) with name, size ("pelo menos 12 GB" when part could not be read;
+  Time Machine copies as a count), one everyday sentence and **Mostrar no
+  Finder** (only where Breathbar may look now); 3 rows, then "Mostrar todas
+  (n)". Below it SPEC-0019's "Lugares que não consigo ver (N)" row, then
+  "Verificado há 3 h · **Verificar de novo**" (no spinner: the text says
+  "Verificando as pastas…"). Nothing here deletes or moves a file (FR-34 is
+  P2).
 
 ### 3.5 Footer (FR-18)
 

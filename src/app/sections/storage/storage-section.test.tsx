@@ -38,6 +38,7 @@ function storage(extra: Partial<StorageDto> = {}): StorageDto {
     level: "ok",
     byRealFree: false,
     access: { fda: "unknown", awaitingGrant: false, scanned: false, places: [], blockedCount: 0 },
+    scan: { running: false, lastAttemptUnix: null, failed: false, result: null },
     ...extra,
   };
 }
@@ -215,7 +216,8 @@ describe("manage button (AC-7)", () => {
     );
     const { section } = show(storage());
     await vi.waitFor(() => expect(events.count("panel:hidden")).toBe(1));
-    const status = () => within(screen.getByRole("region", { name: "Storage" })).getByRole("status");
+    // SPEC-0020 adds the scan line's sr-only status: SPEC-0012's is `.storage-status`.
+    const status = () => screen.getByRole("region", { name: "Storage" }).querySelector(":scope > .storage-status") as HTMLElement;
     expect(status()).toBeEmptyDOMElement();
     const manage = within(section).getByRole("button", { name: "Manage storage" });
     fireEvent.click(manage);

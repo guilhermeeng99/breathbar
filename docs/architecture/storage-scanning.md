@@ -55,6 +55,10 @@ path policy in `src-tauri/src/privacy/gate.rs`, owned by
 ## Actions
 
 v1 (M5) only **shows** items (sizes, "Show in Finder", link to System Settings ›
-Storage). Destructive cleanups are P2 (FR-34): always move to Trash with
+Storage). "Show in Finder" (SPEC-0020) takes a category id, never a path: Rust
+reveals only that category's paths from the latest good scan, each gated by
+`privacy::gate` on a fresh access context before any `lstat`, no symlinks,
+under the home, at most 3 Finder windows; it never opens a file with an app,
+moves or deletes anything. "Verificar de novo" runs the same configured scan. Destructive cleanups are P2 (FR-34): always move to Trash with
 `NSFileManager trashItemAtURL` or use the official tool (`xcrun simctl delete
 unavailable`), always confirmed.

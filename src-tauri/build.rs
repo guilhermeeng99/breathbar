@@ -26,6 +26,8 @@ fn main() {
             "open_project_page",
             "onboarding_ready",
             "finish_onboarding",
+            "reveal_in_finder",
+            "rescan_storage",
         ]));
     tauri_build::try_build(attributes).expect("failed to run tauri-build");
 }

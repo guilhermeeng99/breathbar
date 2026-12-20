@@ -103,6 +103,12 @@
       "scanned": false,
       "places": [],
       "blockedCount": 0
+    },
+    "scan": {
+      "running": false,
+      "lastAttemptUnix": null,
+      "failed": false,
+      "result": null
     }
   }
 }

@@ -21,6 +21,8 @@
     "allow-set-app-muted",
     "notification:allow-is-permission-granted",
     "allow-allow-downloads",
-    "allow-relaunch-breathbar"
+    "allow-relaunch-breathbar",
+    "allow-reveal-in-finder",
+    "allow-rescan-storage"
   ]
 }
