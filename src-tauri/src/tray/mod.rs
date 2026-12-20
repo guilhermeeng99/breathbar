@@ -4,10 +4,11 @@
 //! to the main thread.
 
 pub mod glyph;
-pub mod provisional;
 pub mod view;
 
+use std::path::PathBuf;
 use std::sync::Mutex;
+use std::time::Instant;
 
 use objc2::MainThreadMarker;
 use objc2_app_kit::NSAccessibility;
@@ -15,14 +16,16 @@ use objc2_foundation::NSString;
 use tauri::tray::{MouseButton, MouseButtonState, TrayIcon, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Manager};
 
-use self::provisional::{elevate_processes, provisional_level, with_forced};
 use self::view::{DisplayMode, Glyph, TrayDiff, TrayView, diff, starting_view, tray_view};
-use crate::health::Level;
+use crate::forecast_io;
+use crate::health::engine::log_step;
+use crate::health::forecast::{DiskForecaster, DiskHistory, WallTime};
+use crate::health::{HealthEngine, HealthReport, Level};
 use crate::i18n::{Catalog, Locale};
 use crate::panel;
 use crate::panel_geometry::Rect;
-use crate::sampler::Publisher;
-use crate::state::AppState;
+use crate::sampler::{self, Publisher};
+use crate::state::{self, AppState, SharedAppState};
 
 pub const TRAY_ID: &str = "main";
 
@@ -105,13 +108,14 @@ pub fn parse_forced(value: Option<&str>) -> Option<Level> {
 pub struct RenderOutcome {
     /// The level rendered (forced or real).
     pub level: Level,
-    /// §3.5: memory or thermal not OK, never storage alone.
+    /// SPEC-0007 §3.10: memory, CPU or thermal not OK, never storage alone.
     pub elevate_processes: bool,
 }
 
-/// Called by the sampler after every tick with an UNLOCKED clone of
-/// `AppState`. Never blocks: AppKit work is only posted to the main thread.
-pub fn render(app: &AppHandle, state: &AppState) -> RenderOutcome {
+/// Called by the publisher after every tick with an UNLOCKED clone of
+/// `AppState` and the engine's report. Never blocks: AppKit work is only
+/// posted to the main thread.
+pub fn render(app: &AppHandle, state: &AppState, report: Option<&HealthReport>) -> RenderOutcome {
     let Some(tray) = app.try_state::<TrayState>() else {
         log::error!("tray: render before TrayState is managed");
         return RenderOutcome {
@@ -120,20 +124,20 @@ pub fn render(app: &AppHandle, state: &AppState) -> RenderOutcome {
         };
     };
     let catalog = Catalog::embedded();
-    let (next, elevate, reason) = match &state.latest {
-        Some(s) => (
-            tray_view(
-                s,
-                state.processes.as_ref(),
-                tray.forced,
-                tray.mode,
-                tray.locale,
-                catalog,
-            ),
-            elevate_processes(s, tray.forced),
-            with_forced(provisional_level(s), tray.forced).1,
-        ),
-        None => (starting_view(tray.locale, catalog), false, None),
+    let (next, elevate, reason) = match (&state.latest, report) {
+        (Some(s), Some(r)) => {
+            let shown = match tray.forced {
+                Some(level) => r.forced(level, state.processes.as_ref()),
+                None => r.clone(),
+            };
+            let why = shown.reasons.first().map(|x| x.kind.name());
+            (
+                tray_view(s, &shown, tray.mode, tray.locale, catalog),
+                shown.elevate_processes(),
+                why,
+            )
+        }
+        _ => (starting_view(tray.locale, catalog), false, None),
     };
     let outcome = RenderOutcome {
         level: next.level,
@@ -151,8 +155,11 @@ pub fn render(app: &AppHandle, state: &AppState) -> RenderOutcome {
     if let Some(changes) = changes {
         if old_level != Some(outcome.level) {
             let old = old_level.map_or("none".to_owned(), |l| format!("{l:?}"));
-            let why = reason.map_or("none".to_owned(), |r| format!("{r:?}"));
-            log::info!("tray: level {old} → {:?} ({why})", outcome.level);
+            log::info!(
+                "tray: level {old} → {:?} ({})",
+                outcome.level,
+                reason.unwrap_or("none")
+            );
         }
         let handle = app.clone();
         if let Err(e) = app.run_on_main_thread(move || apply(&handle, changes)) {
@@ -215,17 +222,25 @@ fn apply(app: &AppHandle, d: TrayDiff) {
     }
 }
 
-/// SPEC-0004's `Publisher`: renders the tray and returns `elevate_processes`.
-/// Logs no sample line (the sampler worker does).
+/// SPEC-0004's `Publisher`. Owns the health engine and SPEC-0008's
+/// forecaster; each tick runs observe → save → step → render (SPEC-0007
+/// §3.10). Logs no sample line (the sampler worker does).
 pub struct TrayPublisher {
     app: AppHandle,
+    engine: HealthEngine,
+    forecaster: DiskForecaster,
+    /// `None` = no saving this run (SPEC-0008 §3.6).
+    history_path: Option<PathBuf>,
     elevated: Option<bool>,
 }
 
 impl TrayPublisher {
-    pub fn new(app: AppHandle) -> Self {
+    pub fn new(app: AppHandle, history: DiskHistory, history_path: Option<PathBuf>) -> Self {
         Self {
             app,
+            engine: HealthEngine::new(),
+            forecaster: DiskForecaster::new(history),
+            history_path,
             elevated: None,
         }
     }
@@ -233,7 +248,34 @@ impl TrayPublisher {
 
 impl Publisher for TrayPublisher {
     fn publish(&mut self, state: &AppState) -> bool {
-        let elevate = render(&self.app, state).elevate_processes;
+        let report = state.latest.as_ref().map(|s| {
+            // SPEC-0008 §3.2: None when the local date is unknown.
+            let wt = (s.wall != 0)
+                .then(|| forecast_io::local_day(s.wall))
+                .flatten()
+                .map(|day| WallTime { unix: s.wall, day });
+            let fs = self.forecaster.observe(s.disk.as_ref(), wt);
+            if fs.history_changed
+                && let Some(p) = &self.history_path
+            {
+                forecast_io::save_logged(p, self.forecaster.history());
+            }
+            let started = Instant::now();
+            let report = self.engine.step(
+                s,
+                state.processes.as_ref(),
+                fs.forecast.as_ref(),
+                started,
+                sampler::system::now_unix(),
+            );
+            log_step(&report, started.elapsed());
+            report
+        });
+        if let Some(r) = &report {
+            // Brief lock; no AppKit while held.
+            state::lock(&self.app.state::<SharedAppState>()).health = Some(r.clone());
+        }
+        let elevate = render(&self.app, state, report.as_ref()).elevate_processes;
         if self.elevated != Some(elevate) {
             log::info!(
                 "tray: process elevation {}",

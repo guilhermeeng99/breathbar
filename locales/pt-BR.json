@@ -1,6 +1,7 @@
 {
   "app": {
-    "name": "Breathbar"
+    "name": "Breathbar",
+    "system": "macOS (sistema)"
   },
   "panel": {
     "placeholder": "Em breve: como está o seu Mac.",
@@ -20,24 +21,39 @@
       "okLine": "Memória ok · Processador {cpu}",
       "disk": "Disco: {free} livres",
       "diskRealFree": "Disco: {free} realmente livres",
-      "click": "Clique para ver detalhes"
+      "click": "Clique para ver detalhes",
+      "diskForecast": "Disco: {free} livres — enche em ~{days} dias",
+      "diskForecastOne": "Disco: {free} livres — enche em ~1 dia"
     },
     "reason": {
       "memory": "Pouca memória",
       "memoryTopApp": "Pouca memória: {app} usa {size}",
       "diskLow": "Disco quase cheio",
       "diskFull": "Disco cheio",
-      "hot": "O Mac está quente e reduziu a velocidade"
+      "hot": "O Mac está quente e reduziu a velocidade",
+      "cpuBusy": "Processador muito ocupado",
+      "cpuBusyTopApp": "Processador muito ocupado: {app}",
+      "runaway": "{app} usa o processador em segundo plano"
     },
     "short": {
       "memory": "pouca memória",
       "diskLow": "disco quase cheio",
       "diskFull": "disco cheio",
-      "hot": "Mac quente"
+      "hot": "Mac quente",
+      "cpu": "processador ocupado"
     },
     "a11y": {
       "ok": "Breathbar: {verdict}",
       "issue": "Breathbar: {verdict} — {reason}"
     }
+  },
+  "cause": {
+    "spotlight": "Indexação do Spotlight",
+    "photos": "Fotos analisando a biblioteca",
+    "icloud": "iCloud sincronizando",
+    "timeMachine": "Backup do Time Machine",
+    "macosUpdate": "Atualização do macOS",
+    "temporary": "{label} (temporário)",
+    "probable": "Provavelmente: {label}"
   }
 }

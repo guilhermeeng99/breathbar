@@ -55,6 +55,11 @@ Memória ok · Processador 12%
 Disco: 210 GB livres
 ```
 
+The disk line gets the forecast suffix (SPEC-0008) at every verdict, OK
+included ("Disco: 60 GB livres — enche em ~10 dias"), but never while storage is
+Critical, and never on the "realmente livres" form. One day uses the singular:
+"enche em ~1 dia" / "full in ~1 day".
+
 ## 3. Panel (FR-10…FR-20)
 
 About **360 pt wide**, height fits content (max 80% of the screen), anchored under

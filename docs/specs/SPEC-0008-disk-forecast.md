@@ -2,13 +2,13 @@
 
 | Field | Value |
 | --- | --- |
-| Status | Approved (autonomous mode, 2026-12-20) |
+| Status | Done |
 | Milestone | M2 |
 | Requirements | FR-43; supports FR-5 (tooltip storage line), FR-16 (forecast line, M3), NFR-4, NFR-7, NFR-10 |
 | Related ADRs | [ADR-0005](../architecture/decisions/0005-no-telemetry.md), [ADR-0006](../architecture/decisions/0006-storage-thresholds.md) |
 | Depends on | SPEC-0004 (`Sample.wall`, `DiskSample`), SPEC-0006 (`health::thresholds`, tooltip, catalog), SPEC-0007 (`HealthEngine::step`, `HealthReport`, reasons, `TrayPublisher`). The pure types and history/forecaster (`health/forecast/`, §3.2–§3.5) depend on none of them and are implemented **first or in the same PR as SPEC-0007**, which uses them. **Recommended: one implementation PR for SPEC-0007 + SPEC-0008**, since the two are coupled (§6) |
-| Branch / PR | `spec/0008-disk-forecast` / #? |
-| Created / Done | 2026-12-20 / — |
+| Branch / PR | `spec/0007-0008-health-engine-and-forecast` (one PR with SPEC-0007) / #? |
+| Created / Done | 2026-12-20 / 2026-12-20 |
 
 ## 1. Summary
 
@@ -485,32 +485,32 @@ The last three are new; the health model gets them in the same PR (Docs to updat
 
 ## 4. Acceptance criteria
 
-- [ ] AC-1: `LocalDay` maps 1970-01-01 → 0, 2000-02-29 → 11 016,
+- [x] AC-1: `LocalDay` maps 1970-01-01 → 0, 2000-02-29 → 11 016,
       2026-12-20 → 20 807, 2100-03-01 → 47 541; round-trips every day from
       1900-01-01 to 2200-12-31 through `ymd`/`from_ymd` and `format`/`parse`;
       `from_ymd` rejects 2100-02-29, month 13 and day 0; `parse` rejects
       `2026-1-5`, `2026-12-20T00:00` and empty strings.
-- [ ] AC-2: `forecast_io::local_day` follows local time. A test runs the test binary again
+- [x] AC-2: `forecast_io::local_day` follows local time. A test runs the test binary again
       (`std::env::current_exe()`, `--exact --ignored` on a child test) with
       `TZ=America/New_York`; the child asserts 1 772 953 199 and 1 772 953 200 →
       2026-03-08 (DST start), 1 773 028 799 → 2026-03-08 and 1 773 028 800 →
       2026-03-09 (local midnight after a 23-hour day). A second test compares
       `local_day(now)` with `/bin/date +%Y-%m-%d` (retried once if the two reads
       straddle midnight).
-- [ ] AC-3: `record` stores one point per local day: many samples on day D → one
+- [x] AC-3: `record` stores one point per local day: many samples on day D → one
       point with the first sample's `unix` and `available`; the first sample of
       D+1 appends; an `observe` with `disk: None` or `wall: None` records nothing
       and returns no forecast; the next sample with a disk on that day records.
-- [ ] AC-4: Retention and gaps: after recording days D … D+40 (with gaps), only
+- [x] AC-4: Retention and gaps: after recording days D … D+40 (with gaps), only
       days `> today − 30` remain; missing days stay missing (no point is invented);
       `history_changed` is true only on steps that appended or removed a point.
-- [ ] AC-5: Clock changes: with points up to D+5, a step at day D+2 removes D+3…D+5
+- [x] AC-5: Clock changes: with points up to D+5, a step at day D+2 removes D+3…D+5
       and appends D+2 (if absent); a point whose `unix` is after the step's `unix`
       is removed even on the same day; a jump forward to D+20 appends D+20 and
       keeps the in-retention points.
-- [ ] AC-6: A capacity differing by more than 1 GB clears the history before
+- [x] AC-6: A capacity differing by more than 1 GB clears the history before
       recording; a difference of ≤ 1 GB keeps it.
-- [ ] AC-7: Trend vectors (`trend` + `project`; GB = 10⁹ B; one point per day at
+- [x] AC-7: Trend vectors (`trend` + `project`; GB = 10⁹ B; one point per day at
       the same hour unless stated):
       (a) 38, 36, …, 26 GB on 7 days, current 26 GB → slope −2 GB/day, `days` 8;
       (b) 8 points at hours 9, 23, 8, 14, 7, 22, 10, 9 lying on 40 − 1.5·t GB →
@@ -522,21 +522,21 @@ The last three are new; the health model gets them in the same PR (Docs to updat
       current 40 GB → d ≈ 13.93 → `days` 14 (documents that drops are kept);
       (e) slope −50 MB/day → `None`; rising → `None`;
       (f) 6 points in the window (a 7th older than 14 days) → `None`.
-- [ ] AC-8: Projection boundaries: d = 13.9 → `days` 14; d = 14.1 → `None`;
+- [x] AC-8: Projection boundaries: d = 13.9 → `days` 14; d = 14.1 → `None`;
       d = 0.3 → `days` 1; `available_now` = 10 GB exactly → `None`;
       `decline_per_day` equals the rounded slope magnitude.
-- [ ] AC-9: JSON: `to_json` → `from_json` round-trips; `from_json` returns
+- [x] AC-9: JSON: `to_json` → `from_json` round-trips; `from_json` returns
       `Version` for `"version": 2`, `Day` for `"2026-13-01"`, `Order` for repeated
       or decreasing days, `Json` for truncated input; a 35-point valid file loads
       and the next `record` trims it to ≤ 30.
-- [ ] AC-10: File (`forecast_io::tests`, in a temp dir under `std::env::temp_dir()`):
+- [x] AC-10: File (`forecast_io::tests`, in a temp dir under `std::env::temp_dir()`):
       `load` of a missing file → empty; `save` then `load` → equal; `save` leaves no
       `.tmp` file; `load` of a corrupt file → error, and the setup helper moves it
       to `disk-history.bad.json` and returns an empty history.
-- [ ] AC-11: `DiskForecaster` over a synthetic 20-day stream with 100 steps per day
+- [x] AC-11: `DiskForecaster` over a synthetic 20-day stream with 100 steps per day
       saves (has `history_changed`) exactly once per day, recomputes the trend once
       per day, and its forecast equals `project(trend(...))` on every step.
-- [ ] AC-12: Engine (SPEC-0007 tests, `step(sample, processes, forecast, now,
+- [x] AC-12: Engine (SPEC-0007 tests, `step(sample, processes, forecast, now,
       wall)` with `None` or `Some(&literal Forecast)`): (a) with a verdict other than `Ok`, a forecast adds a
       `DiskForecast` reason with Info severity, `dimension` Storage and
       `value == Some(days)`; storage level, verdict, disk badge and
@@ -550,7 +550,7 @@ The last three are new; the health model gets them in the same PR (Docs to updat
       `DiskFull` stays; at 16 GB (storage exits to Low, SPEC-0007 §3.5) the
       forecast is back; (e) `forced(Critical)` keeps
       `report.forecast`.
-- [ ] AC-13: Tooltip (`tray::view` tests, pt-BR and en): forecast 8 → "Disco: 38 GB
+- [x] AC-13: Tooltip (`tray::view` tests, pt-BR and en): forecast 8 → "Disco: 38 GB
       livres — enche em ~8 dias" / "Disk: 38 GB free — full in ~8 days"; forecast 1
       → the `One` form; OK level with forecast shows it; the real-free line never
       has a suffix, even with a hand-built report that has both; a report from
@@ -558,7 +558,7 @@ The last three are new; the health model gets them in the same PR (Docs to updat
       SPEC-0006's line with no suffix; no forecast → SPEC-0006's line unchanged.
       The two `tray.tooltip.diskForecast*` keys exist in both catalogs and in
       `tray::view::KEYS`.
-- [ ] AC-14: Manual (debug build): a throw-away scratchpad script reads this
+- [x] AC-14: Manual (debug build): a throw-away scratchpad script reads this
       Mac's `capacity` and `available` (`df -k /`, × 1024) and writes a fixture
       with that `capacity` (so `record` rule 1 keeps it) and 9 daily points that
       end yesterday at `available + 1 GB` and rise by 1 GB per day going back
@@ -570,7 +570,7 @@ The last three are new; the health model gets them in the same PR (Docs to updat
       After the run the fixture has today's point appended; the default file
       appears in the app data folder after a normal run and contains only the
       fields in §3.3.
-- [ ] AC-15: The constants in §3.8 match the health model (a test asserts the
+- [x] AC-15: The constants in §3.8 match the health model (a test asserts the
       values); `Cargo.toml` has no new dependency; no file in `health/forecast/`,
       and not `forecast_io.rs`, exceeds 400 lines; SPEC-0007 AC-19's purity grep
       (no `libc`, `std::fs`, `SystemTime` under `health/`) passes with this
@@ -707,34 +707,41 @@ The last three are new; the health model gets them in the same PR (Docs to updat
 
 ## 7. Verification
 
-Filled when implementation is complete.
+Agent run, 2026-12-20, on the owner's Mac (time zone GMT, so local midnight is
+00:00 UTC).
 
-Commands to use (agent):
-
-```bash
-# all from the repo root
-(cd src-tauri && cargo test --locked health::forecast)  # AC-1, AC-3…AC-9, AC-11, AC-15
-(cd src-tauri && cargo test --locked forecast_io)       # AC-2, AC-10
-(cd src-tauri && cargo test --locked health::engine)    # AC-12
-(cd src-tauri && cargo test --locked tray::view)        # AC-13
-bun tauri build --debug
-APP=src-tauri/target/debug/bundle/macos/Breathbar.app/Contents/MacOS/breathbar
-df -k /   # AC-14: capacity and available for the fixture
-# AC-14 fixture: this Mac's capacity, 9 daily points ending yesterday at
-# available + 1 GB, 1 GB/day decline; written by a throw-away scratchpad script
-# (not committed: its dates and values depend on today and this Mac)
-BREATHBAR_DISK_HISTORY=<scratchpad>/disk-history.json "$APP"   # hover the icon
-cat ~/Library/Application\ Support/io.github.guilhermeeng99.breathbar/disk-history.json   # AC-14 after a normal run
-grep "forecast:" ~/Library/Logs/io.github.guilhermeeng99.breathbar/*.log   # AC-14 expected days
-```
+| AC | Result |
+| --- | --- |
+| AC-1 | Pass. `health::forecast::tests::local_day_*` (known values, every day 1900-01-01…2200-12-31 round-tripped, invalid dates and strings rejected) |
+| AC-2 | Pass. `forecast_io::tests::dst_new_york` re-runs the test binary with `TZ=America/New_York` on the ignored child `dst_child` (all four instants as specified); `matches_date_command` agrees with `/bin/date` |
+| AC-3 … AC-6 | Pass. `record_one_point_per_day`, `record_retention_and_gaps`, `record_clock_changes`, `record_capacity_change` |
+| AC-7, AC-8 | Pass. `trend_vectors` (a)–(f): (a) −2 GB/day, 8 days; (b) relative error < 10⁻⁹; (c) 7 points after the jump, `None` at 54 GB, 13 days at 36 GB; (d) −2.154 GB/day, 14 days; (e) and (f) `None`. `projection_boundaries` |
+| AC-9 | Pass. `json_round_trip_and_errors` |
+| AC-10 | Pass. `forecast_io::tests::file_cases` (also: a directory in the file's place is an I/O error and disables saving) |
+| AC-11 | Pass. `forecaster_stream`: 20 days × 100 steps, exactly one save and one trend recompute per day, forecast equal to `project(trend(..))` on every step |
+| AC-12 | Pass. `health::tests::report::{forecast_reason_is_info_only, forecast_since_and_critical_gate}` (a)–(e) |
+| AC-13 | Pass. `tray::view::tests::health_reasons::{tooltip_forecast_suffix, tooltip_forecast_hidden_while_storage_critical}`; both keys in both catalogs and in `KEYS`. The engine-made report at 12 GB with storage Critical shows no suffix; its disk line is the real-free form, because SPEC-0007 §3.5's `by_real_free` holds in the 10–15 GB exit zone (SPEC-0007 §8 follow-up) |
+| AC-14 | Pass. Fixture from `df -k /` (capacity 494 332 366 848 B, available 11 775 975 424 B): 9 daily points 2026-12-11…2026-12-19 at 09:00, from available + 9 GB down to available + 1 GB, written by a throw-away scratchpad script. Debug app with `open -n --env BREATHBAR_DISK_HISTORY=<fixture>` (16:21:41): `forecast: history path overridden`, `history loaded (9 points)`, the app read `available=12.6GB`, `forecast: points=10 slope=-0.93GB/day forecast=Some(Forecast { days: 3, decline_per_day: 934298831 })`; an independent Python least-squares over the saved file gives the same slope (−934 298 831 B/day) and d = 2.83 → 3. `tray: apply … tooltip="…Disk: 12 GB free — full in ~3 days…"`. The fixture gained today's point (2026-12-20, 12 643 278 848 B). After a normal run (15:48), `~/Library/Application Support/io.github.guilhermeeng99.breathbar/disk-history.json` existed with only `version`, `capacity` and one `points` entry (`day`, `unix`, `available`) |
+| AC-15 | Pass. `thresholds::tests::values_match_the_health_model`; no new dependency (`Cargo.lock` unchanged); largest files `forecast/tests.rs` 323, `forecast_io.rs` 136, `forecast/history.rs` 165 lines; SPEC-0007 AC-19's purity grep matches nothing |
 
 ## 8. Implementation log
 
-Filled during and after implementation.
-
-- **Done:** …
-- **Problems → solutions:** …
-- **Follow-ups:** …
+- **Done:** `health/forecast/{mod,day,history,trend,tests}.rs`,
+  `forecast_io.rs` (+ `forecast_io_tests.rs`), the forecast constants, the
+  publisher's observe → save → step order, `setup` loading the history before
+  `sampler::spawn`, the tooltip suffix and its two keys.
+- **Deviations:**
+  1. `forecast_io` also has `open(path) -> (DiskHistory, Option<PathBuf>)` (the
+     §3.6 setup helper: load, move a corrupt file aside, disable saving on an I/O
+     error) and `history_path(app_data_dir)` (the `BREATHBAR_DISK_HISTORY`
+     override, debug builds only). Its tests are in `forecast_io_tests.rs`
+     (module path `forecast_io::tests`).
+  2. `DiskHistory::record` sets an unknown capacity without reporting a change on
+     its own; the first appended point saves it.
+  3. A successful save logs `forecast: history saved (N points)` at `debug`.
+- **Problems → solutions:** see SPEC-0007 §8 (the 10–15 GB real-free wording).
+- **Follow-ups:** tune the constants with real-use `forecast:` debug lines; Q7
+  (short-window storage rule) is answered "no for M2" in the roadmap.
 
 ## 9. Changes to this spec
 
@@ -743,3 +750,4 @@ Filled during and after implementation.
 | 2026-12-20 | Draft | M2 planning. Decisions: JSON file via `std::fs` instead of `tauri-plugin-store` (data, not settings; no dependency before M3); `localtime_r` instead of `chrono`/`time`; fit on unix-second x axis; jump-up reset at 5 GB; 100 MB/day flat floor; projection from current `available`; Info-severity reason |
 | 2026-12-20 | Revised after independent review | The forecaster moves to `TrayPublisher` (with `history_path: Option<PathBuf>`, None = no saving); the engine gets one input, `step(..., wall: u64, forecast: Option<Forecast>)`, and `new()`, `wall: u64` stay as SPEC-0007 has them; `WallTime` is the forecaster's only (#0, #2). Critical gate: no forecast or reason while storage is Critical, covering the 10–15 GB hysteresis (#1). AC-14 fixture uses this Mac's capacity and today's `available`, expected days checked against the `forecast:` log (#3). Only the two tooltip keys join `KEYS`; the panel reason sentence moves to SPEC-0010; no `reason.*` prefix (#5). `DiskForecast` reason's `since_wall`, `value` and fields defined (#6). §7 commands run from the root with subshells (#7). Roadmap Q7 answered: no for M2 (#8). New AC-12 cases. Rules longer than `EXIT_HOLD` (orchestrator decision on D7) do not apply to this spec | Independent review findings #0–#3, #5–#8 (#4 refuted) and the M2 cross-spec decisions |
 | 2026-12-20 | Cross-spec alignment (SPEC-0007/0008) | Binding cross-spec decisions. `step(&mut self, sample, processes, forecast: Option<&Forecast>, now: Instant, wall: u64)` (argument order and borrow; the gate uses `.copied()`). `Option<WallTime>` wherever the local date may be unknown (§3.2 decision text, §6 resolution 10, health-model doc edit). Purity: `clock.rs` and `file.rs` leave `health/forecast/` for one impure `src-tauri/src/forecast_io.rs` (split into `forecast_io/{clock.rs,file.rs}` past ~400 lines); AC-2/AC-10/AC-15 and §5/§7 paths follow. Order: pure types and history/forecaster first or with SPEC-0007; one PR for both recommended (header, §6). Publisher order observe → save → step → render, history loaded before `sampler::spawn`; Info reason-line fallback defined in SPEC-0007 §3.10. Q7 wording matches SPEC-0007 §2. `reason.*` prefix owned by SPEC-0010; `reason.storage.forecast` / `reason.storage.forecastOne` named here and adopted there (§3.7, §6) |
+| 2026-12-20 | Implementation deviations (§8): `forecast_io::{open, history_path}` helpers, tests in `forecast_io_tests.rs`; capacity set silently on first record; debug save line | Implementation (one PR with SPEC-0007) |

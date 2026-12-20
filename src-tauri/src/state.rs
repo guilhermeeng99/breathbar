@@ -1,8 +1,9 @@
 //! The shared application state (SPEC-0004 §3.3): the latest sample, and from
-//! SPEC-0005 the latest process snapshot.
+//! SPEC-0005 the latest process snapshot, from SPEC-0007 the health report.
 
 use std::sync::{Mutex, MutexGuard};
 
+use crate::health::HealthReport;
 use crate::processes::ProcessSnapshot;
 use crate::sampler::Sample;
 
@@ -10,6 +11,8 @@ use crate::sampler::Sample;
 pub struct AppState {
     pub latest: Option<Sample>,
     pub processes: Option<ProcessSnapshot>,
+    /// The latest report (SPEC-0007), for M3's `get_snapshot`.
+    pub health: Option<HealthReport>,
 }
 
 pub type SharedAppState = Mutex<AppState>;

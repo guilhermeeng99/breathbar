@@ -2,6 +2,7 @@
 //! non-activating NSPanel shown under the status item.
 
 mod commands;
+mod forecast_io;
 mod health;
 mod i18n;
 mod panel;
@@ -111,7 +112,11 @@ pub fn run() {
             app.manage(tray_state);
             panel::init(app.handle())?;
             tray::create(app.handle())?;
-            sampler::spawn(app.handle(), TrayPublisher::new(app.handle().clone()))?;
+            // SPEC-0008 §3.6: the history is loaded before the sampler starts.
+            let dir = app.path().app_data_dir().map_err(|e| e.to_string());
+            let (history, history_path) = forecast_io::open(forecast_io::history_path(dir));
+            let publisher = TrayPublisher::new(app.handle().clone(), history, history_path);
+            sampler::spawn(app.handle(), publisher)?;
             Ok(())
         });
 

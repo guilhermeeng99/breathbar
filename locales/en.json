@@ -1,6 +1,7 @@
 {
   "app": {
-    "name": "Breathbar"
+    "name": "Breathbar",
+    "system": "macOS (system)"
   },
   "panel": {
     "placeholder": "Coming soon: how your Mac is doing.",
@@ -20,24 +21,39 @@
       "okLine": "Memory OK · Processor {cpu}",
       "disk": "Disk: {free} free",
       "diskRealFree": "Disk: only {free} actually free",
-      "click": "Click for details"
+      "click": "Click for details",
+      "diskForecast": "Disk: {free} free — full in ~{days} days",
+      "diskForecastOne": "Disk: {free} free — full in ~1 day"
     },
     "reason": {
       "memory": "Low memory",
       "memoryTopApp": "Low memory: {app} uses {size}",
       "diskLow": "Disk almost full",
       "diskFull": "Disk full",
-      "hot": "Your Mac is hot and slowed down"
+      "hot": "Your Mac is hot and slowed down",
+      "cpuBusy": "Processor very busy",
+      "cpuBusyTopApp": "Processor very busy: {app}",
+      "runaway": "{app} is using the processor in the background"
     },
     "short": {
       "memory": "low memory",
       "diskLow": "disk almost full",
       "diskFull": "disk full",
-      "hot": "Mac is hot"
+      "hot": "Mac is hot",
+      "cpu": "busy processor"
     },
     "a11y": {
       "ok": "Breathbar: {verdict}",
       "issue": "Breathbar: {verdict} — {reason}"
     }
+  },
+  "cause": {
+    "spotlight": "Spotlight indexing",
+    "photos": "Photos analysing the library",
+    "icloud": "iCloud syncing",
+    "timeMachine": "Time Machine backup",
+    "macosUpdate": "macOS update",
+    "temporary": "{label} (temporary)",
+    "probable": "Probably: {label}"
   }
 }

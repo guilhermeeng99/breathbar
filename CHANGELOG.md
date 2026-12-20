@@ -7,14 +7,25 @@ All notable user-facing changes. Format based on
 ## [Unreleased]
 
 ### Added
+- Health engine (SPEC-0007): the menu bar icon now follows the full health model
+  instead of a single reading. Memory pressure must last a minute (30 s when
+  critical), heavy swapping and swap growth count, a busy processor counts after
+  2 minutes, and an app burning a whole core in the background for 5 minutes is
+  named ("Docker is using the processor in the background"). A problem clears
+  only after 3 calm minutes, so the icon no longer flickers, and the disk level
+  has its own margins (back to OK at 30 GB). The tooltip names who is behind the
+  problem, including "macOS (system)" and known temporary work such as Spotlight
+  indexing ("Spotlight indexing (temporary)").
+- Disk forecast (SPEC-0008): Breathbar remembers how much disk space was free
+  once a day (in a small file on this Mac only) and, when the disk is filling up
+  fast enough to be full within two weeks, the tooltip says so: "Disk: 38 GB free
+  — full in ~8 days". It needs about a week of use before it can say anything.
 - Menu bar status (SPEC-0006): the icon now shows how the Mac is doing. It stays
   the usual monochrome glyph when all is well, turns into an amber half-filled
   ring when the Mac is under strain and a red disc with an exclamation mark when
   it is critical, with a small disk badge when the disk is low. Hovering shows
   up to four lines in plain words (the reason, the app using the most memory,
-  free disk space), and VoiceOver reads the same verdict. For now the level is
-  provisional (memory pressure, thermal state and disk only); the full health
-  engine comes in M2. Breathbar and its panel now always use the same language.
+  free disk space), and VoiceOver reads the same verdict. Breathbar and its panel now always use the same language.
 - Process snapshot (SPEC-0005): Breathbar now knows which apps use the Mac's
   memory and CPU, measured the way Activity Monitor does, with helper processes
   grouped into the app you know. Commands started from a terminal or code editor

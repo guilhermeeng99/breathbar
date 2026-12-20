@@ -2,6 +2,7 @@
 //! of §3.10 and rate-limited collector errors.
 
 use std::collections::HashMap;
+use std::sync::Arc;
 use std::sync::mpsc::{Receiver, RecvTimeoutError};
 use std::time::{Duration, Instant};
 
@@ -10,6 +11,7 @@ use tauri::{AppHandle, Manager};
 use super::cpu::CpuReader;
 use super::disk::{self, DiskParts, DiskUpdate};
 use super::drift::DriftStats;
+use super::frontmost::{self, FrontSource};
 use super::memory::MemoryReader;
 use super::schedule::{Event, Job, Plan, Scheduler};
 use super::sysctl::CollectError;
@@ -55,6 +57,7 @@ struct FastParts {
     thermal: ThermalState,
     low_power: bool,
     uptime_secs: u64,
+    front_pids: Vec<i32>,
 }
 
 /// Logs each (job, error kind) at most once per `ERROR_LOG_PERIOD`.
@@ -91,6 +94,9 @@ pub struct Worker<P, R> {
     errors: ErrorLog,
     drift: DriftStats,
     pending_cause: Option<&'static str>,
+    /// Wake rebaselines seen; the first (`Start`) is epoch 0 (SPEC-0007 §3.9).
+    rebaselines: u32,
+    front: Option<Arc<FrontSource>>,
 }
 
 impl<P: Publisher, R: ProcessRunner> Worker<P, R> {
@@ -107,7 +113,20 @@ impl<P: Publisher, R: ProcessRunner> Worker<P, R> {
             errors: ErrorLog::default(),
             drift: DriftStats::new(now),
             pending_cause: None,
+            rebaselines: 0,
+            front: None,
         }
+    }
+
+    /// The frontmost-app source the fast job drains (SPEC-0007).
+    pub fn with_front(mut self, front: Arc<FrontSource>) -> Self {
+        self.front = Some(front);
+        self
+    }
+
+    /// 0 at start, +1 per rebaseline after the first.
+    pub fn epoch(&self) -> u32 {
+        self.rebaselines.saturating_sub(1)
     }
 
     /// Feeds one event to the scheduler and runs its plan.
@@ -133,6 +152,7 @@ impl<P: Publisher, R: ProcessRunner> Worker<P, R> {
     pub fn execute(&mut self, event: Event, plan: Plan, late: Duration, state: &SharedAppState) {
         let started = Instant::now();
         if plan.rebaseline {
+            self.rebaselines = self.rebaselines.saturating_add(1);
             if let Err(e) = self.cpu.rebaseline() {
                 self.errors.log("Fast", &e);
             }
@@ -193,6 +213,8 @@ impl<P: Publisher, R: ProcessRunner> Worker<P, R> {
             thermal: f.thermal,
             low_power: f.low_power,
             uptime_secs: f.uptime_secs,
+            epoch: self.epoch(),
+            front_pids: f.front_pids,
         };
         log::debug!("sampler: sample {}", sample_line(&sample));
         let snapshot = {
@@ -236,6 +258,11 @@ impl<P: Publisher, R: ProcessRunner> Worker<P, R> {
         if let Some(e) = thermal_error {
             self.errors.log("Fast", &e);
         }
+        let front_pids: Vec<i32> = self
+            .front
+            .as_deref()
+            .map(frontmost::drain)
+            .unwrap_or_default();
         self.fast = Some(FastParts {
             at: now,
             wall: system::now_unix(),
@@ -244,6 +271,7 @@ impl<P: Publisher, R: ProcessRunner> Worker<P, R> {
             thermal: sys.thermal,
             low_power: sys.low_power,
             uptime_secs: sys.uptime_secs,
+            front_pids,
         });
     }
 }
@@ -280,7 +308,7 @@ pub fn sample_line(s: &Sample) -> String {
 }
 
 /// The thread body. Never returns while the app runs (a `Sender` is always alive).
-pub fn run(app: AppHandle, rx: Receiver<Msg>, publisher: impl Publisher) {
+pub fn run(app: AppHandle, rx: Receiver<Msg>, publisher: impl Publisher, front: Arc<FrontSource>) {
     match set_utility_qos() {
         0 => log::info!("sampler: started (qos=utility)"),
         rc => log::error!(
@@ -291,7 +319,7 @@ pub fn run(app: AppHandle, rx: Receiver<Msg>, publisher: impl Publisher) {
     // (start delay 1 s) is well past `primed_at() + 250 ms`.
     let procs = processes::start();
     let state = app.state::<SharedAppState>();
-    let mut worker = Worker::new(publisher, procs, Instant::now());
+    let mut worker = Worker::new(publisher, procs, Instant::now()).with_front(front);
     worker.step(Event::Start, Duration::ZERO, &state);
     loop {
         let deadline = worker.sched.deadline();

@@ -59,6 +59,8 @@ objc2-app-kit = { version = "0.3.2", features = [
   "NSEvent",
   "NSPanel",
   "NSResponder",
+  # Frontmost app (SPEC-0007 §3.9): frontmostApplication, processIdentifier.
+  "NSRunningApplication",
   "NSScreen",
   "NSStatusBarButton",
   "NSStatusItem",

@@ -2,12 +2,12 @@
 
 | Field | Value |
 | --- | --- |
-| Status | Approved (autonomous mode, 2026-12-20) |
+| Status | In progress (owner checks pending: AC-24, D13 acceptance) |
 | Milestone | M2 |
 | Requirements | FR-2, FR-4, FR-5 (now driven by the engine), FR-13 (data for the reasons), NFR-1, NFR-7; health-model sections 1–3 and 5, smoothing and hysteresis, reason ranking, transient causes, system bucket. Section 4's forecast is SPEC-0008 |
 | Related ADRs | [ADR-0003](../architecture/decisions/0003-rust-owns-sampling.md), [ADR-0004](../architecture/decisions/0004-memory-pressure-and-footprint.md), [ADR-0006](../architecture/decisions/0006-storage-thresholds.md) |
 | Depends on | SPEC-0004 (`Sample`, worker, observers), SPEC-0005 (`ProcessSnapshot`), SPEC-0006 (`Level`, `health::thresholds`, `tray::render`, `RenderOutcome`, `TrayPublisher`, `BREATHBAR_FORCE_LEVEL`). Implemented **after** all three are merged. SPEC-0008's pure types and history/forecaster (`Forecast`, `WallTime`, `LocalDay`, `DiskHistory`, `DiskForecaster`; its §3.2–§3.5, `health/forecast/`) land **first or in the same PR**, because `step` takes `Forecast` and the publisher holds the forecaster (§3.4, §3.10). **Recommended: one implementation PR for SPEC-0007 + SPEC-0008**, since the two are coupled (§6). Followed by SPEC-0010 (panel reasons) and SPEC-0015 (notifications) |
-| Branch / PR | `spec/0007-health-engine` / #? |
+| Branch / PR | `spec/0007-0008-health-engine-and-forecast` (one PR with SPEC-0008) / #? |
 | Created / Done | 2026-12-20 / — |
 
 ## 1. Summary
@@ -791,33 +791,33 @@ snapshots. Boundary inputs are written from `thresholds::*` ± 1 unit (1 byte,
 0.1 pct, 1 s), never as literals.
 
 **Rules (pure, `cargo test`)**
-- [ ] AC-1: Memory pressure.
+- [x] AC-1: Memory pressure.
   - Warn on every sample from t0 → Ok at t0 + 55 s and `MemoryPressure`
     Strained at t0 + 60 s.
   - Critical → Critical at t0 + 30 s, not at t0 + 25 s.
   - One Normal sample restarts the streak.
   - Pressure stays Warn after Critical ends → the level steps down to Strained
     `EXIT_HOLD` after the last Critical (not to Ok).
-- [ ] AC-2: Gaps. Two samples `MAX_SAMPLE_GAP` apart keep a streak.
+- [x] AC-2: Gaps. Two samples `MAX_SAMPLE_GAP` apart keep a streak.
   `MAX_SAMPLE_GAP + 1 s` restarts it and clears the ring, so swap growth becomes
   not covered.
-- [ ] AC-3: Swap growth.
+- [x] AC-3: Swap growth.
   - Growth of `SWAP_GROWTH_BYTES + 1` with `pressure_pct = 70` over a covered
     600 s → `SwapGrowth` Strained.
   - Growth exactly `SWAP_GROWTH_BYTES` → Ok; `pressure_pct = 69` → Ok.
   - History of 595 s (not covered) → Ok.
   - The minimum is taken over the window: swap goes up 2 GB, down 1.5 GB, then
     up 1.2 GB, and the growth is measured from the low point.
-- [ ] AC-4: Swap-outs.
+- [x] AC-4: Swap-outs.
   - Δ`swapouts_total` = `SWAPOUT_CRITICAL_BYTES + 1` within 120 s → `Swapping`
     Critical on that sample, including in the first 60 s after start (partial
     window).
   - Exactly `SWAPOUT_CRITICAL_BYTES` → Ok.
   - The same bytes spread so that part falls before `latest − 120 s` → Ok.
   - A counter that goes backwards → delta 0, no panic.
-- [ ] AC-5: CPU busy. 85.0% for 120 s → `CpuBusy` Strained. 84.9% → Ok. 85% for
+- [x] AC-5: CPU busy. 85.0% for 120 s → `CpuBusy` Strained. 84.9% → Ok. 85% for
   115 s → Ok. CPU alone never yields Critical (100% for 30 min → Strained).
-- [ ] AC-6: Runaway, with `logical_cpus = 10`.
+- [x] AC-6: Runaway, with `logical_cpus = 10`.
   - `cpu_pct` 9.0 (90% of a core) on snapshots every 30 s for 300 s, never
     frontmost → `CpuRunaway` for that key. 8.99 → Ok.
   - Its pid in `front_pids` on any fast sample inside the window → no reason,
@@ -827,7 +827,7 @@ snapshots. Boundary inputs are written from `thresholds::*` ± 1 unit (1 byte,
   - Snapshot gap of `MAX_SNAPSHOT_GAP + 1 s` → restart.
   - The same snapshot (same `at`) passed on 6 fast steps advances nothing.
   - Two runaway apps → two reasons. `cpu_hot_apps` lists frontmost hot apps too.
-- [ ] AC-7: Thermal and power.
+- [x] AC-7: Thermal and power.
   - Fair alone → thermal level Ok, verdict Ok and `reasons.is_empty()`. Fair
     with memory Strained → `Warm` among the reasons, ranked after the memory
     reason.
@@ -835,7 +835,7 @@ snapshots. Boundary inputs are written from `thresholds::*` ± 1 unit (1 byte,
     sample (no hold). Critical → Critical.
   - Low power with memory Strained → `LowPower` among the reasons, ranked after
     the memory reason.
-- [ ] AC-8: Storage band machine. A table of transitions covers every row of §3.5:
+- [x] AC-8: Storage band machine. A table of transitions covers every row of §3.5:
   - Ok→Low at `STORAGE_LOW_AVAILABLE − 1`, which stays Low at
     `STORAGE_LOW_EXIT_AVAILABLE − 1` and goes to Ok at `STORAGE_LOW_EXIT_AVAILABLE`;
   - Critical at `STORAGE_CRITICAL_AVAILABLE − 1`, and by real free at
@@ -847,12 +847,12 @@ snapshots. Boundary inputs are written from `thresholds::*` ± 1 unit (1 byte,
   - `disk: None` → Ok with no reason;
   - `by_real_free` true for available 400 GB with real free 3 GB, false for
     available 4 GB.
-- [ ] AC-9: Uptime. `UPTIME_HINT_SECS + 1` with memory Strained → `LongUptime`
+- [x] AC-9: Uptime. `UPTIME_HINT_SECS + 1` with memory Strained → `LongUptime`
   with `value` = 14 days. Exactly `UPTIME_HINT_SECS` → none. More than 14 days
   with verdict Ok → none.
 
 **Windows, hysteresis, report**
-- [ ] AC-10: Dedupe and wake.
+- [x] AC-10: Dedupe and wake.
   - A `Sample` repeated with the same `at` (a disk-only republish with new disk
     values) changes the storage state but no streak.
   - An `epoch` change clears the windows: 50 s of Warn, then an epoch change,
@@ -876,14 +876,14 @@ snapshots. Boundary inputs are written from `thresholds::*` ± 1 unit (1 byte,
     snapshot gap of `MAX_SNAPSHOT_GAP + 1 s` (R6) instead of an epoch change.
   - An exit hold running before an unknown stretch completes at the first later
     `Clear` (`RuleState` table test).
-- [ ] AC-11: Exit hold.
+- [x] AC-11: Exit hold.
   - Memory Strained, then Normal from t1 → still Strained at
     t1 + `EXIT_HOLD − 1 s`, Ok at t1 + `EXIT_HOLD`.
   - A Warn streak that re-reaches 60 s inside the hold cancels the exit.
   - Critical (R4) with nothing else → Ok directly after the hold.
   - CPU busy and runaway follow the same hold.
   - Thermal and storage have no time hold.
-- [ ] AC-12: Report.
+- [x] AC-12: Report.
   - `verdict` = the worst dimension (storage Low → Strained).
   - `since` changes only when the verdict changes, and equals `wall_of(now)` of
     that step (§3.4), i.e. the `wall` argument. A republished sample at a later
@@ -899,7 +899,7 @@ snapshots. Boundary inputs are written from `thresholds::*` ± 1 unit (1 byte,
     - all Ok → false.
 
 **Causes and ranking**
-- [ ] AC-13: Culprits and causes.
+- [x] AC-13: Culprits and causes.
   - Memory reasons name the top 2 of the apps plus the System row (System first
     when `system_bucket_bytes` is largest). CPU busy names the top 1, with the
     CPU bucket = `total_pct − readable_cpu_pct()`, clamped at 0.
@@ -911,11 +911,11 @@ snapshots. Boundary inputs are written from `thresholds::*` ± 1 unit (1 byte,
   - System not among the named culprits → no cause.
   - Both `backupd` and `mds` new → Spotlight (order rule).
   - No snapshot → no culprits.
-- [ ] AC-14: The dictionary has one test per entry. The `#[ignore]` live test
+- [x] AC-14: The dictionary has one test per entry. The `#[ignore]` live test
   (`cargo test -- --ignored live_transient`), on this Mac, finds the user's
   `mdworker_shared` or `bird` as an `exe:` row in a real snapshot, and at least
   one `PRESENCE_NAMES` entry in `present_system`. The result is recorded in §7.
-- [ ] AC-15: Ranking.
+- [x] AC-15: Ranking.
   - Critical before Strained before Info.
   - Equal severity follows Memory, Storage, Thermal, CPU, Uptime: storage Low +
     CPU busy → `DiskLow` first.
@@ -924,7 +924,7 @@ snapshots. Boundary inputs are written from `thresholds::*` ± 1 unit (1 byte,
   - At most 3 reasons; none when the verdict is Ok.
 
 **Integration**
-- [ ] AC-16: Tray golden strings (extending SPEC-0006 AC-10), both locales:
+- [x] AC-16: Tray golden strings (extending SPEC-0006 AC-10), both locales:
   - `CpuBusy` with Xcode → "Processador muito ocupado: Xcode";
   - `CpuRunaway` Docker → "Docker usa o processador em segundo plano";
   - a System culprit with Probable Spotlight → "Pouca memória: Provavelmente:
@@ -934,7 +934,7 @@ snapshots. Boundary inputs are written from `thresholds::*` ± 1 unit (1 byte,
   - `by_real_free` gives the real-free wording.
 
   Every new key is in `tray::view::KEYS` and resolves in both catalogs.
-- [ ] AC-17: Forced level.
+- [x] AC-17: Forced level.
   - `forced(Ok)` on a memory-Critical report → verdict Ok, no reasons,
     `elevate_processes() == false`, disk badge real.
   - `forced(Strained | Critical)` on an all-Ok report → that verdict, one
@@ -944,14 +944,14 @@ snapshots. Boundary inputs are written from `thresholds::*` ± 1 unit (1 byte,
     show the real levels.
 
 **Cost, purity, hygiene**
-- [ ] AC-18: Cost.
+- [x] AC-18: Cost.
   - An `#[ignore]` release test (`cargo test --release -- --ignored health_cost`)
     steps 10 000 samples with a 300-app snapshot every 6th step and reports
     medians within §3.12's budget.
   - The real debug app's `took=` values over 10 min: median ≤ 300 µs. Debug
     builds are slower, so only the release number is the pass mark for the
     50/300 µs split.
-- [ ] AC-19: Purity and thresholds.
+- [x] AC-19: Purity and thresholds.
   - `grep -rnE 'objc2|libc|tauri|std::fs|Instant::now|SystemTime' src-tauri/src/health --exclude-dir=tests`
     matches nothing (§3.1's one path exception; SPEC-0008's impure code is in
     `src-tauri/src/forecast_io.rs`).
@@ -963,16 +963,16 @@ snapshots. Boundary inputs are written from `thresholds::*` ± 1 unit (1 byte,
     (`sampler/drift.rs` `WINDOW`, `sampler/worker.rs` `ERROR_LOG_PERIOD`, both
     600 s) are outside these paths on purpose.
   - `tray/provisional.rs` no longer exists.
-- [ ] AC-20: CI is green. Every touched file is < 400 lines. `cargo tree -d`
+- [x] AC-20: CI is green. Every touched file is < 400 lines. `cargo tree -d`
   still shows one copy of each `objc2*` crate. Clippy is clean with `-D warnings`.
 
 **Real app (debug build, agent unless marked)**
-- [ ] AC-21: The frontmost observer. Switching between two apps (Finder, then
+- [x] AC-21: The frontmost observer. Switching between two apps (Finder, then
   another app) with the debug app running produces `front_pids` containing both
   pids. This is checked with a temporary `debug!` in `run_fast`, removed before
   merge, or with the `health: runaway` lines in AC-22. The result is recorded in
   §7.
-- [ ] AC-22: CPU stress (§3.13 step 2): the log lines and timings listed there,
+- [x] AC-22: CPU stress (§3.13 step 2): the log lines and timings listed there,
   plus a menu bar screenshot at the Strained and the recovered state.
 - [ ] AC-23: Memory stress (§3.13 step 3), optional. It is run or explicitly
   skipped with the reason recorded.
@@ -1097,16 +1097,99 @@ other doc now):
 
 ## 7. Verification
 
-Filled when implementation is complete: each AC's result, the §3.13 log excerpts
-with timestamps, screenshots, the AC-14 live observations, and the AC-18 numbers.
+Agent run, 2026-12-20, on the owner's Mac (macOS 27, 10 logical CPUs, debug
+bundle from `bun tauri build --debug`, launched with `open -n`). Log times are
+UTC (this Mac's zone is GMT).
+
+| AC | Result |
+| --- | --- |
+| AC-1 … AC-9 | Pass. `health/tests/{memory,cpu,thermal_storage}.rs`, boundaries from `thresholds::*` ± 1 unit |
+| AC-10 … AC-12 | Pass. `health/tests/{hysteresis,report}.rs`: republish, epoch, the R1/R3/R6 cases across an epoch change **and** across a fast/snapshot gap, the `RuleState` unknown-stretch table, exit holds, `since`/`since_wall`, `elevate_processes()` |
+| AC-13, AC-15 | Pass. `health/tests/causes_rank.rs` |
+| AC-14 | Pass. One test per dictionary entry (`ac14_dictionary_entries`). Live (`cargo test -- --ignored live_transient --nocapture`): `exe:` rows for `mdworker_shared` (Spotlight), `photoanalysisd`/`mediaanalysisd` (Photos), user `cloudd`, `fileproviderd` and `bird` (iCloud); `present_system` = `softwareupdated` ×2, `mds`, `backupd`, `cloudd`, `mds_stores` (all root, from boot, as D1 expected); `logical_cpus` 10 |
+| AC-16 | Pass. `tray/view_health_tests.rs` (`cpu_reason_lines`, `system_culprit_with_probable_cause`), disk badge and real-free tests in `tray/view_tests.rs`; every new key in `KEYS`, both catalogs (`i18n::tests::every_tray_key_resolves_in_both_locales` + the TS parity test) |
+| AC-17 | Pass. `report.rs::ac17_forced_levels`, `view_health_tests.rs::forced_levels`. Real app with `open -n --env BREATHBAR_FORCE_LEVEL=critical`: `tray: level forced to Critical by BREATHBAR_FORCE_LEVEL`, `tray: level Ok → Critical (MemoryPressure)`, `tray: process elevation on`, while `health: step verdict=Strained memory=Ok cpu=Ok thermal=Ok storage=Low` showed the real levels (16:11:01) |
+| AC-18 | Release (`cargo test --release -- --ignored health_cost`, 10 000 steps, 300 apps, a snapshot every 6th step, memory and CPU reasons active): median **6.1 µs** without a snapshot, **8.6 µs** with one (budget 50 / 300 µs): pass. Debug app `took=` over 10 min: quiet steps 32–48 µs; windows with `yes` × 10 running for ~6 of the 10 minutes (elevated: a 389-app snapshot every 5 s, CPU culprits every step): median 645 µs (run 1), 385 µs (run 2, after replacing the culprit sort by a top-n pass), **225 µs** (run 4, final code, after making the runaway pass skip hashing and the host scan; p90 358 µs, 16:11:21–16:21:21): pass |
+| AC-19 | Pass. The purity grep (with `--exclude-dir=tests`) matches nothing; the byte grep matches only `health/thresholds.rs`; the `from_secs` grep matches only `health/thresholds.rs`; `tray/provisional.rs` is gone |
+| AC-20 | Pass locally: `cargo fmt --check`, `cargo clippy --all-targets --locked -- -D warnings`, `cargo test --locked` (209 passed, 11 ignored), `bun run typecheck`/`test`/`build`, `bun tauri build --debug`. Largest touched files: `tray/mod.rs` 398, `tray/view_tests.rs` 362, `sampler/worker.rs` 342, `tray/view.rs` 340 lines. `cargo tree -d`: one version (0.3.2 / 0.6.x) of every `objc2*` crate; `Cargo.lock` unchanged |
+| AC-21 | Pass. With a temporary `debug!` in `run_fast` (removed before commit), `open -a Finder` then `open -a "Google Chrome"`: `front_pids=[60877]` (Chrome) → `[646]` (Finder) → `[646, 1778, 60877]` (both, plus one more activation in between), 15:59:35–15:59:55 |
+| AC-22 | Pass (D13 form, storage Low: ~13 GB available, verdict Strained before the test). Details below |
+| AC-23 | Skipped: `memory_pressure -l warn` on a Mac with ~12 GB of free disk risks filling it with swap. Left as an optional owner item |
+| AC-24 | Owner check (owner checklist) |
+
+**AC-22, §3.13 step 2.** Frontmost app during the runs: Google Chrome (one
+reading showed "zapfast", also not a host); no terminal or IDE was brought to the
+front. No `health: windows reset` line and no tick ≥ 1 s late in any run.
+
+| Run | T0 (`yes` × 10) | `health: cpu Ok → Strained` + `tray: process elevation on` | S (first `hot=1`) | `health: runaway on yes` | T1 (`kill`) | `health: cpu Strained → Ok` + `elevation off` |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | 15:49:05 | 15:51:18.830 (T0 + 133.8 s) | 15:49:38.876 (T0 + 33.9 s) | 15:54:41.577 (S + 302.7 s, T0 + 336.6 s) | 15:55:07 | 15:58:11.506 (T1 + 184.5 s; no `cpu` line before) |
+| 2 (temporary AC-21 log) | 15:59:42 | 16:01:50.893 (T0 + 128.9 s) | 16:00:35.983 (T0 + 54.0 s) | 16:05:36.018 (S + 300.0 s, T0 + 354.0 s) | 16:05:54 | 16:08:55.991 (T1 + 182.0 s) |
+| 4 (final code) | 16:11:27 | 16:13:32.350 (T0 + 125.4 s) | 16:12:22.397 (T0 + 55.4 s) | 16:17:27.378 (S + 305.0 s, T0 + 360.4 s) | 16:17:30 | 16:20:33.225 (T1 + 183.2 s) |
+
+All within §3.13's windows (CPU 120–140 s, runaway 300–310 s after S and
+330–370 s after T0, recovery 180–200 s). The `step` lines listed
+`reasons=[DiskLow,CpuBusy,CpuRunaway]` while both rules held; the verdict stayed
+Strained (storage Low), so the flips are the `health: cpu` and elevation lines
+(D13). Menu bar screenshots (amber glyph with disk badge at the Strained and the
+recovered state, red under the forced level) were taken in the agent's
+scratchpad; on this disk-low Mac the glyph is amber throughout, as D13 predicts.
 
 ## 8. Implementation log
 
-Filled during/after implementation.
-
-- **Done:** …
-- **Problems → solutions:** …
-- **Follow-ups:** …
+- **Done:** everything in §2 in one PR with SPEC-0008. `health/` =
+  `mod.rs` (types, `elevate_processes`), `thresholds.rs`, `window.rs`,
+  `rules.rs`, `runaway.rs`, `causes.rs`, `rank.rs`, `forced.rs`, `engine.rs` +
+  `engine_parts.rs`, `forecast/` (SPEC-0008), `tests/`. `sampler/frontmost.rs`,
+  `Sample.{epoch, front_pids}`, `ProcessSnapshot.{logical_cpus, present_system}`,
+  `AppState.health`, `TrayPublisher { app, engine, forecaster, history_path,
+  elevated }`, `render(app, state, report)`, `tray_view(sample, report, …)`,
+  `tray/provisional.rs` deleted.
+- **Deviations:**
+  1. `health/runaway.rs` (R6 state: streaks, carried evaluations, frontmost set,
+     `snap_reset_at`) and `health/engine_parts.rs` (dimension levels and reason
+     building, a child module of `engine`) are extra files, to keep `engine.rs`
+     under 400 lines (it would have been ~470).
+  2. R6 is evaluated at snapshot times and the evaluation is **carried**: each
+     `step` re-applies the last per-app `Eval` to its `RuleState`, so a runaway's
+     3-min exit completes on the first step ≥ 180 s after its first clear
+     snapshot instead of waiting for the next snapshot.
+  3. The spec's `hosts::is_host` is SPEC-0005's existing `hosts::is_dev_host`
+     (the module became `pub`).
+  4. `RuleState` stores `active: Option<(Instant, u64)>` instead of
+     `active` + `since` + `since_wall` (same meaning; no placeholder `Instant`).
+     `update` returns a `Transition` for the runaway debug lines.
+  5. `HealthReport::forced` reuses the engine's memory culprits when the report
+     has a memory reason (so presence causes survive), else computes them from the
+     snapshot with measured causes only; its reason's `since_wall` is the
+     report's `since` and `value` is `None`.
+  6. The first verdict is logged as `health: verdict none → <L>` (the spec lists
+     only changes).
+  7. `TrayPublisher` keeps SPEC-0006's `elevated` field for the
+     `tray: process elevation` line; `took` is measured around `step` with the
+     same `Instant` the engine receives as `now`.
+  8. The `objc2-app-kit` feature `NSRunningApplication` is listed explicitly; it
+     was already on through the crate's default features, so `Cargo.lock` did not
+     change.
+- **Problems → solutions:**
+  - `tray_view` test for "storage Critical at 12 GB" (SPEC-0008 AC-13) expected
+    the plain disk line, but §3.5 defines `by_real_free` as storage Critical with
+    `available ≥ 10 GB`, which holds in the 10–15 GB hysteresis zone, so the line
+    is the real-free form ("Disco: 8,0 GB realmente livres"). The test asserts
+    that form (and no suffix); follow-up below.
+  - Debug `took=` medians were above 300 µs under load. The culprit selection
+    sorted ~390 rows every step; it is now one top-n pass. The runaway pass hashed
+    every row's key and scanned every row against the host list per snapshot; it
+    now hashes only when entries exist and checks hosts only for a hot own row.
+  - The temporary AC-21 line first drained the frontmost set twice (the second
+    drain fed the sample); found while removing it, fixed, and covered by
+    `sampler::worker::tests::epoch_and_front_pids`.
+- **Follow-ups:**
+  - `by_real_free` in the 10–15 GB Critical exit zone shows `real_free` even
+    when it is above 5 GB (e.g. "8,0 GB realmente livres"). Consider requiring
+    `real_free < STORAGE_CRITICAL_EXIT_REAL_FREE` too (spec change).
+  - AC-23 (memory stress) and AC-24 (owner) remain; the D13 substitution needs
+    the owner's acceptance.
 
 ## 9. Changes to this spec
 
@@ -1131,3 +1214,4 @@ are numbered D1–D13 and referenced above.
 | 2026-12-20 | D13: on a Mac whose storage is already Low, the M2 stress-test exit ("flips the verdict and recovers after 3 min") is met by the `health: cpu` transition and `tray: process elevation on/off` lines; the owner accepts this or runs AC-24 with storage Ok | This Mac has ~14 GB available, so the verdict is Strained before the test starts and CPU alone cannot flip it |
 | 2026-12-20 | Revised after independent review | Report types defined in §3.4 (`HealthReport`, `Dims`, `DimState<L>`, full `ReasonKind`, `Severity`, `StorageLevel`, `Dimension`, derives) (#4). D7 rewritten: R3/R6 uncovered windows are `Eval::Unknown`, not clear; new AC-10 cases for R1/R3/R6 across a wake and a gap; `snap_reset_at` (#0). SPEC-0008 contract adopted: `new(DiskHistory)`, `step(…, wall: Option<WallTime>)`, `disk_history()`, `HealthReport.{forecast, disk_history_changed}`, `ReasonKind::DiskForecast { days }` as Info reason text only (FR-43, never a level); display times from `sample.wall`, not `now_unix()` at publish (#5). Purity rule and AC-19 grep scoped by path (`forecast/clock.rs`, `forecast/file.rs`, `tests/`) (#2). AC-19 threshold grep bounded and `from_secs` limited to `health/` and `tray/` (#3). Runaway stress window T0 + 330–370 s, plus an exact check from the first `hot=` ≥ 1 line (#1). Non-host frontmost precondition (#7). D13 for the disk-low exit, roadmap and owner-checklist items (#6). AC-7 reworded (#10). §3.9 AC-15 → AC-21 (#11). Gap-reset log line, rerun rule and §6 risk (#8, uncertain, applied as docs and logging only). Presence-gate false-positive risk recorded in §6 (#9, uncertain, not hardened) | Independent review of SPEC-0007 and the orchestrator's cross-spec decisions |
 | 2026-12-20 | Cross-spec alignment (SPEC-0007/0008) | Binding cross-spec decisions. `step(&mut self, sample, processes, forecast: Option<&Forecast>, now: Instant, wall: u64)`; `new()` takes no history; `disk_history()` and `HealthReport.disk_history_changed` removed; `HealthReport.forecast` is the gated value, copied unchanged by `forced`. `ReasonKind::DiskForecast` is a unit variant (`value = Some(days)`, `since_wall` per SPEC-0008 §3.5) and joins the §3.5 and §3.8 lists. D12 changes accordingly: display times come from the (`now`, `wall`) pair, not `sample.wall`. Purity: SPEC-0008's clock and file I/O move to `src-tauri/src/forecast_io.rs`; the AC-19 `clock.rs` / `file.rs` exclusions are removed (`std::fs` added to the grep). Order: SPEC-0008's pure parts first or in the same PR; one PR for both recommended (header, §6). `TrayPublisher { app, engine, forecaster, history_path }`, observe → save → step → render, history loaded before `sampler::spawn`; reason-line fallback arm for Info kinds. Q7 answered by SPEC-0008. `reason.*` keys owned by SPEC-0010 (§6) |
+| 2026-12-20 | Implementation deviations (§8): `runaway.rs` and `engine_parts.rs` added; R6 evaluations carried between snapshots; `is_dev_host` for `is_host`; `RuleState` field layout; `forced` culprit source; first verdict log line; explicit `NSRunningApplication` feature | Implementation (one PR with SPEC-0008) |
