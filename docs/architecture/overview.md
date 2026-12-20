@@ -25,10 +25,10 @@ Pacebar, whose polling lives in JavaScript (see
 breathbar/
 ├── src/                      # React (panel + settings windows)
 │   ├── main.tsx              # picks root component by window label
-│   ├── app/                  # panel shell, footer; sections/<section>/ (SPEC-0009),
-│   │                         #   e.g. sections/top-apps/ (SPEC-0011)
+│   ├── app/                  # panel shell, footer (footer-links.tsx); sections/<section>/
+│   │                         #   (SPEC-0009), e.g. sections/top-apps/ (SPEC-0011),
+│   │                         #   sections/storage/ (SPEC-0012)
 │   ├── settings-window/
-│   ├── app/                  # panel shell, footer (footer-links.tsx), sections/<section>/ (storage: SPEC-0012)
 │   ├── components/ui/        # small design-system primitives
 │   ├── hooks/                # one hook per domain (use-health, use-panel, ...)
 │   ├── lib/                  # pure logic: formatting, i18n, ipc types

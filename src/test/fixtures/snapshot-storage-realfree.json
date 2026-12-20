@@ -3,7 +3,20 @@
   "atUnix": 1797757200,
   "health": {
     "verdict": "critical",
-    "sinceUnix": 1797757100
+    "sinceUnix": 1797757100,
+    "reasons": [
+      {
+        "kind": "diskFull",
+        "severity": "critical",
+        "dimension": "storage",
+        "sinceUnix": 1797757100,
+        "temporary": false,
+        "value": 3000000000,
+        "byRealFree": true,
+        "appKey": null,
+        "culprits": []
+      }
+    ]
   },
   "apps": {
     "status": "pending"

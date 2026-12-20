@@ -794,6 +794,25 @@ Test totals: Vitest 306 (18 files), `cargo test` 239 passed + 11 ignored live te
   when SPEC-0010 lands; AC-15's icon-click path and the footer storage link,
   and AC-16 on the bundle, on the next on-screen pass; SPEC-0013 must add
   `OpenSettings` to `HideReason::hides_app()`'s skip set.
+- **Rebase onto SPEC-0010 and SPEC-0011 (2026-12-20):** both landed (or
+  stacked) first. One implementation of each shared piece: `system_links.rs`
+  is this spec's version (it holds both `open_system_settings` and
+  `open_activity_monitor`; SPEC-0010's file had only the first);
+  `use-open-target.ts` and its test are SPEC-0010's (same contract, plus a
+  synchronous throw counted as a rejection); `HideReason::Handoff` /
+  `hides_app()` are SPEC-0010's, and this spec's duplicate panel test was
+  dropped (the kept one is labelled AC-8); `ipc.ts` keeps one `SettingsPane` /
+  `openSystemSettings` and adds `openActivityMonitor`; the locales' second
+  top-level `storage` object (SPEC-0010's `storage.openFailed`, same text) was
+  folded into this spec's `storage` block. Fixtures: the `diskFull` follow-up
+  above is done (`snapshot-storage-realfree.json` gains §3.2's reason), and the
+  SPEC-0010/0011 fixtures gain `level`/`byRealFree`. In
+  `snapshot-health-diskfull.json` and `snapshot-critical-long.json`,
+  `storage.byRealFree` copies the `diskFull` reason's `byRealFree` (`true`) so
+  the panel tells one story, although with `available` 4 GB the engine's
+  `by_real_free` would say `false`; making those two fixtures fully
+  engine-consistent (available ≥ 10 GB, or the reason's `byRealFree: false`
+  with value 4 GB) is a follow-up for SPEC-0010's fixtures.
 
 ## 9. Changes to this spec
 

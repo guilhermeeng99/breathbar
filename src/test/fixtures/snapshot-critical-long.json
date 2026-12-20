@@ -776,6 +776,6 @@
     "realFree": 3000000000,
     "forecastDays": 2,
     "level": "critical",
-    "byRealFree": false
+    "byRealFree": true
   }
 }
