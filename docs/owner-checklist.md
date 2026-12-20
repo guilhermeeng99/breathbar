@@ -91,6 +91,18 @@ panel's Quit button before the next one.
 - [ ] **Memory units (D6):** confirm memory is shown in Activity Monitor units
       (binary, "16 GB" for a 16 GiB Mac) and disk in Finder units (decimal).
 
+## Signing identity (SPEC-0024, needed for M4 checks and the v1.0 release)
+
+- [ ] Once SPEC-0024 is merged, run `scripts/create-signing-identity.sh` (about
+      3 minutes; answer **Always Allow** if the keychain asks).
+- [ ] Store the `.p12` file and its password in your password manager, then
+      delete the output folder. The script prints the paths.
+- [ ] Create the `signing` environment on GitHub (branch policy: `main` only) and
+      upload the two secrets. Either use `--set-github-secrets` on the same run,
+      or run the `gh` commands the script prints.
+- [ ] Leave `packaging/macos/breathbar-codesign.cer` in the working tree; the
+      agent commits it. It is the public certificate.
+
 ## Decisions
 
 - [ ] **Q2:** the app icon and the menu bar glyphs. The current ones are
