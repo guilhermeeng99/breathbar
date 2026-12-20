@@ -607,7 +607,7 @@ signature and install failures.
       §5 updated.
 After the owner steps (owner checklist; the spec stays *In progress* until
 done; none of them blocks merging the implementation):
-- [ ] AC-14 (owner): SPEC-0021's owner step is done, i.e. SPEC-0021 AC-10: the
+- [x] AC-14 (owner): SPEC-0021's owner step is done, i.e. SPEC-0021 AC-10: the
       key exists and is backed up (password manager), `plugins.updater.pubkey`
       is committed (AC-1 then pins its key number), the two minisign secrets
       are in the `signing` environment, and its deployment policies list
@@ -700,7 +700,7 @@ Run on 2026-12-20 from the worktree root (macOS 27, Apple silicon).
 | AC-11 | pass | Ran `make-updater-fixtures.sh` twice (`TMPDIR` in the scratch folder): its temp folder is gone after each run, no `secret key` in the output, `check-no-private-keys.sh` green; the second run's fixtures (committed) pass AC-4 |
 | AC-12 | **not run (owner)** | `updater-e2e.sh` stops at `sign-local.sh`: "no packaging/macos/breathbar-codesign.cer" (SPEC-0024's owner step is pending). Its key step ran and its temp folder was removed. Moved to the owner checklist |
 | AC-13 | partly | Files: every new file under its §3.12 limit; docs of §5 updated. RSS: needs AC-12's real package; in the local-server run below RSS was 97.7 MB at launch and 94.2 MB in `Ready` (611-byte fixture package), so staging adds nothing visible. Owner's AC-12 run prints the real line |
-| AC-14 | owner, nearly done | 2026-12-20: key `99FFF3C4B8AFBF6C` created, pubkey committed and pinned (AC-1), the two minisign secrets in `signing`, policies `main` + `v*` (SPEC-0021 AC-10, verified with read-only `gh api`). Open: the owner is adding `breathbar-updater.key` to the private Google Drive folder "Projetos/Breathbar/Chave de atualização (updater)" (password, `.pub` and README already there) |
+| AC-14 | Pass | 2026-12-20: key `99FFF3C4B8AFBF6C` created, pubkey committed and pinned (AC-1), the two minisign secrets in `signing`, policies `main` + `v*` (SPEC-0021 AC-10, verified with read-only `gh api`). Backup complete: the private Google Drive folder "Projetos/Breathbar/Chave de atualização (updater)" holds the key (owner upload, 348 bytes), password, `.pub` and README; the local output folder is in the Trash |
 | AC-15, AC-16 | owner | Owner checklist, "SPEC-0022" section |
 
 Extra (not an AC): the same debug bundle with `BREATHBAR_UPDATER_ENDPOINT` →
@@ -835,3 +835,4 @@ in both locales and at Muito grande.
 | 2026-12-20 | Code review fixes | `updater-e2e.sh`: AC-12 counts only sampler ticks after the 0.0.1 start line, within 30 s; AC-13 measures `Ready` in its own run without `APPLY_WHEN_READY`; checks in `scripts/lib/updater-e2e-checks.sh` with Vitest tests (§3.8, AC-13). `get_update_status`/`update:changed` carry a `seq` (`Stamped`), the store drops older values and bootstraps after its listeners (§3.5, §3.7). Details in §8 |
 | 2026-12-20 | Rebased after SPEC-0020/0021/0023; e2e and fixture scripts use SPEC-0021's archive recipe (`updater_tgz`) and `tauri signer sign --app-version` instead of `createUpdaterArtifacts` (§3.2, §3.8, §8) | SPEC-0021's amended job layout makes the release tar.gz with `tar` in `package.sh`; the tests must exercise the same archive |
 | 2026-12-20 | Owner's pubkey committed (SPEC-0021 AC-10); AC-1 pins `EXPECTED_KEYNUM` = `99FFF3C4B8AFBF6C`; §7 AC-1/AC-14 rows and the debug build row updated | SPEC-0021 owner step done; AC-1 asks the agent to pin the key number with the commit |
+| 2026-12-20 | AC-14 Pass: updater key backup complete (private Google Drive folder) | Owner added `breathbar-updater.key`; sizes checked; local folder in the Trash |
