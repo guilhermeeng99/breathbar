@@ -10,7 +10,7 @@ import { useT } from "@/lib/i18n-context";
  */
 export function LoginItemSwitch() {
   const t = useT();
-  const { state, busy, error, toggle, openSettings } = useLoginItem();
+  const { state, busy, error, failures, toggle, openSettings } = useLoginItem();
   const id = useId();
   const hintId = `${id}-hint`;
   const noteId = `${id}-note`;
@@ -41,7 +41,8 @@ export function LoginItemSwitch() {
         </p>
       )}
       {error && (
-        <p role="alert" className="settings-alert login-item-note">
+        // `key`: each failure remounts the line, so VoiceOver announces it again.
+        <p key={failures} role="alert" className="settings-alert login-item-note">
           {t("loginItem.error")}
         </p>
       )}

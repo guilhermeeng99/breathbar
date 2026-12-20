@@ -414,11 +414,14 @@ export function setLoginItem(enabled: boolean): Promise<LoginState>;
 export function openLoginItemsSettings(): Promise<void>;
 ```
 
-`useLoginItem()` → `{ state, busy, error, toggle, openSettings }`: reads on
-mount, on the window's `focus` event (the user may come back from System
-Settings), and on `login-item:changed`. An invalid reply → `console.error` and
-`state = "unavailable"` (documented degradation; the switch is then disabled).
-`toggle` is ignored while `busy`.
+`useLoginItem()` → `{ state, busy, error, failures, toggle, openSettings }`:
+reads on mount, on the window's `focus` event (the user may come back from
+System Settings), and on `login-item:changed`. An invalid reply →
+`console.error` and `state = "unavailable"` (documented degradation; the switch
+is then disabled). `busy` is also true until the first read answers, and
+`toggle` is ignored while `busy`. A read that started before a change or a
+`login-item:changed` is dropped when it answers (code review fix, §8);
+`failures` keys the error line.
 
 ```text
 [■] Abrir ao iniciar sessão
@@ -968,6 +971,33 @@ Results (2026-12-20, macOS 27.0.1):
     1261 / 1563 / 1815 pt, plus one error line → 1290 / 1595 / 1850 (the
     largest of the three specs' needs, now additive). Every size clamps on a
     1440x900 screen with the Dock and scrolls.
+- **Code review fixes (2026-12-20)** (independent review of the diff against
+  `main` after the merge; Rust login-item mapping, `classify`, the launch
+  path, onboarding-once, settings integrity, Dock/activation and the ACLs
+  held up):
+  - The switch started as an enabled, unchecked "off" until `get_login_item`
+    answered, so a quick click acted on a guess (an item that was on got
+    `enabled: true`, a no-op, while the user meant to switch it off) →
+    `useLoginItem` reports `busy` until the first read answers and `toggle`
+    is ignored until then. Regression tests `is disabled until the first read
+    answers` (login-item-switch.test.tsx) and `toggle before the first read
+    does nothing` (use-login-item.test.ts).
+  - `get_login_item` is not serialised with `set_login_item` in Rust (only
+    `set` takes the lock), so a focus read that started before a change, or
+    before the other window's `login-item:changed`, could answer last and
+    put the old state back → a generation counter bumped by every change
+    (start and end) and every valid event; a read applies only if nothing
+    happened since it started (and never while a change is in flight).
+    Regression test `a read that answers after a change or an event is
+    dropped`.
+  - Two failed changes in a row kept the same `role="alert"` element, so
+    VoiceOver announced only the first (the bug SPEC-0013's code review fixed
+    for the save line) → `failures` count as the alert's `key`. Regression
+    test `each failure remounts the alert`.
+  - Not changed: quitting with Cmd-Q while onboarding is open may exit before
+    the background `mark_onboarded` save finishes, so onboarding can show
+    again next launch; §3.8 counts closing (button, Cmd-W, Começar) as seen,
+    not quitting.
 
 ## 9. Changes to this spec
 
@@ -977,3 +1007,4 @@ Results (2026-12-20, macOS 27.0.1):
 | 2026-12-20 | Revised after independent review | AC-20 moved to the owner checklist (owner present; agent may drive on the owner's go): a real registration posts a notification, leaves a Background Task Management record keyed to an ad-hoc signer and a LaunchServices entry for the production bundle id, which could skew AC-24–AC-26, so it is not a reversible autonomous step; AC-20 now lists the side effects, records `sfltool dumpbtm` before/after, cleans up with `lsregister -u` and deleting the copy, runs after AC-24–AC-26 when possible, and AC-24 records `sfltool dumpbtm` first (§3.3, §3.6, §4, §5, §6). Register with no error but status still off → re-read after 300 ms, then `Err(Failed)` with `error!` instead of a silent `Ok(Off)` (§3.2, §3.3, AC-2, AC-3). Strings no longer hard-code the pane path (renamed "Login Items & Extensions" in macOS 15; verified in `LoginItems.appex`); button "Abrir Itens de Início de Sessão" (§1, §3.10, §3.13, AC-16, AC-26). `dock::release(app, closing, panel_next)` skips `NSApp.hide` when the panel is about to show (uncertain finding, decided in §6; AC-5 predicate, AC-13 "stays open 3 s"). Soft merge order with SPEC-0015/0017 for the `to_json` golden, `height_for` and the refactored `settings-app.tsx` (header, §3.7, §3.9, §3.12). DR wording `certificate root` per SPEC-0024 (§3.6). Docs to update gains requirements.md FR-1, overview `dock.rs` comment, SPEC-0012. New checks: 0 register/unregister calls at launch (AC-3), `PROJECT_URL` pinned and `open_project_page` in `acl_lists_commands` (AC-9) |
 | 2026-12-20 | Cross-spec consistency pass (M4) | `is_available` reads the Info.plist id (`objectForInfoDictionaryKey("CFBundleIdentifier")`, objc2-foundation 0.3.2 `NSBundle.rs:376-378`, downcast via objc2 0.6.5 `retained.rs:325`) before SPEC-0015's `set_application`, not `bundleIdentifier()` which SPEC-0015's swizzle can turn into `com.apple.Terminal`; AC-2 fakes that case (§3.2, header). `update` now has SPEC-0015's shared fallible signature `update<E>(app, FnOnce(&Settings) -> Result<Settings, E>) -> Result<SettingsView, UpdateError<E>>`, `set`/`mark_onboarded` use `Infallible` (§3.7). Canonical field order shared with 0015/0017: `onboarded` declared last; AC-4 checks it is last instead of one exact string; full golden given; hand-written `Default` gains `onboarded` if SPEC-0015 is in; TS `SettingsPatch` is the shared `Pick<…, PatchKey>` without `onboarded`. `onboarding.json` grants `notification:allow-is-permission-granted` once SPEC-0015 is in (§3.5, AC-10). Onboarding window events feed SPEC-0015's `notify::focus` (§3.8, AC-5) so a notification during onboarding is `Drop(AppActive)`. §4 preamble notes debug bundles stay in notification dry run. Step 9 logs through SPEC-0015's redacting `Debug`. §6 lists the shared pieces | Verified cross-spec review findings (SPEC-0015/0017) |
 | 2026-12-20 | Implemented; status In progress (owner checks pending) | AC-1–AC-11 and AC-22 verified, AC-12 in part (§7); AC-13–AC-19 and AC-21 moved to the owner checklist (the agent could not interact with its window); AC-20, AC-23–AC-26 owner. Deviations in §8: `radio-group.tsx`, onboarding resize on text size, AC-2's `rg` scope, `error!` in `apply`, lock-only `objc2-security`, heights 610/725/930 and 860/1010/1165 |
+| 2026-12-20 | Code review fixes | `useLoginItem`: busy (switch disabled) until the first status read; stale `get_login_item` reads dropped after a change or `login-item:changed` (generation counter); the login error line remounts per failure (`failures` key) so VoiceOver re-announces it. Each with a regression test (§8). Merge with SPEC-0015/0019 recorded in §8 |

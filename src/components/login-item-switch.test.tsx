@@ -116,4 +116,47 @@ describe("LoginItemSwitch (SPEC-0016 AC-7)", () => {
     expect(screen.getByRole("button", { name: TEXT[locale].button })).toBeInTheDocument();
     expect(sw).not.toBeChecked();
   });
+
+  // Code review fix: a second failure in a row must be announced again.
+  it("each failure remounts the alert", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.mocked(invoke).mockImplementation((cmd) => {
+      if (cmd === "get_login_item") return Promise.resolve("off");
+      if (cmd === "set_login_item") return Promise.reject("failed");
+      return Promise.resolve();
+    });
+    const sw = await show();
+    await act(async () => {
+      fireEvent.click(sw);
+    });
+    const first = screen.getByRole("alert");
+    await act(async () => {
+      fireEvent.click(sw);
+    });
+    const second = screen.getByRole("alert");
+    expect(second).toHaveTextContent(TEXT["pt-BR"].error);
+    expect(second).not.toBe(first);
+  });
+
+  // Code review fix: no guessed "off" before macOS answers.
+  it("is disabled until the first read answers", async () => {
+    let answer: (v: string) => void = () => {};
+    vi.mocked(invoke).mockImplementation((cmd) => {
+      if (cmd === "get_login_item") return new Promise((r) => (answer = r as (v: string) => void));
+      return Promise.resolve("off");
+    });
+    render(
+      <LocaleProvider locale="pt-BR">
+        <LoginItemSwitch />
+      </LocaleProvider>,
+    );
+    const sw = screen.getByRole("switch", { name: TEXT["pt-BR"].label });
+    expect(sw).toBeDisabled();
+    expect(sw).toHaveAttribute("aria-busy", "true");
+    fireEvent.click(sw);
+    expect(sets()).toEqual([]);
+    await act(async () => answer("on"));
+    expect(sw).toBeEnabled();
+    expect(sw).toBeChecked();
+  });
 });

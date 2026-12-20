@@ -87,4 +87,48 @@ describe("useLoginItem (SPEC-0016 AC-6)", () => {
     await act(async () => result.current.toggle());
     expect(result.current.error).toBe(false);
   });
+
+  // Code review fix: `get_login_item` is not serialised with `set_login_item`,
+  // so a read that started before a change may answer after it.
+  it("a read that answers after a change or an event is dropped", async () => {
+    const pending: ((v: string) => void)[] = [];
+    vi.mocked(invoke).mockImplementation((cmd) => {
+      if (cmd === "get_login_item") return reads() === 1 ? Promise.resolve("off") : new Promise((r) => pending.push(r as (v: string) => void));
+      if (cmd === "set_login_item") return Promise.resolve("on");
+      return Promise.resolve();
+    });
+    const { result } = renderHook(() => useLoginItem());
+    await act(async () => {});
+    expect(result.current).toMatchObject({ state: "off", busy: false });
+    // A focus read starts, then the user switches it on.
+    act(() => {
+      fireEvent.focus(window);
+    });
+    await act(async () => result.current.toggle());
+    expect(result.current.state).toBe("on");
+    await act(async () => pending[0]?.("off"));
+    expect(result.current.state).toBe("on");
+    // Same for a read overtaken by the other window's event.
+    act(() => {
+      fireEvent.focus(window);
+    });
+    act(() => handlers["login-item:changed"]?.({ payload: "needsApproval" }));
+    await act(async () => pending[1]?.("on"));
+    expect(result.current.state).toBe("needsApproval");
+    // A read with nothing in between still applies.
+    act(() => {
+      fireEvent.focus(window);
+    });
+    await act(async () => pending[2]?.("off"));
+    expect(result.current.state).toBe("off");
+  });
+
+  it("toggle before the first read does nothing", async () => {
+    vi.mocked(invoke).mockImplementation((cmd) => (cmd === "get_login_item" ? new Promise(() => {}) : Promise.resolve("on")));
+    const { result } = renderHook(() => useLoginItem());
+    expect(result.current.busy).toBe(true);
+    act(() => result.current.toggle());
+    expect(vi.mocked(invoke).mock.calls.filter(([c]) => c === "set_login_item")).toEqual([]);
+  });
 });
+
