@@ -6,6 +6,8 @@ All notable user-facing changes. Format based on
 
 ## [Unreleased]
 
+## [0.1.0-rc.1] - 2026-12-20
+
 ### Added
 - In-app updates (SPEC-0022): once a day Breathbar asks GitHub whether there
   is a new version, downloads it in the background and checks its signature;
