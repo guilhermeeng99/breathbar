@@ -1,0 +1,26 @@
+@import "tailwindcss";
+
+/* Colour tokens. SPEC-0002 adds the panel card, arrow and dark-mode values. */
+:root {
+  color-scheme: light dark;
+  --bb-bg: #ffffff;
+  --bb-fg: #1d1d1f;
+  --bb-muted: #545458;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bb-bg: #1e1e1e;
+    --bb-fg: #f5f5f7;
+    --bb-muted: #c7c7cc;
+  }
+}
+
+html,
+body {
+  margin: 0;
+  background: var(--bb-bg);
+  color: var(--bb-fg);
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+  font-size: 15px;
+}
