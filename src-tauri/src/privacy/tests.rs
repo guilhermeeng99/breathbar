@@ -34,9 +34,8 @@ impl FakeOpener {
 }
 
 impl Opener for FakeOpener {
-    fn open_dir(&self, path: &Path) -> Result<(), i32> {
-        self.calls.borrow_mut().push(path.to_path_buf());
-        let rel = path.strip_prefix(HOME).unwrap().to_str().unwrap();
+    fn open_dir(&self, home: &Path, rel: &str) -> Result<(), i32> {
+        self.calls.borrow_mut().push(home.join(rel));
         *self.results.get(rel).unwrap_or(&Err(libc::ENOENT))
     }
 }
@@ -81,10 +80,18 @@ fn probe_order_and_results() {
 #[test]
 fn real_opener_flags() {
     assert_eq!(
-        fda::PROBE_FLAGS,
-        libc::O_RDONLY | libc::O_DIRECTORY | libc::O_NOFOLLOW | libc::O_NONBLOCK | libc::O_CLOEXEC
+        super::nofollow::DIR_FLAGS,
+        libc::O_RDONLY
+            | libc::O_DIRECTORY
+            | libc::O_NOFOLLOW_ANY
+            | libc::O_NONBLOCK
+            | libc::O_CLOEXEC
     );
     let src = include_str!("fda.rs");
+    assert!(
+        src.contains("nofollow::open_dir_below"),
+        "the probe uses DIR_FLAGS"
+    );
     assert!(!src.contains("libc::read"), "the probe never reads");
     assert!(!src.contains("TCC.db"));
 }
@@ -280,7 +287,7 @@ fn refresh_before_scan_probes_on_the_caller_thread() {
     assert!(AccessState::default().checked_at.is_none());
     struct ThreadOpener(RefCell<Vec<std::thread::ThreadId>>);
     impl Opener for ThreadOpener {
-        fn open_dir(&self, _: &Path) -> Result<(), i32> {
+        fn open_dir(&self, _: &Path, _: &str) -> Result<(), i32> {
             self.0.borrow_mut().push(std::thread::current().id());
             Err(libc::EPERM)
         }
@@ -307,4 +314,24 @@ fn refresh_before_scan_probes_on_the_caller_thread() {
 fn live_probe() {
     let home = real_home().unwrap();
     println!("fda = {:?}", fda::probe(&home, &fda::RealOpener));
+}
+
+/// Code review fix 2026-12-20: a symlinked ancestor below the home is never
+/// followed by the FDA probe (`~/Library` -> an outside folder with `Safari`).
+#[test]
+fn real_opener_refuses_symlinked_ancestor() {
+    let base = std::env::temp_dir().join(format!("bb-fda-nofollow-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&base);
+    let home = base.join("home");
+    let outside = base.join("outside");
+    std::fs::create_dir_all(outside.join("Safari")).unwrap();
+    std::fs::create_dir_all(home.join(".Trash")).unwrap();
+    std::os::unix::fs::symlink(&outside, home.join("Library")).unwrap();
+    assert_eq!(
+        fda::RealOpener.open_dir(&home, "Library/Safari"),
+        Err(libc::ELOOP)
+    );
+    // A real directory still opens (the temp home itself may be below a symlink).
+    assert_eq!(fda::RealOpener.open_dir(&home, ".Trash"), Ok(()));
+    let _ = std::fs::remove_dir_all(&base);
 }

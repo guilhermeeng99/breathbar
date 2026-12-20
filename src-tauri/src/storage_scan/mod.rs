@@ -18,6 +18,8 @@ pub mod worker;
 #[cfg(test)]
 mod live_tests;
 #[cfg(test)]
+mod nofollow_tests;
+#[cfg(test)]
 mod tests;
 
 use std::path::PathBuf;

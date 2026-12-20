@@ -118,7 +118,7 @@ pub fn gate(path: &Path, ctx: &AccessContext) -> Gate {
     Gate::Open
 }
 
-/// For an `open`/`lstat` error on a catalog root (or part root) that `gate`
+/// For an `open`/`stat` error on a catalog root (or part root) that `gate`
 /// allowed. `None` = not a privacy error (the scanner's normal error path).
 /// Never called below a root.
 pub fn classify_root_errno(errno: i32, root: &Path, ctx: &AccessContext) -> Option<BlockReason> {

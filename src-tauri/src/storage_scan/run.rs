@@ -27,7 +27,7 @@ pub struct ScanOutput {
     /// `classify_root_errno` said `DownloadsDenied`.
     pub downloads_denied: bool,
     pub mounts_skipped: u32,
-    /// Every path the walker passed to `lstat`/`open` (AC-4, AC-5).
+    /// Every path the walker passed to `stat_dir`/`read` (AC-4, AC-5).
     #[cfg(test)]
     pub attempted: Vec<PathBuf>,
 }
@@ -116,7 +116,7 @@ pub fn scan(ctx: &AccessContext, opts: &ScanOptions) -> ScanOutput {
 }
 
 /// After the budget ran out: whether a category would not be absent (any root
-/// blocked by `gate` or an existing directory). Only `gate` + `lstat`.
+/// blocked by `gate` or an existing directory). Only `gate` + the no-follow `stat_dir`.
 fn present(w: &mut Walker, id: CategoryId) -> bool {
     if id == CategoryId::NodeModules {
         return true;

@@ -234,8 +234,12 @@ for review and asserted by AC-3, not decided here.
 directory, **first** `privacy::gate(path, &ctx)`: `Skip` → not touched, not
 counted; `Blocked(r)` → not touched, not descended: at a catalog root it
 becomes that unit's `BlockedPlace` (§3.6), below a root it only adds
-`unreadable_dirs += 1`; `Open` → `open(path, O_RDONLY | O_DIRECTORY |
-O_NOFOLLOW | O_CLOEXEC)`. An `open` error at a catalog or part root goes
+`unreadable_dirs += 1`; `Open` → `openat(home_fd, path below the home,
+O_RDONLY | O_DIRECTORY | O_NOFOLLOW_ANY | O_NONBLOCK | O_CLOEXEC)`, where
+`home_fd` is the home opened once (the home path itself may contain a
+symlink). No component below the home may be a symlink (`ELOOP`): a
+symlinked parent such as `~/.cargo` or `~/Library/Developer` is never
+followed, since `gate` judges the path text. An `open` error at a catalog or part root goes
 through `privacy::classify_root_errno`: `Some(r)` → that unit's
 `BlockedPlace`; `None` → `unreadable_dirs += 1`. An `open` error below a root
 is never classified: `unreadable_dirs += 1` (SPEC-0019 §3.3). Then
@@ -281,7 +285,8 @@ Descend` holds the scan-wide hard-link set and per-category sums:
 - Bytes are `ATTR_FILE_ALLOCSIZE` (allocated, so sparse files such as
   `Docker.raw` count what they use). Directory blocks are not counted
   (§3.2: totals still matched `du`).
-- Root itself (after `gate` says `Open`): `lstat`; a symlink or a
+- Root itself (after `gate` says `Open`): the same no-follow `openat` +
+  `fstat`; a symlink in any component below the home (`ELOOP`) or a
   non-directory root is absent; a privacy errno per `classify_root_errno` →
   blocked root; other errors → unreadable.
 - Each read root becomes a `MeasuredPath { path, bytes }` of its category
@@ -741,7 +746,7 @@ footprint <pid>                      # before (12 s) and after the scan
     main thread (`run_on_main_thread`, 2 s timeout, else absent).
   - After the budget runs out, a remaining category is reported `skipped` only
     if it is not absent (a `gate`-blocked root or an existing root directory:
-    `gate` + `lstat` only).
+    `gate` + the no-follow `stat_dir` only).
   - The `node_modules` search opens directories at depth ≤ 5 and matches
     `node_modules` at depth ≤ 6 (home = 0).
   - The info log line counts categories with status `blocked`.
@@ -749,6 +754,23 @@ footprint <pid>                      # before (12 s) and after the scan
     SPEC-0019/0020 call them; no debug trigger was added, so AC-13's scan is
     the first daily scan (`BREATHBAR_SCAN_DELAY_SECS`, empty cache).
 - Problems: see the devlog (MediaLibrary prompt; bulk layout).
+- Code review fixes (2026-12-20): `lstat` and `O_NOFOLLOW` only refused a
+  symlink in the last component, so a symlinked ancestor of a root
+  (`~/.cargo`, `~/.gradle`, `~/Library/Developer` moved to an external
+  disk) was walked in full, with `root_dev` taken from the foreign volume.
+  New `privacy/nofollow.rs`: the home is opened once and every directory
+  below it is opened with `openat(home_fd, rel, O_NOFOLLOW_ANY)`.
+  `DirReader::lstat` became `stat_dir` (`openat` + `fstat`, `ELOOP` → root
+  absent, unreadable below a root); `DirReader::new` takes the home. The
+  `*DeviceSupport` listing is one function (`walk::device_support_dirs`,
+  behind `gate`) used by the walker and by `cache::rebuild_paths` (was
+  `fs::read_dir`). `fda::Opener::open_dir` takes `(home, rel)` and
+  `RealOpener` uses the same no-follow open (SPEC-0019 §3.4 still names
+  `open(…O_NOFOLLOW…)`; its flags are now `O_NOFOLLOW_ANY` via `openat`). Regression tests:
+  `storage_scan/nofollow_tests.rs` (symlinked `~/.cargo` and
+  `~/Library/Developer`: no cargo part, no Xcode bytes, nothing entered
+  below them, non-canonical temp home still read) and
+  `privacy::tests::real_opener_refuses_symlinked_ancestor`.
 
 ## 9. Changes to this spec
 
@@ -758,3 +780,4 @@ footprint <pid>                      # before (12 s) and after the scan
 | 2026-12-20 | Revised after independent review | Mount points: request `ATTR_DIR_MOUNTSTATUS`, never descend `MNTPOINT`/`TRIGGER` (device kept as second guard), §3.2 note, AC-1/2/5. Access policy: SPEC-0019's `privacy` module is the only owner (probe, `gate`, `classify_errno`, `BREATHBAR_FAKE_FDA`, Downloads opt-in); `fda.rs` and `BREATHBAR_SCAN_FDA` dropped; scanner emits `BlockedPlace`s (AppState only) and writes the shared code first (merge order 0018 → 0019 → 0020); AC-3/4/13. DTO: SPEC-0020 owns `StorageScanDto`, builder, `rescan_storage`, fixtures, wording; §3.11 reduced to scanner-side `ScanState` (`last_attempt_unix`, `last_failed`, per-path bytes); ids aligned (`deviceBackups`, `mailMessages`), snapshots a field. Agent checks force denial (`FAKE_FDA=denied` honoured on real home, `open -n`, abort on `fullDiskAccess=true`/`probed=Granted`). Rescan race: flag set in the decision lock, channel drained after each scan, AC-9 double-call case. Low Power deferral capped at 72 h, `hot` = `matches!(Serious \| Critical)`, AC-8. AC-13 lists ids; AC-14 uses `du -skx` per category set | Independent review findings (1 blocker, 3 major, 4 minor) |
 | 2026-12-20 | Cross-spec consistency pass (M5/M6) | Probe named `privacy::fda::probe` in `privacy/fda.rs` (SPEC-0019 owns it; this PR writes it first), `access_context` builds the scan context, AC-3 grep reads "no probe, gate or path list under `storage_scan/`"; `gate` blocks `.Trash`, Mail, Messages and MobileSync without FDA before any syscall (§3.4 table, §3.6, AC-3, AC-4, §6); `BlockedPlace` is SPEC-0019's `{ category, part, root, reason }`, one per `(category, part)`, roots only via `classify_root_errno`; errors or non-`Open` verdicts below a root only add `unreadable_dirs`; `blocked_dirs` and the 1 000 cap dropped (§3.3, §3.5, §3.7, §3.9 JSON, §3.11, AC-4, AC-7); Caches EPERM note rewritten; `BREATHBAR_FAKE_FDA` rules cited from SPEC-0019 §3.4/AC-21 (§3.10); `scanNodeModules` owned by SPEC-0019 §3.7 (§2, §3.4, §3.5, §3.10); `rescan_storage` defined by SPEC-0020, settings hooks call `request_rescan(AccessChanged)` (§3.8) | Verified cross-spec findings (probe ownership, blocked-place granularity, FDA-only roots, debug override, node_modules opt-in owner, rescan command owner) |
 | 2026-12-20 | Implementation: §7, §8; media-cache `Skip` rows (SPEC-0019 §3.3) | AC-12/AC-13 bundle run raised a `kTCCServiceMediaLibrary` prompt while walking `~/Library/Caches` |
+| 2026-12-20 | Code review fixes | §3.5: directories and roots are opened relative to the home fd with `O_NOFOLLOW_ANY` (no symlink in any component below the home; `ELOOP` → absent root or unreadable dir); `lstat` of roots replaced by `openat` + `fstat`; `*DeviceSupport` listing and FDA probe use the same no-follow open; §8 | Review finding: a symlinked ancestor of a catalog root was followed and walked on another volume |

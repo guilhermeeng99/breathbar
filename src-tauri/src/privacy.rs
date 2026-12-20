@@ -6,6 +6,7 @@
 
 pub mod fda;
 pub mod gate;
+pub mod nofollow;
 
 #[cfg(test)]
 mod tests;

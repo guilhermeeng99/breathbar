@@ -1,10 +1,13 @@
 //! The walker (SPEC-0018 §3.5): `privacy::gate` before every path syscall,
-//! then `lstat` (roots) or `open` + `getattrlistbulk` into one reused 256 KiB
-//! buffer. Iterative DFS, no recursion; regular files are never opened.
+//! then `openat` + `fstat` (roots) or `openat` + `getattrlistbulk` into one
+//! reused 256 KiB buffer. Every open is relative to the home fd with
+//! `O_NOFOLLOW_ANY`: no component below the home may be a symlink.
+//! Iterative DFS, no recursion; regular files are never opened.
 //! Budget checks after each directory (§3.7).
 
-use std::ffi::{CString, OsStr};
+use std::ffi::OsStr;
 use std::mem::MaybeUninit;
+use std::os::fd::{AsRawFd, OwnedFd};
 use std::os::unix::ffi::OsStrExt;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
@@ -12,7 +15,7 @@ use std::time::{Duration, Instant};
 use super::catalog;
 use super::parse::{self, Entry, Kind};
 use super::tally::{Descend, LINK_CAP, Sums, Tally};
-use crate::privacy::{self, AccessContext, BlockReason, Gate};
+use crate::privacy::{self, AccessContext, BlockReason, Gate, nofollow};
 
 const BUF_SIZE: usize = 256 * 1024;
 
@@ -92,7 +95,8 @@ pub enum Stop {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum RootOutcome {
-    /// Missing, a symlink, not a directory, or `Skip`: absent.
+    /// Missing, a symlink (in any component below the home), not a
+    /// directory, or `Skip`: absent.
     Missing,
     Blocked(BlockReason),
     Read(Option<Stop>),
@@ -104,30 +108,32 @@ pub enum DirError {
     Read,
 }
 
-fn errno() -> i32 {
-    std::io::Error::last_os_error()
-        .raw_os_error()
-        .unwrap_or(libc::EIO)
-}
-
-fn cpath(path: &Path) -> Result<CString, i32> {
-    CString::new(path.as_os_str().as_bytes()).map_err(|_| libc::EINVAL)
-}
-
-/// The syscalls. Records every attempted path in test builds (AC-4/AC-5).
+/// The syscalls, all below one home. Records every attempted path in test
+/// builds (AC-4/AC-5).
 pub struct DirReader {
     buf: Vec<u8>,
+    home: PathBuf,
+    /// The home, opened once (it may itself be a symlink); `Err(errno)`
+    /// makes every later call fail with that errno.
+    home_fd: Result<OwnedFd, i32>,
     #[cfg(test)]
     pub attempted: Vec<PathBuf>,
 }
 
 impl DirReader {
-    pub fn new() -> Self {
+    pub fn new(home: &Path) -> Self {
         Self {
             buf: vec![0; BUF_SIZE],
+            home: home.to_path_buf(),
+            home_fd: nofollow::open_home(home),
             #[cfg(test)]
             attempted: Vec::new(),
         }
+    }
+
+    fn open(&self, dir: &Path) -> Result<OwnedFd, i32> {
+        let home_fd = self.home_fd.as_ref().map_err(|e| *e)?;
+        nofollow::open_dir_below(home_fd, &self.home, dir)
     }
 
     #[allow(clippy::unused_self)]
@@ -136,28 +142,28 @@ impl DirReader {
         self.attempted.push(_path.to_path_buf());
     }
 
-    pub fn lstat(&mut self, path: &Path) -> Result<libc::stat, i32> {
+    /// The `stat` of the directory `path`, opened with `O_NOFOLLOW_ANY`:
+    /// `ELOOP` for a symlink in any component below the home, `ENOTDIR` for a
+    /// non-directory (a regular file is never opened).
+    pub fn stat_dir(&mut self, path: &Path) -> Result<libc::stat, i32> {
         self.record(path);
-        let c = cpath(path)?;
+        let fd = self.open(path)?;
         let mut st = MaybeUninit::<libc::stat>::zeroed();
-        // SAFETY: `c` is NUL-terminated and `st` a valid out-pointer.
-        if unsafe { libc::lstat(c.as_ptr(), st.as_mut_ptr()) } != 0 {
-            return Err(errno());
+        // SAFETY: `fd` is open and `st` a valid out-pointer.
+        if unsafe { libc::fstat(fd.as_raw_fd(), st.as_mut_ptr()) } != 0 {
+            return Err(std::io::Error::last_os_error()
+                .raw_os_error()
+                .unwrap_or(libc::EIO));
         }
-        // SAFETY: lstat succeeded and filled `st`.
+        // SAFETY: fstat succeeded and filled `st`.
         Ok(unsafe { st.assume_init() })
     }
 
-    /// Opens `dir` (never following a symlink) and calls `f` for every entry.
+    /// Opens `dir` (no symlink in any component below the home) and calls
+    /// `f` for every entry.
     pub fn read(&mut self, dir: &Path, mut f: impl FnMut(&Entry)) -> Result<(), DirError> {
         self.record(dir);
-        let c = cpath(dir).map_err(DirError::Open)?;
-        let flags = libc::O_RDONLY | libc::O_DIRECTORY | libc::O_NOFOLLOW | libc::O_CLOEXEC;
-        // SAFETY: `c` is a valid NUL-terminated path.
-        let fd = unsafe { libc::open(c.as_ptr(), flags) };
-        if fd < 0 {
-            return Err(DirError::Open(errno()));
-        }
+        let fd = self.open(dir).map_err(DirError::Open)?;
         let mut list = libc::attrlist {
             bitmapcount: libc::ATTR_BIT_MAP_COUNT,
             reserved: 0,
@@ -167,12 +173,13 @@ impl DirReader {
             fileattr: parse::FILE,
             forkattr: 0,
         };
-        let result = loop {
+        // `fd` closes on drop.
+        loop {
             // SAFETY: `fd` is open; `list` and `buf` are valid for the call and
             // `buf.len()` is its real size.
             let n = unsafe {
                 libc::getattrlistbulk(
-                    fd,
+                    fd.as_raw_fd(),
                     (&raw mut list).cast(),
                     self.buf.as_mut_ptr().cast(),
                     self.buf.len(),
@@ -189,10 +196,7 @@ impl DirReader {
                 Ok(entries) => entries.iter().for_each(&mut f),
                 Err(_) => break Err(DirError::Read),
             }
-        };
-        // SAFETY: `fd` was opened above and is closed exactly once.
-        unsafe { libc::close(fd) };
-        result
+        }
     }
 }
 
@@ -212,22 +216,23 @@ impl<'a> Walker<'a> {
     pub fn new(ctx: &'a AccessContext, limits: Limits) -> Self {
         Self {
             ctx,
-            io: DirReader::new(),
+            io: DirReader::new(&ctx.home),
             tally: Tally::new(limits.hard_links),
             budget: Budget::start(limits),
         }
     }
 
-    /// The `lstat` of a catalog root after `gate` said `Open`: the root's
-    /// device, or the outcome that ends this root.
+    /// The no-follow `stat` of a catalog root after `gate` said `Open`: the
+    /// root's device, or the outcome that ends this root. A symlink anywhere
+    /// below the home (`ELOOP`) makes the root absent.
     pub fn check_root(&mut self, root: &Path, sums: &mut Sums) -> Result<u32, RootOutcome> {
         match privacy::gate(root, self.ctx) {
             Gate::Skip => return Err(RootOutcome::Missing),
             Gate::Blocked(r) => return Err(RootOutcome::Blocked(r)),
             Gate::Open => {}
         }
-        match self.io.lstat(root) {
-            Err(libc::ENOENT | libc::ENOTDIR) => Err(RootOutcome::Missing),
+        match self.io.stat_dir(root) {
+            Err(libc::ENOENT | libc::ENOTDIR | libc::ELOOP) => Err(RootOutcome::Missing),
             Err(e) => match privacy::classify_root_errno(e, root, self.ctx) {
                 Some(r) => Err(RootOutcome::Blocked(r)),
                 None => {
@@ -302,22 +307,23 @@ impl<'a> Walker<'a> {
 
     /// Every `Library/Developer/Xcode/*DeviceSupport` directory.
     pub fn device_support_roots(&mut self) -> Vec<PathBuf> {
-        let xcode = self.ctx.home.join(catalog::XCODE_DIR);
-        if privacy::gate(&xcode, self.ctx) != Gate::Open {
-            return Vec::new();
-        }
-        match self.io.lstat(&xcode) {
-            Ok(st) if st.st_mode & libc::S_IFMT == libc::S_IFDIR => {}
-            _ => return Vec::new(),
-        }
-        let mut out = Vec::new();
-        let _ = self.io.read(&xcode, |e| {
-            if e.kind == Kind::Dir && e.error == 0 && catalog::is_device_support(e.name.to_bytes())
-            {
-                out.push(child(&xcode, e));
-            }
-        });
-        out.sort();
-        out
+        device_support_dirs(&mut self.io, self.ctx)
     }
+}
+
+/// Every `Library/Developer/Xcode/*DeviceSupport` directory, behind `gate`
+/// and the no-follow open (shared with the cache's path rebuild).
+pub fn device_support_dirs(io: &mut DirReader, ctx: &AccessContext) -> Vec<PathBuf> {
+    let xcode = ctx.home.join(catalog::XCODE_DIR);
+    if privacy::gate(&xcode, ctx) != Gate::Open {
+        return Vec::new();
+    }
+    let mut out = Vec::new();
+    let _ = io.read(&xcode, |e| {
+        if e.kind == Kind::Dir && e.error == 0 && catalog::is_device_support(e.name.to_bytes()) {
+            out.push(child(&xcode, e));
+        }
+    });
+    out.sort();
+    out
 }

@@ -10,7 +10,9 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 
 use super::catalog::{self, Root};
+use super::walk::{self, DirReader};
 use super::{CategoryId, CategoryStatus, MeasuredPath, ScanReport};
+use crate::privacy::{AccessContext, FdaState};
 
 pub const FILE_NAME: &str = "storage-scan.json";
 pub const BAD_FILE_NAME: &str = "storage-scan.bad.json";
@@ -143,19 +145,16 @@ pub fn rebuild_paths(report: &mut ScanReport, home: &Path) {
     }
 }
 
-/// One `read_dir` of `Library/Developer/Xcode` (an `Open` path in `gate`).
+/// The `*DeviceSupport` folders, read like the scanner reads them: behind
+/// `gate` and with no symlink followed below the home.
 fn device_support_dirs(home: &Path) -> Vec<PathBuf> {
-    let xcode = home.join(catalog::XCODE_DIR);
-    let mut out: Vec<PathBuf> = fs::read_dir(&xcode)
-        .into_iter()
-        .flatten()
-        .flatten()
-        .filter(|e| e.file_type().is_ok_and(|t| t.is_dir()))
-        .filter(|e| catalog::is_device_support(e.file_name().as_encoded_bytes()))
-        .map(|e| e.path())
-        .collect();
-    out.sort();
-    out
+    let ctx = AccessContext {
+        home: home.to_path_buf(),
+        fda: FdaState::Unknown,
+        scan_downloads: false,
+        downloads_denied: false,
+    };
+    walk::device_support_dirs(&mut DirReader::new(home), &ctx)
 }
 
 /// `<app data>/storage-scan.json`, or the debug override.
