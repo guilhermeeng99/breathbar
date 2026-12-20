@@ -52,7 +52,7 @@ Exit criteria:
       display is checked too when one is available; otherwise recorded as not
       verified)
 - [ ] No Dock icon; reopening the app from Finder opens the panel
-- [ ] CI green on a PR; ruleset on `main`
+- [x] CI green on a PR; ruleset on `main`
 - [ ] Devlog entry with setup problems and solutions
 
 ## M1 — Live metrics in the menu bar
