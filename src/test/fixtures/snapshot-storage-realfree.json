@@ -1,0 +1,19 @@
+{
+  "seq": 5,
+  "atUnix": 1797757200,
+  "health": {
+    "verdict": "critical",
+    "sinceUnix": 1797757100
+  },
+  "apps": {
+    "status": "pending"
+  },
+  "storage": {
+    "capacity": 494384795648,
+    "available": 400000000000,
+    "realFree": 3000000000,
+    "forecastDays": null,
+    "level": "critical",
+    "byRealFree": true
+  }
+}

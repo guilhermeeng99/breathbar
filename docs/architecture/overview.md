@@ -15,7 +15,7 @@ Pacebar, whose polling lives in JavaScript (see
 | Native APIs | `objc2`, `objc2-foundation`, `objc2-app-kit`, `objc2-service-management`, `libc`, `mach2` | No Swift |
 | Metrics | `sysinfo` (process list, CPU) + direct `sysctl` / `host_statistics64` / `proc_pid_rusage` | see [metrics collection](metrics-collection.md) |
 | Storage scan | `jwalk` or `getattrlistbulk`, utility QoS | see [storage scanning](storage-scanning.md) |
-| Plugins | `tauri-plugin-store`, `-log`, `-notification`, `-updater`, `-process`, `-opener` | Autostart via `SMAppService`, not the plugin. The store holds settings (M3) only; the disk history is its own JSON file (SPEC-0008) |
+| Plugins | `tauri-plugin-store`, `-log`, `-notification`, `-updater`, `-process` | Autostart via `SMAppService`, not the plugin. No `-opener`: System Settings and Activity Monitor open through `system_links.rs` (`NSWorkspace`, a closed list of targets, SPEC-0012). The store holds settings (M3) only; the disk history is its own JSON file (SPEC-0008) |
 | Frontend | React 19, TypeScript (strict), Tailwind CSS 4, Zustand 5, Base UI / shadcn-style components, lucide icons | |
 | Tooling | Bun, Vite, Vitest + Testing Library, `cargo fmt` / `clippy` / `test` | `rust-toolchain.toml` pinned (sysinfo MSRV 1.95) |
 
@@ -28,6 +28,7 @@ breathbar/
 │   ├── app/                  # panel shell, footer; sections/<section>/ (SPEC-0009),
 │   │                         #   e.g. sections/top-apps/ (SPEC-0011)
 │   ├── settings-window/
+│   ├── app/                  # panel shell, footer (footer-links.tsx), sections/<section>/ (storage: SPEC-0012)
 │   ├── components/ui/        # small design-system primitives
 │   ├── hooks/                # one hook per domain (use-health, use-panel, ...)
 │   ├── lib/                  # pure logic: formatting, i18n, ipc types
@@ -45,6 +46,7 @@ breathbar/
 │   │   │                     #   apps.rs: top-apps rows, orders, processes, SPEC-0011)
 │   │   ├── icons/            # app icons for the panel: get_app_icons, cache, AppKit render (SPEC-0011)
 │   │   ├── panel_feed.rs     # health:update while open, get_snapshot, debug fixture mode
+│   │   ├── system_links.rs   # open_system_settings { pane } / open_activity_monitor (NSWorkspace, SPEC-0012)
 │   │   ├── tray.rs           # status item: icon, title, tooltip, a11y label
 │   │   ├── dock.rs           # activation policy switching for settings window
 │   │   ├── sampler/          # metric collectors (macOS-specific, thin)
@@ -148,7 +150,8 @@ Initial command surface:
 | `quit_breathbar` | Quit the app (Quit button, Cmd-Q) — M0 |
 | `quit_app { pid, force }` | Graceful/forced quit with deny-list check |
 | `reveal_in_finder { path }` | Storage actions |
-| `open_system_settings { pane }` | Deep links (storage, privacy) |
+| `open_system_settings { pane }` | `pane: "storage"` (closed enum; SPEC-0019 adds the Full Disk Access pane). Opens System Settings with `NSWorkspace` on the main thread; on success the panel hides (`HideReason::Handoff`); rejects with `"notOpened"` / `"mainThreadUnavailable"` — M3 (SPEC-0012) |
+| `open_activity_monitor` | Launches or brings forward Activity Monitor (footer link); same behaviour — M3 (SPEC-0012) |
 | `get_settings` / `set_settings` | Typed settings (store plugin) |
 
 ## Threads and energy

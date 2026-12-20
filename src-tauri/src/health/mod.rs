@@ -23,6 +23,9 @@ pub use self::causes::{CauseId, Certainty, Culprit, CulpritKey};
 pub use self::engine::HealthEngine;
 use self::forecast::Forecast;
 pub use self::rank::Reason;
+/// The one real-free predicate shared by the engine, the tray and the panel
+/// (SPEC-0012 §3.2).
+pub use self::rules::by_real_free;
 
 /// Ordered: `Ok < Strained < Critical`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize)]

@@ -102,12 +102,19 @@ export type AppsDto =
   | { status: "unavailable" }
   | ({ status: "ready" } & TopAppsDto);
 
-/** `panel_dto/storage.rs`, owned by SPEC-0012. */
+/** `report.dims.storage.level` (SPEC-0012). */
+export type StorageLevel = "ok" | "low" | "critical";
+
+/** `panel_dto/storage.rs`, owned by SPEC-0012. Bytes are exact JS numbers. */
 export type StorageDto = {
   capacity: number;
+  /** Finder's number (important usage). */
   available: number;
   realFree: number;
   forecastDays: number | null;
+  level: StorageLevel;
+  /** Critical because of real free space (`health::by_real_free`). */
+  byRealFree: boolean;
 };
 
 export type PanelSnapshot = {
@@ -156,10 +163,15 @@ export async function getSnapshot(): Promise<PanelSnapshot | null> {
   return value;
 }
 
-/** SPEC-0012 §3.8: the System Settings panes the app may open. */
+/** The System Settings panes Rust accepts (SPEC-0012 §3.8). */
 export type SettingsPane = "storage";
 
-/** Opens a System Settings pane; Rust hides the panel on success. */
+/** Opens System Settings on `pane`; Rust hides the panel on success. */
 export function openSystemSettings(pane: SettingsPane): Promise<void> {
   return invoke<void>("open_system_settings", { pane });
+}
+
+/** Opens Activity Monitor; Rust hides the panel on success. */
+export function openActivityMonitor(): Promise<void> {
+  return invoke<void>("open_activity_monitor");
 }

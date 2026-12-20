@@ -15,7 +15,7 @@ use super::frontmost::{self, FrontSource};
 use super::memory::MemoryReader;
 use super::schedule::{Event, Job, Plan, Scheduler};
 use super::sysctl::CollectError;
-use super::{CpuSample, MemorySample, Msg, Publisher, Sample, ThermalState, system};
+use super::{CpuSample, DiskSample, MemorySample, Msg, Publisher, Sample, ThermalState, system};
 use crate::processes::{self, ProcessSnapshot};
 use crate::state::{self, SharedAppState};
 
@@ -97,6 +97,8 @@ pub struct Worker<P, R> {
     /// Wake rebaselines seen; the first (`Start`) is epoch 0 (SPEC-0007 §3.9).
     rebaselines: u32,
     front: Option<Arc<FrontSource>>,
+    /// SPEC-0012's debug-only `BREATHBAR_FAKE_DISK`: replaces the built disk.
+    fake_disk: Option<DiskSample>,
 }
 
 impl<P: Publisher, R: ProcessRunner> Worker<P, R> {
@@ -115,12 +117,19 @@ impl<P: Publisher, R: ProcessRunner> Worker<P, R> {
             pending_cause: None,
             rebaselines: 0,
             front: None,
+            fake_disk: None,
         }
     }
 
     /// The frontmost-app source the fast job drains (SPEC-0007).
     pub fn with_front(mut self, front: Arc<FrontSource>) -> Self {
         self.front = Some(front);
+        self
+    }
+
+    /// SPEC-0012 §3.10: the disk jobs still run, but samples carry `fake`.
+    pub fn with_fake_disk(mut self, fake: Option<DiskSample>) -> Self {
+        self.fake_disk = fake;
         self
     }
 
@@ -209,7 +218,7 @@ impl<P: Publisher, R: ProcessRunner> Worker<P, R> {
             wall: f.wall,
             memory: f.memory,
             cpu: f.cpu,
-            disk: self.disk.sample(),
+            disk: self.fake_disk.clone().or_else(|| self.disk.sample()),
             thermal: f.thermal,
             low_power: f.low_power,
             uptime_secs: f.uptime_secs,
@@ -308,7 +317,13 @@ pub fn sample_line(s: &Sample) -> String {
 }
 
 /// The thread body. Never returns while the app runs (a `Sender` is always alive).
-pub fn run(app: AppHandle, rx: Receiver<Msg>, publisher: impl Publisher, front: Arc<FrontSource>) {
+pub fn run(
+    app: AppHandle,
+    rx: Receiver<Msg>,
+    publisher: impl Publisher,
+    front: Arc<FrontSource>,
+    fake_disk: Option<DiskSample>,
+) {
     match set_utility_qos() {
         0 => log::info!("sampler: started (qos=utility)"),
         rc => log::error!(
@@ -322,7 +337,9 @@ pub fn run(app: AppHandle, rx: Receiver<Msg>, publisher: impl Publisher, front: 
     if procs.is_none() {
         state::lock(&state).processes_unavailable = true;
     }
-    let mut worker = Worker::new(publisher, procs, Instant::now()).with_front(front);
+    let mut worker = Worker::new(publisher, procs, Instant::now())
+        .with_front(front)
+        .with_fake_disk(fake_disk);
     worker.step(Event::Start, Duration::ZERO, &state);
     loop {
         let deadline = worker.sched.deadline();

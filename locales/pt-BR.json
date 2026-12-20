@@ -53,6 +53,27 @@
     "settings": "Ajustes",
     "openFailed": "Não consegui abrir {target}."
   },
+  "storage": {
+    "title": "Armazenamento",
+    "free": "{free} livres",
+    "freeReal": "{free} realmente livres",
+    "of": "de {capacity}",
+    "forecast": "enche em ~{days} dias",
+    "forecastOne": "enche em ~1 dia",
+    "realFreeNote": "O Finder conta {available} livres, mas parte disso o macOS ainda precisa liberar.",
+    "reading": "Lendo o disco…",
+    "unavailable": "Não consegui ler o disco.",
+    "manage": "Gerenciar armazenamento",
+    "openFailed": "Não consegui abrir os Ajustes do Sistema.",
+    "details": "Detalhes",
+    "legend": {
+      "used": "Usado",
+      "purgeable": "O macOS libera sozinho se precisar (purgeable)",
+      "free": "Livre agora"
+    },
+    "meterLabel": "Uso do disco",
+    "meterText": "{used} usados ({percent}), {purgeable} que o macOS libera sozinho, {free} livres agora, de {capacity}"
+  },
   "tray": {
     "level": {
       "ok": "Tudo certo",
@@ -175,8 +196,5 @@
     "hours": "{n} h",
     "dayOne": "1 dia",
     "days": "{n} dias"
-  },
-  "storage": {
-    "openFailed": "Não consegui abrir os Ajustes do Sistema."
   }
 }

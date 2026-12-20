@@ -60,7 +60,7 @@ impl PanelSnapshot {
 
 /// The fixtures shared with Vitest and the debug fixture mode (§3.4).
 #[cfg(test)]
-pub const FIXTURES: [(&str, &str); 5] = [
+pub const FIXTURES: [(&str, &str); 6] = [
     (
         "snapshot-ok",
         include_str!("../../src/test/fixtures/snapshot-ok.json"),
@@ -80,6 +80,10 @@ pub const FIXTURES: [(&str, &str); 5] = [
     (
         "snapshot-apps-cpu",
         include_str!("../../src/test/fixtures/snapshot-apps-cpu.json"),
+    ),
+    (
+        "snapshot-storage-realfree",
+        include_str!("../../src/test/fixtures/snapshot-storage-realfree.json"),
     ),
 ];
 
@@ -136,7 +140,14 @@ mod tests {
         assert!(v["health"]["sinceUnix"].is_u64());
         assert_eq!(v["apps"], json!({"status": "pending"}));
         let storage = &v["storage"];
-        for key in ["capacity", "available", "realFree", "forecastDays"] {
+        for key in [
+            "capacity",
+            "available",
+            "realFree",
+            "forecastDays",
+            "level",
+            "byRealFree",
+        ] {
             assert!(storage.get(key).is_some(), "storage.{key}");
         }
         assert_eq!(storage["forecastDays"], Value::Null);

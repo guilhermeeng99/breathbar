@@ -1,0 +1,144 @@
+/*
+ * Storage section (SPEC-0012 §3.4, §3.5). Colours only through var(--bb-*);
+ * the tokens and their contrast pairs live in tokens.css.
+ */
+.storage .bb-section-header {
+  /* The manage button wraps under the heading, left-aligned, when both do not fit. */
+  flex-wrap: wrap;
+  row-gap: 0;
+}
+
+.storage-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 0.75rem;
+  row-gap: 0.25rem;
+}
+
+.storage-headline {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem;
+  margin: 0;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.storage-secondary {
+  margin: 0.25rem 0 0;
+  color: var(--bb-muted);
+}
+
+.storage-status {
+  margin: 0;
+  color: var(--bb-muted);
+}
+
+.storage-status:not(:empty) {
+  margin-top: 0.25rem;
+}
+
+/* Bar: background = free colour; the 2 px gaps show it between segments. */
+.storage {
+  --storage-fill: var(--bb-storage-used);
+}
+
+.storage-bar {
+  flex: 1 1 96px;
+  min-width: 96px;
+  box-sizing: border-box;
+  display: flex;
+  gap: 2px;
+  height: 8px;
+  overflow: hidden;
+  border: 1px solid var(--bb-storage-border);
+  border-radius: 4px;
+  background: var(--bb-storage-free);
+}
+
+.storage[data-level="low"] {
+  --storage-fill: var(--bb-level-strained);
+}
+
+.storage[data-level="critical"] {
+  --storage-fill: var(--bb-level-critical);
+}
+
+.storage-seg {
+  flex: 0 1 0;
+  min-width: 0;
+  transition: flex-basis var(--bb-duration);
+}
+
+.storage-seg[data-empty] {
+  display: none;
+}
+
+.storage-seg.min-seg {
+  min-width: 2px;
+}
+
+.storage-seg--used,
+.storage-swatch--used {
+  background: var(--storage-fill);
+}
+
+.storage-seg--purgeable,
+.storage-swatch--purgeable {
+  background: repeating-linear-gradient(
+    45deg,
+    var(--storage-fill) 0 3px,
+    var(--bb-storage-free) 3px 6px
+  );
+}
+
+.storage-seg--free,
+.storage-swatch--free {
+  background: var(--bb-storage-free);
+}
+
+/* Detalhes legend. */
+.storage-legend {
+  margin: 0.25rem 0 0;
+  color: var(--bb-muted);
+}
+
+.storage-legend-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.storage-legend dt {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.375rem;
+}
+
+.storage-legend dd {
+  margin: 0;
+  white-space: nowrap;
+}
+
+.storage-swatch {
+  flex: none;
+  display: inline-block;
+  width: 0.625rem;
+  height: 0.625rem;
+  border: 1px solid var(--bb-storage-border);
+  border-radius: 2px;
+}
+
+@media (prefers-contrast: more) {
+  .storage-bar,
+  .storage-swatch {
+    border-color: var(--bb-fg);
+  }
+
+  /* A 1 px separator between segments. */
+  .storage-seg + .storage-seg {
+    border-left: 1px solid var(--bb-fg);
+  }
+}

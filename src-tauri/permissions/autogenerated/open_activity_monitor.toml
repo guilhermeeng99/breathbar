@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-open-activity-monitor"
+description = "Enables the open_activity_monitor command without any pre-configured scope."
+commands.allow = ["open_activity_monitor"]
+
+[[permission]]
+identifier = "deny-open-activity-monitor"
+description = "Denies the open_activity_monitor command without any pre-configured scope."
+commands.deny = ["open_activity_monitor"]

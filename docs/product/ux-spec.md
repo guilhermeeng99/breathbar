@@ -142,8 +142,20 @@ is not shown in the list (technical word, §6). Hidden when OK and replaced by
 
 ### 3.4 Storage (FR-16, FR-17)
 
-- Stacked bar: used / purgeable ("o macOS libera sozinho se precisar") / free.
-- "38 GB livres de 494 GB", forecast line when the health model produces one.
+- Header: "Armazenamento" and a **Gerenciar armazenamento** link button (opens
+  System Settings › Storage); the button wraps under the heading when both do
+  not fit (Large, Muito grande).
+- Stacked bar: used / purgeable (striped, "o macOS libera sozinho se precisar") /
+  free, in the level's colour (Low amber, Critical red). Next to it the headline
+  "38 GB livres" (wraps below the bar when the row is too narrow), then "de
+  494 GB · enche em ~12 dias" when the health model produces a forecast.
+- When the disk is Critical only because the *real* free space is low, the
+  headline is "3,0 GB realmente livres" and one note explains: "O Finder conta
+  400 GB livres, mas parte disso o macOS ainda precisa liberar."
+- Low/Critical add a chip with the tray's words ("Disco quase cheio" / "Disco
+  cheio"), so the level is never colour alone.
+- A collapsed **Detalhes** button shows the legend with the three values (the
+  word "purgeable" appears only there). SPEC-0012.
 - M5: category rows with size and "Mostrar no Finder"; a "Lugares que não consigo
   ver" row when Full Disk Access is missing, with a button that opens the right
   System Settings pane and a one-sentence explanation.
@@ -151,7 +163,9 @@ is not shown in the list (technical word, §6). Hidden when OK and replaced by
 ### 3.5 Footer (FR-18)
 
 Links: Monitor de Atividade, Ajustes de Armazenamento. Buttons: Ajustes (gear),
-Sair do Breathbar.
+Sair do Breathbar. The two links call Rust's `open_activity_monitor` and
+`open_system_settings { pane: "storage" }` (SPEC-0012); a failure shows "Não
+consegui abrir {link}." under them.
 
 ## 4. Settings window
 

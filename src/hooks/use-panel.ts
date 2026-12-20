@@ -89,7 +89,11 @@ export function usePanel({ card, scroll, content }: PanelRefs): number | null {
       if (frame) return;
       frame = requestAnimationFrame(() => {
         frame = 0;
-        const height = naturalHeight(size(cardEl), scrollEl.clientHeight, size(contentEl));
+        // The scroll area's fractional height: `clientHeight` is rounded, and
+        // rounding up can leave the window 0.5 px short, which shows a legacy
+        // scroll bar, narrows the content and resizes in a loop (SPEC-0012 §8).
+        const scrollH = sizes.get(scrollEl) ?? scrollEl.clientHeight;
+        const height = naturalHeight(size(cardEl), scrollH, size(contentEl));
         invoke("set_panel_height", { height: Math.ceil(height) }).catch((error: unknown) =>
           console.error("set_panel_height failed", error),
         );

@@ -105,7 +105,8 @@ pub fn run() {
             commands::get_locale,
             commands::get_snapshot,
             system_links::open_system_settings,
-            icons::get_app_icons
+            icons::get_app_icons,
+            system_links::open_activity_monitor
         ])
         .setup(|app| {
             log::info!("Breathbar {} started", env!("CARGO_PKG_VERSION"));
@@ -125,9 +126,35 @@ pub fn run() {
             tray::create(app.handle())?;
             // SPEC-0008 §3.6: the history is loaded before the sampler starts.
             let dir = app.path().app_data_dir().map_err(|e| e.to_string());
-            let (history, history_path) = forecast_io::open(forecast_io::history_path(dir));
+            #[cfg(not(debug_assertions))]
+            let (path, fake_disk) = (forecast_io::history_path(dir), None);
+            // SPEC-0012 §3.10: the debug-only disk override. With it active and
+            // no explicit BREATHBAR_DISK_HISTORY, the real history is neither
+            // loaded nor saved.
+            #[cfg(debug_assertions)]
+            let (path, fake_disk) = {
+                let fake = std::env::var("BREATHBAR_FAKE_DISK").ok().and_then(|v| {
+                    let parsed = sampler::disk::parse_fake_disk(&v);
+                    match &parsed {
+                        Some(d) => log::warn!(
+                            "sampler: BREATHBAR_FAKE_DISK active ({}:{}:{} GB)",
+                            d.capacity / sampler::disk::GB,
+                            d.available / sampler::disk::GB,
+                            d.real_free / sampler::disk::GB
+                        ),
+                        None => log::error!(
+                            "sampler: BREATHBAR_FAKE_DISK ignored (expected <capacity>:<available>:<real_free> in GB)"
+                        ),
+                    }
+                    parsed
+                });
+                let env = std::env::var_os("BREATHBAR_DISK_HISTORY").map(std::path::PathBuf::from);
+                let default = forecast_io::history_path(dir);
+                (sampler::disk::history_path_for(fake.is_some(), env, default), fake)
+            };
+            let (history, history_path) = forecast_io::open(path);
             let publisher = TrayPublisher::new(app.handle().clone(), history, history_path);
-            sampler::spawn(app.handle(), publisher)?;
+            sampler::spawn(app.handle(), publisher, fake_disk)?;
             Ok(())
         });
 

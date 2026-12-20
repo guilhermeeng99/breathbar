@@ -1,6 +1,8 @@
 //! Disk: real free space (`statfs`) and Finder's "available" (`NSURL` keys)
 //! (SPEC-0004 §3.5). Two reads, two cadences.
 
+use std::path::PathBuf;
+
 use objc2_foundation::{NSArray, NSNumber, NSString, NSURL};
 
 use super::DiskSample;
@@ -100,9 +102,89 @@ pub fn read_available() -> Result<(u64, u64), CollectError> {
     Ok((capacity, available))
 }
 
+/// One decimal gigabyte, the unit of `BREATHBAR_FAKE_DISK`.
+#[cfg_attr(not(debug_assertions), allow(dead_code))] // release: compiled out of setup
+pub const GB: u64 = 1_000_000_000;
+
+/// `BREATHBAR_FAKE_DISK=<capacity>:<available>:<real_free>` in decimal GB
+/// (SPEC-0012 §3.10, debug builds only). `None` for anything malformed or
+/// impossible (`available` or `real_free` above `capacity`).
+#[cfg_attr(not(debug_assertions), allow(dead_code))] // release: compiled out of setup
+pub fn parse_fake_disk(s: &str) -> Option<DiskSample> {
+    let mut parts = s.trim().split(':');
+    let mut next = || -> Option<u64> { parts.next()?.trim().parse::<u64>().ok()?.checked_mul(GB) };
+    let (capacity, available, real_free) = (next()?, next()?, next()?);
+    if parts.next().is_some() || available > capacity || real_free > capacity {
+        return None;
+    }
+    Some(DiskSample {
+        capacity,
+        available,
+        real_free,
+    })
+}
+
+/// The forecast history path (SPEC-0012 §3.10): an explicit
+/// `BREATHBAR_DISK_HISTORY` wins; else no persistence while the disk override
+/// is active (fake points never reach the real file); else the default.
+#[cfg_attr(not(debug_assertions), allow(dead_code))] // release: compiled out of setup
+pub fn history_path_for(
+    fake_disk_active: bool,
+    disk_history_env: Option<PathBuf>,
+    default: Option<PathBuf>,
+) -> Option<PathBuf> {
+    match (disk_history_env, fake_disk_active) {
+        (Some(env), _) => Some(env),
+        (None, true) => None,
+        (None, false) => default,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn fake_disk_parses() {
+        assert_eq!(
+            parse_fake_disk("494:12:3"),
+            Some(DiskSample {
+                capacity: 494 * GB,
+                available: 12 * GB,
+                real_free: 3 * GB,
+            })
+        );
+        // real_free may exceed available (APFS); only capacity bounds both.
+        assert!(parse_fake_disk("494:12:13").is_some());
+    }
+
+    #[test]
+    fn fake_disk_rejects_bad_values() {
+        for bad in [
+            "",
+            "494",
+            "494:12",
+            "494:12:",
+            "494:x:3",
+            "494:-1:3",
+            "494:12:3:1",
+            "100:200:3",
+            "100:20:300",
+        ] {
+            assert_eq!(parse_fake_disk(bad), None, "{bad:?}");
+        }
+    }
+
+    #[test]
+    fn history_path_rules() {
+        let env = Some(PathBuf::from("/tmp/env.json"));
+        let default = Some(PathBuf::from("/data/disk-history.json"));
+        assert_eq!(history_path_for(true, None, default.clone()), None);
+        assert_eq!(history_path_for(true, env.clone(), default.clone()), env);
+        // Not active, which includes an invalid override value.
+        assert_eq!(history_path_for(false, None, default.clone()), default);
+        assert_eq!(history_path_for(false, env.clone(), default), env);
+    }
 
     #[test]
     fn real_free_saturates() {
