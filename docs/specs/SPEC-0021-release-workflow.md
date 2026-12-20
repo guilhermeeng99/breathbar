@@ -450,6 +450,8 @@ mistake.
 
 ### 3.13 Amendment: job layout and scripts as implemented (2026-12-20)
 
+**Confirmed by the owner on 2026-12-20:** keep this layout.
+
 Why: SPEC-0024's security review (its §3.8, §3.10, §9) made "no install,
 build, `bun`, `cargo` or third-party code ever runs on a runner that holds the
 identity" a contract, because a process started by an install or build step
@@ -715,3 +717,4 @@ run compiled the release binary with `--locked`). `bash -n` on every script,
 | 2026-12-20 | SPEC-0023 merged after this spec: `packaging/release-notes-install.md` exists (the install part `assemble.sh` includes verbatim), `docs/process/releasing.md` §8 holds its "Install guide (SPEC-0023)" items, and the `verify` job's `bash scripts/check-install-script.sh --release` now runs instead of being skipped | One owner per artifact (SPEC-0023 §3.8); no change to this spec's design |
 | 2026-12-20 | AC-9 Pass: `release-tags` ruleset (id 30068266) live and matching `.github/rulesets/release-tags.json` (§7); PR number recorded | Post-merge step of the agent part |
 | 2026-12-20 | AC-10 Pass: owner's updater key `99FFF3C4B8AFBF6C` created; pubkey committed and pinned (SPEC-0022 AC-1); `signing` policies `main` + `v*`, four environment secrets, no repository secrets (§7); status updated | Post-owner-step commit of the pubkey (§3.2) |
+| 2026-12-20 | Owner confirmed the §3.13 job layout (keep `verify` / `build` / `sign` / `updater-sign` / `release`); updater key backup complete in the private Drive folder | Owner decision asked by the checklist's "Start here" step 3 |

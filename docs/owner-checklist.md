@@ -21,16 +21,15 @@ links to its detailed section; the boxes live there, not here.
    policies and the two updater secrets; the agent committed
    `plugins.updater.pubkey` and pinned its key number (SPEC-0021 AC-10).
    Backup: private Google Drive folder "Projetos/Breathbar/Chave de
-   atualização (updater)" holds the password, the `.pub` and a README.
-   Left: add `breathbar-updater.key` there, then delete
-   `~/Breathbar-updater-20261220/`.
+   atualização (updater)" holds the key, the password, the `.pub` and a
+   README (sizes checked); the local folder is in the Trash.
    → [SPEC-0021](#spec-0021-about-10-minutes)
-3. **Confirm the release job layout**: SPEC-0021 was amended during
+3. **Confirm the release job layout**: **confirmed 2026-12-20** (keep the
+   split jobs). SPEC-0021 was amended during
    implementation to split the release into `build` → `sign` → `updater-sign`
    → `release` jobs, so no install or build runs where the signing identity
    is ([SPEC-0021 §3.13](specs/SPEC-0021-release-workflow.md#313-amendment-job-layout-and-scripts-as-implemented-2026-12-20),
    [releasing §3](process/releasing.md#3-what-ci-does-githubworkflowsreleaseyml)).
-   Tell the agent before the first tag if you want it changed.
 4. **Checks on your Mac**, spec by spec, on builds signed with step 1's
    identity (`scripts/sign-local.sh`). Also remove the stale "Media & Apple
    Music" grant (SPEC-0018 section). → [Checks on your Mac](#checks-on-your-mac)
@@ -56,11 +55,10 @@ and a check → download → verify → `ready` run against a local server (spec
 (SPEC-0024) is not set up yet. Every step below uses a throwaway minisign key
 and a server on `127.0.0.1`; nothing reaches GitHub.
 
-- [ ] **AC-14:** the updater key, done in the
+- [x] **AC-14:** the updater key, done in the
       [SPEC-0021 section](#spec-0021-about-10-minutes) below (its AC-10) on
       2026-12-20; the pubkey is committed and `EXPECTED_KEYNUM` pins
-      `99FFF3C4B8AFBF6C`. Tick it once `breathbar-updater.key` is in the Drive
-      backup folder.
+      `99FFF3C4B8AFBF6C`. Backup complete in the Drive folder (2026-12-20).
 - [ ] **AC-12 / AC-13 (needs the signing identity):** from the repository
       root, `scripts/updater-e2e.sh`. About 5 minutes: two signed debug builds,
       then the old 0.0.0 bundle (in a temp folder, never `/Applications`)
@@ -747,11 +745,11 @@ Runbook: [releasing](process/releasing.md). Needs the SPEC-0024 identity first
       secrets. Without the flag it prints the `gh` commands instead (AC-10).
       Done 2026-12-20: key number `99FFF3C4B8AFBF6C`; `signing` has `main` +
       `v*` and the four secrets (checked read-only by the agent).
-- [ ] Back up `breathbar-updater.key` and `password.txt`: private Google Drive
-      folder "Projetos/Breathbar/Chave de atualização (updater)". The password,
-      the `.pub` and a README are there; **add `breathbar-updater.key`**, then
-      delete the output folder `~/Breathbar-updater-20261220/`. Losing either
-      means installed copies can no longer auto-update.
+- [x] Back up `breathbar-updater.key` and `password.txt`: private Google Drive
+      folder "Projetos/Breathbar/Chave de atualização (updater)" holds the key
+      (348 bytes, the owner added it), the password, the `.pub` and a README;
+      `~/Breathbar-updater-20261220/` moved to the Trash (2026-12-20). Losing
+      either means installed copies can no longer auto-update.
 - [x] The agent committed the pubkey and pinned its key number (2026-12-20).
 - [ ] First tag, after the agent's `0.1.0-rc.1` bump PR is merged, with your
       **admin** account still active (only admins may create or delete `v*`
