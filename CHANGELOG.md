@@ -7,6 +7,15 @@ All notable user-facing changes. Format based on
 ## [Unreleased]
 
 ### Added
+- Verdict and reasons (SPEC-0010): the top of the panel now says why the Mac
+  feels the way it does. Next to the big word comes one plain sentence ("Falta
+  memória: o Mac está usando o disco como memória extra.") and how long it has
+  been like this ("há 4 min"); when the disk is the problem, a button opens
+  System Settings › Storage. "Por que está assim" lists up to three causes, each
+  with a shape for its severity and the app behind it ("Docker usa o processador
+  em segundo plano há 7 min"), marks passing system work as "temporário", and
+  says "Nada pesando agora" when all is well. VoiceOver hears a level change at
+  most once a minute.
 - Panel shell (SPEC-0009): the panel now shows how the Mac is doing in one big
   word ("Pesado", "Critical"…), updated every 2 seconds while it is open and
   never while it is closed. It says "Reading your Mac's data…" for the first

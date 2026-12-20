@@ -12,6 +12,7 @@
     "allow-set-panel-height",
     "allow-quit-breathbar",
     "allow-get-locale",
-    "allow-get-snapshot"
+    "allow-get-snapshot",
+    "allow-open-system-settings"
   ]
 }

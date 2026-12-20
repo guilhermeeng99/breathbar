@@ -11,12 +11,25 @@ import okJson from "@/test/fixtures/snapshot-ok.json";
 import strainedJson from "@/test/fixtures/snapshot-strained.json";
 import criticalJson from "@/test/fixtures/snapshot-critical-long.json";
 import noStorageJson from "@/test/fixtures/snapshot-no-storage.json";
+import healthCpuJson from "@/test/fixtures/snapshot-health-cpu.json";
+import healthDiskJson from "@/test/fixtures/snapshot-health-disk.json";
+import healthDiskFullJson from "@/test/fixtures/snapshot-health-diskfull.json";
+import healthHotJson from "@/test/fixtures/snapshot-health-hot.json";
+import healthLongJson from "@/test/fixtures/snapshot-health-long.json";
+import healthMemoryJson from "@/test/fixtures/snapshot-health-memory.json";
 
 export const fixtures = {
   "snapshot-ok": okJson as PanelSnapshot,
   "snapshot-strained": strainedJson as PanelSnapshot,
   "snapshot-critical-long": criticalJson as PanelSnapshot,
   "snapshot-no-storage": noStorageJson as PanelSnapshot,
+  // SPEC-0010 §3.3: one state per reason kind.
+  "snapshot-health-memory": healthMemoryJson as PanelSnapshot,
+  "snapshot-health-cpu": healthCpuJson as PanelSnapshot,
+  "snapshot-health-disk": healthDiskJson as PanelSnapshot,
+  "snapshot-health-diskfull": healthDiskFullJson as PanelSnapshot,
+  "snapshot-health-hot": healthHotJson as PanelSnapshot,
+  "snapshot-health-long": healthLongJson as PanelSnapshot,
 };
 
 /** Captures `listen` handlers so tests can emit Rust events. */

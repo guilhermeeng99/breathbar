@@ -11,7 +11,8 @@ describe("isPanelSnapshot", () => {
   it.each([
     ["null", null],
     ["no seq", { ...fixtures["snapshot-ok"], seq: "1" }],
-    ["unknown level", { ...fixtures["snapshot-ok"], health: { verdict: "meh", sinceUnix: 1 } }],
+    ["unknown level", { ...fixtures["snapshot-ok"], health: { verdict: "meh", sinceUnix: 1, reasons: [] } }],
+    ["no reasons", { ...fixtures["snapshot-ok"], health: { verdict: "ok", sinceUnix: 1 } }],
     ["unknown apps status", { ...fixtures["snapshot-ok"], apps: { status: "later" } }],
     ["ready without rows", { ...fixtures["snapshot-ok"], apps: { status: "ready" } }],
   ])("rejects %s", (_, value) => {

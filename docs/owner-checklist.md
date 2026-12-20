@@ -109,6 +109,26 @@ clicking the menu bar icon.
       then Accessibility › Display › Increase contrast and Reduce motion on.
       The card, its border, the heading and the Quit button read well in each.
 
+### SPEC-0010 (M3 verdict and reasons), about 15 minutes
+
+Build once: `bun tauri build --debug`, then
+`APP=src-tauri/target/debug/bundle/macos/Breathbar.app`. Fixtures:
+`open -n --env BREATHBAR_PANEL_FIXTURE=$PWD/src/test/fixtures/<file> $APP`, then
+`open $APP` again to show the panel.
+
+- [ ] **AC-17, VoiceOver** (Cmd-F5) on `snapshot-health-memory.json` and
+      `snapshot-ok.json`: the `h1` verdict, the sentence with "há 4 min", the
+      "Por que está assim" heading and each reason with its severity prefix
+      ("Crítico: …") and "temporário" are read in order. On
+      `snapshot-health-disk.json`, "Ver o que ocupa o disco" is announced as a
+      button and Tab reaches it.
+- [ ] **AC-18, announcements and colour:** in a normal debug run with the panel
+      open, start `yes > /dev/null &` once per core (`sysctl -n hw.ncpu`) for
+      3 min, then `killall yes`. VoiceOver says "Agora: Pesado. …" and later
+      "Agora: Tudo certo. …", never more than once per minute. The amber and red
+      words, the shapes and the chip read well in light and dark and with
+      Accessibility › Display › Increase contrast on.
+
 ### SPEC-0007 / SPEC-0008 (M2), about 15 minutes
 
 - [ ] **Accept the disk-low substitution (D13), or run AC-24 with storage Ok.**

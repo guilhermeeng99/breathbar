@@ -40,7 +40,7 @@ pub fn build(
     PanelSnapshot {
         seq,
         at_unix: sample.wall,
-        health: health::build(report),
+        health: HealthReportDto::from_report(report),
         apps: apps::build(processes),
         storage: storage::build(sample.disk.as_ref(), report),
     }
@@ -149,7 +149,7 @@ mod tests {
             (crate::health::Level::Critical, "critical"),
         ] {
             let shown = r.forced(level, None);
-            let v = serde_json::to_value(health::build(&shown)).unwrap();
+            let v = serde_json::to_value(HealthReportDto::from_report(&shown)).unwrap();
             assert_eq!(v["verdict"], word);
         }
     }

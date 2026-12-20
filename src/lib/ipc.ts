@@ -11,6 +11,52 @@ export type HealthReportDto = {
   verdict: Level;
   /** Unix seconds of the last verdict change. */
   sinceUnix: number;
+  /** Engine order, ≤ 3, empty when the verdict is Ok (SPEC-0010 §3.2). */
+  reasons: ReasonDto[];
+};
+
+export type Severity = "info" | "strained" | "critical";
+export type Dimension = "memory" | "storage" | "thermal" | "cpu" | "uptime";
+export type ReasonKind =
+  | "memoryPressure"
+  | "swapGrowth"
+  | "swapping"
+  | "diskFull"
+  | "diskLow"
+  | "diskForecast"
+  | "hot"
+  | "warm"
+  | "lowPower"
+  | "cpuBusy"
+  | "cpuRunaway"
+  | "longUptime";
+export type CauseId = "spotlight" | "photos" | "icloud" | "timeMachine" | "macosUpdate";
+export type Certainty = "measured" | "probable";
+
+export type CauseDto = { id: CauseId; certainty: Certainty };
+
+export type CulpritDto = {
+  /** `AppUsage.key`; `null` ⇔ the "macOS (sistema)" bucket. */
+  key: string | null;
+  /** `""` for the bucket (translated through `app.system`). */
+  name: string;
+  memoryBytes: number;
+  cpuPct: number;
+  cause: CauseDto | null;
+};
+
+export type ReasonDto = {
+  kind: ReasonKind;
+  severity: Severity;
+  dimension: Dimension;
+  sinceUnix: number;
+  temporary: boolean;
+  /** Swap bytes, shown free bytes or whole days. */
+  value: number | null;
+  byRealFree: boolean;
+  /** `cpuRunaway` only. */
+  appKey: string | null;
+  culprits: CulpritDto[];
 };
 
 /** `panel_dto/apps.rs`, owned by SPEC-0011. */
@@ -57,7 +103,7 @@ function isObject(value: unknown): value is Record<string, unknown> {
 
 /**
  * A light guard for `health:update` payloads: `seq` is a number, the verdict
- * a known level, `apps.status` a known status and, when ready, `rows` an array.
+ * a known level, `health.reasons` an array, `apps.status` a known status and, when ready, `rows` an array.
  */
 export function isPanelSnapshot(value: unknown): value is PanelSnapshot {
   if (!isObject(value) || typeof value.seq !== "number") return false;
@@ -65,6 +111,7 @@ export function isPanelSnapshot(value: unknown): value is PanelSnapshot {
   if (!isObject(health) || typeof health.verdict !== "string" || !LEVELS.includes(health.verdict)) {
     return false;
   }
+  if (!Array.isArray(health.reasons)) return false;
   if (!isObject(apps) || typeof apps.status !== "string" || !APP_STATUSES.includes(apps.status)) {
     return false;
   }
@@ -77,4 +124,12 @@ export async function getSnapshot(): Promise<PanelSnapshot | null> {
   if (value === null || value === undefined) return null;
   if (!isPanelSnapshot(value)) throw new Error("get_snapshot returned an invalid snapshot");
   return value;
+}
+
+/** SPEC-0012 §3.8: the System Settings panes the app may open. */
+export type SettingsPane = "storage";
+
+/** Opens a System Settings pane; Rust hides the panel on success. */
+export function openSystemSettings(pane: SettingsPane): Promise<void> {
+  return invoke<void>("open_system_settings", { pane });
 }

@@ -2,13 +2,13 @@
 
 | Field | Value |
 | --- | --- |
-| Status | Approved (autonomous mode, 2026-12-20) |
+| Status | In progress (owner checks pending) |
 | Milestone | M3 |
 | Requirements | FR-12, FR-13, FR-20 (the card and list follow each `health:update`), NFR-5, NFR-6; supports FR-16 (the forecast reason sentence), FR-61 (locale-aware text), FR-62 (wraps at every text size) |
 | Related ADRs | [ADR-0003](../architecture/decisions/0003-rust-owns-sampling.md), [ADR-0005](../architecture/decisions/0005-no-telemetry.md) |
 | Depends on | SPEC-0007 (`HealthReport`, `Reason`, `Culprit`, `Cause`), SPEC-0008 (`DiskForecast` reason, `reason.storage.forecast*` key names), SPEC-0006 (catalog, `tray.level.*`, `cause.*`, `app.system`, `BREATHBAR_LOCALE`), SPEC-0009 (`PanelSnapshot`, `seq`, `get_snapshot`, `health:update`, `tray::shown_report`, `panel-store`, `LocaleProvider`/`useT`, `format.ts`, tokens, `Section`/`Button`/`Chip`, fixtures and `BREATHBAR_PANEL_FIXTURE`, home-view remount). **Merge order:** SPEC-0009 first; then SPEC-0010, 0011 and 0012 in any order (each only adds DTO fields and fixture data, §3.1 lists this spec's additions); then SPEC-0013. SPEC-0012 defines `open_system_settings` (§3.6). Followed by SPEC-0014 (the "Sair do {app}" suggestion) |
 | Branch / PR | `spec/0010-verdict-and-reasons` / #? |
-| Created / Done | 2026-12-20 / — |
+| Created / Done | 2026-12-20 / — (implemented 2026-12-20; AC-17, AC-18 with the owner) |
 
 ## 1. Summary
 
@@ -494,21 +494,21 @@ each resolves in both catalogs (the tray's `KEYS` pattern). The parity test in
 ## 4. Acceptance criteria
 
 **DTO (Rust)**
-- [ ] AC-1: `HealthReportDto::from_report` maps `verdict`, `since`, every
+- [x] AC-1: `HealthReportDto::from_report` maps `verdict`, `since`, every
       `ReasonKind` (12), every `Severity`, `Dimension`, `CauseId`, `Certainty`,
       both culprit keys (`App` → string, `System` → `null`), `value`,
       `by_real_free`, and sets `app_key` only for `CpuRunaway`; order of reasons
       and culprits is kept.
-- [ ] AC-2: The golden test: `to_string` of the reference DTO, re-parsed as a
+- [x] AC-2: The golden test: `to_string` of the reference DTO, re-parsed as a
       `Value`, equals `src/test/fixtures/health-dto.json` (camelCase fields,
       camelCase enum strings, `"icloud"`, `null` for `None`); every `cpuPct` in
       the file is an exact binary fraction; the file also deserialises back
       into an equal DTO.
-- [ ] AC-3: `panel_dto::build` sets `health` to `from_report` of the report it
+- [x] AC-3: `panel_dto::build` sets `health` to `from_report` of the report it
       is given; with SPEC-0009's `shown_report` under a forced Strained level,
       `health` is verdict `strained` with one `memoryPressure` reason whose
       culprits are the real top memory apps.
-- [ ] AC-4: Fixture rules: a test reads every `src/test/fixtures/snapshot-*.json`
+- [x] AC-4: Fixture rules: a test reads every `src/test/fixtures/snapshot-*.json`
       (`read_dir` under `env!("CARGO_MANIFEST_DIR")/../src/test/fixtures`) and
       checks §3.3's rules (≤ 3 reasons; empty ⇔ Ok; first Strained or Critical
       otherwise; SPEC-0007 §3.8 order on severity, dimension and `sinceUnix`;
@@ -517,13 +517,13 @@ each resolves in both catalogs (the tray's `KEYS` pattern). The parity test in
       of §3.3's table and `atUnix` 1 800 000 000.
 
 **Pure TS**
-- [ ] AC-5: `reasons.ts` and `verdict-card.tsx` import byte formatting only
+- [x] AC-5: `reasons.ts` and `verdict-card.tsx` import byte formatting only
       from `src/lib/format.ts` (`rg` finds no other `GB`/`1024`/`1000` maths in
       `src/app/sections/verdict/` or `reasons.ts`).
-- [ ] AC-6: `formatDuration` at 0, 59, 60, 3 599, 3 600, 86 399, 86 400,
+- [x] AC-6: `formatDuration` at 0, 59, 60, 3 599, 3 600, 86 399, 86 400,
       172 799, 172 800 s and a negative elapsed (→ "menos de 1 min"), both
       locales, exact strings.
-- [ ] AC-7: `verdictSentence` and `reasonText` table tests, both locales, exact
+- [x] AC-7: `verdictSentence` and `reasonText` table tests, both locales, exact
       strings, for every row of §3.5, including: 0/1/2 culprits; the System
       culprit ("macOS (sistema)", "cerca de 3,4 GB"); a measured cause
       ("Indexação do Spotlight") and a probable one, as the full sentence
@@ -533,21 +533,21 @@ each resolves in both catalogs (the tray's `KEYS` pattern). The parity test in
       name cut to 32 + "…"; `byRealFree`; forecast 1 and 8 days; runaway
       "há 7 min" from `sinceUnix = atUnix − 420`; the missing-`value` fallback
       logs once.
-- [ ] AC-8: `suggestionFor`: `diskLow`/`diskFull` top → `"storage"`; memory,
+- [x] AC-8: `suggestionFor`: `diskLow`/`diskFull` top → `"storage"`; memory,
       CPU, thermal top, Ok and a storage reason in second place → `null`.
-- [ ] AC-9: `VERDICT_KEYS` all resolve in both catalogs; `locales.test.ts`
+- [x] AC-9: `VERDICT_KEYS` all resolve in both catalogs; `locales.test.ts`
       passes.
 
 **Components (Vitest + Testing Library, golden JSON and fixtures)**
-- [ ] AC-10: Card: for each level the `h1` holds the `tray.level.*` word,
+- [x] AC-10: Card: for each level the `h1` holds the `tray.level.*` word,
       `data-level` and the shape's `data-shape` differ per level, the sentence and
       "há 4 min" / "for 4 min" render from `sinceUnix`/`atUnix`; with the store
       `loading` the card and the Why section are not rendered (SPEC-0009 shows
       `panel.loading`).
-- [ ] AC-11: A store update (a snapshot with a higher `seq`, as SPEC-0009's
+- [x] AC-11: A store update (a snapshot with a higher `seq`, as SPEC-0009's
       `health:update` handler accepts it) re-renders the card and list with no
       remount (FR-20).
-- [ ] AC-12: Suggestion: shown only for a storage top reason, as SPEC-0009's
+- [x] AC-12: Suggestion: shown only for a storage top reason, as SPEC-0009's
       primary `Button`; clicking calls the mocked `openSystemSettings("storage")`
       once through `useOpenTarget` (`src/hooks/use-open-target.ts`), also for a
       double click within 1 s; a rejection logs
@@ -555,12 +555,12 @@ each resolves in both catalogs (the tray's `KEYS` pattern). The parity test in
       throws nothing. Keyboard: `user.tab()` from the scroll region reaches the
       button first (DOM order), it matches `:focus-visible`, and Enter and
       Space each call the helper once (1 s apart).
-- [ ] AC-13: Why: renders ≤ 3 `li` in DTO order with severity shapes; each
+- [x] AC-13: Why: renders ≤ 3 `li` in DTO order with severity shapes; each
       `li`'s accessible text starts with the `why.severity.*` prefix for its
       `data-severity` ("Crítico:", "Pesado:", "Informação:"); the chip only on
       `temporary`; Ok → "Nada pesando agora" and no `ul`; Info bullets use the
       outline shape.
-- [ ] AC-14: Announcer (fake timers): the live region exists and is empty at
+- [x] AC-14: Announcer (fake timers): the live region exists and is empty at
       first render; the first snapshot with a higher `seq` after mount or
       `panel:will-show` is silent; a change at t = 0 announces "Agora: Crítico.
       …"; a second change at t = 30 s is announced at t = 60 s with the
@@ -568,14 +568,14 @@ each resolves in both catalogs (the tray's `KEYS` pattern). The parity test in
       nothing; same level with other reasons announces nothing; an equal `seq`
       re-render announces nothing; unmount cancels the timer; StrictMode double
       mount leaves one `panel:will-show` listener.
-- [ ] AC-15: Styles: SPEC-0009's AC-14 contrast test passes unchanged (this
+- [x] AC-15: Styles: SPEC-0009's AC-14 contrast test passes unchanged (this
       spec adds no token; `git diff src/styles/tokens.css` is empty in this
       PR); `rg` finds no `transition`/`animate-` class, no `px` font size and no
       hex colour in `src/app/sections/verdict/`; the rendered markup has no
       `style=` attribute.
 
 **On screen (agent, debug bundle `bun tauri build --debug`)**
-- [ ] AC-16: With `open --env BREATHBAR_PANEL_FIXTURE=$PWD/src/test/fixtures/
+- [x] AC-16: With `open --env BREATHBAR_PANEL_FIXTURE=$PWD/src/test/fixtures/
       <file> --env BREATHBAR_LOCALE=pt-BR Breathbar.app`, then `open` again
       (FR-66 opens the panel), a `screencapture` of `snapshot-ok.json` and each
       `snapshot-health-*.json` (pt-BR), of `memory` and `disk` (en), and of
@@ -604,7 +604,7 @@ each resolves in both catalogs (the tray's `KEYS` pattern). The parity test in
       Display › Increase Contrast on.
 
 **Hygiene**
-- [ ] AC-19: Every new file under its §3.1 limit (`wc -l`); no new npm package or
+- [x] AC-19: Every new file under its §3.1 limit (`wc -l`); no new npm package or
       crate (`package.json`, `Cargo.toml` diff); capabilities and `build.rs`
       change only by the `open_system_settings` entries if this PR adds them
       (§3.6); CSP unchanged. If this PR lands before SPEC-0012,
@@ -656,15 +656,62 @@ each resolves in both catalogs (the tray's `KEYS` pattern). The parity test in
 
 ## 7. Verification
 
-Filled when implementation is complete.
+Commands, all green from the worktree root (2026-12-20): `bun install
+--frozen-lockfile`, `bun run typecheck`, `bun run test` (20 files, 345 tests),
+`bun run build`; in `src-tauri`: `cargo fmt --check`, `cargo clippy
+--all-targets --locked -- -D warnings`, `cargo test --locked` (233 passed, 11
+ignored live tests); `bun tauri build --debug`.
+
+| AC | Result |
+| --- | --- |
+| AC-1–AC-4 | `panel_dto::health::tests::{maps_every_variant, golden_json, build_uses_the_shown_report, fixtures_follow_the_rules}` pass (AC-4 reads 10 `snapshot-*.json` files and round-trips each) |
+| AC-5 | `rg "GB\|1024\|1000"` in `src/app/sections/verdict/` and `src/lib/reasons.ts`: nothing outside tests; bytes only through `formatDisk`/`formatMemory` |
+| AC-6–AC-9 | `duration.test.ts`, `reasons.test.ts` (every §3.5 row in both locales, the golden DTO, missing-value fallback logged once, unknown kind skipped) |
+| AC-10–AC-13 | `verdict-card.test.tsx`, `why-section.test.tsx` over the golden DTO and all 10 snapshot fixtures. AC-12 keyboard: see D10 |
+| AC-14 | `use-verdict-announcer.test.ts` (fake timers, captured `listen`) |
+| AC-15 | `tokens.test.ts` unchanged and green; `git diff src/styles/tokens.css` empty; `rg "transition\|animate-\|[0-9]px\|#[0-9a-f]{3,6}" src/app/sections/verdict/` empty; a test checks no `[style]` in the verdict and why slots for every fixture |
+| AC-16 | Debug bundle, `BREATHBAR_PANEL_FIXTURE`, window bounds by pid + `screencapture -R`: `snapshot-ok` and the six `snapshot-health-*` (pt-BR), `memory` and `disk` (en) show the AC-7/AC-10 texts, shapes and chip, nothing clipped; the long name reads "Adobe Creative Cloud Helper Serv…". `disk`: a click on "Ver o que ocupa o disco" brought System Settings to the front on Storage (`osascript` frontmost process "System Settings", screenshot) and the panel window was gone (`Handoff`). `BREATHBAR_FORCE_LEVEL=strained`, no fixture: "Pesado" with the real top memory apps; after 70–80 s open, "há menos de 1 min" read "há 1 min". Dev preview `?fixture=snapshot-health-long&text=xlarge`: all text wraps inside the card; console has no errors. The bundle's Web Inspector console was not opened (no screen control of the context menu); CSP is unchanged, so the owner's SPEC-0009 AC-25 check covers it |
+| AC-17, AC-18 | Owner checklist (§ SPEC-0010) |
+| AC-19 | Line counts within §3.1 (`health.rs` 216, `health_tests.rs` 297, `reasons.ts` 227, `reasons.test.ts` 337, `verdict-card.tsx` 88, `why-section.tsx` 54, `level-shape.tsx` 76, `use-verdict-announcer.ts` 107 / test 161, `use-open-target.ts` 45 / test 56, `duration.ts` 22 / test 34); `system_links.rs` 135 (SPEC-0012's ~160); no `package.json`/`Cargo.toml` change; `build.rs` and `capabilities/main.json` change only by `open_system_settings`; CSP unchanged; `use-open-target.test.ts` covers the three listed cases |
 
 ## 8. Implementation log
 
 Filled during/after implementation.
 
-- **Done:** …
-- **Problems → solutions:** …
-- **Follow-ups:** …
+- **Done:** DTO and `from_report` (§3.2); golden and six on-screen fixtures,
+  `reasons` in SPEC-0009's four files (§3.3); `duration.ts`, `reasons.ts`;
+  `VerdictCard`, `WhySection`, `LevelShape`, `useVerdictAnnouncer` in
+  `src/app/sections/verdict/`, wired into `panel-shell.tsx` (interim `h1`
+  removed); 42 `verdict.*`/`why.*`/`reason.*`/`time.*` keys per locale. This PR
+  landed before SPEC-0012, so it also adds, as SPEC-0012 §3.8 defines them,
+  `system_links.rs` with `open_system_settings` only (SPEC-0012 adds
+  `open_activity_monitor`), `HideReason::Handoff` (`hides_app()` is false for
+  `ResignedKey` and `Handoff`), the ACL entries, `SettingsPane` /
+  `openSystemSettings` in `ipc.ts`, `storage.openFailed`, and
+  `src/hooks/use-open-target.ts` with its test. `src/test/render-panel.tsx`'s
+  `fixtures` map gained the six health files (so SPEC-0009's AC-13 text check
+  covers them).
+- **Problems → solutions:** see the devlog
+  ([2026-12-20-spec-0010](../devlog/2026-12-20-spec-0010.md)): JSON `0` vs
+  `0.0` in fixtures, file-size limits (`same_variants!` macro), no
+  `user-event` (D10), screenshots of the right instance among three.
+- **Follow-ups:** owner AC-17/AC-18; SPEC-0012 reuses the open command, hook
+  and key (merge conflict in `system_links.rs`, `panel.rs`, `build.rs`,
+  `capabilities/main.json`, `ipc.ts` expected and additive); SPEC-0014 adds the
+  `"quit"` arm in `verdict-card.tsx`'s suggestion `switch`. UX nit seen on
+  screen: the System culprit with its estimate reads "macOS (sistema) (cerca de
+  1,2 GB)" (double parentheses, per §3.5's `lowTwo` + `reason.approx`); left as
+  specified.
+- **Code review fixes (2026-12-20):** two AC-14 tests could not fail.
+  (1) "a change reverted inside the window says nothing" ended on the level
+  already shown, so a wrongful re-announcement set identical text; it now
+  pushes a change at 61 s and expects it announced at once (a wrongful
+  announcement at 60 s would have deferred it). (2) The equal-`seq` check only
+  exercised `panel-store`'s `accept()`; a new test sets the store's snapshot
+  directly (a different level at a seen `seq`) and re-emits it via
+  `resetView()`, expecting no text change and no timer. Each test was checked
+  to fail with its guard in `use-verdict-announcer.ts` removed. No source
+  change.
 
 ## 9. Changes to this spec
 
@@ -684,3 +731,6 @@ Decisions are numbered D1–D9 and referenced above.
 | 2026-12-20 | D9: no `dims` in `HealthReportDto` | No M3 section reads them; avoids a second `StorageLevelDto` |
 | 2026-12-20 | Revised after independent review | Binding M3 decisions and review findings: SPEC-0009 owns `format.ts` and its vectors (this spec only uses them; `format.ts` rows, AC-5 and the SPEC-0006 doc line removed); `health` is never null (`get_snapshot` returns `null` until the first report; starting state and `verdict.starting` dropped); the builder takes SPEC-0009's shown report (no `ForcedLevel`, no `build` of its own); `BREATHBAR_HEALTH_FIXTURE` and `fixtures.rs` replaced by `snapshot-health-*.json` files under `src/test/fixtures/` with SPEC-0009's fixture mode, `long` puts the Spotlight culprit first, AC-4 checks SPEC-0007's rules on every fixture, `cycle` replaced by a CPU-load owner check; golden test compares through `to_string` with exact binary `cpuPct`; `Deserialize` on all types; spoken severity prefix (`why.severity.*`); storage button uses SPEC-0012's helper, 1 s guard, failure line and `Handoff`, and SPEC-0009's primary `Button`, plus a keyboard AC; `Section` and `Chip` primitives; components in a section folder (now `src/app/sections/verdict/`); SPEC-0009's level tokens (more-contrast values now SPEC-0009's only, see the cross-spec pass); no own CSS file; three text sizes; merge order in the header; announcer baseline on `panel:will-show` and `seq` |
 | 2026-12-20 | Cross-spec consistency pass (M3) | More-contrast level values removed (SPEC-0009's are used unchanged; no `tokens.css` edit); neutral chip tone and its border are SPEC-0009's, conditional addition dropped; edits only `panel_dto/health.rs` (adds `reasons`) and `build`'s one call, snippet header fixed; components moved to `src/app/sections/verdict/` (one convention, SPEC-0009 §3.5); shared hook renamed `src/hooks/use-open-target.ts`, generic over both open commands, owned by whichever of 0010/0012 lands first and named in both specs |
+| 2026-12-20 | D10: AC-12's keyboard part without `user-event` | Not a dependency and §3.1 allows no new package; the test checks DOM order (button first focusable in the scroll region), `:focus-visible` on focus, and one call per activation 1 s apart; native Enter/Space activation of `<button>` is the browser's (owner AC-17 covers Tab) |
+| 2026-12-20 | Implemented; status In progress (owner checks pending) | AC-1–AC-16 and AC-19 verified (§7); AC-17/AC-18 are the owner's |
+| 2026-12-20 | Code review fixes | AC-14 tests for the revert rule and the hook's own `seq` guard made able to fail (§8); test line count 161 |

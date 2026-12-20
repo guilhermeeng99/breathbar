@@ -74,10 +74,10 @@ the home view.
 │  [ Sair do Chrome ]                  │  ← one primary suggestion (optional)
 ├──────────────────────────────────────┤
 │  Por que está assim                  │
-│  ● Pouca memória (8 GB em swap)      │
-│  ● Docker usa o processador em 2º    │
-│    plano há 7 min                    │
-│  ● Indexação do Spotlight  temporário│
+│  ◐ Pouca memória: Indexação do       │
+│    Spotlight usa 2,1 GB  temporário  │
+│  ◐ Docker usa o processador em       │
+│    segundo plano há 7 min            │
 ├──────────────────────────────────────┤
 │  Quem mais usa   [Memória|Processad.]│
 │  🟦 Google Chrome  ███████  6,1 GB  ›│
@@ -101,15 +101,22 @@ the home view.
 
 - Word in state color + shape icon, one reason sentence, relative time ("há 4 min").
 - When not OK, at most **one** primary suggestion button, chosen by the top reason:
-  memory/CPU → "Quit {app}"; storage → "See what is using the disk" (until M5 delivers FR-40, this opens
-  System Settings › Storage); thermal →
-  none (explain instead).
+  memory/CPU → "Quit {app}" (arrives with SPEC-0014); storage → "See what is
+  using the disk" / pt-BR "Ver o que ocupa o disco" (until M5 delivers FR-40,
+  this opens System Settings › Storage); thermal → none (explain instead).
+- The sentence and the duration come from catalog keys (SPEC-0010 §3.5); the
+  memory sentences say "o disco como memória extra", never "swap" (§6).
 - Optional later: 30-min verdict sparkline (P2).
 
 ### 3.2 Why (FR-13)
 
-Up to 3 reasons from the health model. Each: icon, one sentence, optional
-"temporário" chip. Hidden when OK and replaced by "Nada pesando agora".
+Up to 3 reasons from the health model. Each: a severity shape bullet (filled
+"!" critical, half-filled strained, outline info) with a spoken prefix for
+VoiceOver ("Crítico:"), one sentence, optional "temporário" chip. Known passing
+system work (Spotlight, Photos, iCloud…) is a **culprit label** of a reason with
+the chip, not a reason of its own (SPEC-0007 D9, SPEC-0010 D1). The swap figure
+is not shown in the list (technical word, §6). Hidden when OK and replaced by
+"Nada pesando agora".
 
 ### 3.3 Top apps (FR-14, FR-15)
 
@@ -165,7 +172,9 @@ internet.
   expandable "Detalhes".
 - Every reason names a **cause** and, when possible, a **culprit**.
 - Never alarmist, never blame the user, never promise performance gains.
-- Numbers: pt-BR gives "6,1 GB", "há 4 min". **Disk** bytes are base-10 like
+- Numbers: pt-BR gives "6,1 GB", "há 4 min" (durations come from catalog keys,
+  not `Intl.RelativeTimeFormat`, whose ICU output differs between engines and
+  adds a period: SPEC-0010 D2). **Disk** bytes are base-10 like
   Finder (rounded down); **memory** bytes are binary like Activity Monitor
   (2³⁰ B shown as "GB"). Rust formats the tray's numbers (`i18n/format.rs`,
   SPEC-0006); the panel's numbers must match them (M3 follow-up, SPEC-0006 §3.3).

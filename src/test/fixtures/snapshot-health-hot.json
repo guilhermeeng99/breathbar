@@ -1,0 +1,45 @@
+{
+  "seq": 105,
+  "atUnix": 1800000000,
+  "health": {
+    "verdict": "critical",
+    "sinceUnix": 1799999940,
+    "reasons": [
+      {
+        "kind": "hot",
+        "severity": "critical",
+        "dimension": "thermal",
+        "sinceUnix": 1799999940,
+        "temporary": false,
+        "value": null,
+        "byRealFree": false,
+        "appKey": null,
+        "culprits": []
+      }
+    ]
+  },
+  "apps": {
+    "status": "ready",
+    "rows": [
+      {
+        "key": "com.google.Chrome",
+        "name": "Google Chrome",
+        "memoryBytes": 6550000000,
+        "cpuPct": 12.25
+      },
+      {
+        "key": "com.docker.docker",
+        "name": "Docker",
+        "memoryBytes": 4294967296,
+        "cpuPct": 35.5
+      }
+    ],
+    "systemBucketBytes": 3221225472
+  },
+  "storage": {
+    "capacity": 494384795648,
+    "available": 210000000000,
+    "realFree": 180000000000,
+    "forecastDays": null
+  }
+}

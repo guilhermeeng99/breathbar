@@ -8,6 +8,7 @@ fn main() {
             "quit_breathbar",
             "get_locale",
             "get_snapshot",
+            "open_system_settings",
         ]));
     tauri_build::try_build(attributes).expect("failed to run tauri-build");
 }
