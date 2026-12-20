@@ -122,6 +122,19 @@ panel's Quit button before the next one.
 - [ ] Leave `packaging/macos/breathbar-codesign.cer` in the working tree; the
       agent commits it. It is the public certificate.
 
+## Release (SPEC-0021..0023, M6) — only you publish
+
+- [ ] Once SPEC-0021 is merged, run `scripts/create-updater-key.sh` once.
+- [ ] Store the updater key and its password in your password manager, then
+      delete the output folder.
+- [ ] Add the `v*` tag rule to the `signing` environment and upload the two
+      updater secrets. Use the script's `--set-github-secrets`, or run the `gh`
+      commands it prints.
+- [ ] To release: `scripts/release.sh --tag X.Y.Z` creates and pushes the tag;
+      then check the draft release, install it, and **Publish** it (v1.0.0).
+- [ ] Homebrew tap (Q4): create the tap repo yourself, only if SPEC-0023 finds it
+      is still allowed.
+
 ## Decisions
 
 - [ ] **Q2:** the app icon and the menu bar glyphs. The current ones are
