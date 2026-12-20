@@ -7,7 +7,7 @@
 | Requirements | NFR-3 (per-process footprint ± 10%), NFR-1 (cost), NFR-2; inputs to FR-5 (tooltip reason) and FR-14/FR-15 (top apps, M3) |
 | Related ADRs | [ADR-0003](../architecture/decisions/0003-rust-owns-sampling.md), [ADR-0004](../architecture/decisions/0004-memory-pressure-and-footprint.md), [ADR-0005](../architecture/decisions/0005-no-telemetry.md) |
 | Depends on | SPEC-0004 (scheduler, `AppState`, `MemorySample.used`, the §3.3 scheduling contract); consumed by SPEC-0006 (tooltip reason), whose `RenderOutcome.elevate_processes` sets the 5 s cadence |
-| Branch / PR | `spec/0005-process-snapshot` (cut from `spec/0004-sampler-and-collectors`) / #? |
+| Branch / PR | `spec/0005-process-snapshot` (cut from `spec/0004-sampler-and-collectors`) / #15 |
 | Created / Done | 2026-12-20 / — |
 
 ## 1. Summary

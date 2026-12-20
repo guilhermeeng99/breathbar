@@ -7,7 +7,7 @@
 | Requirements | FR-61, FR-62, FR-63 (settings window side), FR-3 (choose A or B; C and D shown greyed until SPEC-0017), FR-1 (Dock icon only while Settings is open), FR-18 (the settings button), FR-66 (Reopen while Settings is open), NFR-1, NFR-4, NFR-5, NFR-6, NFR-10 |
 | Related ADRs | [ADR-0003](../architecture/decisions/0003-rust-owns-sampling.md), [ADR-0005](../architecture/decisions/0005-no-telemetry.md), [ADR-0007](../architecture/decisions/0007-languages.md) |
 | Depends on | SPEC-0002 (panel, `HideReason`, Reopen), SPEC-0006 (`Locale`, `pick_locale`, `Catalog`, `I18n`, `TrayState`, `DisplayMode`, `get_locale`/`loadLocale`, which this spec replaces), SPEC-0007 (`tray::render(app, state, report)`), SPEC-0009 (Zustand; `src/lib/i18n-context.tsx` `LocaleProvider`/`useT`/`useLocale`; `src/lib/text-size.ts` `TextSize`/`applyTextSize`; `src/styles/tokens.css` and `panel.css`; `Button` and `icons.ts` `Settings`; `panel-footer.tsx` and the `footer.settings` key; `src/dev/preview.ts`; `tray::shown_report`; fetch on `panel:will-show`), SPEC-0010, SPEC-0011, SPEC-0012. **Merge order**: SPEC-0009 first, then SPEC-0010, 0011 and 0012 (any order; additive DTO fields and fixtures), then **this spec, last** |
-| Branch / PR | `spec/0013-settings-window` / #? |
+| Branch / PR | `spec/0013-settings-window` / #26 |
 | Created / Done | 2026-12-20 / implemented 2026-12-20 (on-screen checks pending, §7) |
 
 ## 1. Summary

@@ -7,7 +7,7 @@
 | Requirements | FR-2, FR-3 (modes A and B), FR-4, FR-5, NFR-6; supports NFR-1, NFR-2, NFR-3, NFR-5 |
 | Related ADRs | [ADR-0003](../architecture/decisions/0003-rust-owns-sampling.md), [ADR-0006](../architecture/decisions/0006-storage-thresholds.md), [ADR-0007](../architecture/decisions/0007-languages.md) |
 | Depends on | SPEC-0004 (`Sample`, `AppState`, the `Publisher` trait, the scheduler's `set_elevated`) and SPEC-0005 (`ProcessSnapshot`). The i18n part (§3.1–§3.3, §3.9) does not depend on either and may land first. |
-| Branch / PR | `spec/0006-tray-rendering-and-i18n` / #? |
+| Branch / PR | `spec/0006-tray-rendering-and-i18n` / #17 |
 | Created / Done | 2026-12-20 / — (agent checks done 2026-12-20) |
 
 ## 1. Summary

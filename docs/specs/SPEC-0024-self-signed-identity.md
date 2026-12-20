@@ -7,7 +7,7 @@
 | Requirements | NFR-9 (the identity part: stable signature so TCC grants survive updates; checksums and the Gatekeeper guide are SPEC-0021/0023) |
 | Related ADRs | [ADR-0011](../architecture/decisions/0011-free-distribution-self-signed.md), [ADR-0009](../architecture/decisions/0009-launch-at-login-smappservice.md), [ADR-0002](../architecture/decisions/0002-distribution-outside-app-store.md) |
 | Depends on | SPEC-0001 (`tauri.conf.json`, bundle id `io.github.guilhermeeng99.breathbar`, `.gitignore`), SPEC-0003 (`ci.yml`, ruleset, action pinning rules). **Consumed by** SPEC-0014 (AC-14, hardened-runtime quit check), SPEC-0015 and SPEC-0016 (bundle checks on a signed app; SPEC-0015 uses `--debug` for its test hooks), SPEC-0019 (Full Disk Access survives an update), SPEC-0021 (release workflow) |
-| Branch / PR | `spec/0024-self-signed-identity` / #? |
+| Branch / PR | `spec/0024-self-signed-identity` / #21 |
 | Created / Done | 2026-12-20 / — |
 
 ## 1. Summary

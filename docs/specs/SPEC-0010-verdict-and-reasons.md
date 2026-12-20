@@ -7,7 +7,7 @@
 | Requirements | FR-12, FR-13, FR-20 (the card and list follow each `health:update`), NFR-5, NFR-6; supports FR-16 (the forecast reason sentence), FR-61 (locale-aware text), FR-62 (wraps at every text size) |
 | Related ADRs | [ADR-0003](../architecture/decisions/0003-rust-owns-sampling.md), [ADR-0005](../architecture/decisions/0005-no-telemetry.md) |
 | Depends on | SPEC-0007 (`HealthReport`, `Reason`, `Culprit`, `Cause`), SPEC-0008 (`DiskForecast` reason, `reason.storage.forecast*` key names), SPEC-0006 (catalog, `tray.level.*`, `cause.*`, `app.system`, `BREATHBAR_LOCALE`), SPEC-0009 (`PanelSnapshot`, `seq`, `get_snapshot`, `health:update`, `tray::shown_report`, `panel-store`, `LocaleProvider`/`useT`, `format.ts`, tokens, `Section`/`Button`/`Chip`, fixtures and `BREATHBAR_PANEL_FIXTURE`, home-view remount). **Merge order:** SPEC-0009 first; then SPEC-0010, 0011 and 0012 in any order (each only adds DTO fields and fixture data, §3.1 lists this spec's additions); then SPEC-0013. SPEC-0012 defines `open_system_settings` (§3.6). Followed by SPEC-0014 (the "Sair do {app}" suggestion) |
-| Branch / PR | `spec/0010-verdict-and-reasons` / #? |
+| Branch / PR | `spec/0010-verdict-and-reasons` / #23 |
 | Created / Done | 2026-12-20 / — (implemented 2026-12-20; AC-17, AC-18 with the owner) |
 
 ## 1. Summary

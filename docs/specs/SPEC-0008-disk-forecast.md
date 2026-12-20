@@ -7,7 +7,7 @@
 | Requirements | FR-43; supports FR-5 (tooltip storage line), FR-16 (forecast line, M3), NFR-4, NFR-7, NFR-10 |
 | Related ADRs | [ADR-0005](../architecture/decisions/0005-no-telemetry.md), [ADR-0006](../architecture/decisions/0006-storage-thresholds.md) |
 | Depends on | SPEC-0004 (`Sample.wall`, `DiskSample`), SPEC-0006 (`health::thresholds`, tooltip, catalog), SPEC-0007 (`HealthEngine::step`, `HealthReport`, reasons, `TrayPublisher`). The pure types and history/forecaster (`health/forecast/`, §3.2–§3.5) depend on none of them and are implemented **first or in the same PR as SPEC-0007**, which uses them. **Recommended: one implementation PR for SPEC-0007 + SPEC-0008**, since the two are coupled (§6) |
-| Branch / PR | `spec/0007-0008-health-engine-and-forecast` (one PR with SPEC-0007) / #? |
+| Branch / PR | `spec/0007-0008-health-engine-and-forecast` (one PR with SPEC-0007) / #20 |
 | Created / Done | 2026-12-20 / 2026-12-20 |
 
 ## 1. Summary

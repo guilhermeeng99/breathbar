@@ -13,15 +13,22 @@ GitHub Releases ([ADR-0011](architecture/decisions/0011-free-distribution-self-s
 
 Status legend: ⬜ not started · 🟨 in progress · ✅ done
 
+**Where things stand (2026-12-20).** Every spec of M0–M6 is implemented and
+merged (the conditional SPEC-0025 is not needed so far): Breathbar is
+feature-complete for v1.0. What is left is owner work: the checks on a real
+Mac, the signing identity and updater key, and the release itself. In the exit criteria below, ticked boxes are done and every
+open box is marked **owner step**; the order to do them in is the "Start
+here" list at the top of the [owner checklist](owner-checklist.md).
+
 | Milestone | Theme | Release | Status |
 | --- | --- | --- | --- |
-| M0 | Foundation: app shell, tray, empty panel, CI | — | ⬜ |
-| M1 | Live metrics in the menu bar | — | ⬜ |
-| M2 | Health engine (verdict + reasons) | — | ⬜ |
-| M3 | Panel UI v1 | — | ⬜ |
-| M4 | Actions, notifications, settings, launch at login, signing identity | — | ⬜ |
-| M5 | Storage insights | — | ⬜ |
-| M6 | Release pipeline, updater, install guide | **v1.0.0** (first public release) | ⬜ |
+| M0 | Foundation: app shell, tray, empty panel, CI | — | 🟨 agent work merged; owner steps pending |
+| M1 | Live metrics in the menu bar | — | 🟨 agent work merged; owner steps pending |
+| M2 | Health engine (verdict + reasons) | — | 🟨 agent work merged; owner steps pending |
+| M3 | Panel UI v1 | — | 🟨 agent work merged; owner steps pending |
+| M4 | Actions, notifications, settings, launch at login, signing identity | — | 🟨 agent work merged; owner steps pending |
+| M5 | Storage insights | — | 🟨 agent work merged; owner steps pending |
+| M6 | Release pipeline, updater, install guide | **v1.0.0** (first public release) | 🟨 agent work merged; owner steps pending |
 | Later | Rich hover card, history, GPU, cleanups, … | — | — |
 
 ---
@@ -50,40 +57,48 @@ Exit criteria:
 - [ ] A built app shows a template icon; clicking toggles a panel under it on the
       built-in display, over full-screen apps and on every Space (an external
       display is checked too when one is available; otherwise recorded as not
-      verified)
-- [ ] No Dock icon; reopening the app from Finder opens the panel
+      verified) — **owner step** (SPEC-0002 owner checks)
+- [ ] No Dock icon; reopening the app from Finder opens the panel — **owner
+      step** (SPEC-0002 AC-6)
 - [x] CI green on a PR; ruleset on `main`
-- [ ] Devlog entry with setup problems and solutions
+- [x] Devlog entry with setup problems and solutions
+      ([SPEC-0001](devlog/2026-12-20-spec-0001-scaffold.md),
+      [SPEC-0002](devlog/2026-12-20-spec-0002-menu-bar-panel.md),
+      [SPEC-0003](devlog/2026-12-20-spec-0003-ci.md))
 
 ## M1 — Live metrics in the menu bar
 
 Goal: real numbers, collected cheaply in Rust, visible in the icon and tooltip.
 
 Specs:
-- `SPEC-0004` Sampler & collectors (memory pressure, VM stats, swap, CPU total,
+- [`SPEC-0004`](specs/SPEC-0004-sampler-and-collectors.md) Sampler & collectors (memory pressure, VM stats, swap, CPU total,
   thermal, low power, uptime, disk available/real free; scheduler with sleep/wake)
-- `SPEC-0005` Process snapshot (sysinfo + `phys_footprint`, app grouping, names;
-  the icon cache moved to SPEC-0011, M3)
-- `SPEC-0006` Tray rendering (icon states, modes A and B, tooltip, accessibility
-  label, dedupe) and shared i18n catalog bootstrap
+  — implemented; owner checks pending
+- [`SPEC-0005`](specs/SPEC-0005-process-snapshot.md) Process snapshot (sysinfo + `phys_footprint`, app grouping, names;
+  the icon cache moved to SPEC-0011, M3) — implemented; owner checks pending
+- [`SPEC-0006`](specs/SPEC-0006-tray-rendering-and-i18n.md) Tray rendering (icon states, modes A and B, tooltip, accessibility
+  label, dedupe) and shared i18n catalog bootstrap — implemented; owner checks
+  pending
 
 Covers: FR-2, FR-3 (A, B), FR-4, FR-5, NFR-1, NFR-2, NFR-3, NFR-6.
 
 Exit criteria:
 - [ ] Accuracy checklist: memory pressure color, per-process footprint (± 10%) and
-      available disk match Activity Monitor / Finder
+      available disk match Activity Monitor / Finder — **owner step** (SPEC-0004,
+      SPEC-0005 owner checks)
 - [x] Breathbar's own average CPU < 1% over 10 min with panel closed (measured:
       0.117% with sampler and tray, SPEC-0006 AC-20)
-- [ ] Tooltip in pt-BR and English
+- [ ] Tooltip in pt-BR and English — **owner step** (SPEC-0006 AC-14 on the
+      real icon; the strings and their locale tests are merged)
 
 ## M2 — Health engine
 
 Goal: the [health model](product/health-model.md) implemented as pure, tested Rust.
 
 Specs:
-- `SPEC-0007` Health engine (dimensions, thresholds, hysteresis, reason ranking,
-  transient-cause dictionary, system bucket)
-- `SPEC-0008` Disk forecast (daily samples in a local JSON file, linear trend)
+- [`SPEC-0007`](specs/SPEC-0007-health-engine.md) Health engine (dimensions, thresholds, hysteresis, reason ranking,
+  transient-cause dictionary, system bucket) — implemented; owner checks pending
+- [`SPEC-0008`](specs/SPEC-0008-disk-forecast.md) Disk forecast (daily samples in a local JSON file, linear trend) — done
 
 Covers: FR-43, health-model sections 1–5.
 
@@ -97,7 +112,7 @@ Exit criteria:
       `tray: process elevation on/off` lines (SPEC-0007 D13). The agent run passed
       that way (SPEC-0007 §7: CPU Strained at T0 + 134 s, back to Ok at T1 + 184 s);
       this box is ticked when the owner accepts the substitution or runs AC-24 on
-      a Mac with storage Ok (owner checklist)
+      a Mac with storage Ok — **owner step** (owner checklist, SPEC-0007 / SPEC-0008)
 
 ## M3 — Panel UI v1
 
@@ -123,11 +138,16 @@ Specs:
 Covers: FR-12…FR-16, FR-18…FR-20, FR-61…FR-63, NFR-5.
 
 Exit criteria:
-- [ ] VoiceOver walk-through of the panel; keyboard-only navigation works
-- [ ] Contrast checked in light and dark
-- [ ] Memory with panel closed for 10 min < 150 MB total (app + WebView)
-- [ ] Accuracy checklist (NFR-3) repeated with the panel's numbers
-- [ ] Checkpoint: a local `bun tauri build` bundle runs on the owner's Mac (not published)
+- [ ] VoiceOver walk-through of the panel; keyboard-only navigation works —
+      **owner step** (SPEC-0009 AC-26 and the M3 specs' owner checks)
+- [ ] Contrast checked in light and dark — **owner step** (SPEC-0009 AC-27; the
+      token contrast tests are merged)
+- [ ] Memory with panel closed for 10 min < 150 MB total (app + WebView) —
+      **owner step**: the agent measured 57 MB with the panel shell (SPEC-0009
+      AC-24); repeat with every section in place
+- [ ] Accuracy checklist (NFR-3) repeated with the panel's numbers — **owner step**
+- [ ] Checkpoint: a local `bun tauri build` bundle runs on the owner's Mac (not
+      published) — **owner step**
 
 ## M4 — Actions, notifications, settings, signing identity
 
@@ -147,20 +167,24 @@ Specs:
   identity: create the certificate, back it up, local signing script, CI secret
   (runbook: [code signing](process/code-signing.md))
   ([ADR-0011](architecture/decisions/0011-free-distribution-self-signed.md))
+  — tooling implemented; owner step pending (create the identity)
 - `SPEC-0025` (conditional) UNUserNotificationCenter delivery; written only if
-  SPEC-0015 AC-14 or AC-20 fails
+  SPEC-0015 AC-14 or AC-20 fails — not needed unless those owner checks fail
 
 Covers: FR-3 (C, D), FR-30…FR-32, FR-50, FR-51, FR-60, FR-64, NFR-9 (identity), NFR-11.
 
 Exit criteria:
 - [x] Notification policy unit-tested (hysteresis, cooldown, daily cap) — SPEC-0015 AC-1…AC-6
 - [ ] Quitting an app with unsaved changes shows its own save dialog (graceful)
+      — **owner step** (SPEC-0014 owner checks)
 - [ ] Launch at login and notifications verified on a bundle signed with the
       project certificate (`scripts/sign-local.sh`, release or `--debug`; same
       designated requirement, SPEC-0024 AC-9); fallbacks applied or, for
-      notifications, SPEC-0025 started
+      notifications, SPEC-0025 started — **owner step** (needs the SPEC-0024
+      identity; SPEC-0015 and SPEC-0016 owner checks)
 - [ ] Two builds signed with the same certificate report the same designated
-      requirement (`codesign -d -r-`)
+      requirement (`codesign -d -r-`) — **owner step** (SPEC-0024 AC-9, after
+      the identity exists)
 
 ## M5 — Storage insights
 
@@ -173,11 +197,15 @@ Covers: FR-17, FR-33, FR-40…FR-42.
 
 Exit criteria:
 - [ ] Full scan of a typical home folder completes in background without noticeable
-      impact; results cached
-- [ ] No TCC prompt appears unless the user opts in
-- [ ] Accuracy checklist (NFR-3) repeated, including category sizes vs Finder
+      impact; results cached — **owner step** (SPEC-0018 owner checks)
+- [ ] No TCC prompt appears unless the user opts in — **owner step** (SPEC-0018
+      AC-13, SPEC-0020 AC-12a on a signed build; see the 2026-12-20 Media &
+      Apple Music incident in the [M6 wrap-up devlog](devlog/2026-12-20-m6-wrap-up.md))
+- [ ] Accuracy checklist (NFR-3) repeated, including category sizes vs Finder —
+      **owner step** (SPEC-0020 AC-13a/AC-13b)
 - [ ] Full Disk Access granted to one signed build is still granted after
-      installing a newer build signed with the same certificate
+      installing a newer build signed with the same certificate — **owner step**
+      (SPEC-0019 AC-16)
 
 ## M6 — First public release → **v1.0.0**
 
@@ -190,15 +218,18 @@ Specs:
   (AC-15 answers exit criteria 2 and 3 before v1.0.0)
 - [`SPEC-0023`](specs/SPEC-0023-install-guide.md) Install guide (pt-BR + English) with screenshots of the "Open
   Anyway" step, one-line terminal install script, optional Homebrew tap (Q4)
+  — implemented (owner steps O-1…O-9 pending)
 
 Covers: FR-65, NFR-9.
 
 Exit criteria:
 - [ ] On a clean Mac, both install paths (DMG + "Open Anyway", terminal script)
-      work by following only the README
-- [ ] An update installed by the updater opens with no Gatekeeper prompt
-- [ ] Full Disk Access survives an update
-- [ ] Every P0 and P1 requirement is done (this is the first version the owner uses)
+      work by following only the README — **owner step** (SPEC-0023 O-4)
+- [ ] An update installed by the updater opens with no Gatekeeper prompt —
+      **owner step** (SPEC-0022 AC-15, O-5)
+- [ ] Full Disk Access survives an update — **owner step** (SPEC-0022 AC-15, O-6)
+- [ ] Every P0 and P1 requirement is done (this is the first version the owner
+      uses) — **owner step** (O-7 sign-off; the agent prepares the table)
 
 ## Later (P2 backlog)
 

@@ -7,7 +7,7 @@
 | Requirements | FR-2, FR-4, FR-5 (now driven by the engine), FR-13 (data for the reasons), NFR-1, NFR-7; health-model sections 1–3 and 5, smoothing and hysteresis, reason ranking, transient causes, system bucket. Section 4's forecast is SPEC-0008 |
 | Related ADRs | [ADR-0003](../architecture/decisions/0003-rust-owns-sampling.md), [ADR-0004](../architecture/decisions/0004-memory-pressure-and-footprint.md), [ADR-0006](../architecture/decisions/0006-storage-thresholds.md) |
 | Depends on | SPEC-0004 (`Sample`, worker, observers), SPEC-0005 (`ProcessSnapshot`), SPEC-0006 (`Level`, `health::thresholds`, `tray::render`, `RenderOutcome`, `TrayPublisher`, `BREATHBAR_FORCE_LEVEL`). Implemented **after** all three are merged. SPEC-0008's pure types and history/forecaster (`Forecast`, `WallTime`, `LocalDay`, `DiskHistory`, `DiskForecaster`; its §3.2–§3.5, `health/forecast/`) land **first or in the same PR**, because `step` takes `Forecast` and the publisher holds the forecaster (§3.4, §3.10). **Recommended: one implementation PR for SPEC-0007 + SPEC-0008**, since the two are coupled (§6). Followed by SPEC-0010 (panel reasons) and SPEC-0015 (notifications) |
-| Branch / PR | `spec/0007-0008-health-engine-and-forecast` (one PR with SPEC-0008) / #? |
+| Branch / PR | `spec/0007-0008-health-engine-and-forecast` (one PR with SPEC-0008) / #20 |
 | Created / Done | 2026-12-20 / — |
 
 ## 1. Summary

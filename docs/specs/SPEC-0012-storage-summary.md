@@ -7,7 +7,7 @@
 | Requirements | FR-16; FR-18 (the two "open" targets, System Settings › Storage and Activity Monitor, and the footer links that call them); supports FR-12 (SPEC-0010's storage suggestion), FR-20 (live refresh), FR-62 (layout at the three text sizes), FR-63, NFR-3 (panel "available" matches Finder), NFR-4, NFR-5, NFR-6, NFR-10 |
 | Related ADRs | [ADR-0003](../architecture/decisions/0003-rust-owns-sampling.md), [ADR-0005](../architecture/decisions/0005-no-telemetry.md), [ADR-0006](../architecture/decisions/0006-storage-thresholds.md) |
 | Depends on | SPEC-0004 (`DiskSample`), SPEC-0006 (catalog, `format_disk` rules, `tray.reason.diskLow/diskFull`, `BREATHBAR_TRAY_MODE` until SPEC-0013), SPEC-0007 (`HealthReport.dims.storage`, `DiskFull.by_real_free`), SPEC-0008 (`HealthReport.forecast`, `BREATHBAR_DISK_HISTORY`, `history_path`), SPEC-0009 (panel shell, `panel-store`, `PanelSnapshot` with `seq` and `storage: Option<StorageDto>`, `get_snapshot`/`health:update`, `tray::shown_report()`, `src/styles/tokens.css` and its contrast test, `Section`/`Button`/`Chip` primitives, `LocaleProvider`/`useT()`, `src/lib/format.ts`, footer layout and keys, home-view reset). **Merge order:** SPEC-0009 first; then SPEC-0010, 0011 and 0012 in any order (each adds only fields to its own sub-DTO and the fixtures; this spec's additions are listed in §3.2); then SPEC-0013 |
-| Branch / PR | `spec/0012-storage-summary` / #? |
+| Branch / PR | `spec/0012-storage-summary` / #25 |
 | Created / Done | 2026-12-20 / — (implemented 2026-12-20; owner checks AC-19, AC-20 pending) |
 
 ## 1. Summary

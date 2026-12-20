@@ -7,7 +7,7 @@
 | Requirements | NFR-9 (checksums, the documented one-time Gatekeeper step, the release checklist), NFR-6 (pt-BR and English), NFR-5 (screenshot alt text); roadmap M6 exit criterion 1; answers Q4's research question (the ship decision stays with the owner, O-8) |
 | Related ADRs | [ADR-0011](../architecture/decisions/0011-free-distribution-self-signed.md), [ADR-0005](../architecture/decisions/0005-no-telemetry.md), [ADR-0002](../architecture/decisions/0002-distribution-outside-app-store.md) |
 | Depends on | SPEC-0021 (release assets, §3.1), SPEC-0022 (update wording), SPEC-0024 (`packaging/macos/breathbar-codesign.cer`, `check-signature.sh`), SPEC-0016 (login item, LaunchAgent fallback path), SPEC-0013 and SPEC-0008 (files in Application Support), SPEC-0019 (Full Disk Access wording), SPEC-0003 (`ci.yml`, ruleset job names) |
-| Branch / PR | `spec/0023-install-guide` / #? |
+| Branch / PR | `spec/0023-install-guide` / #34 |
 | Created / Done | 2026-12-20 / — |
 
 ## 1. Summary

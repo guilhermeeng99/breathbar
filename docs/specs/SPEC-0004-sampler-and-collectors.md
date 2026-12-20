@@ -7,7 +7,7 @@
 | Requirements | NFR-1, NFR-2, NFR-3 (system values), inputs for FR-2 and FR-5 |
 | Related ADRs | [ADR-0003](../architecture/decisions/0003-rust-owns-sampling.md), [ADR-0004](../architecture/decisions/0004-memory-pressure-and-footprint.md), [ADR-0006](../architecture/decisions/0006-storage-thresholds.md), [ADR-0008](../architecture/decisions/0008-platform-target.md) |
 | Depends on | [SPEC-0002](SPEC-0002-menu-bar-and-panel.md) (panel shown/hidden). Followed by SPEC-0005 (process snapshot) and SPEC-0006 (tray rendering), which plug into the scheduler and `AppState` defined here |
-| Branch / PR | `spec/0004-sampler-and-collectors` / #? |
+| Branch / PR | `spec/0004-sampler-and-collectors` / #13 |
 | Created / Done | 2026-12-20 / — |
 
 ## 1. Summary
