@@ -4,7 +4,7 @@
 
 use std::fmt;
 use std::fs;
-use std::io::{self, Write};
+use std::io;
 use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
@@ -12,6 +12,7 @@ use serde::{Deserialize, Serialize};
 use super::catalog::{self, Root};
 use super::walk::{self, DirReader};
 use super::{CategoryId, CategoryStatus, MeasuredPath, ScanReport};
+use crate::atomic_file;
 use crate::privacy::{AccessContext, FdaState};
 
 pub const FILE_NAME: &str = "storage-scan.json";
@@ -89,20 +90,10 @@ pub fn load(path: &Path) -> Option<ScanReport> {
     }
 }
 
-/// Atomic: `<file>.tmp`, `sync_all`, rename over the real file.
+/// Atomic (`atomic_file::write_atomic`): `<file>.tmp`, `sync_all`, rename
+/// over the real file.
 pub fn save(path: &Path, report: &ScanReport) -> io::Result<()> {
-    if let Some(parent) = path.parent() {
-        fs::create_dir_all(parent)?;
-    }
-    let mut tmp = path.as_os_str().to_owned();
-    tmp.push(".tmp");
-    let tmp = PathBuf::from(tmp);
-    {
-        let mut file = fs::File::create(&tmp)?;
-        file.write_all(to_json(report).as_bytes())?;
-        file.sync_all()?;
-    }
-    fs::rename(&tmp, path)
+    atomic_file::write_atomic(path, to_json(report).as_bytes())
 }
 
 /// Gives a loaded report its measured paths back (so SPEC-0020 can reveal a

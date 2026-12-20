@@ -730,11 +730,11 @@ footprint <pid>                      # before (12 s) and after the scan
   `run_once`, `Live`), tests. `state.rs` gains `storage_scan` and `access`;
   `lib.rs` calls `storage_scan::spawn` after `sampler::spawn`.
 - Deviations:
-  - **Atomic write**: SPEC-0013's `atomic_file::write_atomic` is not on `main`
-    (SPEC-0013 is implemented in parallel), so `cache::save` writes
-    `<file>.tmp`, `sync_all`, `rename` like `forecast_io::save`. Switch to
-    `atomic_file` when SPEC-0013 merges. The move-aside is inline too
-    (SPEC-0008 has no shared helper, only the same inline rename).
+  - **Atomic write**: at first SPEC-0013's `atomic_file::write_atomic` was not
+    on `main`, so `cache::save` wrote `<file>.tmp`, `sync_all`, `rename`
+    inline. Resolved on the rebase onto SPEC-0013 (below). The move-aside
+    stays inline (SPEC-0008 has no shared helper, only the same inline
+    rename).
   - **Settings**: `scanDownloads`/`scanNodeModules` do not exist yet; the scan
     uses `false` (and `BREATHBAR_SCAN_NODE_MODULES=1` in debug builds).
   - **Planner `last`** is `last_attempt_unix` (equal to
@@ -771,6 +771,14 @@ footprint <pid>                      # before (12 s) and after the scan
   `~/Library/Developer`: no cargo part, no Xcode bytes, nothing entered
   below them, non-canonical temp home still read) and
   `privacy::tests::real_opener_refuses_symlinked_ancestor`.
+- Rebase onto SPEC-0013 (2026-12-20): conflicts only in docs (CHANGELOG,
+  devlog index, owner checklist, architecture overview), resolved keeping
+  both sides; `state.rs`, `lib.rs` (scanner spawned after the sampler, after
+  SPEC-0013's settings setup) and `Cargo.toml` merged cleanly. `cache::save`
+  now calls `atomic_file::write_atomic` (same `<file>.tmp`, `sync_all`,
+  rename; the cache tests are unchanged and pass). SPEC-0019 §3.4/AC-1 now
+  describe the probe's `openat(home_fd, rel, …O_NOFOLLOW_ANY…)` through
+  `privacy::nofollow`.
 
 ## 9. Changes to this spec
 
@@ -781,3 +789,4 @@ footprint <pid>                      # before (12 s) and after the scan
 | 2026-12-20 | Cross-spec consistency pass (M5/M6) | Probe named `privacy::fda::probe` in `privacy/fda.rs` (SPEC-0019 owns it; this PR writes it first), `access_context` builds the scan context, AC-3 grep reads "no probe, gate or path list under `storage_scan/`"; `gate` blocks `.Trash`, Mail, Messages and MobileSync without FDA before any syscall (§3.4 table, §3.6, AC-3, AC-4, §6); `BlockedPlace` is SPEC-0019's `{ category, part, root, reason }`, one per `(category, part)`, roots only via `classify_root_errno`; errors or non-`Open` verdicts below a root only add `unreadable_dirs`; `blocked_dirs` and the 1 000 cap dropped (§3.3, §3.5, §3.7, §3.9 JSON, §3.11, AC-4, AC-7); Caches EPERM note rewritten; `BREATHBAR_FAKE_FDA` rules cited from SPEC-0019 §3.4/AC-21 (§3.10); `scanNodeModules` owned by SPEC-0019 §3.7 (§2, §3.4, §3.5, §3.10); `rescan_storage` defined by SPEC-0020, settings hooks call `request_rescan(AccessChanged)` (§3.8) | Verified cross-spec findings (probe ownership, blocked-place granularity, FDA-only roots, debug override, node_modules opt-in owner, rescan command owner) |
 | 2026-12-20 | Implementation: §7, §8; media-cache `Skip` rows (SPEC-0019 §3.3) | AC-12/AC-13 bundle run raised a `kTCCServiceMediaLibrary` prompt while walking `~/Library/Caches` |
 | 2026-12-20 | Code review fixes | §3.5: directories and roots are opened relative to the home fd with `O_NOFOLLOW_ANY` (no symlink in any component below the home; `ELOOP` → absent root or unreadable dir); `lstat` of roots replaced by `openat` + `fstat`; `*DeviceSupport` listing and FDA probe use the same no-follow open; §8 | Review finding: a symlinked ancestor of a catalog root was followed and walked on another volume |
+| 2026-12-20 | Rebased onto SPEC-0013: `cache::save` uses `atomic_file::write_atomic`; §8 | The §8 deviation said to switch once SPEC-0013 merged |
