@@ -164,7 +164,6 @@ pub const MIN_USER_INTERVAL: Duration = Duration::from_secs(60);
 
 /// Managed state: the way into the scanner thread.
 pub struct ScannerHandle {
-    #[allow(dead_code)] // read by `request_rescan`, whose callers arrive with SPEC-0019/0020
     tx: Sender<ScanMsg>,
 }
 
@@ -189,7 +188,6 @@ pub fn decide(s: &mut ScanState, why: RescanWhy, now: Instant) -> RescanOutcome 
 
 /// Asks the scanner for a scan (SPEC-0020's `rescan_storage` with `User`,
 /// SPEC-0019's access-change hooks with `AccessChanged`).
-#[allow(dead_code)] // callers arrive with SPEC-0019/0020
 pub fn request_rescan(app: &AppHandle, why: RescanWhy) -> RescanOutcome {
     let shared = app.state::<SharedAppState>();
     let outcome = decide(&mut state::lock(&shared).storage_scan, why, Instant::now());

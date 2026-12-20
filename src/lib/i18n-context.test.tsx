@@ -29,7 +29,7 @@ describe("LocaleProvider fed by the settings store (SPEC-0013 AC-8)", () => {
   it("re-renders useT() users in place when the locale changes", () => {
     mounts = 0;
     const { receive } = useSettingsStore.getState();
-    const base = { language: "system", textSize: "normal", displayMode: "a", trayMetric: "memory" } as const;
+    const base = { language: "system", textSize: "normal", displayMode: "a", trayMetric: "memory", scanDownloads: false, scanNodeModules: false } as const;
     receive({ settings: base, locale: "pt-BR", revision: 0 });
     render(<FromStore />);
     expect(screen.getByText("Ajustes")).toHaveAttribute("lang", "pt-BR");

@@ -16,6 +16,8 @@ fn main() {
             "get_app_icons",
             "open_activity_monitor",
             "quit_app",
+            "allow_downloads",
+            "relaunch_breathbar",
         ]));
     tauri_build::try_build(attributes).expect("failed to run tauri-build");
 }

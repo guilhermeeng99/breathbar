@@ -13,6 +13,7 @@ use self::apps::AppsDto;
 use self::health::HealthReportDto;
 use self::storage::StorageDto;
 use crate::health::HealthReport;
+use crate::privacy::AccessState;
 use crate::processes::ProcessSnapshot;
 use crate::quit::QuitInputs;
 use crate::sampler::Sample;
@@ -33,7 +34,8 @@ pub struct PanelSnapshot {
 
 /// Pure. `report` is the shown report (`tray::shown_report`, §3.2);
 /// `processes_unavailable` is `AppState`'s flag (SPEC-0011 §3.3); `quit` the
-/// tracker's phases and the deny context (SPEC-0014 §3.2).
+/// tracker's phases and the deny context (SPEC-0014 §3.2); `access` the
+/// access state (SPEC-0019 §3.6).
 pub fn build(
     sample: &Sample,
     processes: Option<&ProcessSnapshot>,
@@ -41,13 +43,14 @@ pub fn build(
     report: &HealthReport,
     seq: u64,
     quit: &QuitInputs,
+    access: &AccessState,
 ) -> PanelSnapshot {
     PanelSnapshot {
         seq,
         at_unix: sample.wall,
         health: HealthReportDto::from_report(report),
         apps: apps::build(sample, processes, processes_unavailable, quit),
-        storage: storage::build(sample.disk.as_ref(), report),
+        storage: storage::build(sample.disk.as_ref(), report, access),
     }
 }
 
@@ -63,7 +66,7 @@ impl PanelSnapshot {
 
 /// The fixtures shared with Vitest and the debug fixture mode (§3.4).
 #[cfg(test)]
-pub const FIXTURES: [(&str, &str); 7] = [
+pub const FIXTURES: [(&str, &str); 8] = [
     (
         "snapshot-ok",
         include_str!("../../src/test/fixtures/snapshot-ok.json"),
@@ -91,6 +94,10 @@ pub const FIXTURES: [(&str, &str); 7] = [
     (
         "snapshot-quit",
         include_str!("../../src/test/fixtures/snapshot-quit.json"),
+    ),
+    (
+        "snapshot-access",
+        include_str!("../../src/test/fixtures/snapshot-access.json"),
     ),
 ];
 
@@ -140,8 +147,16 @@ mod tests {
     fn json_shape() {
         let (s, r) = ok_report();
         let mut sample = s.sample.clone();
-        let v =
-            serde_json::to_value(build(&sample, None, false, &r, 3, &QuitInputs::test())).unwrap();
+        let v = serde_json::to_value(build(
+            &sample,
+            None,
+            false,
+            &r,
+            3,
+            &QuitInputs::test(),
+            &AccessState::default(),
+        ))
+        .unwrap();
         assert_eq!(v["seq"], 3);
         assert_eq!(v["atUnix"], sample.wall);
         assert_eq!(v["health"]["verdict"], "ok");
@@ -161,8 +176,16 @@ mod tests {
         assert_eq!(storage["forecastDays"], Value::Null);
 
         sample.disk = None;
-        let v =
-            serde_json::to_value(build(&sample, None, false, &r, 3, &QuitInputs::test())).unwrap();
+        let v = serde_json::to_value(build(
+            &sample,
+            None,
+            false,
+            &r,
+            3,
+            &QuitInputs::test(),
+            &AccessState::default(),
+        ))
+        .unwrap();
         assert_eq!(v["storage"], Value::Null);
     }
 
@@ -185,7 +208,15 @@ mod tests {
     fn rows_are_the_union_in_memory_order() {
         let (s, r) = ok_report();
         let p = thirty_apps();
-        let snap = build(&s.sample, Some(&p), false, &r, 1, &QuitInputs::test());
+        let snap = build(
+            &s.sample,
+            Some(&p),
+            false,
+            &r,
+            1,
+            &QuitInputs::test(),
+            &AccessState::default(),
+        );
         let v = serde_json::to_value(&snap).unwrap();
         assert_eq!(v["apps"]["status"], "ready");
         assert_eq!(v["apps"]["systemBucketBytes"], 7 * MB_TEST);
@@ -205,7 +236,15 @@ mod tests {
             days: 12,
             decline_per_day: 1,
         });
-        let snap = build(&s.sample, None, false, &r, 1, &QuitInputs::test());
+        let snap = build(
+            &s.sample,
+            None,
+            false,
+            &r,
+            1,
+            &QuitInputs::test(),
+            &AccessState::default(),
+        );
         assert_eq!(snap.storage.unwrap().forecast_days, Some(12));
     }
 

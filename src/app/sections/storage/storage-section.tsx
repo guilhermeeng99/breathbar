@@ -8,6 +8,7 @@ import { useLocale, useT } from "@/lib/i18n-context";
 import { openSystemSettings, type StorageDto } from "@/lib/ipc";
 import { levelWordsKey, storageHeadline, storageSegments } from "@/lib/storage";
 import { usePanelStore } from "@/stores/panel-store";
+import { AccessRow } from "./access-row";
 import { StorageBar } from "./storage-bar";
 
 /** How long after `panel:shown` a missing disk sample counts as unreadable. */
@@ -123,7 +124,8 @@ function Body({ storage }: { storage: StorageDto }) {
 /**
  * The Armazenamento section (SPEC-0012 §3.4): bar, Finder's free number (or
  * the real one when that is what keeps the disk Critical), size and forecast,
- * the level in words, Detalhes and the manage button.
+ * the level in words, Detalhes and the manage button; SPEC-0019's
+ * "Lugares que não consigo ver" row at the end.
  */
 export function StorageSection() {
   const t = useT();
@@ -151,6 +153,8 @@ export function StorageSection() {
         <p role="status" aria-live="polite" className="storage-status text-secondary">
           {manage.failed ? t("storage.openFailed") : ""}
         </p>
+        {/* SPEC-0019 §3.6: at the end until SPEC-0020 moves it into its slot. */}
+        {storage && <AccessRow access={storage.access} />}
       </Section>
     </div>
   );

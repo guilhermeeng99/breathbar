@@ -122,7 +122,37 @@
     "error": {
       "save": "Couldn't save that change. Try again.",
       "load": "Couldn't read your settings. Close this window and open it again."
+    },
+    "storage": {
+      "title": "Storage",
+      "downloads": "Measure the Downloads folder",
+      "downloadsNote": "macOS permission: Privacy & Security › Files and Folders.",
+      "nodeModules": "Look for node_modules folders in projects",
+      "nodeModulesNote": "Skips Desktop, Documents and Downloads; takes longer."
     }
+  },
+  "access": {
+    "title": "Places I can't see ({count})",
+    "whyFda": "macOS protects places like the Trash, Mail and iPhone backups. To let me measure them too, give Breathbar Full Disk Access.",
+    "optional": "It's optional: everything else works without it. I only read sizes, never contents, and nothing leaves your Mac.",
+    "step1": "Click Open Settings.",
+    "step2": "Turn on Breathbar in the list. If it isn't there, click + and choose Breathbar in Applications.",
+    "step3": "When macOS asks, let Breathbar reopen.",
+    "openSettings": "Open Settings",
+    "awaiting": "Already turned it on? macOS only gives access after Breathbar reopens. The icon disappears for a moment and comes back.",
+    "relaunch": "Reopen Breathbar",
+    "whySystem": "macOS doesn't let any app read these places.",
+    "list": "Which places",
+    "more": "and {count} more",
+    "reason": {
+      "fullDiskAccess": "needs Full Disk Access",
+      "downloadsNotAllowed": "not checked: I need your OK",
+      "downloadsDenied": "you didn't allow it in Privacy & Security › Files and Folders",
+      "system": "protected by the system"
+    },
+    "allowDownloads": "Allow",
+    "allowDownloadsLabel": "Let Breathbar measure the Downloads folder",
+    "downloadsNote": "macOS will ask whether Breathbar can access your Downloads folder."
   },
   "storage": {
     "title": "Storage",

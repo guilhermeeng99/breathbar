@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-relaunch-breathbar"
+description = "Enables the relaunch_breathbar command without any pre-configured scope."
+commands.allow = ["relaunch_breathbar"]
+
+[[permission]]
+identifier = "deny-relaunch-breathbar"
+description = "Denies the relaunch_breathbar command without any pre-configured scope."
+commands.deny = ["relaunch_breathbar"]

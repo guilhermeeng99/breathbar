@@ -1,0 +1,2 @@
+/* SPEC-0019 §3.7: shown by macOS when the user turns on the Downloads opt-in. */
+"NSDownloadsFolderUsageDescription" = "Breathbar measures the size of files in Downloads to show what takes up space. It doesn't read their contents.";

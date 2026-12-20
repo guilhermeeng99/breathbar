@@ -13,5 +13,8 @@
 		<string>pt-BR</string>
 		<string>en</string>
 	</array>
+	<!-- SPEC-0019 §3.7: the Downloads prompt appears only after the user turns the opt-in on. Localised in macos/*.lproj/InfoPlist.strings. -->
+	<key>NSDownloadsFolderUsageDescription</key>
+	<string>Breathbar measures the size of files in Downloads to show what takes up space. It doesn't read their contents.</string>
 </dict>
 </plist>

@@ -1,5 +1,6 @@
 //! SPEC-0019 AC-1, AC-2, AC-3 (classification), AC-4 (`BeforeScan` part) and
-//! AC-21, written with SPEC-0018 (which merges first).
+//! AC-21, written with SPEC-0018 (which merges first). `refresh` and the
+//! hooks (AC-4, AC-5, AC-10, AC-11) are in `hooks_tests.rs`.
 
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -281,33 +282,6 @@ fn fake_fda_is_read_only_in_debug_builds() {
     );
 }
 
-#[test]
-fn refresh_before_scan_probes_on_the_caller_thread() {
-    assert_eq!(AccessState::default().fda, FdaState::Unknown);
-    assert!(AccessState::default().checked_at.is_none());
-    struct ThreadOpener(RefCell<Vec<std::thread::ThreadId>>);
-    impl Opener for ThreadOpener {
-        fn open_dir(&self, _: &Path, _: &str) -> Result<(), i32> {
-            self.0.borrow_mut().push(std::thread::current().id());
-            Err(libc::EPERM)
-        }
-    }
-    let shared = crate::state::SharedAppState::default();
-    let opener = ThreadOpener(RefCell::new(Vec::new()));
-    let got = refresh_with(&shared, Path::new(HOME), &opener, Trigger::BeforeScan);
-    assert_eq!(got, FdaState::Denied);
-    assert!(
-        opener
-            .0
-            .borrow()
-            .iter()
-            .all(|t| *t == std::thread::current().id())
-    );
-    let s = crate::state::lock(&shared);
-    assert_eq!(s.access.fda, FdaState::Denied);
-    assert!(s.access.checked_at.is_some());
-}
-
 /// Prints the real `FdaState` of the process running it (no assertion).
 #[test]
 #[ignore = "prints the live probe"]
@@ -334,4 +308,21 @@ fn real_opener_refuses_symlinked_ancestor() {
     // A real directory still opens (the temp home itself may be below a symlink).
     assert_eq!(fda::RealOpener.open_dir(&home, ".Trash"), Ok(()));
     let _ = std::fs::remove_dir_all(&base);
+}
+
+/// SPEC-0019 AC-12 (source side; `plutil` on the built bundle is in §7).
+#[test]
+fn downloads_purpose_string_in_both_languages() {
+    const KEY: &str = "NSDownloadsFolderUsageDescription";
+    assert!(include_str!("../../Info.plist").contains(KEY));
+    let en = include_str!("../../macos/en.lproj/InfoPlist.strings");
+    let pt = include_str!("../../macos/pt-BR.lproj/InfoPlist.strings");
+    assert!(en.contains(KEY) && en.contains("doesn't read their contents"));
+    assert!(pt.contains(KEY) && pt.contains("não lê o conteúdo"));
+    let conf = include_str!("../../tauri.conf.json");
+    for lang in ["en", "pt-BR"] {
+        assert!(conf.contains(&format!(
+            "\"Resources/{lang}.lproj/InfoPlist.strings\": \"macos/{lang}.lproj/InfoPlist.strings\""
+        )));
+    }
 }

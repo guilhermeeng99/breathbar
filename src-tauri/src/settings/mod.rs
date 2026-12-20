@@ -1,5 +1,6 @@
 //! The user's settings (SPEC-0013 §3.1): language, text size, menu bar
-//! display mode and the mode C metric (SPEC-0017). PURE: types, defaults and `effective_locale`. The file lives
+//! display mode, the mode C metric (SPEC-0017) and the storage opt-ins
+//! (SPEC-0019 §3.7). PURE: types, defaults and `effective_locale`. The file lives
 //! in `file.rs`, the managed state and the apply chain in `apply.rs`.
 
 pub mod apply;
@@ -48,6 +49,14 @@ pub struct Settings {
     /// The number of mode C (SPEC-0017), kept in every mode.
     #[serde(default)]
     pub tray_metric: TrayMetric,
+    /// The Downloads opt-in (SPEC-0019 §3.7, FR-40): the scanner may open
+    /// `~/Downloads`. Turning it on runs one prompt-causing open at once.
+    #[serde(default)]
+    pub scan_downloads: bool,
+    /// The `node_modules` opt-in (SPEC-0019 §3.7, FR-40), read by SPEC-0018's
+    /// `ScanOptions.node_modules` at the start of each scan.
+    #[serde(default)]
+    pub scan_node_modules: bool,
 }
 
 /// The `set_settings` input: only the fields being changed. Strict: unknown
@@ -59,6 +68,8 @@ pub struct SettingsPatch {
     pub text_size: Option<TextSize>,
     pub display_mode: Option<DisplayMode>,
     pub tray_metric: Option<TrayMetric>,
+    pub scan_downloads: Option<bool>,
+    pub scan_node_modules: Option<bool>,
 }
 
 impl Settings {
@@ -68,6 +79,8 @@ impl Settings {
             text_size: patch.text_size.unwrap_or(self.text_size),
             display_mode: patch.display_mode.unwrap_or(self.display_mode),
             tray_metric: patch.tray_metric.unwrap_or(self.tray_metric),
+            scan_downloads: patch.scan_downloads.unwrap_or(self.scan_downloads),
+            scan_node_modules: patch.scan_node_modules.unwrap_or(self.scan_node_modules),
         }
     }
 

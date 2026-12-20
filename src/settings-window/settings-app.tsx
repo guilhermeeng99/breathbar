@@ -4,6 +4,7 @@ import { useT } from "@/lib/i18n-context";
 import { type Settings, type SettingsPatch, saveSettings, TRAY_METRICS } from "@/lib/settings";
 import { TEXT_SIZES } from "@/lib/text-size";
 import { selectDegraded, selectSettings, useSettingsStore } from "@/stores/settings-store";
+import { StorageFieldset } from "./storage-fieldset";
 
 /** `settings_ready` is called once per WebView, also under StrictMode. */
 let readySent = false;
@@ -37,7 +38,7 @@ type GroupProps = {
   options: Option[];
   checked: string;
   disabled: boolean;
-  onPick: (field: Field, value: string) => void;
+  onPick: (field: Field, value: string | boolean) => void;
   /** The checked radio of the first group, for initial focus. */
   checkedRef?: (el: HTMLInputElement | null) => void;
   /** A group nested inside another option (the mode C metric). */
@@ -75,7 +76,8 @@ function Group({ field, legend, options, checked, disabled, onPick, checkedRef, 
 
 /**
  * The Settings window (SPEC-0013 §3.10, UX §4): display (with the mode C
- * metric and the mode D notch note, SPEC-0017), text size, language.
+ * metric and the mode D notch note, SPEC-0017), text size, language, and
+ * "Armazenamento" (SPEC-0019 §3.7; before "Sobre" once that exists).
  * A choice applies at once (no Save button); saves are serialised, one
  * `set_settings` in flight at a time, each with only its own field.
  */
@@ -90,7 +92,7 @@ export function SettingsApp() {
   const inFlight = useRef(0);
   const firstChecked = useRef<HTMLInputElement | null>(null);
 
-  const pick = useCallback((field: Field, value: string) => {
+  const pick = useCallback((field: Field, value: string | boolean) => {
     const patch = { [field]: value } as SettingsPatch;
     setPending((p) => ({ ...p, ...patch }));
     inFlight.current += 1;
@@ -219,6 +221,12 @@ export function SettingsApp() {
             { value: "pt-BR", label: t("settings.language.ptBR") },
             { value: "en", label: t("settings.language.en") },
           ]}
+        />
+        <StorageFieldset
+          scanDownloads={shown.scanDownloads}
+          scanNodeModules={shown.scanNodeModules}
+          disabled={degraded}
+          onToggle={pick}
         />
         {alert !== null && (
           <p key={saveFailures} role="alert" className="settings-alert">

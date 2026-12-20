@@ -57,7 +57,11 @@
     ],
     "macOS": {
       "minimumSystemVersion": "14.0",
-      "hardenedRuntime": true
+      "hardenedRuntime": true,
+      "files": {
+        "Resources/en.lproj/InfoPlist.strings": "macos/en.lproj/InfoPlist.strings",
+        "Resources/pt-BR.lproj/InfoPlist.strings": "macos/pt-BR.lproj/InfoPlist.strings"
+      }
     }
   }
 }

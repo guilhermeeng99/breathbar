@@ -13,6 +13,10 @@ export type Settings = {
   textSize: TextSize;
   displayMode: DisplayMode;
   trayMetric: TrayMetric;
+  /** SPEC-0019 §3.7: the Downloads opt-in (macOS asks once it is turned on). */
+  scanDownloads: boolean;
+  /** SPEC-0019 §3.7: the `node_modules` opt-in (FR-40). */
+  scanNodeModules: boolean;
 };
 export type SettingsPatch = Partial<Settings>;
 /** `revision` −1 marks a degraded view (the load failed). */
@@ -23,6 +27,8 @@ export const DEFAULT_SETTINGS: Settings = {
   textSize: "normal",
   displayMode: "a",
   trayMetric: "memory",
+  scanDownloads: false,
+  scanNodeModules: false,
 };
 
 export const LANGUAGES: readonly LanguagePref[] = ["system", "pt-BR", "en"];
@@ -39,7 +45,9 @@ function isSettings(value: unknown): value is Settings {
     (LANGUAGES as readonly unknown[]).includes(value.language) &&
     isTextSize(value.textSize) &&
     (DISPLAY_MODES as readonly unknown[]).includes(value.displayMode) &&
-    (TRAY_METRICS as readonly unknown[]).includes(value.trayMetric)
+    (TRAY_METRICS as readonly unknown[]).includes(value.trayMetric) &&
+    typeof value.scanDownloads === "boolean" &&
+    typeof value.scanNodeModules === "boolean"
   );
 }
 

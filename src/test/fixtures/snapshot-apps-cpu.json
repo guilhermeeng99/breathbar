@@ -666,6 +666,13 @@
     "realFree": 110000000000,
     "forecastDays": null,
     "level": "ok",
-    "byRealFree": false
+    "byRealFree": false,
+    "access": {
+      "fda": "unknown",
+      "awaitingGrant": false,
+      "scanned": false,
+      "places": [],
+      "blockedCount": 0
+    }
   }
 }

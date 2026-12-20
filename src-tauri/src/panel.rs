@@ -257,6 +257,8 @@ pub fn show(app: &AppHandle) {
         with_state(app, |s| s.mark_shown(placement));
         sampler::notify(app, Msg::PanelShown);
         let _ = app.emit_to(WINDOW_LABEL, "panel:shown", ());
+        // SPEC-0019 §3.4: re-probe Full Disk Access in the background.
+        crate::privacy::refresh(app, crate::privacy::Trigger::PanelShown);
     });
 }
 
