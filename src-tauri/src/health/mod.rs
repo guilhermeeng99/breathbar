@@ -136,6 +136,9 @@ pub struct DimState<L> {
     pub level: L,
     pub since: Instant,
     pub since_wall: u64,
+    /// SPEC-0015 §3.2: the level is kept only by `EXIT_HOLD` (every active
+    /// rule at that level is clearing). Thermal and storage: always false.
+    pub clearing: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -158,6 +161,17 @@ pub struct HealthReport {
     pub cpu_hot_apps: Vec<String>,
     /// The gated forecast: `None` while storage is Critical (SPEC-0008 §3.5).
     pub forecast: Option<Forecast>,
+    /// Every active R6 rule, untruncated, sorted by `key` (SPEC-0015 §3.2).
+    pub runaways: Vec<Runaway>,
+}
+
+/// One active runaway rule: `name` is the `AppUsage.name`, `since_wall` the
+/// streak start (SPEC-0015 §3.2).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Runaway {
+    pub key: String,
+    pub name: String,
+    pub since_wall: u64,
 }
 
 impl HealthReport {

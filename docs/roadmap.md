@@ -135,7 +135,9 @@ Specs:
 - [`SPEC-0014`](specs/SPEC-0014-quit-and-force-quit.md) Quit / force quit with
   deny-list and confirmations — implemented; on-screen checks AC-11…AC-14 and
   AC-16 (part), and owner checks AC-17…AC-19 pending
-- `SPEC-0015` Notification policy & delivery (plain notifications via plugin)
+- [`SPEC-0015`](specs/SPEC-0015-notifications.md) Notification policy & delivery
+  (plain notifications via plugin) — implemented; live delivery checks
+  AC-14…AC-20 are owner checks (pending)
 - `SPEC-0016` Launch at login (`SMAppService`) and onboarding screen
 - [`SPEC-0017`](specs/SPEC-0017-display-modes-c-and-d.md) Display modes C and D
   — implemented (owner checks pending)
@@ -143,14 +145,18 @@ Specs:
   identity: create the certificate, back it up, local signing script, CI secret
   (runbook: [code signing](process/code-signing.md))
   ([ADR-0011](architecture/decisions/0011-free-distribution-self-signed.md))
+- `SPEC-0025` (conditional) UNUserNotificationCenter delivery; written only if
+  SPEC-0015 AC-14 or AC-20 fails
 
 Covers: FR-3 (C, D), FR-30…FR-32, FR-50, FR-51, FR-60, FR-64, NFR-9 (identity), NFR-11.
 
 Exit criteria:
-- [ ] Notification policy unit-tested (hysteresis, cooldown, daily cap)
+- [x] Notification policy unit-tested (hysteresis, cooldown, daily cap) — SPEC-0015 AC-1…AC-6
 - [ ] Quitting an app with unsaved changes shows its own save dialog (graceful)
 - [ ] Launch at login and notifications verified on a bundle signed with the
-      project certificate (`bun tauri build`); fallbacks applied if not
+      project certificate (`scripts/sign-local.sh`, release or `--debug`; same
+      designated requirement, SPEC-0024 AC-9); fallbacks applied or, for
+      notifications, SPEC-0025 started
 - [ ] Two builds signed with the same certificate report the same designated
       requirement (`codesign -d -r-`)
 

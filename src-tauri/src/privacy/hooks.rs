@@ -229,8 +229,8 @@ pub fn recheck_downloads<E: Env>(env: &E) -> bool {
 pub fn on_settings_changed_with<E: Env>(
     env: &E,
     spawner: &dyn Spawn,
-    old: Settings,
-    new: Settings,
+    old: &Settings,
+    new: &Settings,
 ) {
     if !old.scan_downloads && new.scan_downloads {
         on_downloads_enabled(env, spawner);
@@ -241,7 +241,7 @@ pub fn on_settings_changed_with<E: Env>(
     }
 }
 
-pub fn on_settings_changed(app: &AppHandle, old: Settings, new: Settings) {
+pub fn on_settings_changed(app: &AppHandle, old: &Settings, new: &Settings) {
     on_settings_changed_with(app, &ThreadSpawn, old, new);
 }
 

@@ -18,6 +18,8 @@
     "allow-get-app-icons",
     "allow-open-activity-monitor",
     "allow-quit-app",
+    "allow-set-app-muted",
+    "notification:allow-is-permission-granted",
     "allow-allow-downloads",
     "allow-relaunch-breathbar"
   ]

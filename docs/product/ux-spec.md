@@ -147,9 +147,11 @@ is not shown in the list (technical word, §6). Hidden when OK and replaced by
   value); in memory it is always shown and reads "não medido agora" / "not
   measured right now" when it is 0 (SPEC-0011 §3.1).
 - Row hover reveals **Sair** (FR-30), a pointer shortcut. Every app row has a
-  chevron (SPEC-0014): its expanded region starts with an action bar
-  **Sair do {app}** (the keyboard and VoiceOver path), then the helper
-  processes (FR-15). Sair opens an inline confirmation ("Sair do {app}?",
+  chevron (SPEC-0014, SPEC-0015): its expanded region holds, in order, an
+  action bar **Sair do {app}** (quittable rows; the keyboard and VoiceOver
+  path), the helper processes (two or more; FR-15) and the checkbox **Não
+  avisar sobre este app** (always, outside the actions group). The aggregate
+  rows have no chevron. Sair opens an inline confirmation ("Sair do {app}?",
   focus on **Cancelar**, Esc cancels); a status line under the name says
   "Saindo…", "{app} fechou." or, after ~5 s, "ainda está aberto" with
   **Forçar saída…** (second confirmation, red button) and **Deixar aberto**.
@@ -198,7 +200,10 @@ quits. In M3 (SPEC-0013) it has the first three rows; the others join in M4.
   Spotlight."
 - Tamanho do texto: Normal / Grande / Muito grande (root `rem` × 1.0 / 1.15 / 1.3)
 - Idioma: Sistema / Português (Brasil) / English
-- Notificações: on/off; muted apps list
+- Notificações (SPEC-0015): "Avisar quando algo precisar de atenção" (on by
+  default) with the hint "No máximo 3 avisos por dia. O macOS também controla
+  os avisos em Ajustes do Sistema › Notificações."; "Apps silenciados", one row
+  per muted app with **Voltar a avisar** ("Nenhum app silenciado." when empty)
 - Abrir ao iniciar sessão
 - Armazenamento: medir a pasta Downloads; procurar pastas node_modules (both
   off by default, each with a short note; SPEC-0019)
@@ -236,8 +241,22 @@ come from the shared locale catalog. Clicking a notification opens the panel.
 | Overall `Critical` (memory/thermal) | Seu Mac está sobrecarregado | {reason} |
 | Runaway app | {app} está pesando | {app} usa o processador em segundo plano há {minutes} min. |
 
-Settings offer a global on/off switch and a list of muted apps; each app row in the
-panel's expanded view has "Não avisar sobre este app".
+English (SPEC-0015 §3.9): "Disk almost full" / "{available} left. See what is
+taking up space."; "Disk full" / "Only {available} left. Your Mac may freeze and
+cannot update."; "Your Mac is overloaded" / {reason}; "{app} is weighing on your
+Mac" / "{app} has been using the processor in the background for {minutes}
+min.". `{reason}` is the verdict card's sentence (memory, swap or very hot), plus
+"Quem mais usa: {app}." for a memory reason with a culprit, else "O Mac está sem
+folga e tudo pode ficar lento.". Without a free-space value the storage bodies
+drop the first sentence. Notifications are silent; Focus and Do Not Disturb are
+handled by macOS.
+
+Settings offer a global on/off switch (on by default) and a list of muted apps;
+every app row in the panel's expanded view (all app rows expand, SPEC-0015 §3.8)
+has "Não avisar sobre este app". No notification is posted while the panel is
+open or a Breathbar window (Settings) is focused; such an event is dropped, not
+delayed. If the click handler fails SPEC-0015's energy check (AC-18), a click on
+a notification does nothing in Breathbar (recorded here if it happens).
 
 ## 8. Accessibility (NFR-5)
 

@@ -17,6 +17,7 @@ fn dim<L>(level: L) -> DimState<L> {
         level,
         since: Instant::now(),
         since_wall: 0,
+        clearing: false,
     }
 }
 
@@ -34,6 +35,7 @@ fn report(memory: Level, cpu: Level, storage: StorageLevel) -> HealthReport {
         reasons: Vec::new(),
         cpu_hot_apps: Vec::new(),
         forecast: None,
+        runaways: Vec::new(),
     }
 }
 

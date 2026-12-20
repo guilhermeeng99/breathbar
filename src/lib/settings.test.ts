@@ -3,10 +3,26 @@ import { describe, expect, it, vi } from "vitest";
 import en from "../../locales/en.json";
 import ptBR from "../../locales/pt-BR.json";
 import { flatten } from "./locale-parity";
-import { DEFAULT_SETTINGS, isSettingsView, loadSettings, saveSettings, type SettingsView } from "./settings";
+import {
+  DEFAULT_SETTINGS,
+  isSettingsView,
+  loadSettings,
+  saveSettings,
+  type SettingsView,
+  setAppMuted,
+} from "./settings";
 
 const VIEW: SettingsView = {
-  settings: { language: "en", textSize: "large", displayMode: "b", trayMetric: "cpu", scanDownloads: false, scanNodeModules: false },
+  settings: {
+    language: "en",
+    textSize: "large",
+    displayMode: "b",
+    trayMetric: "cpu",
+    notificationsEnabled: true,
+    mutedApps: [{ key: "exe:/usr/bin/yes", name: "yes" }],
+    scanDownloads: false,
+    scanNodeModules: false,
+  },
   locale: "en",
   revision: 3,
 };
@@ -94,6 +110,45 @@ describe("isSettingsView", () => {
   });
 });
 
+describe("notifications in the settings (SPEC-0015 AC-10)", () => {
+  it("defaults: on, nothing muted", () => {
+    expect(DEFAULT_SETTINGS.notificationsEnabled).toBe(true);
+    expect(DEFAULT_SETTINGS.mutedApps).toEqual([]);
+  });
+
+  it("isSettingsView checks the two fields", () => {
+    expect(isSettingsView(VIEW)).toBe(true);
+    const bad = [
+      { ...VIEW.settings, notificationsEnabled: "yes" },
+      { ...VIEW.settings, mutedApps: {} },
+      { ...VIEW.settings, mutedApps: [{ name: "yes" }] },
+      { ...VIEW.settings, mutedApps: [{ key: "k", name: 3 }] },
+      { language: "en", textSize: "large", displayMode: "b", trayMetric: "cpu" },
+    ];
+    for (const settings of bad) expect(isSettingsView({ ...VIEW, settings })).toBe(false);
+  });
+
+  it("mutedApps is not a patch field", () => {
+    vi.mocked(invoke).mockResolvedValueOnce(VIEW);
+    // @ts-expect-error `mutedApps` changes only through set_app_muted.
+    void saveSettings({ mutedApps: [] });
+    // The switch is.
+    vi.mocked(invoke).mockResolvedValueOnce(VIEW);
+    void saveSettings({ notificationsEnabled: false });
+    expect(invoke).toHaveBeenLastCalledWith("set_settings", { patch: { notificationsEnabled: false } });
+  });
+
+  it("setAppMuted sends only key and muted and validates the reply", async () => {
+    vi.mocked(invoke).mockResolvedValueOnce(VIEW);
+    await expect(setAppMuted("exe:/usr/bin/yes", true)).resolves.toEqual(VIEW);
+    expect(invoke).toHaveBeenCalledWith("set_app_muted", { key: "exe:/usr/bin/yes", muted: true });
+    vi.mocked(invoke).mockRejectedValueOnce("full");
+    await expect(setAppMuted("k", true)).rejects.toBe("full");
+    vi.mocked(invoke).mockResolvedValueOnce({});
+    await expect(setAppMuted("k", false)).rejects.toThrow();
+  });
+});
+
 // Every non-test source file under src/, as text (Vite's glob; no Node types).
 const sources = import.meta.glob<string>(["/src/**/*.{ts,tsx}", "!**/*.test.{ts,tsx}"], {
   query: "?raw",
@@ -110,10 +165,10 @@ describe("AC-10", () => {
     expect(users).toEqual([]);
   });
 
-  it("both catalogs have the 26 settings.* keys and no settings.open or settings.display.soon", () => {
+  it("both catalogs have the 33 settings.* keys (7 from SPEC-0015, 5 from SPEC-0019) and no settings.open or settings.display.soon", () => {
     for (const catalog of [ptBR, en]) {
       const keys = [...flatten(catalog).keys()].filter((k) => k.startsWith("settings."));
-      expect(keys).toHaveLength(26);
+      expect(keys).toHaveLength(33);
       expect(keys).not.toContain("settings.open");
       expect(keys).not.toContain("settings.display.soon");
     }

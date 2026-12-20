@@ -3,6 +3,7 @@
 //! and `{name}` placeholders.
 
 pub mod format;
+pub mod names;
 
 use std::collections::{HashMap, HashSet};
 use std::fmt;
@@ -32,8 +33,7 @@ impl I18n {
         }
     }
 
-    /// Read by SPEC-0015's notifications when they are built.
-    #[cfg_attr(not(test), allow(dead_code))]
+    /// Read by the notifications when they are built (SPEC-0015 §3.6).
     pub fn current(&self) -> Locale {
         *self.current.read().unwrap_or_else(|p| p.into_inner())
     }

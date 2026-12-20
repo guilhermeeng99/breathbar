@@ -1,10 +1,14 @@
 //! The user's settings (SPEC-0013 §3.1): language, text size, menu bar
-//! display mode, the mode C metric (SPEC-0017) and the storage opt-ins
-//! (SPEC-0019 §3.7). PURE: types, defaults and `effective_locale`. The file lives
-//! in `file.rs`, the managed state and the apply chain in `apply.rs`.
+//! display mode, the mode C metric (SPEC-0017), notifications and muted apps
+//! (SPEC-0015) and the storage opt-ins (SPEC-0019 §3.7). PURE: types,
+//! defaults and `effective_locale`. The file lives in `file.rs`, the managed
+//! state and the apply chain in `apply.rs`.
 
 pub mod apply;
 pub mod file;
+pub mod mute;
+
+use std::fmt;
 
 use serde::{Deserialize, Serialize};
 
@@ -36,8 +40,10 @@ pub enum TextSize {
 }
 
 /// `#[serde(default)]` serves the file parser only: later specs add fields
-/// without a version bump. Commands take a `SettingsPatch`.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+/// without a version bump. Commands take a `SettingsPatch`. Declaration order
+/// is the JSON order (SPEC-0015 §3.7 canonical order). Not `Copy` (the muted
+/// list); `Default` and `Debug` are hand-written (below).
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Settings {
     #[serde(default)]
@@ -49,6 +55,12 @@ pub struct Settings {
     /// The number of mode C (SPEC-0017), kept in every mode.
     #[serde(default)]
     pub tray_metric: TrayMetric,
+    /// FR-51: notifications on (default) or off (SPEC-0015).
+    #[serde(default = "default_notifications_enabled")]
+    pub notifications_enabled: bool,
+    /// Apps the user asked not to be notified about (SPEC-0015 §3.7).
+    #[serde(default)]
+    pub muted_apps: Vec<MutedApp>,
     /// The Downloads opt-in (SPEC-0019 §3.7, FR-40): the scanner may open
     /// `~/Downloads`. Turning it on runs one prompt-causing open at once.
     #[serde(default)]
@@ -59,8 +71,70 @@ pub struct Settings {
     pub scan_node_modules: bool,
 }
 
+/// Shared by the serde field default and `Settings::default()`, so a missing
+/// file, a moved-aside file and an old file all give `true`.
+fn default_notifications_enabled() -> bool {
+    true
+}
+
+impl Default for Settings {
+    /// Lists every field (struct-literal syntax: a new field is a compile error).
+    fn default() -> Self {
+        Settings {
+            language: LanguagePref::default(),
+            text_size: TextSize::default(),
+            display_mode: DisplayMode::default(),
+            tray_metric: TrayMetric::default(),
+            notifications_enabled: default_notifications_enabled(),
+            muted_apps: vec![],
+            scan_downloads: false,
+            scan_node_modules: false,
+        }
+    }
+}
+
+/// Redacting: muted-app keys contain paths and names are app names, and
+/// SPEC-0013 logs whole `Settings` values at `info`. The list is a count.
+impl fmt::Debug for Settings {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Settings")
+            .field("language", &self.language)
+            .field("text_size", &self.text_size)
+            .field("display_mode", &self.display_mode)
+            .field("tray_metric", &self.tray_metric)
+            .field("notifications_enabled", &self.notifications_enabled)
+            .field("muted_apps", &self.muted_apps.len())
+            .field("scan_downloads", &self.scan_downloads)
+            .field("scan_node_modules", &self.scan_node_modules)
+            .finish()
+    }
+}
+
+/// One muted app: `key` is an `AppUsage.key`, `name` its display name at the
+/// time it was muted. Unknown fields inside an entry are ignored (downgrade-safe).
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MutedApp {
+    pub key: String,
+    pub name: String,
+}
+
+impl fmt::Debug for MutedApp {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("MutedApp { .. }")
+    }
+}
+
+/// At most this many muted apps (SPEC-0015 §3.7).
+pub const MAX_MUTED: usize = 100;
+/// A muted key longer than this many bytes makes the file invalid.
+pub const MUTED_KEY_MAX: usize = 1024;
+/// Muted names are cut to (and must not exceed) this many characters.
+pub const MUTED_NAME_MAX: usize = 64;
+
 /// The `set_settings` input: only the fields being changed. Strict: unknown
 /// fields and unknown values are rejected; a missing field means "unchanged".
+/// `mutedApps` is not here: it changes through `set_app_muted` only.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct SettingsPatch {
@@ -68,17 +142,22 @@ pub struct SettingsPatch {
     pub text_size: Option<TextSize>,
     pub display_mode: Option<DisplayMode>,
     pub tray_metric: Option<TrayMetric>,
+    pub notifications_enabled: Option<bool>,
     pub scan_downloads: Option<bool>,
     pub scan_node_modules: Option<bool>,
 }
 
 impl Settings {
-    pub fn merged(self, patch: SettingsPatch) -> Settings {
+    pub fn merged(&self, patch: SettingsPatch) -> Settings {
         Settings {
             language: patch.language.unwrap_or(self.language),
             text_size: patch.text_size.unwrap_or(self.text_size),
             display_mode: patch.display_mode.unwrap_or(self.display_mode),
             tray_metric: patch.tray_metric.unwrap_or(self.tray_metric),
+            notifications_enabled: patch
+                .notifications_enabled
+                .unwrap_or(self.notifications_enabled),
+            muted_apps: self.muted_apps.clone(),
             scan_downloads: patch.scan_downloads.unwrap_or(self.scan_downloads),
             scan_node_modules: patch.scan_node_modules.unwrap_or(self.scan_node_modules),
         }
@@ -91,11 +170,16 @@ impl Settings {
             metric: self.tray_metric,
         }
     }
+
+    /// Whether `key` is muted.
+    pub fn is_muted(&self, key: &str) -> bool {
+        self.muted_apps.iter().any(|m| m.key == key)
+    }
 }
 
 /// What the WebViews get: the settings, the locale they resolve to, and the
 /// number of accepted changes in this run (0 at launch).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SettingsView {
     pub settings: Settings,

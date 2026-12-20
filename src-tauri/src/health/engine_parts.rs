@@ -42,6 +42,7 @@ impl HealthEngine {
             level: Level::Ok,
             since: now,
             since_wall: wall,
+            clearing: false,
         };
         let mut dims = self.dims.unwrap_or(Dims {
             memory: ok,
@@ -51,6 +52,7 @@ impl HealthEngine {
                 level: StorageLevel::Ok,
                 since: now,
                 since_wall: wall,
+                clearing: false,
             },
         });
         fn set<L: Copy + PartialEq + std::fmt::Debug>(
@@ -66,6 +68,7 @@ impl HealthEngine {
                     level,
                     since: now,
                     since_wall: wall,
+                    clearing: false,
                 };
             }
         }
@@ -73,6 +76,19 @@ impl HealthEngine {
         set(&mut dims.cpu, "cpu", cpu, now, wall);
         set(&mut dims.thermal, "thermal", thermal, now, wall);
         set(&mut dims.storage, "storage", storage, now, wall);
+        // SPEC-0015 §3.2: the level is kept only by the exit hold.
+        let held = |rules: &[&crate::health::rules::RuleState]| {
+            let mut active = rules.iter().filter(|r| r.is_active()).peekable();
+            active.peek().is_some() && active.all(|r| r.clearing())
+        };
+        dims.memory.clearing = match memory {
+            Level::Ok => false,
+            Level::Strained => held(&[&self.r1, &self.r3]),
+            Level::Critical => held(&[&self.r2, &self.r4]),
+        };
+        dims.cpu.clearing = cpu != Level::Ok
+            && (!self.r5.is_active() || self.r5.clearing())
+            && self.runaway.all_clearing();
         self.dims = Some(dims);
         dims
     }

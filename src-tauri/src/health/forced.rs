@@ -6,8 +6,8 @@ use super::{Dimension, HealthReport, Level, Reason, ReasonKind, Severity};
 use crate::processes::ProcessSnapshot;
 
 impl HealthReport {
-    /// The report the tray shows under a forced level. Storage, `cpu_hot_apps`
-    /// and `forecast` stay real; memory takes the level, CPU and thermal go Ok;
+    /// The report the tray shows under a forced level. Storage, `cpu_hot_apps`,
+    /// `runaways` and `forecast` stay real; memory takes the level, CPU and thermal go Ok;
     /// one `MemoryPressure` reason with the real memory culprits (none for Ok).
     pub fn forced(&self, level: Level, processes: Option<&ProcessSnapshot>) -> HealthReport {
         let mut r = self.clone();
@@ -15,6 +15,10 @@ impl HealthReport {
         r.dims.memory.level = level;
         r.dims.cpu.level = Level::Ok;
         r.dims.thermal.level = Level::Ok;
+        // SPEC-0015 §3.2: the overridden dimensions are not clearing.
+        r.dims.memory.clearing = false;
+        r.dims.cpu.clearing = false;
+        r.dims.thermal.clearing = false;
         let severity = match level {
             Level::Ok => {
                 r.reasons.clear();

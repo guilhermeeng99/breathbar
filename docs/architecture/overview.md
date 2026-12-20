@@ -71,7 +71,9 @@ breathbar/
 │   │   │                     #   engine, windows, rules, causes, ranking, forced,
 │   │   │                     #   thresholds; forecast/ = SPEC-0008 history + trend
 │   │   ├── forecast_io.rs    # the forecast's impure side: localtime_r, history file
-│   │   ├── notify/           # notification policy (pure) + delivery
+│   │   ├── notify/           # notifications (SPEC-0015): policy, ledger, text,
+│   │   │                     #   focus (pure); store (notify-state.json), deliver
+│   │   │                     #   (tauri-plugin-notification, dry run in debug)
 │   │   ├── storage_scan/     # category scanner (M5)
 │   │   ├── icons/            # app icons (SPEC-0011, M3); names live in processes/
 │   │   ├── quit/             # quit/force quit (SPEC-0014, M4): deny-list, planner and
@@ -112,9 +114,13 @@ flowchart LR
    `forecast_io.rs` when it changed), then `HealthEngine::step` runs, then the tray
    renders (SPEC-0007 §3.10).
 2. The engine returns a `HealthReport { verdict, since, dims, reasons,
-   cpu_hot_apps, forecast }`, stored in `AppState.health`.
+   cpu_hot_apps, forecast, runaways }` (dimensions carry `clearing`,
+   SPEC-0015 §3.2), stored in `AppState.health`.
 3. Rust updates the **tray** only when the rendered output changed (dedupe).
-4. The **notification policy** (pure) decides whether to notify.
+4. The **notification policy** (pure, `notify::policy`) reads the engine's real
+   report (never the forced one) and decides whether to notify; the publisher
+   saves `notify-state.json` when it changed and posts through
+   `tauri-plugin-notification` (SPEC-0015).
 5. The latest report + top-apps snapshot live in a `Mutex<AppState>`.
 6. Rust creates, positions, shows and hides the panel itself and tracks whether it
    is visible ([SPEC-0002](../specs/SPEC-0002-menu-bar-and-panel.md)). On
@@ -146,7 +152,7 @@ Thermal and power state changes are event-driven (`NSProcessInfo` notifications)
 - DTOs: `#[derive(Serialize)] #[serde(rename_all = "camelCase")]`, mirrored by
   TypeScript types in `src/lib/ipc.ts`.
 - Events: `health:update`, `panel:will-show`, `panel:shown`, `panel:hidden`, `settings:changed` (payload `SettingsView`, to every WebView; SPEC-0013).
-- Capabilities: `capabilities/main.json` (window `main`) and `capabilities/settings.json` (window `settings`); the panel cannot call `set_settings`.
+- Capabilities: `capabilities/main.json` (window `main`) and `capabilities/settings.json` (window `settings`); the panel cannot call `set_settings`. Every WebView capability grants `notification:allow-is-permission-granted` only (the plugin's injected script asks it at load); no WebView can post a notification (SPEC-0015 §3.10). Events are unchanged by SPEC-0015.
 
 Initial command surface:
 
@@ -161,8 +167,9 @@ Initial command surface:
 | `reveal_in_finder { path }` | Storage actions |
 | `open_system_settings { pane }` | `pane: "storage"` (closed enum; SPEC-0019 adds the Full Disk Access pane). Opens System Settings with `NSWorkspace` on the main thread; on success the panel hides (`HideReason::Handoff`); rejects with `"notOpened"` / `"mainThreadUnavailable"` — M3 (SPEC-0012) |
 | `open_activity_monitor` | Launches or brings forward Activity Monitor (footer link); same behaviour — M3 (SPEC-0012) |
-| `get_settings` | `SettingsView { settings: { language, textSize, displayMode }, locale, revision }`: the settings and the effective locale; both windows before their first render, the panel again on `panel:will-show` — M3 (SPEC-0013; replaces SPEC-0006's `get_locale`) |
+| `get_settings` | `SettingsView { settings: { language, textSize, displayMode, trayMetric, notificationsEnabled, mutedApps }, locale, revision }`: the settings and the effective locale; both windows before their first render, the panel again on `panel:will-show` — M3 (SPEC-0013; replaces SPEC-0006's `get_locale`) |
 | `set_settings { patch }` | Strict partial change (`SettingsPatch`), saved atomically, then tray, windows and `settings:changed`; rejects with `"save"`. Settings window only — M3 (SPEC-0013) |
+| `set_app_muted { key, muted }` | Mutes or unmutes one app's notifications: the WebView sends only the row key; Rust takes the name from its own snapshot (muting a key not in it → `"unknown"`, 100 entries → `"full"`, save failure → `"save"`). Same apply chain as `set_settings`. Panel and Settings window — M4 (SPEC-0015) |
 | `open_settings` / `close_settings` / `settings_ready` | Open (panel gear, Cmd-,), close (Cmd-W) and show-after-first-render of the `settings` window; the Dock icon follows it — M3 (SPEC-0013) |
 
 ## Threads and energy

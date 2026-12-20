@@ -1,8 +1,9 @@
 //! The settings file (SPEC-0013 §3.2): `settings.json` in the app data
 //! folder, versioned, written atomically with `std::fs` (no store plugin).
 //!
-//! `{ "version": 1, "language": "system", "textSize": "normal", "displayMode": "a", "trayMetric": "memory",`
-//! `"scanDownloads": false, "scanNodeModules": false }`
+//! `{ "version": 1, "language": "system", "textSize": "normal", "displayMode": "a",
+//!   "trayMetric": "memory", "notificationsEnabled": true, "mutedApps": [],
+//!   "scanDownloads": false, "scanNodeModules": false }`
 
 use std::fmt;
 use std::fs;
@@ -12,7 +13,10 @@ use std::path::{Path, PathBuf};
 use serde::Serialize;
 use serde_json::Value;
 
-use super::{DisplayMode, LanguagePref, Settings, TextSize, TrayMetric};
+use super::{
+    DisplayMode, LanguagePref, MAX_MUTED, MUTED_KEY_MAX, MUTED_NAME_MAX, MutedApp, Settings,
+    TextSize, TrayMetric,
+};
 
 pub const FILE_NAME: &str = "settings.json";
 /// Where an unreadable file is moved (replacing an older one).
@@ -54,17 +58,19 @@ impl fmt::Display for LoadError {
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-struct OnDisk {
+struct OnDisk<'a> {
     version: u64,
     language: LanguagePref,
     text_size: TextSize,
     display_mode: DisplayMode,
     tray_metric: TrayMetric,
+    notifications_enabled: bool,
+    muted_apps: &'a [MutedApp],
     scan_downloads: bool,
     scan_node_modules: bool,
 }
 
-/// PURE. Adds `"version": 1`; field order is fixed.
+/// PURE. Adds `"version": 1`; field order is fixed (SPEC-0015 §3.7).
 pub fn to_json(s: &Settings) -> String {
     let on_disk = OnDisk {
         version: VERSION,
@@ -72,6 +78,8 @@ pub fn to_json(s: &Settings) -> String {
         text_size: s.text_size,
         display_mode: s.display_mode,
         tray_metric: s.tray_metric,
+        notifications_enabled: s.notifications_enabled,
+        muted_apps: &s.muted_apps,
         scan_downloads: s.scan_downloads,
         scan_node_modules: s.scan_node_modules,
     };
@@ -90,7 +98,30 @@ pub fn from_json(text: &str) -> Result<Settings, SettingsFileError> {
         Some(VERSION) => {}
         other => return Err(SettingsFileError::Version(other)),
     }
-    serde_json::from_value(value).map_err(|e| SettingsFileError::Json(e.to_string()))
+    let settings: Settings =
+        serde_json::from_value(value).map_err(|e| SettingsFileError::Json(e.to_string()))?;
+    check_muted(&settings.muted_apps).map_err(|e| SettingsFileError::Json(e.into()))?;
+    Ok(settings)
+}
+
+/// SPEC-0015 §3.7: Rust is the only writer, so a violation is a damaged file.
+fn check_muted(muted: &[MutedApp]) -> Result<(), &'static str> {
+    if muted.len() > MAX_MUTED {
+        return Err("too many muted apps");
+    }
+    let mut keys = std::collections::HashSet::new();
+    for m in muted {
+        if m.key.is_empty() || m.key.len() > MUTED_KEY_MAX {
+            return Err("invalid muted app key");
+        }
+        if m.name.chars().count() > MUTED_NAME_MAX {
+            return Err("muted app name too long");
+        }
+        if !keys.insert(m.key.as_str()) {
+            return Err("duplicate muted app");
+        }
+    }
+    Ok(())
 }
 
 /// A missing file means the defaults (and nothing is written).

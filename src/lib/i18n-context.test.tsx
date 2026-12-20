@@ -1,6 +1,7 @@
 import { act, render, screen } from "@testing-library/react";
 import { useEffect } from "react";
 import { afterEach, describe, expect, it } from "vitest";
+import type { Settings } from "@/lib/settings";
 import { resetSettingsStore, selectLocale, useSettingsStore } from "@/stores/settings-store";
 import { LocaleProvider, useLocale, useT } from "./i18n-context";
 
@@ -29,7 +30,16 @@ describe("LocaleProvider fed by the settings store (SPEC-0013 AC-8)", () => {
   it("re-renders useT() users in place when the locale changes", () => {
     mounts = 0;
     const { receive } = useSettingsStore.getState();
-    const base = { language: "system", textSize: "normal", displayMode: "a", trayMetric: "memory", scanDownloads: false, scanNodeModules: false } as const;
+    const base: Settings = {
+      language: "system",
+      textSize: "normal",
+      displayMode: "a",
+      trayMetric: "memory",
+      notificationsEnabled: true,
+      mutedApps: [],
+      scanDownloads: false,
+      scanNodeModules: false,
+    };
     receive({ settings: base, locale: "pt-BR", revision: 0 });
     render(<FromStore />);
     expect(screen.getByText("Ajustes")).toHaveAttribute("lang", "pt-BR");

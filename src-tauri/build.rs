@@ -16,6 +16,7 @@ fn main() {
             "get_app_icons",
             "open_activity_monitor",
             "quit_app",
+            "set_app_muted",
             "allow_downloads",
             "relaunch_breathbar",
         ]));

@@ -2,13 +2,13 @@
 
 | Field | Value |
 | --- | --- |
-| Status | Approved (autonomous mode, 2026-12-20) |
+| Status | In progress (owner checks pending) |
 | Milestone | M4 |
 | Requirements | FR-50, FR-51; health-model "Notification policy"; UX §7 (and the §4 "Notificações" row, the §3.3 expanded row); NFR-1, NFR-2, NFR-4, NFR-5, NFR-6, NFR-7, NFR-9 (checked on a self-signed bundle), NFR-10 |
 | Related ADRs | [ADR-0003](../architecture/decisions/0003-rust-owns-sampling.md), [ADR-0005](../architecture/decisions/0005-no-telemetry.md), [ADR-0011](../architecture/decisions/0011-free-distribution-self-signed.md) |
 | Depends on | SPEC-0002 (`panel::reopen`), SPEC-0006 (`Catalog`, `I18n`, `format_disk`, the tray's culprit display-name rule), SPEC-0007 (`HealthReport`, `Dims`, `Reason`, `cpu_hot_apps`, `TrayPublisher`; two additions in §3.2), SPEC-0008 (`atomic_file`/`forecast_io` move-aside helper), SPEC-0009 (`panel::is_visible`), SPEC-0010 (`verdict.sentence.*` keys), SPEC-0011 (app rows and their expansion; one change in §3.8), SPEC-0013 (settings file, `SettingsState` apply chain, `settings:changed`, the Settings window, both capability files). Implemented **after SPEC-0013** is merged. Shares one contract with SPEC-0014: SPEC-0011 rule 9 and the expanded region of an app row (§3.8 "Expanded region", same text as SPEC-0014 §3.1 item 2); either may merge first, and the second updates the other's `app-row.test.tsx` cases. **Soft order with SPEC-0016 and SPEC-0017**: merge order among them is free; they share the `Settings` field order, the hand-written `Default`, the TS `SettingsPatch` `Pick`, `settings::apply::update`, `focus.rs` window tracking and the `notification:allow-is-permission-granted` grant on every WebView capability (§3.6, §3.7, §3.10); whichever merges first introduces a shared piece and the next reuses it; the last of 0015/0016/0017 to merge pins the full `to_json(default)` golden and retunes `height_for` for the tallest state. SPEC-0016 §3.2 reads the Info.plist bundle id, which this spec's swizzle does not touch (§3.6 "Attribution"). Signed-bundle checks use SPEC-0024's `scripts/sign-local.sh --debug` (AC-20a) |
 | Branch / PR | `spec/0015-notifications` / #? |
-| Created / Done | 2026-12-20 / — |
+| Created / Done | 2026-12-20 / — (implemented 2026-12-20; live delivery checks pending) |
 
 ## 1. Summary
 
@@ -522,7 +522,9 @@ pub fn notify_prefs(app: &AppHandle) -> NotifyPrefs;  // { enabled, muted: Vec<S
   `MuteError` serialises as `"unknown"` | `"full"` | `"save"`.
   - `muted: true`: the key must be an `AppUsage.key` in the current
     `AppState.processes` (Rust resolves the name; the WebView never supplies
-    one, as with `get_app_icons`), else `Err(Unknown)`. Already muted → the
+    one, as with `get_app_icons`), else `Err(Unknown)`. A key that is empty
+    or over `MUTED_KEY_MAX` bytes → `Err(Unknown)` too, so the writer never
+    stores what the file check rejects. Already muted → the
     current view, nothing saved. 100 entries → `Err(Full)`. Otherwise append
     `{ key, name }` (name cut to 64 characters).
   - `muted: false`: removes the entry if present; absent → current view.
@@ -738,30 +740,30 @@ devlog; `CHANGELOG.md`.
 Policy tests use a `Script` (§5): a list of `(t_secs, report, flags)` steps with
 expected outcomes, built from SPEC-0007's report types (no engine needed).
 
-- [ ] AC-1: Storage. Ok → Low delivers `StorageLow` once; staying Low for 48 h
+- [x] AC-1: Storage. Ok → Low delivers `StorageLow` once; staying Low for 48 h
       delivers nothing more; Low → Critical delivers `StorageCritical`;
       Critical → Low delivers nothing; Ok → Critical directly delivers only
       `StorageCritical`; Low → Ok → Low within 24 h → `Drop(Cooldown)`, after
       24 h → delivered; a step with storage Ok and `storage_known = false` does
       not re-arm; a ledger with `storageNotified: "low"` and a first report at
       Low delivers nothing.
-- [ ] AC-2: Critical. Memory Critical and live for 119 s → nothing; 120 s →
+- [x] AC-2: Critical. Memory Critical and live for 119 s → nothing; 120 s →
       `Critical`; an R2 30 s spike held by `EXIT_HOLD` (`clearing` true after
       30 s) → nothing over 4 min; thermal Critical for 120 s → delivered; storage
       Critical alone or memory Strained for an hour → never; after delivery,
       not-Critical for 599 s then live again for 10 min → nothing; 600 s → re-armed,
       fires again → `Drop(Cooldown)` before 4 h of wall time, delivered after.
-- [ ] AC-3: Runaway. A key entering `runaways` delivers with `minutes =
+- [x] AC-3: Runaway. A key entering `runaways` delivers with `minutes =
       (wall − since_wall) / 60`; staying → once; out of `cpu_hot_apps` for 599 s
       then back and runaway again → nothing; 600 s → re-armed; per-key 4 h
       cooldown; two keys are independent; a muted key → `Drop(Muted)` and the arm
       is consumed; a runaway absent from `reasons` (four higher reasons) is still
       delivered.
-- [ ] AC-4: Cap and order. The 4th delivery within 24 h → `Drop(Cap)`; 24 h after
+- [x] AC-4: Cap and order. The 4th delivery within 24 h → `Drop(Cap)`; 24 h after
       the first one it is allowed; one step firing `StorageCritical`, `Critical`
       and two runaways with 1 cap slot left delivers `StorageCritical` and drops
       the rest with `Cap`.
-- [ ] AC-5: Suppression. Panel visible → `Drop(PanelOpen)` with no cooldown and
+- [x] AC-5: Suppression. Panel visible → `Drop(PanelOpen)` with no cooldown and
       no cap entry, and no later delivery when the panel closes; `app_active`
       true (panel hidden) → `Drop(AppActive)` with no cooldown and no cap entry,
       and a later step with `app_active` false does not deliver it (the arm was
@@ -775,19 +777,19 @@ expected outcomes, built from SPEC-0007's report types (no engine needed).
       `Drop(AppActive)`; onboarding `Focused(false)` after settings
       `Focused(true)` → still true; `Destroyed` clears its bit; `main` events
       never change it.
-- [ ] AC-6: Ledger. Round trip; `to_json(default)` is exactly
+- [x] AC-6: Ledger. Round trip; `to_json(default)` is exactly
       `{"version":1,"sent":[],"storageNotified":null,"cooldowns":{"storageLow":null,"storageCritical":null,"critical":null,"runaway":{}}}`;
       pruning; version 2, invalid JSON and `"storageNotified":"x"` → error; file
       (temp dir): missing → empty; corrupt → `notify-state.bad.json` + empty; save
       leaves no `.tmp`; `ledger_changed` is false on steps that deliver nothing
       and change no arm that is persisted.
-- [ ] AC-7: Text, both locales: each event's title and body exactly as §3.9
+- [x] AC-7: Text, both locales: each event's title and body exactly as §3.9
       (pt-BR equal to UX §7); `{available}` through `format_disk`
       (`18_400_000_000` → "18 GB"); the Critical body for `Swapping` + culprit
       "Google Chrome" is `verdict.sentence.swap` + " Quem mais usa: Google
       Chrome."; `Hot` → `hotCritical`; no reason → `generic`; a 40-character app
       name is cut to 32 + "…"; `shown_free` 0 → the `bodyNoValue` keys.
-- [ ] AC-8: Settings (Rust). `Settings::default().notifications_enabled` is
+- [x] AC-8: Settings (Rust). `Settings::default().notifications_enabled` is
       true and `muted_apps` empty; missing file → enabled true; corrupt file
       (moved aside) → enabled true; old file without the new fields → `enabled`
       true, `mutedApps` []; `to_json(default)` contains
@@ -811,11 +813,11 @@ expected outcomes, built from SPEC-0007's report types (no engine needed).
       changes; `notify_prefs` reflects the change; `update` with a closure
       returning `Err(e)` → `Err(Rejected(e))`, no save, no event, no revision
       bump.
-- [ ] AC-9: Engine additions. `clearing` is false while R2 holds, true during
+- [x] AC-9: Engine additions. `clearing` is false while R2 holds, true during
       its exit hold, false again once Ok; thermal and storage never set it;
       `runaways` lists every active R6 (three apps, plus higher reasons) sorted by
       key, with `since_wall` = streak start; `forced` copies `runaways`.
-- [ ] AC-10: Settings window (Vitest, both locales): the fourth fieldset with
+- [x] AC-10: Settings window (Vitest, both locales): the fourth fieldset with
       §3.9 texts; toggling sends `{ patch: { notificationsEnabled: false } }`
       only; the muted list renders names, "Voltar a avisar" calls
       `set_app_muted` with `{ key, muted: false }`; empty text; a degraded view
@@ -825,7 +827,7 @@ expected outcomes, built from SPEC-0007's report types (no engine needed).
       not boolean, `mutedApps` not an array, and an entry without a string `key`
       or `name`; a `// @ts-expect-error` line `saveSettings({ mutedApps: [] })`
       keeps `bun run typecheck` honest (it fails if the line compiles).
-- [ ] AC-11: Panel (Vitest): every app row is a disclosure and the aggregate rows
+- [x] AC-11: Panel (Vitest): every app row is a disclosure and the aggregate rows
       are not; a single-process row expands to the toggle only; the toggle's
       checked state follows `mutedApps`; a change calls `set_app_muted({ key,
       muted: true })`; a rejection reverts it and shows, per code, `"unknown"` →
@@ -834,14 +836,14 @@ expected outcomes, built from SPEC-0007's report types (no engine needed).
       combinations render in the stated order (with SPEC-0014's group stubbed
       if it has not merged), the toggle is outside the "Ações de {app}" group,
       and Tab goes row button → quit control → checkbox → next row button.
-- [ ] AC-12: Catalog parity with the 22 new keys (no key is both a leaf and a
+- [x] AC-12: Catalog parity with the 22 new keys (no key is both a leaf and a
       parent, so every `apps.mute.*` key flattens); `notify::KEYS` resolves in both
       locales; the capabilities test (§3.10) passes; `set_app_muted` is in the
       manifest and granted in both files.
 - [ ] AC-13: Dev (agent): `bun tauri dev` with a fake low disk
       (`BREATHBAR_FAKE_DISK`) logs `notify: mode dryRun` and `notify: dry run
       storageLow`, and no notification appears (screenshot of the screen corner).
-- [ ] AC-13a: `delivery_mode` (Rust, pure): release → `Live`; `is_dev` →
+- [x] AC-13a: `delivery_mode` (Rust, pure): release → `Live`; `is_dev` →
       `DryRun`; debug bundle with nothing set → `DryRun` and `path = None`; with
       `LIVE=1` only → `DryRun` plus the `warn!`; with `LIVE=1` and a state path →
       `Live` at that path; with a state path only → `DryRun` at that path. A
@@ -940,7 +942,7 @@ stays in dry run (§3.6).
       toggles Focus, Do Not Disturb or notification permissions and never
       answers keychain prompts (Autonomous mode: system settings are owner
       actions).
-- [ ] AC-21: `cargo fmt`, `clippy -D warnings`, `cargo test`, `bun run
+- [x] AC-21: `cargo fmt`, `clippy -D warnings`, `cargo test`, `bun run
       typecheck`, `bun run test` pass; only `tauri-plugin-notification` added
       (plus the direct `notify-rust` line, with no new entry in `Cargo.lock`);
       every file in §3.11 under 400 lines.
@@ -1034,31 +1036,131 @@ restarts with a loaded ledger).
 
 ## 7. Verification
 
-Filled when implementation is complete.
+Run on 2026-12-20 in the worktree (macOS 27.0.1, Apple silicon).
 
 ```bash
-(cd src-tauri && cargo test --locked notify:: settings:: health::)
-bun run test
-bun tauri build --debug
-APP=src-tauri/target/debug/bundle/macos/Breathbar.app
-LSREG=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
-mdfind 'kMDItemCFBundleIdentifier == "io.github.guilhermeeng99.breathbar"'   # which copies exist
-"$LSREG" -dump | grep -i breathbar                                           # which are registered
-open -n --env BREATHBAR_NOTIFY_LIVE=1 \
-  --env BREATHBAR_NOTIFY_STATE=<scratchpad>/notify-state.json \
-  --env BREATHBAR_SETTINGS=<scratchpad>/settings.json \
-  --env BREATHBAR_NOTIFY_TEST=storageLow "$APP"        # open registers the bundle with LS
-grep -E "notify:" ~/Library/Logs/io.github.guilhermeeng99.breathbar/*.log  # expect "bundle id registered"
+npx -y bun@1.4.5 install --frozen-lockfile    # no changes (no npm package added)
+npx -y bun@1.4.5 run typecheck                # ok (the @ts-expect-error line holds)
+npx -y bun@1.4.5 run test                     # 40 files, 657 tests passed
+npx -y bun@1.4.5 run build                    # ok
+cd src-tauri
+cargo fmt --check                             # ok
+cargo clippy --all-targets --locked -- -D warnings   # ok
+cargo test --locked                           # 441 passed, 16 ignored (live/manual)
+cd ..
+npx -y bun@1.4.5 tauri build --debug          # Breathbar.app (debug bundle)
 ```
 
-If `notify: bundle id not known to Launch Services` appears, run `"$LSREG" -f
-"$APP"` and relaunch before judging AC-14.
+| AC | Result |
+| --- | --- |
+| AC-1…AC-7 | `notify::tests::{storage,critical,runaway,cap,ledger,text}`, `notify::focus::tests`, `notify::test_hook::tests`: pass. Boundaries at 119/120 s, 599/600 s, 24 h ± 1 s, cap at `CAP_WINDOW − 1`/`CAP_WINDOW` |
+| AC-5 (`focus`) | `settings` `Focused(true)` → active, `Focused(false)`/`Destroyed` clear, `main`/`onboarding` ignored with today's `TRACKED = ["settings"]`; the onboarding cases run on a two-label list (`["onboarding", "settings"]`), the list SPEC-0016 will install |
+| AC-8 | `settings::tests::notify` (+ the SPEC-0013 tests with the new golden): pass. The step-9 and `settings: loaded` lines are checked through `apply::change_line` / `apply::loaded_line`, the exact strings the two `info!` calls log |
+| AC-9 | `health::tests::notify_fields`: pass |
+| AC-10, AC-11 | `notifications-group.test.tsx`, `settings.test.ts`, `mute-toggle.test.tsx`, `app-row.test.tsx`, `quit-controls.test.tsx` (SPEC-0014 cases updated): pass |
+| AC-12 | `locales.test.ts` (parity), `i18n::tests::every_tray_key_resolves_in_both_locales` (now with `notify::KEYS`), `notify::tests::text::every_key_resolves_in_both_locales`, `capabilities.test.ts`: pass |
+| AC-13 | **In part.** Not run under `bun tauri dev`; the same check ran on the debug bundle (also `DryRun`): with `BREATHBAR_FAKE_DISK=500:20:18` the log has `notify: mode dryRun` and one `notify: dry run storageLow` from the policy. No screen-corner screenshot (no screen capture permission requested). Dev run is an owner check |
+| AC-13a | Pure part: `notify::deliver::tests` pass. Screen part on the debug bundle launched with `BREATHBAR_SETTINGS` (scratch), `BREATHBAR_NOTIFY_TEST=storageLow,critical` and scratch scan/history overrides: `notify: mode dryRun`, `notify: test hook active (2 notifications)`, `notify: dry run storageLow`, `notify: dry run critical`; `~/Library/Application Support/io.github.guilhermeeng99.breathbar/notify-state.json` absent before and after (the folder kept only its older `disk-history.json`, mtime unchanged). Relaunch with `BREATHBAR_NOTIFY_STATE=<scratch>` (still dry run): first run wrote `"storageNotified":"low"` and one `sent` entry; the second run logged no `notify:` event line (no re-fire) |
+| AC-14…AC-18, AC-20a | **Not run** (owner checklist): the agent's rules for this run forbid posting a real notification on this Mac. The live environment, commands and pass criteria are in `docs/owner-checklist.md` (SPEC-0015 section) |
+| AC-19 | Owner (Web Inspector needs clicks in the debug bundle); in the checklist |
+| AC-20b | Owner checklist |
+| AC-21 | All green above; `Cargo.lock` gains `tauri-plugin-notification` 2.8.1, `notify-rust` 4.19.0, `mac-notification-sys` 0.6.16 and their (mostly Linux/Windows-only) dependencies; the direct `notify-rust` line adds no second copy. Every file in §3.11 is under 400 lines (largest new: `notify/policy.rs` 249) |
+
+Settings height (§3.8): measured in the dev preview at 440 pt, pt-BR, mode C
+with the metric group, the notch note, 3 muted apps and a two-line error line:
+851 / 1001 / 1183 pt (en 831 / 978 / 1128) → `height_for` 860 / 1010 / 1190.
+`fitted_height` still clamps to the screen's work area.
 
 ## 8. Implementation log
 
-- **Done:** …
-- **Problems → solutions:** …
-- **Follow-ups:** …
+- **Done:** §3.2 report additions (`DimState.clearing`, `HealthReport.runaways`,
+  `RuleState::clearing`, `Runaway::all_clearing`); `i18n::names`
+  (`display_name`, `fit_name`, moved from `tray/view.rs`, which re-exports
+  `culprit_name`); `notify/` (`mod.rs` types and `thresholds`, `policy.rs`,
+  `ledger.rs`, `text.rs`, `focus.rs`, `store.rs`, `deliver.rs`,
+  `test_hook.rs`); `TrayPublisher` gains the `Notifier`; plugin registration,
+  Live-only `set_application` + `on_action("tap")`, test hook in `setup`;
+  Settings fields, hand-written `Default`, redacting `Debug`, `MutedApp`,
+  validation, `SettingsPatch.notificationsEnabled`, shared `apply::update<E>`,
+  `set_app_muted` (`settings/mute.rs`); capabilities and manifest; 22 catalog
+  keys per locale; `notifications-group.tsx`, `mute-toggle.tsx`, every app row
+  expandable; `height_for` retuned; dev preview `?muted=N`.
+- **Deviations:**
+  - `ledger::to_json(ledger, wall)` takes the wall time it prunes against
+    (AC-6's default golden is `to_json(&Ledger::default(), W0)`); `pruned` and
+    `clamp` are `Ledger` methods.
+  - Extra files beyond §3.11 to keep each small: `notify/store.rs` (file I/O),
+    `notify/test_hook.rs` (debug hook), `notify/deliver_tests.rs`,
+    `settings/mute.rs`, `settings/tests_notify.rs`, `i18n/names.rs`,
+    `health/tests/notify_fields.rs` (AC-9 instead of `hysteresis.rs`/`report.rs`,
+    both near 300 lines), `src/test/mute-data.ts`. `notify/mod.rs` is 160 lines
+    (target was < 120: the enums carry their `name()`s).
+  - `delivery_mode(debug, is_dev, live, state, real)` also takes the real path
+    and returns a `ModeChoice { mode, path, live_without_state }`, so the
+    `warn!` is decided purely; a release build under `is_dev` (impossible in
+    practice) is `DryRun`.
+  - The state-level step is `SettingsState::apply<E>(f) -> Result<Update,
+    UpdateError<E>>`; the app-level shared function is exactly §3.7's
+    `apply::update<E>`. `SettingsState::update(patch)` stays, test-only.
+  - `Critical` reason pick: with memory live and no Critical memory reason in
+    `reasons`, the first Critical thermal reason is used when thermal is also
+    Critical; otherwise `None` (generic body).
+  - AC-11's Tab order is checked as the document order of the region's
+    focusable controls (row buttons use SPEC-0009's roving `tabIndex`, so only
+    one row button is a Tab stop at a time).
+  - `focus::TRACKED` is `["settings"]` (SPEC-0016 not merged); `FocusMask` takes
+    the label list as a parameter so AC-5's onboarding cases run now.
+  - AC-13 ran on the debug bundle, not `tauri dev` (§7).
+- **Problems → solutions:**
+  - `cargo test` sorted runaway keys `own:node` after `exe:/usr/bin/yes` (byte
+    order), not as the test first assumed → the test now expects `exe:…` first.
+  - The notifications group's error line reuses `settings.error.save`, whose
+    pt-BR text is "Não consegui salvar essa mudança. Tente de novo." (not the
+    panel's `apps.mute.errorSave`) → test fixed to the catalog value.
+  - `preview_start` needs a launch config outside the worktree → the dev server
+    ran from the worktree's own `node_modules/.bin/vite --port 1435` and was
+    stopped after measuring.
+- **Follow-ups:** owner checks AC-13 (dev), AC-14…AC-20 (checklist); SPEC-0016,
+  when it merges, adds `onboarded` to the hand-written `Default` and the golden,
+  extends `focus::TRACKED` to `app_windows::LABELS`, hooks
+  `focus::on_window_event` in `onboarding.rs`, grants
+  `notification:allow-is-permission-granted` in `onboarding.json`, orders its
+  `is_available` read before `notify::deliver::setup_live`, and retunes
+  `height_for`; SPEC-0025 only if AC-14/AC-20 fail.
+- **Code review fixes (2026-12-20):**
+  - `mute::next` accepted keys over `MUTED_KEY_MAX` (1024 bytes; e.g.
+    `own:exe:` + a long `proc_pidpath` path) that `file::check_muted` rejects,
+    so one mute could make the next launch move `settings.json` aside and reset
+    every preference → `next` now returns `Err(Unknown)` for an empty or
+    over-long key before appending. Regression test
+    `a_key_the_file_cannot_hold_is_never_muted` (tests_notify.rs): a
+    `MUTED_KEY_MAX + 1`-byte key and an empty key are rejected with nothing
+    saved; a key of exactly `MUTED_KEY_MAX` bytes is saved and the file loads
+    back equal.
+- **Merge with SPEC-0019** (rebased onto it, 2026-12-20):
+  - Field order: SPEC-0019's `scanDownloads`, `scanNodeModules` stay after
+    `mutedApps` (SPEC-0019 §3.7 puts them after `onboarded`, which SPEC-0016
+    inserts before them). Golden:
+    `{"version":1,"language":"system","textSize":"normal","displayMode":"a","trayMetric":"memory","notificationsEnabled":true,"mutedApps":[],"scanDownloads":false,"scanNodeModules":false}`.
+    The hand-written `Default` and redacting `Debug` list both new fields;
+    `PatchKey` gains them.
+  - Apply chain: SPEC-0019's testable `set_with(state, patch, steps, hook)` and
+    this spec's `update<E>` combined as `update_with<E>(state, f, steps, hook)`
+    (steps 1–3 under the lock, 4–8, step 8a, 9); `update<E>` passes the real
+    steps and `privacy::hooks::on_settings_changed`; `set` is
+    `update::<Infallible>`; `set_with` stays (test-only) over `update_with`.
+    `Settings` is no longer `Copy`, so the step 8a hook takes `&Settings`.
+  - Capabilities: `main.json` keeps both sides (`allow-set-app-muted`,
+    `notification:allow-is-permission-granted`, `allow-allow-downloads`,
+    `allow-relaunch-breathbar`).
+  - Fieldsets: "Notificações" then "Armazenamento" (still last until "Sobre").
+    Settings catalog keys: 33 (21 + 7 + 5).
+  - `height_for` re-measured with both groups (dev preview, 440 pt, pt-BR, mode
+    C, 3 muted apps, one-line error): 964 / 1176 / 1377 pt, plus one error line
+    → 990 / 1205 / 1410. SPEC-0019's "Normal not clamped on a 900 pt screen"
+    test (`the_default_size_is_not_clamped_on_a_900_pt_screen`) is dropped:
+    with the notifications group no size fits 772 pt, so all three clamp and
+    scroll there (as SPEC-0015 already accepted for Normal).
 
 ## 9. Changes to this spec
 
@@ -1067,3 +1169,5 @@ If `notify: bundle id not known to Launch Services` appears, run `"$LSREG" -f
 | 2026-12-20 | Draft | M4 planning. Decisions: D1 delivery through tauri-plugin-notification 2.8.1 (NSUserNotification backend, verified in the crate sources), click via `on_action("tap")` with an energy check and a no-handler fallback, dry run in `tauri dev`; D2 fired events consume their arm and are dropped, never queued (panel open, cooldown, cap, off, muted); D3 cap over a rolling 24 h; D4 storage re-arms only when the disk is known, `storageNotified` persisted; D5 cooldowns and cap in `notify-state.json`, preferences (`notificationsEnabled`, default on, and `mutedApps`) in SPEC-0013's `settings.json`; D6 "Critical sustained 2 min" counts the live condition through the new `DimState.clearing`; D7 `HealthReport.runaways` untruncated; D8 every app row expandable so single-process apps can be muted; D9 `set_app_muted` resolves names from Rust's snapshot; D10 only `notification:allow-is-permission-granted` granted to the WebViews |
 | 2026-12-20 | Revised after independent review | Catalog keys `apps.mute.label` + sibling `apps.mute.errorSave/errorUnknown/errorFull` (no leaf-and-parent key; per-code panel errors; 22 keys); hand-written `Settings::default()` so notifications are on for a missing or moved-aside file, SPEC-0013 golden string updated; `MutedApp` drops `deny_unknown_fields` (downgrade-safe); TS `SettingsPatch` narrowed with `Pick`, `DEFAULT_SETTINGS`/`isSettingsView` extended and tested; rule 9 reconciled with SPEC-0014 (expandable ⇔ app row; region order actions → processes → toggle, toggle outside the actions group, Tab order, test ownership; header no longer says independent); setup calls `notify_rust::set_application` once and logs `warn!` on failure, `notify-rust` direct dependency, cross-spec note for SPEC-0016 marked as not yet there; `Drop(AppActive)` with `app_active` from Settings window focus (decided over accepted risk, §6); AC-14/§7 launch through `open -n --env` and check LS registration before any fallback; AC-16 panel-open sub-case moved to AC-5; AC-17 accepts 5 or 6 min; AC-18 bounds idle wake-ups and threads with 3 uncleared notifications; AC-20 split into agent AC-20a (no keychain prompt) and owner AC-20b (Focus/DND, System Settings, never toggled by the agent) | Independent review findings on SPEC-0015 (catalog nesting, Settings default, SPEC-0014 conflict, swizzle safety, LS registration, autonomy limits, frontmost-app banners, wake-ups, flaky ACs, TS patch type, error texts, settings downgrade) |
 | 2026-12-20 | Cross-spec consistency pass (M4) | Shared `settings::apply::update<E>(app, FnOnce(&Settings) -> Result<Settings, E>) -> Result<SettingsView, UpdateError<E>>` with SPEC-0016 (first to merge introduces it); soft merge order with SPEC-0016/0017 adopted (header, §3.7, §3.8 `height_for`): canonical field order language, textSize, displayMode, trayMetric, notificationsEnabled, mutedApps, onboarded, full golden pinned by the last to merge, AC-8 checks the fields and their position instead of one exact string, hand-written `Default` must list every field (AC-8 compares it with `from_json("{\"version\":1}")`), TS `PatchKey` that SPEC-0017 extends and SPEC-0016 never extends with `onboarded`; redacting `Debug` for `Settings`/`MutedApp` so SPEC-0013's step 9 and `settings: loaded` lines never log keys or names (AC-8); `focus.rs` tracks every normal window (`TRACKED`, bitmask; onboarding included once SPEC-0016 is in; AC-5 case); `notification:allow-is-permission-granted` on every WebView capability including `onboarding.json`, AC-19 extended; SPEC-0016 §3.2 now reads the Info.plist id (cross-spec note resolved); debug bundles default to dry run with an in-memory ledger unless `BREATHBAR_NOTIFY_LIVE=1` and `BREATHBAR_NOTIFY_STATE` are set (§3.6, new AC-13a, live preamble for AC-14…AC-18); AC-20a/b on `scripts/sign-local.sh --debug`; AC-14's "exactly one copy" replaced by "the tested copy is the one Launch Services resolves", `lsregister -u` only on agent-built copies, never `/Applications`; §3.8 table no longer calls own rows non-quittable; notification fallback is conditional `SPEC-0025`, roadmap update listed | Verified cross-spec review findings (SPEC-0013/0014/0016/0017/0024, roadmap M4) |
+| 2026-12-20 | Implemented; status In progress (owner checks pending) | AC-1…AC-12, AC-13a and AC-21 pass; AC-13 in part (debug bundle instead of `tauri dev`); AC-14…AC-20 not run by the agent (no real notification on this Mac) and moved to the owner checklist; deviations in §8 |
+| 2026-12-20 | Code review fixes | §3.7 mute command: empty or over-`MUTED_KEY_MAX` keys → `Err(Unknown)`, so a saved file always passes the load check; §8 entry with regression test | Code review finding: a long-path mute saved a file the reader rejected, resetting all settings on relaunch |

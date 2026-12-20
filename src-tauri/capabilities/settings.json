@@ -12,6 +12,8 @@
     "allow-set-settings",
     "allow-close-settings",
     "allow-settings-ready",
-    "allow-quit-breathbar"
+    "allow-quit-breathbar",
+    "allow-set-app-muted",
+    "notification:allow-is-permission-granted"
   ]
 }

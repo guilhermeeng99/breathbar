@@ -6,6 +6,7 @@ use crate::panel_dto::PanelSnapshot;
 use crate::panel_feed;
 use crate::quit::{self, QuitError, QuitOutcome, QuitTracker};
 use crate::settings::apply::SettingsError;
+use crate::settings::mute::{self, MuteError};
 use crate::settings::{self, SettingsPatch, SettingsView};
 use crate::settings_window;
 use crate::state::SharedAppState;
@@ -46,6 +47,18 @@ pub fn set_settings(
     patch: SettingsPatch,
 ) -> Result<SettingsView, SettingsError> {
     settings::apply::set(&app, patch)
+}
+
+/// Mutes or unmutes one app row's notifications (SPEC-0015 §3.7): the
+/// panel's toggle and the Settings window's "Voltar a avisar". The WebView
+/// sends only the key; Rust resolves the name from its snapshot.
+#[tauri::command(async)]
+pub fn set_app_muted(
+    app: tauri::AppHandle,
+    key: String,
+    muted: bool,
+) -> Result<SettingsView, MuteError> {
+    mute::set_app_muted(&app, &key, muted)
 }
 
 /// The gear button or Cmd-, in the panel.

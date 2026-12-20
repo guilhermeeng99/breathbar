@@ -395,6 +395,85 @@ open -n --env BREATHBAR_SETTINGS=/tmp/bb-settings.json --env BREATHBAR_FORCE_LEV
       colour for the whole title; and whether the label should include the
       number in mode C (would change FR-4).
 
+### SPEC-0015 (M4 notifications), about 40 minutes
+
+The agent verified the policy with tests and, on a debug bundle in **dry run**,
+the log lines (`notify: mode dryRun`, `notify: dry run storageLow`, no re-fire
+after a relaunch with a persisted state file, the real `notify-state.json`
+never created). It did not post a real notification: that is your call, since
+macOS may list Breathbar in System Settings › Notifications or ask about it.
+Debug bundles post **nothing** unless both `BREATHBAR_NOTIFY_LIVE=1` and
+`BREATHBAR_NOTIFY_STATE` are set. Build once and keep the log open:
+
+```bash
+bun tauri build --debug
+APP=src-tauri/target/debug/bundle/macos/Breathbar.app
+LSREG=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
+mkdir -p /tmp/bb15/home
+mdfind 'kMDItemCFBundleIdentifier == "io.github.guilhermeeng99.breathbar"'   # which copies exist
+"$LSREG" -dump | grep -i breathbar                                           # which are registered
+live() {  # extra --env pairs go after it
+  open -n --env BREATHBAR_NOTIFY_LIVE=1 --env BREATHBAR_NOTIFY_STATE=/tmp/bb15/notify-state.json \
+    --env BREATHBAR_SETTINGS=/tmp/bb15/settings.json --env BREATHBAR_SCAN_HOME=/tmp/bb15/home \
+    --env BREATHBAR_DISK_HISTORY=/tmp/bb15/history.json "$@" "$APP"
+}
+tail -f ~/Library/Logs/io.github.guilhermeeng99.breathbar/Breathbar.log | grep --line-buffered notify:
+```
+
+Quit the instance between steps (`pkill -f "$PWD/$APP"`).
+
+- [ ] **AC-14, delivery:** `live --env BREATHBAR_NOTIFY_TEST=storageLow`. The log
+      shows `notify: mode live` and `notify: bundle id registered` (if it says
+      "not known to Launch Services", run `"$LSREG" -f "$APP"` and relaunch).
+      About 5 s later a silent banner "Disco quase cheio" / "Restam 18 GB
+      livres. Veja o que está ocupando espaço." shows with Breathbar's name and
+      icon. Note whether macOS asked for permission first and whether System
+      Settings › Notifications now lists Breathbar. Repeat with
+      `storageCritical`, `critical` ("…Quem mais usa: Google Chrome.") and
+      `runaway` ("yes está pesando", "há 7 min").
+- [ ] **AC-14, frontmost:** open Ajustes, keep it focused, and launch with
+      `BREATHBAR_NOTIFY_TEST=storageLow` (the test hook ignores the policy):
+      note whether a banner shows (expected: none; it goes straight to
+      Notification Center).
+- [ ] **AC-15, click:** click a banner, and separately its entry in
+      Notification Center: the panel opens under the icon within 1 s (one
+      panel; log `notify: click → panel`); clicking outside hides it and your
+      previous app is frontmost again.
+- [ ] **AC-16, storage end to end:** `rm -f /tmp/bb15/notify-state.json; live
+      --env BREATHBAR_FAKE_DISK=500:20:18`: one "Disco quase cheio" banner with
+      "Restam 20 GB livres". Quit and relaunch the same way: no banner, no
+      `notify: dropped storageLow` line, and `/tmp/bb15/notify-state.json` has
+      `"storageNotified":"low"`.
+- [ ] **AC-17, runaway end to end:** `rm -f /tmp/bb15/notify-state.json; live`,
+      then in a terminal you do not bring forward `yes > /dev/null &`. After 5–6
+      min a banner "yes está pesando … há 5 min" (or 6). In the panel expand the
+      `yes` row and check "Não avisar sobre este app": `/tmp/bb15/settings.json`
+      lists it and Ajustes shows it under "Apps silenciados". With a fresh state
+      file and `yes` restarted, after 5–6 min the log has `dropped runaway
+      (muted)` and no banner. "Voltar a avisar" removes it. `killall yes`.
+- [ ] **AC-18, energy:** with the panel closed and no Breathbar notification in
+      Notification Center, `top -l 61 -s 10 -pid <pid> -stats pid,cpu,idlew`
+      and `ps -M <pid> | wc -l`; then relaunch with
+      `BREATHBAR_NOTIFY_TEST=storageLow,critical,runaway`, leave the three in
+      Notification Center and measure again. Pass: average CPU < 1%, increase
+      ≤ 0.1 points, idle wake-ups +≤ 1/s, threads +≤ 3 and back down once you
+      clear them. If it fails, tell the agent: the fallback registers no click
+      handler.
+- [ ] **AC-19, Web Inspector:** in the panel and in Ajustes, the Console shows
+      no error from the notification script, and
+      `window.__TAURI_INTERNALS__.invoke("plugin:notification|notify", {options: {title: "x"}})`
+      is rejected as not allowed.
+- [ ] **AC-13, dev run:** `BREATHBAR_FAKE_DISK=500:20:18 bun tauri dev` logs
+      `notify: mode dryRun` and `notify: dry run storageLow` and shows no banner.
+- [ ] **AC-20a/b, signed bundle:** `scripts/sign-local.sh --debug`, then AC-14
+      and AC-15 again on that bundle. With Focus / Do Not Disturb on, a test
+      notification shows no banner and waits in Notification Center. Turning
+      Breathbar off in System Settings › Notifications stops banners. The
+      English strings (`BREATHBAR_LOCALE=en`) and the default "on" read well.
+- [ ] **Fallback:** if no banner ever shows (after `bundle id registered` and the
+      tested copy is the one `lsregister -dump` lists for the id), tell the agent:
+      SPEC-0025 (UNUserNotificationCenter) is the planned fallback.
+
 ### SPEC-0007 / SPEC-0008 (M2), about 15 minutes
 
 - [ ] **Accept the disk-low substitution (D13), or run AC-24 with storage Ok.**
