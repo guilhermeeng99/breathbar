@@ -83,6 +83,12 @@ Se o script parar, ele diz o motivo numa linha, em inglês:
 | cannot write to /Applications | Sem permissão para gravar em Aplicativos. Use uma conta de administrador ou acrescente `--dir ~/Applications`. |
 | checksum mismatch / not signed by the Breathbar project certificate | O download não bate com o publicado; nada foi instalado. Tente mais tarde; se repetir, [abra uma issue](https://github.com/guilhermeeng99/breathbar/issues). |
 | a newer Breathbar is installed | Você já tem uma versão mais nova; nada a fazer. |
+| this copy of the installer is not configured yet | Ainda não há versão assinada; aguarde a v1.0.0 ou use o DMG quando ela sair. |
+| could not reach GitHub Releases / could not download … | Confira a sua conexão (e proxy ou VPN, se usar) e rode o comando de novo. |
+| needs a Mac with Apple silicon / needs macOS 14 Sonoma or later | O Breathbar não roda neste Mac: ele precisa de um chip Apple (M1 ou mais novo) e do macOS 14 Sonoma ou mais novo. |
+| … is not Breathbar …; move it away first | Há outro app chamado `Breathbar.app` nessa pasta. Renomeie-o ou mova-o para o Lixo e rode o comando de novo. |
+| could not move the old Breathbar.app aside (is it open?) | Saia do Breathbar e rode o comando de novo; a versão antiga foi mantida. |
+| warning: could not remove the previous version at … | O Breathbar foi instalado. Mova você mesmo para o Lixo a pasta `.Breathbar.app.old` indicada. |
 
 <!-- Opção C, Homebrew: o agente tira o comentário quando o dono criar o tap (SPEC-0023 §3.7, O-8).
 **Opção C — Homebrew.**
@@ -147,7 +153,8 @@ shasum -a 256 -c SHA256SUMS.txt --ignore-missing
 ```
 
 Cada arquivo que você tem precisa mostrar `OK`. Para ver quem assinou o app
-instalado:
+instalado (use `~/Applications/Breathbar.app` se instalou com
+`--dir ~/Applications`):
 
 ```sh
 codesign -d -r- /Applications/Breathbar.app
@@ -163,7 +170,8 @@ certificado do projeto, [`packaging/macos/breathbar-codesign.cer`](packaging/mac
 
 1. No painel, abra **Ajustes** e desligue **Abrir ao iniciar sessão**. Depois
    escolha **Sair do Breathbar** no painel.
-2. Arraste `/Applications/Breathbar.app` (Aplicativos › Breathbar) para o Lixo.
+2. Arraste `Breathbar.app` de `/Applications` (Aplicativos), ou de
+   `~/Applications` se instalou com `--dir ~/Applications`, para o Lixo.
 3. Opcional, para apagar também os ajustes e o histórico: no Finder, escolha
    **Ir › Ir para a Pasta** e mova para o Lixo cada um destes, se existir:
    - `~/Library/Application Support/io.github.guilhermeeng99.breathbar`

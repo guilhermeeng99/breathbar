@@ -27,8 +27,36 @@ else
   fail "last line must be the main guard, got: $last"
 fi
 # Only function definitions, assignments, comments and the guard at top level.
-top="$(awk '/^[a-z_]+\(\) \{/ {f=1} f && /^\}/ {f=0; next} !f' "$script" \
-  | grep -vE '^(#|$|[A-Za-z_][A-Za-z0-9_]*=([^$`]|\$[^(])*$|set -euo pipefail$|umask 022$|\[ "\$\{BREATHBAR_INSTALL_NO_MAIN)' || true)"
+# A one-line function (`f() { ...; }`) is skipped whole; a multi-line one runs
+# to the next line starting with `}`. An assignment is NAME=value with a
+# single-quoted, double-quoted (no command substitution) or space-free value,
+# several on one line are allowed, but `X=1 cmd` is a command.
+guard='[ "${BREATHBAR_INSTALL_NO_MAIN:-}" = 1 ] || main "$@"'
+one="[A-Za-z_][A-Za-z0-9_]*=('[^']*'|\"([^\"\$\`\\]|\\\$[A-Za-z_{])*\"|[A-Za-z0-9_./:=,+@%-]*)"
+assign="^$one( $one)*\$"
+top_level() {
+  awk '/^[a-z_]+\(\) \{.*\}$/ {next} /^[a-z_]+\(\) \{/ {f=1} f && /^\}/ {f=0; next} !f' "$1" \
+    | grep -vE "^(#.*)?$" | grep -vE "$assign" | grep -vxE 'set -euo pipefail|umask 022' | grep -vxF "$guard" || true
+}
+# Self-test: each fixture must be flagged (a top-level command hidden after a
+# one-line function, a command with an env prefix, a command substitution).
+tmpd="$(mktemp -d)"
+trap 'rm -rf "$tmpd"' EXIT
+missed=""
+n=0
+for bad in 'open https://example.invalid' 'X=1 cp a /Applications' 'X="$(id -u)"' 'X=`id -u`'; do
+  n=$((n + 1))
+  printf '%s\n' 'say() { printf "%s\n" "$*"; }' "$bad" 'main() {' '  :' '}' "$guard" >"$tmpd/bad$n.sh"
+  [ -n "$(top_level "$tmpd/bad$n.sh")" ] || missed="$missed [$bad]"
+done
+printf '%s\n' 'A=b' "B='x y'" 'D="" E=0' 'C="https://x/$A/y"' 'say() { :; }' 'main() {' '  :' '}' "$guard" >"$tmpd/good.sh"
+good="$(top_level "$tmpd/good.sh")"
+if [ -z "$missed" ] && [ -z "$good" ]; then
+  pass "top-level guard self-test ($n bad fixtures flagged, good fixture clean)"
+else
+  fail "top-level guard self-test: missed$missed; flagged in good fixture: $good"
+fi
+top="$(top_level "$script")"
 if [ -z "$top" ]; then pass "everything runs inside main()"; else fail "top-level commands outside main(): $top"; fi
 
 # AC-7 and §3.5: commands the installer must never use.

@@ -6,6 +6,15 @@ all of them come from the clean test environment (O-1), so no personal app,
 file or menu bar icon shows. Review each image for personal data before
 committing it.
 
+**Where the quarantined copy comes from.** O-2 runs after O-3a, from a reset
+O-1 (no Breathbar installed). Download the v1.0.0-rc.1 **draft's** DMG in a
+browser while signed in to GitHub (inside O-1, or on another Mac and send it
+by AirDrop): only a browser or AirDrop download gets `com.apple.quarantine`.
+A DMG built locally (`bun tauri build`) or fetched with `gh release download`
+or `curl` has no quarantine attribute (SPEC-0023 §3.2 fact 2), so opening it
+shows no blocked dialog. Check with `xattr -p com.apple.quarantine <dmg>`
+before starting. Reset O-1 again when the shots are done.
+
 ## How to capture
 
 - PNG, on a Retina display. Window shots: Cmd-Shift-4, then Space, then click

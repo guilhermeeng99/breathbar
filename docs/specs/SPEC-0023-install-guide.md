@@ -365,23 +365,32 @@ The agent stops before each of these and lists them in `docs/owner-checklist.md`
 under "M6 — first public release".
 
 **Release sequence** (one order, the same in SPEC-0021 AC-13 and SPEC-0022
-AC-15/AC-16): **before publishing** O-1, O-2, O-3a, O-5, O-6 and O-7 pass (M6
+AC-15/AC-16): **before publishing** O-1, O-3a, O-2, O-5, O-6 and O-7 pass (M6
 exits 2, 3 and 4 are met here, plus the draft-asset install); **then** O-3
 publishes v1.0.0; **after publishing** O-4 checks M6 exit 1 on the published
 Latest release (the README links to `/releases/latest` and `install.sh`
 resolves it, so exit 1 cannot be checked earlier). A failure in O-4 is fixed
 in v1.0.1, never by editing the published v1.0.0. O-8 and O-9 follow O-4.
 
+**Reset O-1** after O-3a, after O-2, after O-5/O-6 and before each of the two
+O-4 installs (or revert the VM snapshot): quit Breathbar; move
+`/Applications/Breathbar.app` (and `~/Applications/Breathbar.app`), every
+`~/Library/*/io.github.guilhermeeng99.breathbar` folder and the LaunchAgents
+plist to the Trash; remove the Login Items and Full Disk Access entries.
+Without it a later install is an upgrade: the DMG drag asks to Replace, and
+`install.sh` stops at step 7 (running) or exits 0 at step 8 ("already
+installed") after printing "checksum OK", so AC-11/AC-12 would not be tested.
+
 | # | When | Action | Unblocks |
 | --- | --- | --- | --- |
 | O-1 | before | Prepare a **clean test environment** (record which): a macOS VM, a second Mac, or a new **admin** account on this Mac after removing `/Applications/Breathbar.app` first (and quitting Breathbar in the owner's session). Not a standard account: it cannot write `/Applications` (fact 6), so the README flow would not be the one tested | AC-11, AC-12, AC-17, screenshots |
-| O-2 | before | Take the screenshots of §3.6 in O-1, both system languages; review for personal data | AC-3, AC-10 |
-| O-3a | before | Release-candidate assets: `scripts/release.sh --tag 1.0.0-rc.1`; SPEC-0021 §3.8's draft check (the draft is **not** published); `gh release download v1.0.0-rc.1 --pattern 'Breathbar_*_aarch64.zip' --pattern SHA256SUMS.txt --dir <dir>/download/v1.0.0-rc.1`; copy `<dir>` into O-1 and run `BREATHBAR_RELEASES_URL=file://<dir> bash scripts/install.sh --version 1.0.0-rc.1` with the real `CERT_SHA1` (no `BREATHBAR_CERT_SHA1` hook). This tests the CI-built zip, CI's `SHA256SUMS.txt` and the real certificate pin. Then delete or keep the draft (SPEC-0021 §3.8) | AC-17 |
+| O-3a | before | Release-candidate assets: `scripts/release.sh --tag 1.0.0-rc.1`; SPEC-0021 §3.8's draft check (the draft is **not** published); `gh release download v1.0.0-rc.1 --pattern 'Breathbar_*_aarch64.zip' --pattern SHA256SUMS.txt --dir <dir>/download/v1.0.0-rc.1`; copy `<dir>` into O-1 and run `BREATHBAR_RELEASES_URL=file://<dir> bash scripts/install.sh --version 1.0.0-rc.1` with the real `CERT_SHA1` (no `BREATHBAR_CERT_SHA1` hook). This tests the CI-built zip, CI's `SHA256SUMS.txt` and the real certificate pin. Keep the draft until O-2 is done, then delete or keep it (SPEC-0021 §3.8). Reset O-1 | AC-17 |
+| O-2 | before | After O-3a: take the screenshots of §3.6 in a reset O-1, both system languages; the Gatekeeper shots use the v1.0.0-rc.1 draft's DMG downloaded in a browser (signed in) or sent by AirDrop, so it carries `com.apple.quarantine` (fact 2: a local, `gh` or `curl` copy does not); review for personal data; reset O-1 | AC-3, AC-10 |
 | O-5 | before | Updater: SPEC-0022 AC-15 (`updater-e2e.sh --owner`: browser-downloaded DMG in `/Applications`, Open Anyway, update from the local server, no Gatekeeper prompt) | M6 exit 2 (SPEC-0022 AC-15) |
-| O-6 | before | Full Disk Access granted before the update is still granted after it, in the same AC-15 run | M6 exit 3 (SPEC-0022 AC-15, SPEC-0019 AC-16) |
+| O-6 | before | Full Disk Access granted before the update is still granted after it, in the same AC-15 run; reset O-1 afterwards | M6 exit 3 (SPEC-0022 AC-15, SPEC-0019 AC-16) |
 | O-7 | before | Requirements sweep: every P0/P1 row in `requirements.md` maps to a Done spec (the agent prepares the table, the owner signs off) | M6 exit 4 |
 | O-3 | publish | Publish v1.0.0 (only after every "before" row): merge the release-prep PR; `scripts/release.sh --tag 1.0.0`; SPEC-0021 §3.8's draft check (its six assets); **Publish** (not prerelease, set as Latest); confirm `/releases/latest` redirects to `/releases/tag/v1.0.0` | O-4, O-8, O-9; SPEC-0021 AC-13 |
-| O-4 | after | Clean-environment install via the DMG following only `README.md` (English) and via the one-liner following only `README.pt-BR.md`, then swap languages if time allows. Note any step that was unclear. This is the first run of the real HTTPS download path | M6 exit 1, AC-11, AC-12 |
+| O-4 | after | Reset O-1, then install via the DMG following only `README.md` (English: no Replace prompt, welcome window on first run); reset O-1 again, then install via the one-liner following only `README.pt-BR.md`, which must end with "Breathbar 1.0.0 is installed" (not "already installed"); swap languages if time allows. Note any step that was unclear. This is the first run of the real HTTPS download path | M6 exit 1, AC-11, AC-12 |
 | O-5b | later | When v1.0.1 is public: SPEC-0022 AC-16 (v1.0.0 → v1.0.1 through the real endpoint, no Gatekeeper prompt, FDA kept). Confirmation only, not an exit gate | SPEC-0022 AC-16 |
 | O-8 | after | Optional: decide on Homebrew (closes Q4 in the roadmap either way); if yes, create `guilhermeeng99/homebrew-tap`, push the rendered cask, test `brew install --cask guilhermeeng99/tap/breathbar` in O-1 | Q4 |
 | O-9 | after | Uninstall in O-1 following the README; nothing named `io.github.guilhermeeng99.breathbar` left in the listed places | AC-13 |
@@ -567,6 +576,21 @@ pass. No Rust or `tauri.conf.json` change, so cargo was not run.
 - **`check-install-script.sh`** also checks: the last line is the `main` guard;
   no top-level command outside functions (assignments without command
   substitution only); `BUNDLE_ID` equals `tauri.conf.json`; no bash 4 features.
+- **Code review fixes (2026-12-20):** the owner checklist and §3.9 now define
+  "reset O-1" and require it after O-3a, O-2 and O-5/O-6 and before each of
+  the two O-4 installs; O-4's one-liner must end with "Breathbar 1.0.0 is
+  installed". O-2 moved after O-3a and takes the Gatekeeper shots from the rc
+  draft's DMG downloaded in a browser or sent by AirDrop (`SHOTS.md` says
+  why). `check-install-script.sh` skips one-line functions whole (they hid
+  the lines after them), accepts only `NAME=value` assignments (quoted or
+  space-free values), and self-tests on fixtures (a command after a one-line
+  function, `X=1 cmd`, command substitutions). Both READMEs name
+  `~/Applications` in Verify and Uninstall, and their error tables now cover
+  not configured, connection/download, Apple silicon/macOS 14, "is not
+  Breathbar", "could not move the old … aside" and the leftover `.old`
+  warning. The usage errors (`--version`, `--dir`, unknown argument), the
+  missing-tool and extraction errors and "could not restore/remove a stale"
+  are still left to the one-line message itself.
 - **`brew style`** installed Homebrew's own style gems (rubygems, into
   Homebrew's vendor folder) on first use. No GitHub release contacted.
 - **Homebrew source re-check:** `cask/audit.rb:644` still returns early for
@@ -581,3 +605,4 @@ pass. No Rust or `tauri.conf.json` change, so cargo was not run.
 | 2026-12-20 | Revised after independent review | O-1 needs a VM, second Mac or admin account without an installed app; standard users use `--dir ~/Applications`; `pgrep -U` and a file://-only process-name hook; `--version` accepts `-rc.N`, new O-3a and AC-17 (prerelease install before v1.0.0); O-3 follows SPEC-0021 (`release.sh --tag`, draft check, Publish, six assets); release notes and runbook owned by SPEC-0021, SPEC-0023 supplies `release-notes-install.md` and runbook items (render script and `release-checklist.md` dropped, AC-14 reduced); Q4 stays open until O-8; README sections use fixed language-neutral anchors; step 9 swaps by rename with rollback, new upgrade and stale-staging tests (AC-18) |
 | 2026-12-20 | Cross-spec consistency pass (M5/M6) | No rc is ever published (SPEC-0021 §3.8): §3.1 tag and release-state rows, §3.4 step 2, O-3a and AC-17 rewritten to install the **draft's** assets (`gh release download`) through `BREATHBAR_RELEASES_URL=file://` with the real `CERT_SHA1`, §6 risk now says the real HTTPS path is first run by O-4 on v1.0.0; one release sequence shared with SPEC-0021 AC-13 and SPEC-0022 (before publishing: O-1, O-2, O-3a, O-5 = SPEC-0022 AC-15 for exits 2/3, O-6, O-7 exit 4; then O-3 publish; after: O-4 exit 1, fixes in v1.0.1; O-5b = SPEC-0022 AC-16 confirmation) (§3.9); `check-install-script.sh --release` runs in SPEC-0021's `verify` job (§3.1, §3.5, §3.8, §6); screenshot rule stated once and shared with SPEC-0019/0020 (§3.6) | Verified cross-spec findings (published-prerelease blocker, opposite owner order, guard job, screenshot rule) |
 | 2026-12-20 | Implementation (agent part) | `docs/process/releasing.md` created by this spec with only its section, since SPEC-0021 is not implemented yet; fragment links absolute; step 8 also recovers a lone `.Breathbar.app.old`; shot list in `docs/images/readme/SHOTS.md`; Homebrew approval code is in `cask/quarantine.rb` (§7, §8) |
+| 2026-12-20 | Code review fixes | "Reset O-1" defined in §3.9 and required after O-3a, O-2 and O-5/O-6 and before each O-4 install; O-4 one-liner must end with "Breathbar 1.0.0 is installed"; O-2 moved after O-3a, Gatekeeper shots from a browser- or AirDrop-downloaded rc draft DMG; §3.5 top-level guard handles one-line functions and strict assignments, with a self-test; READMEs cover `~/Applications` in Verify/Uninstall and list more installer messages (§8) | Verified code review findings |

@@ -80,6 +80,12 @@ If the script stops, it says why in one line:
 | cannot write to /Applications | Use an admin account, or add `--dir ~/Applications`. |
 | checksum mismatch / not signed by the Breathbar project certificate | Nothing was installed. Try again later; if it repeats, [open an issue](https://github.com/guilhermeeng99/breathbar/issues). |
 | a newer Breathbar is installed | You already have a newer version; nothing to do. |
+| this copy of the installer is not configured yet | No signed release exists yet; wait for v1.0.0, or use the DMG once it is out. |
+| could not reach GitHub Releases / could not download … | Check your connection (and any proxy or VPN) and run the command again. |
+| needs a Mac with Apple silicon / needs macOS 14 Sonoma or later | Breathbar does not run on this Mac. |
+| … is not Breathbar …; move it away first | Another app is named `Breathbar.app` in that folder. Rename it or move it to the Trash, then run the command again. |
+| could not move the old Breathbar.app aside (is it open?) | Quit Breathbar and run the command again; the old version was kept. |
+| warning: could not remove the previous version at … | Breathbar was installed. Move the `.Breathbar.app.old` folder it names to the Trash yourself. |
 
 <!-- Option C, Homebrew: uncommented by the agent once the owner creates the tap (SPEC-0023 §3.7, O-8).
 **Option C — Homebrew.**
@@ -138,7 +144,8 @@ and `SHA256SUMS.txt` from the release:
 shasum -a 256 -c SHA256SUMS.txt --ignore-missing
 ```
 
-Each file you have must print `OK`. To check who signed the installed app:
+Each file you have must print `OK`. To check who signed the installed app
+(use `~/Applications/Breathbar.app` if you installed with `--dir ~/Applications`):
 
 ```sh
 codesign -d -r- /Applications/Breathbar.app
@@ -154,7 +161,8 @@ project certificate, [`packaging/macos/breathbar-codesign.cer`](packaging/macos/
 
 1. In the panel, open **Settings** and turn off **Open at login**. Then choose
    **Quit Breathbar** in the panel.
-2. Drag `/Applications/Breathbar.app` to the Trash.
+2. Drag `Breathbar.app` from `/Applications` (or `~/Applications` if you
+   installed with `--dir ~/Applications`) to the Trash.
 3. Optional, to remove settings and history too: in Finder choose
    **Go › Go to Folder**, and move each of these to the Trash if it exists:
    - `~/Library/Application Support/io.github.guilhermeeng99.breathbar`
