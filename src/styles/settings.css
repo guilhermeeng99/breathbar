@@ -1,0 +1,70 @@
+/*
+ * The Settings window (SPEC-0013 §3.8, §3.10): an opaque, normal window.
+ * Colours only through tokens.css; sizes in rem so they follow the text size.
+ */
+:root[data-window="settings"],
+:root[data-window="settings"] body {
+  height: 100%;
+  background: var(--bb-card);
+  color: var(--bb-fg);
+}
+
+:root[data-window="settings"] #root {
+  height: 100%;
+}
+
+/* A safety net: the window height is tuned so this never scrolls (AC-15). */
+.settings-scroll {
+  box-sizing: border-box;
+  height: 100%;
+  overflow-y: auto;
+}
+
+.settings-content {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1rem 1.25rem;
+}
+
+.settings-group {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-inline-size: 0;
+}
+
+.settings-legend {
+  padding: 0;
+  margin-bottom: 0.25rem;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.settings-option {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: var(--bb-hit);
+  font-size: 1rem;
+}
+
+.settings-option input {
+  margin: 0;
+  accent-color: var(--bb-accent);
+}
+
+.settings-option input:focus-visible {
+  outline: 2px solid var(--bb-focus);
+  outline-offset: 2px;
+}
+
+.settings-option:has(input:disabled) {
+  color: var(--bb-muted);
+}
+
+.settings-alert {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--bb-fg);
+}

@@ -27,6 +27,7 @@ Entry template:
 
 | Date | Entry |
 | --- | --- |
+| 2026-12-20 | [SPEC-0013: settings window v1](2026-12-20-spec-0013.md) |
 | 2026-12-20 | [SPEC-0012: storage summary](2026-12-20-spec-0012.md) |
 | 2026-12-20 | [SPEC-0011: top apps](2026-12-20-spec-0011.md) |
 | 2026-12-20 | [SPEC-0010: verdict card and reasons](2026-12-20-spec-0010.md) |

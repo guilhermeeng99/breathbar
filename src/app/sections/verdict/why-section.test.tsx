@@ -45,7 +45,7 @@ describe("why section (AC-13)", () => {
       "snapshot-health-disk",
       ["Pesado: Disco quase cheio: 14 GB livres", "Informação: No ritmo atual, o disco enche em ~8 dias"],
     ],
-    ["snapshot-health-diskfull", ["Crítico: Disco cheio: só 3,0 GB realmente livres"]],
+    ["snapshot-health-diskfull", ["Crítico: Disco cheio: 4,0 GB livres"]],
     ["snapshot-health-hot", ["Crítico: O Mac está muito quente e reduziu bastante a velocidade"]],
     [
       "snapshot-health-long",

@@ -1,7 +1,9 @@
 //! Breathbar: Rust core. A menu bar–only app (SPEC-0002) whose panel is a
 //! non-activating NSPanel shown under the status item.
 
+mod atomic_file;
 mod commands;
+mod dock;
 mod forecast_io;
 mod health;
 mod i18n;
@@ -12,6 +14,8 @@ mod panel_feed;
 mod panel_geometry;
 mod processes;
 mod sampler;
+mod settings;
+mod settings_window;
 mod state;
 mod system_links;
 mod tray;
@@ -23,6 +27,7 @@ use tauri::Manager;
 use tauri_plugin_log::{RotationStrategy, Target, TargetKind};
 
 use crate::i18n::I18n;
+use crate::settings::apply::SettingsState;
 use crate::state::SharedAppState;
 use crate::tray::{ForcedLevel, TrayPublisher, TrayState};
 
@@ -102,7 +107,11 @@ pub fn run() {
             commands::hide_panel,
             commands::set_panel_height,
             commands::quit_breathbar,
-            commands::get_locale,
+            commands::get_settings,
+            commands::set_settings,
+            commands::open_settings,
+            commands::close_settings,
+            commands::settings_ready,
             commands::get_snapshot,
             system_links::open_system_settings,
             icons::get_app_icons,
@@ -110,13 +119,20 @@ pub fn run() {
         ])
         .setup(|app| {
             log::info!("Breathbar {} started", env!("CARGO_PKG_VERSION"));
-            // Order (SPEC-0006 §3.7): locale and overrides, managed state,
-            // panel, tray, then the sampler last, so everything it and
-            // `tray::render` touch already exists.
-            let locale = i18n::launch_locale();
-            let tray_state = TrayState::from_env(locale);
+            // Order (SPEC-0006 §3.7, SPEC-0013 §3.4): system locale and
+            // overrides, settings, managed state, panel, tray, then the
+            // sampler last, so everything it and `tray::render` touch exists.
+            let system = i18n::launch_locale();
+            let dir = app.path().app_data_dir().map_err(|e| e.to_string());
+            let (settings, settings_path) =
+                settings::file::open(settings::file::settings_path(dir.clone()));
+            log::info!("settings: loaded {settings:?}");
+            let locale = settings::effective_locale(settings.language, system);
+            app.manage(SettingsState::new(settings, settings_path, system));
+            app.manage(I18n::new(locale));
+            app.manage(settings_window::Hooks::from_env());
+            let tray_state = TrayState::from_env(settings.display_mode, locale);
             let forced = tray_state.forced();
-            app.manage(I18n { locale });
             app.manage(ForcedLevel(forced));
             app.manage(panel_feed::fixture_from_env(forced));
             app.manage(SharedAppState::default());
@@ -125,7 +141,6 @@ pub fn run() {
             panel::init(app.handle())?;
             tray::create(app.handle())?;
             // SPEC-0008 §3.6: the history is loaded before the sampler starts.
-            let dir = app.path().app_data_dir().map_err(|e| e.to_string());
             #[cfg(not(debug_assertions))]
             let (path, fake_disk) = (forecast_io::history_path(dir), None);
             // SPEC-0012 §3.10: the debug-only disk override. With it active and
@@ -165,8 +180,11 @@ pub fn run() {
     app.set_activation_policy(tauri::ActivationPolicy::Accessory);
     app.run(|handle, event| {
         if let tauri::RunEvent::Reopen { .. } = event {
-            // Finder or Spotlight opened the app again (FR-66).
-            panel::reopen(handle);
+            // Finder, Spotlight or the Dock icon opened the app again (FR-66).
+            // With Settings open, Settings comes forward (SPEC-0013 §3.7).
+            if !settings_window::focus_if_open(handle) {
+                panel::reopen(handle);
+            }
         }
     });
 }

@@ -6,7 +6,7 @@ pub mod format;
 
 use std::collections::{HashMap, HashSet};
 use std::fmt;
-use std::sync::{LazyLock, Mutex};
+use std::sync::{LazyLock, Mutex, RwLock};
 
 use serde::Serialize;
 use serde_json::Value;
@@ -19,9 +19,28 @@ pub enum Locale {
     En,
 }
 
-/// Managed state: the locale picked once in `setup` (§3.2).
+/// Managed state: the effective locale (SPEC-0013 §3.4), set in `setup` from
+/// the language setting and changed by `set_settings`.
 pub struct I18n {
-    pub locale: Locale,
+    current: RwLock<Locale>,
+}
+
+impl I18n {
+    pub fn new(locale: Locale) -> Self {
+        I18n {
+            current: RwLock::new(locale),
+        }
+    }
+
+    /// Read by SPEC-0015's notifications when they are built.
+    #[cfg_attr(not(test), allow(dead_code))]
+    pub fn current(&self) -> Locale {
+        *self.current.read().unwrap_or_else(|p| p.into_inner())
+    }
+
+    pub fn set_current(&self, locale: Locale) {
+        *self.current.write().unwrap_or_else(|p| p.into_inner()) = locale;
+    }
 }
 
 /// Only the first preferred language counts: Portuguese of any region → pt-BR,
@@ -47,13 +66,14 @@ pub fn system_languages() -> Vec<String> {
         .collect()
 }
 
-/// The launch locale (§3.2): the system list, or in debug builds
-/// `BREATHBAR_LOCALE=pt-BR|en`.
+/// The system locale, read once at launch (§3.2): the system list, or in debug
+/// builds `BREATHBAR_LOCALE=pt-BR|en`. The language setting may override it
+/// (SPEC-0013 `effective_locale`).
 pub fn launch_locale() -> Locale {
     let languages = system_languages();
     log::debug!("i18n: preferred languages {languages:?}");
     let locale = forced_locale().unwrap_or_else(|| pick_locale(&languages));
-    log::info!("i18n: locale {locale:?}");
+    log::info!("i18n: system locale {locale:?}");
     locale
 }
 

@@ -2,6 +2,8 @@
 //! sample and the health report (SPEC-0007 §3.10) to a `TrayView`, and the
 //! per-property `diff`.
 
+use serde::{Deserialize, Serialize};
+
 use crate::health::rules::{by_real_free, shown_free};
 use crate::health::{
     CauseId, Certainty, Culprit, CulpritKey, HealthReport, Level, Reason, ReasonKind, StorageLevel,
@@ -10,9 +12,14 @@ use crate::i18n::format::{format_disk, format_memory, format_percent};
 use crate::i18n::{Catalog, Locale};
 use crate::sampler::Sample;
 
-/// Display modes before settings exist (FR-3). C and D: SPEC-0017.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+/// The menu bar display mode, a setting since SPEC-0013 (FR-3): `"a"` | `"b"`.
+/// C and D: SPEC-0017. A payload with `"c"` fails to deserialise, so they are
+/// not selectable in M3.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
 pub enum DisplayMode {
+    /// Icon only (the default, FR-3).
+    #[default]
     A,
     B,
 }

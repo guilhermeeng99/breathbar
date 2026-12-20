@@ -1,6 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import { renderHook } from "@testing-library/react";
+import { fireEvent, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import panelCss from "@/styles/panel.css?raw";
 import { mockAnimationFrame } from "@/test/animation-frame";
@@ -122,5 +122,21 @@ describe("usePanel listeners", () => {
     unmount();
     resolveListen(unlisten);
     await vi.waitFor(() => expect(unlisten).toHaveBeenCalled());
+  });
+});
+
+describe("Cmd-, (SPEC-0013 AC-9)", () => {
+  it("opens Settings", () => {
+    mockResizeObserver();
+    renderPanelHook();
+    fireEvent.keyDown(document, { key: ",", metaKey: true });
+    expect(invoke).toHaveBeenCalledWith("open_settings");
+  });
+
+  it("a plain comma does nothing", () => {
+    mockResizeObserver();
+    renderPanelHook();
+    fireEvent.keyDown(document, { key: "," });
+    expect(invoke).not.toHaveBeenCalledWith("open_settings");
   });
 });

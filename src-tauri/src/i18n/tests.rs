@@ -20,7 +20,7 @@ fn every_tray_key_resolves_in_both_locales() {
     )
     .unwrap();
     for locale in [Locale::PtBr, Locale::En] {
-        for key in crate::tray::view::KEYS {
+        for key in crate::tray::view::KEYS.iter().chain(crate::settings::KEYS) {
             let text = catalog.t(locale, key, &[]);
             assert_ne!(&text, key, "{key} missing in {locale:?}");
         }
@@ -194,4 +194,13 @@ fn vision_units_match_d6() {
         line.contains("memory in Activity Monitor units (binary"),
         "{line}"
     );
+}
+
+/// SPEC-0013 §3.4: the effective locale changes at runtime.
+#[test]
+fn i18n_current_follows_set_current() {
+    let i18n = I18n::new(Locale::PtBr);
+    assert_eq!(i18n.current(), Locale::PtBr);
+    i18n.set_current(Locale::En);
+    assert_eq!(i18n.current(), Locale::En);
 }

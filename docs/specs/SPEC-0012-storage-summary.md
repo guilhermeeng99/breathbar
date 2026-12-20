@@ -790,7 +790,14 @@ Test totals: Vitest 306 (18 files), `cargo test` 239 passed + 11 ignored live te
     `loading`, snapshot with `storage: null` 2 s later, Unavailable at 15 s.
     SPEC-0009 code touched: `panel-store.ts`, `use-panel-feed.ts` (and the
     listener count in `panel-shell.test.tsx`).
+- **Later fix (2026-12-20, with SPEC-0013):** `snapshot-health-diskfull.json`
+  and `snapshot-critical-long.json` (SPEC-0010's) had `storage.byRealFree: true`
+  with 4 GB available, which `health::by_real_free` never yields (it needs
+  available ≥ 10 GB and real free < 7 GB). Both now say `byRealFree: false`
+  (reason value = available). `panel_dto::health::tests::fixtures_follow_the_rules`
+  checks the rule for `storage.byRealFree` and every disk reason (regression).
 - **Follow-ups:** add the `diskFull` reason to `snapshot-storage-realfree.json`
+  (done: the fixture has it since SPEC-0010 merged)
   when SPEC-0010 lands; AC-15's icon-click path and the footer storage link,
   and AC-16 on the bundle, on the next on-screen pass; SPEC-0013 must add
   `OpenSettings` to `HideReason::hides_app()`'s skip set.

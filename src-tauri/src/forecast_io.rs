@@ -5,7 +5,7 @@
 
 use std::fmt;
 use std::fs;
-use std::io::{self, Write};
+use std::io;
 use std::mem::MaybeUninit;
 use std::path::{Path, PathBuf};
 
@@ -64,20 +64,9 @@ pub fn load(path: &Path) -> Result<DiskHistory, LoadError> {
     }
 }
 
-/// Atomic: write `<file>.tmp`, `sync_all`, rename over the real file.
+/// Atomic (`atomic_file::write_atomic`, shared with the settings file).
 pub fn save(path: &Path, history: &DiskHistory) -> io::Result<()> {
-    if let Some(parent) = path.parent() {
-        fs::create_dir_all(parent)?;
-    }
-    let mut tmp = path.as_os_str().to_owned();
-    tmp.push(".tmp");
-    let tmp = PathBuf::from(tmp);
-    {
-        let mut file = fs::File::create(&tmp)?;
-        file.write_all(history.to_json().as_bytes())?;
-        file.sync_all()?;
-    }
-    fs::rename(&tmp, path)
+    crate::atomic_file::write_atomic(path, history.to_json().as_bytes())
 }
 
 /// `save` plus one `error!` on failure; no retry (the next change tries again).
