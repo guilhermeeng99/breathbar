@@ -253,7 +253,7 @@ that is not properly signed gets `kSMErrorInvalidSignature`. What Breathbar has:
 | --- | --- | --- |
 | `bun tauri build --debug` (no identity configured) | linker-signed ad-hoc only: `Identifier=breathbar`, `Info.plist=not bound`, `Sealed Resources=none` (`codesign -dv`, 2026-12-20) | unknown; may fail with code 3 |
 | same bundle re-signed `codesign --force --deep -s -` | ad-hoc, sealed, identifier = bundle id; designated requirement = cdhash (changes every build) | should register; may not survive an update (new cdhash) |
-| release, SPEC-0024 certificate | `identifier "io.github.guilhermeeng99.breathbar" and certificate root = H"…"` (SPEC-0024 §3.1 item 5's expected DR), stable across builds | should register and survive updates |
+| release, SPEC-0024 certificate | `identifier "io.github.guilhermeeng99.breathbar" and certificate root = H"…"`, stable across builds; the exact value is `expected_dr` in `scripts/lib/signing.sh`, checked by `scripts/check-signature.sh` (SPEC-0024 §3.7) | should register and survive updates |
 
 - The **re-signed ad-hoc** debug bundle is checked with the owner present
   (AC-20; it changes the real Login Items list, see §6). The release path is

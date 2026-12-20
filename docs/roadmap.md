@@ -127,8 +127,9 @@ Specs:
 - `SPEC-0015` Notification policy & delivery (plain notifications via plugin)
 - `SPEC-0016` Launch at login (`SMAppService`) and onboarding screen
 - `SPEC-0017` Display modes C and D
-- `SPEC-0024` Self-signed code-signing identity: create the certificate, back it
-  up, local signing script, CI secret
+- [`SPEC-0024`](specs/SPEC-0024-self-signed-identity.md) Self-signed code-signing
+  identity: create the certificate, back it up, local signing script, CI secret
+  (runbook: [code signing](process/code-signing.md))
   ([ADR-0011](architecture/decisions/0011-free-distribution-self-signed.md))
 
 Covers: FR-3 (C, D), FR-30…FR-32, FR-50, FR-51, FR-60, FR-64, NFR-9 (identity), NFR-11.

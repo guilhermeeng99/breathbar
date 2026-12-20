@@ -110,17 +110,26 @@ panel's Quit button before the next one.
       60 s after the first `pressure=Warn` sample, back ~3 min after Ctrl-C. The
       agent skipped it (SPEC-0007 §7).
 
-## Signing identity (SPEC-0024, needed for M4 checks and the v1.0 release)
+## Signing identity
 
-- [ ] Once SPEC-0024 is merged, run `scripts/create-signing-identity.sh` (about
-      3 minutes; answer **Always Allow** if the keychain asks).
-- [ ] Store the `.p12` file and its password in your password manager, then
-      delete the output folder. The script prints the paths.
-- [ ] Create the `signing` environment on GitHub (branch policy: `main` only) and
-      upload the two secrets. Either use `--set-github-secrets` on the same run,
-      or run the `gh` commands the script prints.
-- [ ] Leave `packaging/macos/breathbar-codesign.cer` in the working tree; the
-      agent commits it. It is the public certificate.
+Needed for the M4 checks and the v1.0 release. Runbook:
+[code signing](process/code-signing.md).
+
+### SPEC-0024, about 5 minutes
+
+- [ ] Once SPEC-0024 is merged, from the repository root with the screen
+      unlocked, run `scripts/create-signing-identity.sh --set-github-secrets`
+      (or without the flag, see the third item). About 3 minutes; answer
+      **Always Allow** if the keychain asks (AC-8).
+- [ ] Store `breathbar-codesign.p12` and `p12-password.txt` in your password
+      manager (one entry, "Breathbar code signing"), then delete the output
+      folder `~/Breathbar-signing-YYYYMMDD/`. The script prints the paths
+      (AC-12).
+- [ ] Create the `signing` environment on GitHub (branch policy: `main` only)
+      and upload the two secrets into it: `--set-github-secrets` on the same
+      run, or the `gh` commands the script prints, environment first (AC-13).
+- [ ] Leave `packaging/macos/breathbar-codesign.cer` in the working tree and tell
+      the agent; it commits the public certificate and runs AC-8…AC-11 and AC-13.
 
 ## Release (SPEC-0021..0023, M6) — only you publish
 

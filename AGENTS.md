@@ -47,6 +47,7 @@ installs it), Xcode command line tools.
 ```bash
 bun install            # first time; CI uses: bun install --frozen-lockfile
 bun tauri dev          # run the app (no CSP in dev; check CSP on `bun tauri build --debug`)
+scripts/sign-local.sh  # build signed with the project identity (needs it in your keychain; docs/process/code-signing.md)
 ```
 
 The same checks CI runs (`.github/workflows/ci.yml`), job by job, in order:

@@ -67,3 +67,15 @@ Without Apple signing we face three known problems:
 - **Ad-hoc signature only** (Pacebar today): free, but Full Disk Access is lost
   on every update. A self-signed certificate costs nothing more and avoids that.
 - **Mac App Store**: impossible, see ADR-0002.
+
+## Note (2026-12, SPEC-0024)
+
+Appended after the decision; the decision text above is unchanged. With a real
+build, `codesign` writes `certificate root = H"…"`, not `certificate leaf`. For a
+self-signed, one-certificate chain the root and the leaf are the same
+certificate (`codesign --verify -R=` accepts both forms), so the decision
+stands. The exact expected requirement is `expected_dr` in
+`scripts/lib/signing.sh`, derived from the committed
+`packaging/macos/breathbar-codesign.cer` and checked by
+`scripts/check-signature.sh`. Runbook:
+[code signing](../../process/code-signing.md).
