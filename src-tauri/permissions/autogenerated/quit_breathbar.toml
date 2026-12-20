@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-quit-breathbar"
+description = "Enables the quit_breathbar command without any pre-configured scope."
+commands.allow = ["quit_breathbar"]
+
+[[permission]]
+identifier = "deny-quit-breathbar"
+description = "Denies the quit_breathbar command without any pre-configured scope."
+commands.deny = ["quit_breathbar"]

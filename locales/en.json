@@ -3,6 +3,7 @@
     "name": "Breathbar"
   },
   "panel": {
-    "placeholder": "Coming soon: how your Mac is doing."
+    "placeholder": "Coming soon: how your Mac is doing.",
+    "quit": "Quit Breathbar"
   }
 }

@@ -3,6 +3,9 @@
 <plist version="1.0">
 <dict>
 	<!-- Declaring the localizations lets the WebView report the user's languages (SPEC-0001 §3.5). -->
+	<!-- Menu bar–only app: no Dock icon, no Cmd-Tab entry (FR-1, SPEC-0002 §3.1). -->
+	<key>LSUIElement</key>
+	<true/>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleLocalizations</key>

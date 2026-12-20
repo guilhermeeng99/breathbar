@@ -1,7 +1,15 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "main",
-  "description": "Least privilege for the main window. Event permissions are granted early for SPEC-0002's panel:shown listener; no core:default.",
-  "windows": ["main"],
-  "permissions": ["core:event:allow-listen", "core:event:allow-unlisten"]
+  "description": "Least privilege for the panel window: event listening plus the three app commands. No core:default; show, hide and resize happen in Rust.",
+  "windows": [
+    "main"
+  ],
+  "permissions": [
+    "core:event:allow-listen",
+    "core:event:allow-unlisten",
+    "allow-hide-panel",
+    "allow-set-panel-height",
+    "allow-quit-breathbar"
+  ]
 }

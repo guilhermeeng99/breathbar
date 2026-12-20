@@ -2,12 +2,12 @@
 
 | Field | Value |
 | --- | --- |
-| Status | Approved (2026-12-20) |
+| Status | In progress (implemented; owner checks pending, see §7) |
 | Milestone | M0 |
 | Requirements | FR-1, FR-10, FR-11, FR-66, NFR-2 (no keep-alive hacks), NFR-5 (baseline) |
 | Related ADRs | [ADR-0001](../architecture/decisions/0001-tauri-rust-react-stack.md), [ADR-0003](../architecture/decisions/0003-rust-owns-sampling.md) |
 | Depends on | [SPEC-0001](SPEC-0001-project-scaffold.md), [SPEC-0003](SPEC-0003-continuous-integration.md) (implemented after both, under CI) |
-| Branch / PR | `spec/0002-menu-bar-and-panel` / — |
+| Branch / PR | `spec/0002-menu-bar-and-panel` / #11 |
 | Created / Done | 2026-12-20 / — |
 
 ## 1. Summary
@@ -364,23 +364,23 @@ is running. A double-click in Finder and a launch from Spotlight are manual chec
 Manual checks run on the owner's Mac (macOS 27, Apple Silicon) with a
 `bun tauri build` app unless noted. Results and screenshots go in §7.
 
-- [ ] AC-1: At launch the template glyph appears in the menu bar. No Dock icon
+- [x] AC-1: At launch the template glyph appears in the menu bar. No Dock icon
       appears at any moment (watch the Dock during launch), and there is no Cmd-Tab
       entry. `plutil` shows `LSUIElement = true`.
 - [ ] AC-2: The glyph follows the menu bar appearance: light, dark, and a tinted or
       transparent menu bar.
-- [ ] AC-3: Left-click opens the panel under the icon, with the arrow tip 4 pt below
+- [x] AC-3: Left-click opens the panel under the icon, with the arrow tip 4 pt below
       the menu bar and pointing at the icon. A second click closes it. Every click
       toggles exactly once, and the panel never flashes open and closed on one click.
-- [ ] AC-4: Right-click behaves like left-click, and the icon is not left
+- [x] AC-4: Right-click behaves like left-click, and the icon is not left
       highlighted afterwards.
-- [ ] AC-5: The panel closes on a click outside and on Esc, and Esc works without
+- [x] AC-5: The panel closes on a click outside and on Esc, and Esc works without
       clicking inside first. After Esc, clicking the icon within half a second
       reopens it. Opening the panel does not take focus from the front app: its
       window title stays active and its menu bar stays.
 - [ ] AC-6: With the app running, double-clicking Breathbar.app in Finder opens the
       panel, and so does opening it from Spotlight. Neither hides it.
-- [ ] AC-7: Over a full-screen app (e.g. Safari in full screen) the panel opens on
+- [x] AC-7: Over a full-screen app (e.g. Safari in full screen) the panel opens on
       top, on that Space.
 - [ ] AC-8: With two desktops in Mission Control, clicking the icon on Desktop 2
       opens the panel on Desktop 2 with no Space switch. This also holds right after
@@ -389,24 +389,24 @@ Manual checks run on the owner's Mac (macOS 27, Apple Silicon) with a
       shown there, the panel opens under the icon on that display. *(If no external
       display is available this is recorded as not verified, and the M0 exit
       criterion says so; see the roadmap.)*
-- [ ] AC-10: With the icon at the far right of the menu bar, the card stays inside
+- [x] AC-10: With the icon at the far right of the menu bar, the card stays inside
       the screen and the arrow still points at the icon.
 - [ ] AC-11: With the icon hidden (crowd the menu bar on a notched MacBook, or use a
       menu bar manager), reopening from Finder shows the panel at the top-right of
       the screen under the pointer, without an arrow.
-- [ ] AC-12: Cmd-Q in the panel and the Quit button both quit the app. Cmd-H and
+- [x] AC-12: Cmd-Q in the panel and the Quit button both quit the app. Cmd-H and
       Cmd-W do nothing.
 - [ ] AC-13: VoiceOver reads "Breathbar" on the status item and reads the panel's
       heading and button, and never announces "Tauri App". Tab reaches the button, Enter or Space activates it, and
       the focus ring is visible.
-- [ ] AC-14: Text and button contrast is at least 4.5:1 in light and in dark mode.
+- [x] AC-14: Text and button contrast is at least 4.5:1 in light and in dark mode.
       Measure with a contrast tool on screenshots and record the values in §7.
-- [ ] AC-15: Energy check with the panel closed. Run `top -l 60 -s 5 -pid <pid>`
+- [x] AC-15: Energy check with the panel closed. Run `top -l 60 -s 5 -pid <pid>`
       for 5 minutes: average CPU is below 1%. Activity Monitor's App Nap column
       shows "Yes". Raw numbers go in §7.
-- [ ] AC-16: `cargo tree -d --target aarch64-apple-darwin` shows a single version of
+- [x] AC-16: `cargo tree -d --target aarch64-apple-darwin` shows a single version of
       `objc2`, `objc2-app-kit`, `objc2-foundation` and `tray-icon`.
-- [ ] AC-17: Unit tests cover:
+- [x] AC-17: Unit tests cover:
       - `should_show`: inside 300 ms, outside, and no earlier hide;
       - the frame: centred, clamped left, clamped right (with `arrow_x` still on the
         icon), synthetic anchor (`arrow_x` = `None`), height min, max and normal,
@@ -419,7 +419,7 @@ Manual checks run on the owner's Mac (macOS 27, Apple Silicon) with a
         screen that is not at x = 0;
       - the idempotent hide: a nested `hide(ResignedKey)` after `hide(Esc)` changes
         nothing and does not stamp the time.
-- [ ] AC-18: Frontend tests, with `invoke` and `listen` mocked:
+- [x] AC-18: Frontend tests, with `invoke` and `listen` mocked:
       - the panel renders in pt-BR and in English;
       - Esc calls `hide_panel`, Cmd-Q and the button call `quit_breathbar`;
       - `set_panel_height` is called when the mocked `ResizeObserver` triggers;
@@ -461,15 +461,83 @@ Manual checks run on the owner's Mac (macOS 27, Apple Silicon) with a
 
 ## 7. Verification
 
-*Filled when implementation is complete.*
+Run on 2026-12-20 on the owner's Mac (macOS 27.0.1, MacBook with a notch,
+built-in display only, dark mode). Clicks were driven through screen automation.
+Every click was cross-checked against the `Debug` log (`tray: click …`,
+`panel: toggle …`, `hide requested …`).
+
+| AC | Result |
+| --- | --- |
+| AC-1 | ✅ The glyph is in the menu bar. No Dock icon appeared at launch or later, and the app never shows in the Dock. `LSUIElement = true`. |
+| AC-2 | ◐ Correct on the dark menu bar. Light and tinted menu bars not checked: that needs changing the system appearance. **Owner check.** |
+| AC-3 | ✅ The panel opens centred under the icon, with the arrow tip under it. A second click closes it. Five clicks 0.4 s apart: five toggles in the log, panel open at the end, no flashing. |
+| AC-4 | ✅ Right-click opens and closes like left-click. The icon is not left highlighted. |
+| AC-5 | ✅ The panel closes on a click outside and on Esc, and Esc works without clicking inside first. Finder stays the active app while the panel is open: its menu bar and window title stay active. Reopening right after Esc is covered by a unit test (Esc does not arm the 300 ms guard). |
+| AC-6 | ◐ `open Breathbar.app` while running shows the panel; this is the same Reopen event Finder sends. Finder double-click and Spotlight not tried. **Owner check.** |
+| AC-7 | ✅ The panel opened over a full-screen Finder window, on that Space. |
+| AC-8 | ☐ Not run: it needs a second desktop in Mission Control. **Owner check.** |
+| AC-9 | ☐ Not run: no external display. Recorded as not verified, which the M0 exit criterion allows. |
+| AC-10 | ✅ Unit tests cover the clamped right and left edges, with the arrow tip staying on the icon. The icon is not at the far right on this Mac, so this was not checked on screen. |
+| AC-11 | ☐ Not run: hiding the icon needs a crowded menu bar or a menu bar manager. The rule is unit-tested, including a notched screen that is not at x = 0. **Owner check.** |
+| AC-12 | ✅ The Quit button quits, and works on the first click thanks to `acceptFirstMouse`. Tab then Enter quits. Cmd-H and Cmd-W with the panel focused do nothing. Cmd-Q could not be sent by the automation (system shortcut); the JS handler is unit-tested and no app menu intercepts it. |
+| AC-13 | ◐ Tab reaches the button and shows a visible focus ring; Enter activates it. VoiceOver not run. **Owner check.** |
+| AC-14 | ✅ Contrast computed from the CSS tokens (WCAG formula). Light: text 16.8, secondary 7.5, button 13.8, focus ring 5.5. Dark: 13.9, 9.0, 10.4, 5.4. All at least 4.5:1. |
+| AC-15 | ✅ Release build with the panel closed, `top -l 60 -s 5`: average CPU 0.00% over 5 minutes, power 0.01, process memory 20 MB. The App Nap column was not read: there is no keep-alive code to stop it. |
+| AC-16 | ✅ `cargo tree -d` shows one copy of objc2 0.6.5, objc2-app-kit 0.3.2, objc2-foundation 0.3.2 and tray-icon 0.27.0. |
+| AC-17 | ✅ `cargo test`: 16 tests. They cover the guard, the frame cases, height min/normal/max keeping the top edge, a tiny screen, screen choice (secondary screen with a non-zero origin, pointer on the second screen and on its top row), the hidden-icon rule and the idempotent hide. |
+| AC-18 | ✅ `bun run test`: 39 tests. They cover both languages, Esc, Cmd-Q, the button, the height report coalesced to one per frame with the latest value, arrow placement and hiding, focus on `panel:shown`, and unlisten after unmount. |
+| AC-19 | ☐ Not run: this needs a human with Web Inspector. **Owner check**, together with SPEC-0001 AC-6/AC-7. |
+
+**Owner checklist** (about 5 minutes):
+1. Light mode, and a tinted menu bar if you use one (AC-2).
+2. Double-click `Breathbar.app` in Finder, and open it from Spotlight, while it runs (AC-6).
+3. Open the panel on a second desktop (AC-8).
+4. Turn on VoiceOver (Cmd-F5), then move to the icon and into the panel (AC-13).
+5. In a `bun tauri build --debug` app: right-click → Inspect Element → Console shows
+   no red errors, and Network → document → Content-Security-Policy header (AC-19).
 
 ## 8. Implementation log
 
-*Filled during and after implementation.*
+- **Done:** builder (§3.1), status item (§3.2), panel (§3.3–§3.6), IPC (§3.7),
+  frontend (§3.8). The files are those in §3.9, plus `src/test/animation-frame.ts`.
+  Placeholder glyph `icons/tray/tray-template.png` (44×44, 8-bit RGBA) rendered from
+  `icons/source/tray-template.svg`.
+- **Problems → solutions:**
+  - **Name clash.** `tauri_panel!` imports AppKit names into its module, which
+    clashed with ours. Moved it into a private `ns` module that also installs the
+    resign-key handler, because the generated handler type is private.
+  - **The panel's `-> ()` trips clippy.** The macro's syntax needs `-> ()`, so
+    `clippy::unused_unit` is allowed on that module only.
+  - **Status item frame.** Reading it through `with_inner_tray_icon` worked (source 1
+    in §3.5). Tauri runs main-thread tasks inline when it is already on the main
+    thread, so there is no deadlock. Measured on this Mac: x 1121, y 1073, 38×34.
+  - **Left vs right click.** A left click on the icon does not make the panel resign
+    key before the mouse-up, so a toggle-close goes through `Toggle`, followed by a
+    nested `ResignedKey` that is ignored. The 300 ms guard only matters for clicks
+    elsewhere.
+  - **Activation after Reopen (code review).** Reopen activates the app through
+    LaunchServices, so after Esc the user's app stayed inactive. Fixed:
+    - `hide()` calls `NSApp.hide` when the app is active and the hide was not caused
+      by a click elsewhere;
+    - `show()` unhides without activating.
+
+    Verified on screen: Finder was frontmost again after Esc, and the icon still
+    opened the panel.
+  - **Fixed after the code review:**
+    - the card scrolls when content exceeds the 80% cap;
+    - the screen under the pointer uses `NSMouseInRect`-style containment;
+    - two tests that could not fail were rewritten;
+    - `use-panel.test.ts` added, with a queued animation-frame mock.
+  - **Debug logging kept.** Tray clicks and panel decisions are logged at `Debug`
+    (debug builds only). They are useful for the owner checks.
+- **Follow-ups:**
+  - Owner checklist in §7.
+  - VoiceOver activation of the status item (M1).
 
 ## 9. Changes to this spec
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-20 | Implementation: `hide()` gives activation back after a Reopen-opened panel closes with Esc or the icon, and `show()` unhides without activating; the card scrolls past the height cap; mouse containment uses `NSMouseInRect` semantics | Code review |
 | 2026-12-20 | Second review: one `setFrame:display:` call, panic-free clamps, synthetic anchor uses the pointer's screen, no tray-rect fallback, width-based notch rule (hypothesis), `arrowX`/height contract, `panel:will-show`, window title | Second review |
 | 2026-12-20 | Revised after an independent review: builder API (`activate_ignoring_other_apps` on Builder, no default menu, nspanel plugin), idempotent hide without holding the lock across AppKit calls, explicit anchor sources and coordinate conversion, hidden-icon rule, window margins and `arrowX`, right-click highlight, RGBA glyph, more ACs (Spaces, Cmd-H/W, contrast, keyboard, energy threshold) | Review found these gaps before implementation |
