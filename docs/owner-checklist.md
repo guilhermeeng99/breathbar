@@ -4,6 +4,43 @@ Things only the project owner can do or decide. They were collected while the
 roadmap was built autonomously. Each item names the spec or question it
 unblocks. Tick them off in a PR (or tell the agent and it will).
 
+## Start here — path to v1.0.0
+
+Every spec is implemented and merged (2026-12-20); Breathbar is
+feature-complete for v1.0. What is left is below, in this order. Each step
+links to its detailed section; the boxes live there, not here.
+
+1. **Signing identity** (SPEC-0024): `scripts/create-signing-identity.sh
+   --set-github-secrets`, back it up, leave `packaging/macos/breathbar-codesign.cer`
+   in the working tree and tell the agent. It commits the certificate and sets
+   `CERT_SHA1` in `scripts/install.sh` (and the README "verify" lines).
+   → [SPEC-0024](#spec-0024-about-5-minutes)
+2. **Updater key** (SPEC-0021): with your admin `gh` account,
+   `scripts/create-updater-key.sh --set-github-secrets`, back it up, tell the
+   agent; it commits `plugins.updater.pubkey` and pins its key number. The
+   `release-tags` ruleset it needs is already live.
+   → [SPEC-0021](#spec-0021-about-10-minutes)
+3. **Confirm the release job layout**: SPEC-0021 was amended during
+   implementation to split the release into `build` → `sign` → `updater-sign`
+   → `release` jobs, so no install or build runs where the signing identity
+   is ([SPEC-0021 §3.13](specs/SPEC-0021-release-workflow.md#313-amendment-job-layout-and-scripts-as-implemented-2026-12-20),
+   [releasing §3](process/releasing.md#3-what-ci-does-githubworkflowsreleaseyml)).
+   Tell the agent before the first tag if you want it changed.
+4. **Checks on your Mac**, spec by spec, on builds signed with step 1's
+   identity (`scripts/sign-local.sh`). Also remove the stale "Media & Apple
+   Music" grant (SPEC-0018 section). → [Checks on your Mac](#checks-on-your-mac)
+5. **First rc tag**, never published: after the agent's `0.1.0-rc.1` bump PR,
+   `scripts/release.sh --tag 0.1.0-rc.1`, check the draft, delete or keep it
+   (SPEC-0021 AC-11, [runbook](process/releasing.md)).
+   → [SPEC-0021](#spec-0021-about-10-minutes)
+6. **Before publishing v1.0.0**: SPEC-0023's O-1, O-3a (`1.0.0-rc.1`), O-2,
+   O-5, O-6 (SPEC-0022 AC-15), O-7. → [M6 — first public release](#m6--first-public-release)
+7. **Publish v1.0.0** (O-3), then O-4 (follow the README on a clean Mac), O-8
+   (Homebrew decision) and O-9 (uninstall); O-5b after v1.0.1.
+   → [M6 — first public release](#m6--first-public-release)
+
+The open decisions (icon, Homebrew, …) are under [Decisions](#decisions).
+
 ## Checks on your Mac
 
 ### SPEC-0022 (M6 in-app updater), about 45 minutes
@@ -14,12 +51,10 @@ and a check → download → verify → `ready` run against a local server (spec
 (SPEC-0024) is not set up yet. Every step below uses a throwaway minisign key
 and a server on `127.0.0.1`; nothing reaches GitHub.
 
-- [ ] **AC-14 (after SPEC-0021 is merged):** SPEC-0021's owner step (its
-      AC-10): run `scripts/create-updater-key.sh`, back the key up in your
-      password manager, upload the two minisign secrets to the `signing`
-      environment, add the `v*` tag policy, and let the agent commit
-      `plugins.updater.pubkey` (it then pins the key number in
-      `src-tauri/src/updater/config_tests.rs`, `EXPECTED_KEYNUM`).
+- [ ] **AC-14:** the updater key, done once in the
+      [SPEC-0021 section](#spec-0021-about-10-minutes) below (its AC-10). The
+      agent then commits `plugins.updater.pubkey` and pins its key number in
+      `src-tauri/src/updater/config_tests.rs` (`EXPECTED_KEYNUM`).
 - [ ] **AC-12 / AC-13 (needs the signing identity):** from the repository
       root, `scripts/updater-e2e.sh`. About 5 minutes: two signed debug builds,
       then the old 0.0.0 bundle (in a temp folder, never `/Applications`)
@@ -53,7 +88,8 @@ and a server on `127.0.0.1`; nothing reaches GitHub.
       desligadas nesta versão de desenvolvimento.".
 - [ ] **AC-16 (after v1.0.1 is public):** a v1.0.0 installed from its DMG
       updates through the real endpoint; v1.0.1 opens with no Gatekeeper
-      prompt and keeps Full Disk Access.
+      prompt and keeps Full Disk Access. (Listed again as O-5b in the M6
+      sequence; one tick covers both.)
 - [ ] **Decision (non-blocking):** should the onboarding mention the daily
       update check? Its current sentence stays true (SPEC-0022 §3.10).
 
@@ -668,8 +704,7 @@ Needed for the M4 checks and the v1.0 release. Runbook:
 
 ### SPEC-0024, about 5 minutes
 
-- [ ] Once SPEC-0024 is merged, from the repository root with the screen
-      unlocked, run `scripts/create-signing-identity.sh --set-github-secrets`
+- [ ] From the repository root with the screen unlocked, run `scripts/create-signing-identity.sh --set-github-secrets`
       (or without the flag, see the third item). About 3 minutes; answer
       **Always Allow** if the keychain asks (AC-8).
 - [ ] Store `breathbar-codesign.p12` and `p12-password.txt` in your password
@@ -680,7 +715,9 @@ Needed for the M4 checks and the v1.0 release. Runbook:
       and upload the two secrets into it: `--set-github-secrets` on the same
       run, or the `gh` commands the script prints, environment first (AC-13).
 - [ ] Leave `packaging/macos/breathbar-codesign.cer` in the working tree and tell
-      the agent; it commits the public certificate and runs AC-8…AC-11 and AC-13.
+      the agent; it commits the public certificate, runs AC-8…AC-11 and AC-13,
+      and sets `CERT_SHA1` in `scripts/install.sh` with the README "verify"
+      lines (SPEC-0023).
 
 ## Release (SPEC-0021..0023, M6) — only you tag and publish
 
@@ -689,8 +726,9 @@ Runbook: [releasing](process/releasing.md). Needs the SPEC-0024 identity first
 
 ### SPEC-0021, about 10 minutes
 
-- [ ] After SPEC-0021 is merged, wait until the agent says the `release-tags`
-      ruleset is live (only admins can create, move or delete `v*` tags).
+- [x] The `release-tags` ruleset is live (id 30068266, created 2026-12-20 and
+      checked against `.github/rulesets/release-tags.json`, SPEC-0021 AC-9):
+      only admins can create, move or delete `v*` tags.
 - [ ] From the repository root, with your **admin** account active
       (`gh auth switch` to it), run
       `scripts/create-updater-key.sh --set-github-secrets` once. It creates the
@@ -798,7 +836,8 @@ upgrade, not a first install, and the checks below do not test what they claim.
       created, so the README and the cask's `zap` list can be fixed.
 - [ ] **O-5b, later:** when v1.0.1 is public, SPEC-0022 AC-16 (v1.0.0 →
       v1.0.1 through the real endpoint, no Gatekeeper prompt, Full Disk Access
-      kept). Confirmation only, not an exit gate.
+      kept; the same box as AC-16 in the SPEC-0022 section). Confirmation
+      only, not an exit gate.
 
 ## Decisions
 

@@ -7,7 +7,7 @@
 | Requirements | FR-18 (footer layout), FR-19, FR-20, FR-61 and FR-62 (mechanism; the controls are SPEC-0013's), FR-63, NFR-5 (baseline for every M3 section), NFR-6, NFR-1 (M3 exit memory check), NFR-4 (CSP unchanged) |
 | Related ADRs | [ADR-0003](../architecture/decisions/0003-rust-owns-sampling.md), [ADR-0005](../architecture/decisions/0005-no-telemetry.md) |
 | Depends on | SPEC-0002 (panel, `panel:*` events, height contract), SPEC-0004 (`AppState`, panel-open cadence), SPEC-0005 (`ProcessSnapshot`), SPEC-0006 (`get_locale`, `tray.level.*` keys, `format.rs` and its AC-6 vectors, `BREATHBAR_FORCE_LEVEL`), SPEC-0007 (`HealthReport`, `HealthReport::forced`, `AppState.health`, `TrayPublisher`), SPEC-0008 (`HealthReport.forecast`). Implemented **after** all of them are merged. **M3 merge order:** SPEC-0009 first; then SPEC-0010, 0011 and 0012 in any order (each adds fields to its own sub-DTO and the fixtures, and says which); then SPEC-0013 |
-| Branch / PR | `spec/0009-panel-shell` / #? |
+| Branch / PR | `spec/0009-panel-shell` / #22 |
 | Created / Done | 2026-12-20 / — |
 
 ## 1. Summary

@@ -15,11 +15,12 @@ Breathbar does the reading for you and gives you a **verdict**, the **reasons**
 behind it, and **one honest action**.
 
 > [!NOTE]
-> **Status: early development (M0).** There is no app to download yet. The
-> current app icon is a placeholder until a real one is designed. The project is being
-> built in the open following a [spec-driven process](docs/process/spec-driven-development.md).
-> See the [roadmap](docs/roadmap.md) for what comes next. The first public
-> release will be **v1.0.0**, when the whole roadmap is done.
+> **Status: feature-complete for v1.0, awaiting the owner's release steps.**
+> Every milestone of the [roadmap](docs/roadmap.md) is implemented; what is
+> left is checks on a real Mac, the signing keys and the release itself. There
+> is no app to download yet: the first public release will be **v1.0.0**. The
+> current app icon is a placeholder until a real one is designed. The project
+> is built in the open following a [spec-driven process](docs/process/spec-driven-development.md).
 >
 > Breathbar will always be free. Releases will be published on GitHub Releases,
 > signed with the project's own certificate but **not notarized by Apple**, so the

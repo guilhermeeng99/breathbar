@@ -8,7 +8,7 @@
 | Related ADRs | [ADR-0003](../architecture/decisions/0003-rust-owns-sampling.md), [ADR-0005](../architecture/decisions/0005-no-telemetry.md), [ADR-0011](../architecture/decisions/0011-free-distribution-self-signed.md) (hardened runtime, §6) |
 | Related specs | SPEC-0015 (same SPEC-0011 rule 9 change, mute toggle in the expanded region; §3.1 item 2), SPEC-0024 (signature and entitlements; AC-14, §6 fallback) |
 | Depends on | SPEC-0005 (`AppUsage`, keys, own rows, §6 note "pids the app did not launch"), SPEC-0009 (`panel_dto::build`, `get_snapshot`/`health:update`, `panel-store`, `viewEpoch`, `Button`, tokens, Esc rule, ACL rule), SPEC-0010 (suggestion slot, `ReasonDto.appKey`/`culprits`), SPEC-0011 (`ProcUsage`, `AppRowDto`, freeze, disclosure rows, `apps::build`), SPEC-0013 (`capabilities/settings.json` must not gain the command). Implemented after all M3 specs are merged. Independent of SPEC-0015; both touch `app-row.tsx` and SPEC-0011 rule 9 (same rule, §3.1 item 2), so the second to land rebases. AC-14 uses SPEC-0024's signing script once the project identity exists on this Mac (else an ad-hoc signature with hardened runtime, noted in §7, plus an owner re-check) |
-| Branch / PR | `spec/0014-quit-and-force-quit` / #? |
+| Branch / PR | `spec/0014-quit-and-force-quit` / #28 |
 | Created / Done | 2026-12-20 / — |
 
 ## 1. Summary

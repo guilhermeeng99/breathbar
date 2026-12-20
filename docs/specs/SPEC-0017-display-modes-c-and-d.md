@@ -7,7 +7,7 @@
 | Requirements | FR-3 (modes C and D), FR-2 (glyph in every mode), FR-4 (label unchanged), FR-66 (notch fallback named in the warning); supports NFR-1, NFR-5, NFR-6, NFR-10 |
 | Related ADRs | [ADR-0003](../architecture/decisions/0003-rust-owns-sampling.md), [ADR-0007](../architecture/decisions/0007-languages.md) |
 | Depends on | SPEC-0006 (`TrayView`, `tray_view`, `fit_title`, `diff`, `apply`, `glyph.rs` palette, `format_disk`, `format_percent`), SPEC-0007 (`HealthReport.dims`, `StorageLevel`, `tray_view(sample, report, …)`), SPEC-0009 (`tray::shown_report`), SPEC-0013 (`Settings`, `SettingsPatch`, `TrayInner`, `set_prefs`, Settings UI, `settings.display.*` keys). Implemented after all of them are merged. **Soft order with SPEC-0015 and SPEC-0016**: merge order is free; the last of 0015/0016/0017 to merge pins the full `to_json(default)` golden (canonical field order shared by the three specs: language, textSize, displayMode, trayMetric, notificationsEnabled, mutedApps, onboarded) and retunes `height_for` for the tallest state, which includes the C metric group, the notifications group, the launch-at-login row and "Sobre" (§3.5, §3.6). If SPEC-0015 is in, `trayMetric` is added to its hand-written `Settings::default()` and to its TS `PatchKey` list (§3.5, §3.6) |
-| Branch / PR | `spec/0017-display-modes-c-and-d` / #? |
+| Branch / PR | `spec/0017-display-modes-c-and-d` / #29 |
 | Created / Done | 2026-12-20 / — (implemented 2026-12-20; owner checks AC-9 part, AC-10 part, AC-12) |
 
 ## 1. Summary

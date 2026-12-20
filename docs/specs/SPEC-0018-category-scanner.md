@@ -7,7 +7,7 @@
 | Requirements | FR-40, FR-41; data for FR-17, FR-33 and FR-42 (their UI is SPEC-0019/0020); NFR-1, NFR-2, NFR-3, NFR-4, NFR-10, NFR-11 |
 | Related ADRs | [ADR-0003](../architecture/decisions/0003-rust-owns-sampling.md), [ADR-0005](../architecture/decisions/0005-no-telemetry.md), [ADR-0011](../architecture/decisions/0011-free-distribution-self-signed.md) |
 | Depends on | SPEC-0004 (`AppState`, `Sample.low_power`, `Sample.thermal`, thread/QoS pattern), SPEC-0008 (`app_data_dir`, move-aside helper), SPEC-0013 (`atomic_file::write_atomic`, settings file), SPEC-0019 (**contract owner** of the `privacy` module: `FdaState`, `privacy::fda::probe`, `gate`, `classify_root_errno`, `access_context`, `AccessContext`, `AccessState`, `BlockedPlace`, `refresh(BeforeScan)`, `BREATHBAR_FAKE_FDA`; §3.6; and of the `scanNodeModules` setting, §3.5), SPEC-0024 (signed build for AC-13). **Consumed by** SPEC-0019 (`AccessState.blocked`, `request_rescan(AccessChanged)` on an access change and from its settings hooks) and SPEC-0020 (`ScanState`/`ScanReport`, measured paths, `request_rescan(User)`; it owns `StorageScanDto`, its builder, the `rescan_storage` command and fixtures). **Merge order:** SPEC-0018 → SPEC-0019 → SPEC-0020; SPEC-0019 must be approved before this spec's implementation starts (§3.6) |
-| Branch / PR | `spec/0018-category-scanner` / #? |
+| Branch / PR | `spec/0018-category-scanner` / #27 |
 | Created / Done | 2026-12-20 / — (implemented 2026-12-20; AC-13 and the AC-14 Finder check are owner checks) |
 
 ## 1. Summary

@@ -7,7 +7,7 @@
 | Requirements | FR-14, FR-15, FR-20 (this section's live refresh), NFR-3 (the panel's numbers), NFR-5, NFR-6, NFR-1 (no cost while closed) |
 | Related ADRs | [ADR-0003](../architecture/decisions/0003-rust-owns-sampling.md), [ADR-0004](../architecture/decisions/0004-memory-pressure-and-footprint.md), [ADR-0005](../architecture/decisions/0005-no-telemetry.md) |
 | Depends on | SPEC-0005 (`ProcessSnapshot`, `AppUsage`, `top_by_memory`/`top_by_cpu`; this spec adds per-process rows, §3.2), SPEC-0006 (catalog, `format.rs` rules), SPEC-0007 (`HealthReport.reasons`, `Dimension`, the CPU system-bucket formula, `app.system` key), SPEC-0009 (panel shell and `apps` slot, `PanelSnapshot` envelope with `seq`, `panel-store`, `get_snapshot` / `health:update`, `src/lib/format.ts` and `format-vectors.json`, `LocaleProvider`/`useT()`, `applyTextSize()`, tokens, `Meter`, `icons.ts`, `use-list-navigation.ts`, home-view reset), SPEC-0010 (`HealthReportDto.reasons[].dimension`; `health` is never null inside a snapshot, SPEC-0009 §3.1). **Merge order:** SPEC-0009 first; then SPEC-0010, 0011 and 0012 in any order (each adds fields to its own sub-DTO in `panel_dto/` and to the shared fixtures additively; this spec's additions to `panel_dto/apps.rs` are listed in §3.3); then SPEC-0013. Followed by SPEC-0014 (M4: **Sair** on rows, deny-list) |
-| Branch / PR | `spec/0011-top-apps` / not opened yet |
+| Branch / PR | `spec/0011-top-apps` / #24 |
 | Created / Done | 2026-12-20 / — |
 
 ## 1. Summary

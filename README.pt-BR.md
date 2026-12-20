@@ -16,11 +16,12 @@ misteriosos. O Breathbar faz essa leitura por você e entrega um **veredito**, o
 **motivos** e **uma ação honesta**.
 
 > [!NOTE]
-> **Status: início do desenvolvimento (M0).** Ainda não há app para baixar. O
-> ícone atual é provisório até o definitivo ser desenhado. O projeto está sendo
+> **Status: completo para a v1.0, aguardando os passos de lançamento do dono.**
+> Todos os marcos do [roadmap](docs/roadmap.md) estão implementados; faltam
+> as verificações num Mac real, as chaves de assinatura e o lançamento em si.
+> Ainda não há app para baixar: a primeira versão pública será a **v1.0.0**.
+> O ícone atual é provisório até o definitivo ser desenhado. O projeto é
 > construído em público seguindo um [processo guiado por specs](docs/process/spec-driven-development.md).
-> Veja o [roadmap](docs/roadmap.md). A primeira versão pública será a
-> **v1.0.0**, quando o roadmap inteiro estiver pronto.
 >
 > O Breathbar será sempre gratuito. As versões sairão no GitHub Releases,
 > assinadas com o certificado do próprio projeto, mas **sem notarização da
