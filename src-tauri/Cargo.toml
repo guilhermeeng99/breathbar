@@ -49,6 +49,8 @@ objc2-foundation = { version = "0.3.2", features = [
   "NSLocale",
   "NSNotification",
   "NSOperation",
+  # Category scanner (SPEC-0018 §3.4): NSHomeDirectory.
+  "NSPathUtilities",
   "NSProcessInfo",
   "NSString",
   "NSURL",

@@ -12,11 +12,13 @@ mod panel;
 mod panel_dto;
 mod panel_feed;
 mod panel_geometry;
+mod privacy;
 mod processes;
 mod sampler;
 mod settings;
 mod settings_window;
 mod state;
+mod storage_scan;
 mod system_links;
 mod tray;
 
@@ -170,6 +172,13 @@ pub fn run() {
             let (history, history_path) = forecast_io::open(path);
             let publisher = TrayPublisher::new(app.handle().clone(), history, history_path);
             sampler::spawn(app.handle(), publisher, fake_disk)?;
+            // SPEC-0018 §3.8: the scanner starts after the sampler. Its
+            // overrides (and SPEC-0019's BREATHBAR_FAKE_FDA) are debug-only.
+            #[cfg(debug_assertions)]
+            let scan_config = storage_scan::ScanConfig::from_env();
+            #[cfg(not(debug_assertions))]
+            let scan_config = storage_scan::ScanConfig::default();
+            storage_scan::spawn(app.handle(), scan_config)?;
             Ok(())
         });
 

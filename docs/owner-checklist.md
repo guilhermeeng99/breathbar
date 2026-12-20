@@ -233,6 +233,27 @@ lsappinfo info -only name "$(lsappinfo front)"
       build`, do not publish), open it from `src-tauri/target/release/bundle/macos/`:
       the icon appears, the panel has live data in every section, and the gear
       opens Settings, where a change applies.
+### SPEC-0018 (M5 category scanner), about 15 minutes
+
+- [ ] **A prompt you may have seen (2026-12-20, ~18:07 UTC):** the agent's
+      debug bundle asked for access to "Media & Apple Music" (or "your media
+      library") while measuring `~/Library/Caches`, and someone clicked
+      **Allow**. The scanner now skips the Apple Music/TV/iTunes caches. That
+      grant belongs to an ad-hoc debug build that no longer exists; you may
+      remove the "Breathbar" row in System Settings › Privacy & Security ›
+      Media & Apple Music (the agent never changes privacy settings).
+- [ ] **AC-13, no prompt without opt-in:** once the SPEC-0024 identity exists,
+      `scripts/sign-local.sh --debug`, then
+      `open -n --env BREATHBAR_SCAN_DELAY_SECS=20 --env BREATHBAR_SCAN_CACHE=/tmp/bb-scan.json src-tauri/target/debug/bundle/macos/Breathbar.app`.
+      Wait for `scan: Daily done` in
+      `~/Library/Logs/io.github.guilhermeeng99.breathbar/Breathbar.log`. No
+      dialog may appear (answer "Don't Allow" if one does and tell the agent
+      which). `/usr/bin/log show --last 10m --predicate 'subsystem == "com.apple.TCC"' | grep AUTHREQ_PROMPTING`
+      shows nothing for `io.github.guilhermeeng99.breathbar`.
+- [ ] **AC-14, Finder:** Get Info on `~/Library/Developer` ("on disk") is within
+      5 % of the `xcode` bytes in the log's `scan: Xcode …` line (debug build)
+      plus anything else in that folder you know of; repeats at the M5 exit
+      with Full Disk Access.
 
 ### SPEC-0007 / SPEC-0008 (M2), about 15 minutes
 

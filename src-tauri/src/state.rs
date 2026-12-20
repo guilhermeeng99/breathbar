@@ -1,12 +1,15 @@
 //! The shared application state (SPEC-0004 §3.3): the latest sample, and from
 //! SPEC-0005 the latest process snapshot, from SPEC-0007 the health report,
-//! from SPEC-0009 the panel's sequence number.
+//! from SPEC-0009 the panel's sequence number, from SPEC-0018 the storage scan
+//! and the access state (SPEC-0019's contract).
 
 use std::sync::{Mutex, MutexGuard};
 
 use crate::health::HealthReport;
+use crate::privacy::AccessState;
 use crate::processes::ProcessSnapshot;
 use crate::sampler::Sample;
+use crate::storage_scan::ScanState;
 
 #[derive(Clone, Debug, Default)]
 pub struct AppState {
@@ -24,6 +27,10 @@ pub struct AppState {
     /// `ProcessSampler::new()` failed: `processes` will stay `None`, so the
     /// panel says "unavailable" instead of "measuring" (SPEC-0011 §3.2).
     pub processes_unavailable: bool,
+    /// The category scanner (SPEC-0018 §3.3). Written in brief locks only.
+    pub storage_scan: ScanState,
+    /// Full Disk Access and blocked places (SPEC-0019 §3.4).
+    pub access: AccessState,
 }
 
 #[derive(Clone, Debug)]
