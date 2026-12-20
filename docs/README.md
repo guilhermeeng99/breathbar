@@ -20,6 +20,7 @@ Start here. Everything is written before it is built
 - [Spec-driven development](process/spec-driven-development.md) — how we work
 - [Code signing](process/code-signing.md) — the self-signed identity: create, back up, restore, CI, rotate
 - [Releasing](process/releasing.md) — bump, tag, draft check, publish; the updater key; dry runs; install-guide items (SPEC-0023)
+- [Requirements sweep v1.0](process/requirements-sweep-v1.0.md) — every P0/P1 requirement mapped to its specs and ACs (O-7, M6 exit 4)
 - [Specs](specs/README.md) — one per unit of work
 - [Devlog](devlog/README.md) — steps, problems and solutions
 - [Owner checklist](owner-checklist.md) — checks and decisions waiting for the owner

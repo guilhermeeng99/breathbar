@@ -27,6 +27,7 @@ Entry template:
 
 | Date | Entry |
 | --- | --- |
+| 2026-12-20 | [v1.0 requirements sweep (O-7)](2026-12-20-requirements-sweep.md) |
 | 2026-12-20 | [macOS 27 trashes the browser download; the installer leads](2026-12-20-gatekeeper-macos27.md) |
 | 2026-12-20 | [Owner's Mac check of the signed release build](2026-12-20-owner-mac-check.md) |
 | 2026-12-20 | [Updater key created, pubkey committed](2026-12-20-updater-key.md) |
