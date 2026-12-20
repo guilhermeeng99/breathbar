@@ -144,12 +144,16 @@ pub struct MemoryReader {
 
 impl MemoryReader {
     pub fn new() -> Result<Self, CollectError> {
+        // Fallible reads first: the host send right is only taken once nothing
+        // can fail, so an error path never leaks a reference.
+        let page = sysctl::read::<u64>(c"hw.pagesize")?;
+        let total = sysctl::read::<u64>(c"hw.memsize")?;
         Ok(Self {
             // SAFETY: no preconditions; the send right is cached for the life of
             // the reader instead of taking a new reference every tick.
             host: unsafe { mach2::mach_init::mach_host_self() },
-            page: sysctl::read::<u64>(c"hw.pagesize")?,
-            total: sysctl::read::<u64>(c"hw.memsize")?,
+            page,
+            total,
             last_pressure: None,
             prev_swap: None,
         })

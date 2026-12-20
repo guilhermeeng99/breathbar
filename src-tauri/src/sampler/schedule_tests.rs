@@ -250,3 +250,36 @@ fn did_wake_while_running_is_harmless() {
     assert!(plan.rebaseline);
     assert_eq!(s.deadline(), t + secs(3));
 }
+
+#[test]
+fn late_wake_not_a_multiple_of_the_period_keeps_slow_jobs_on_the_grid() {
+    for open in [false, true] {
+        let (mut s, t) = started();
+        if open {
+            s.handle(Event::PanelShown, t + ms(100));
+        }
+        let d = s.deadline();
+        // A wake 7.3 s late moves the fast grid off its old phase.
+        let plan = s.handle(Event::Due, d + ms(7_300));
+        assert!(plan.run.contains(Job::Fast));
+        // run_until asserts every later wake contains Fast.
+        let wakes = run_until(&mut s, d + secs(400));
+        assert!(!wakes.is_empty(), "open={open}");
+    }
+}
+
+#[test]
+fn rule8_event_after_a_stale_trailing_deadline_runs_fast_once() {
+    let (mut s, t) = started();
+    let first = t + ms(1_100);
+    s.handle(Event::SystemChanged, first);
+    s.handle(Event::SystemChanged, first + ms(500)); // sets extra = first + 1 s
+    // Arrives after the trailing deadline passed but before its Due was handled.
+    let plan = s.handle(Event::SystemChanged, first + ms(1_050));
+    assert_eq!(plan.run, JobSet::of(&[Job::Fast]));
+    let next = s.deadline();
+    assert!(
+        next > first + ms(1_050),
+        "stale trailing deadline left behind: {next:?}"
+    );
+}

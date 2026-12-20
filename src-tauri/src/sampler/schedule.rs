@@ -218,6 +218,8 @@ impl Scheduler {
                     .filter(|&t| now.saturating_duration_since(t) < COALESCE);
                 match recent {
                     None => {
+                        // This run covers any pending trailing read.
+                        self.extra = None;
                         self.last_event_fast = Some(now);
                         self.last_run[Job::Fast as usize] = Some(now);
                         Plan {
@@ -309,11 +311,18 @@ impl Scheduler {
         if self.next[f] <= horizon {
             let next = self.next[f] + self.period(Job::Fast);
             // Missed ticks are never caught up: the grid moves.
-            self.next[f] = if next <= now {
-                now + self.period(Job::Fast)
+            if next <= now {
+                self.next[f] = now + self.period(Job::Fast);
+                // The grid moved: put the slow jobs that did not run on it too,
+                // so no job ever wakes the worker between fast ticks (rule 3).
+                for job in Job::SLOW {
+                    if !run.contains(job) {
+                        self.next[job as usize] = self.snap(self.next[job as usize]);
+                    }
+                }
             } else {
-                next
-            };
+                self.next[f] = next;
+            }
         }
         for job in Job::SLOW {
             if run.contains(job) {

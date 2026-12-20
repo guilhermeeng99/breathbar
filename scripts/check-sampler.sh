@@ -62,7 +62,16 @@ check() {
 mb64=$((64 * 1024 * 1024))
 mem_tol="d <= 64*1024*1024 || d <= 0.05 * b"
 
-check "pressure level" "$(get pressure_raw)" "$pressure_level" "d == 0"
+check "pressure level raw" "$(get pressure_raw)" "$pressure_level" "d == 0"
+# The sampler's mapped level must match the reference mapping (1/2/4).
+case "$pressure_level" in 1) want=Normal ;; 2) want=Warn ;; 4) want=Critical ;; *) want="?$pressure_level" ;; esac
+mapped="$(get pressure)"
+if [[ "$mapped" == "$want" ]]; then
+  printf 'PASS  %-22s ours=%-16s ref=%s\n' "pressure level mapped" "$mapped" "$want"
+else
+  printf 'FAIL  %-22s ours=%-16s ref=%s\n' "pressure level mapped" "$mapped" "$want"
+  fails=$((fails + 1))
+fi
 check "pressure %" "$(get pressure_pct)" "$((100 - free_pct))" "d <= 3"
 check "total" "$(get total)" "$memsize" "d == 0"
 check "app" "$(get app)" "$(((anon - purgeable) * page))" "$mem_tol"

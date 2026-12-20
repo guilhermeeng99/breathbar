@@ -30,6 +30,29 @@ pub fn total_pct(prev: &[[u32; 4]], cur: &[[u32; 4]]) -> Option<f32> {
     Some((busy as f64 / total as f64 * 100.0) as f32)
 }
 
+/// Ticks per core a delta must cover before it is published (~0.5 s at the
+/// 100 Hz tick rate). Event-driven reads (panel shown, power/thermal changes)
+/// can come milliseconds after a grid read; such tiny windows are too coarse.
+pub const MIN_TICKS_PER_CORE: u64 = 50;
+
+/// True when the summed tick delta between two readings covers at least
+/// `MIN_TICKS_PER_CORE` per core.
+pub fn long_enough(prev: &[[u32; 4]], cur: &[[u32; 4]]) -> bool {
+    if prev.len() != cur.len() || cur.is_empty() {
+        return true; // total_pct rejects these; let it decide
+    }
+    let total: u64 = prev
+        .iter()
+        .zip(cur)
+        .map(|(p, c)| {
+            (0..4)
+                .map(|i| u64::from(c[i].wrapping_sub(p[i])))
+                .sum::<u64>()
+        })
+        .sum();
+    total >= MIN_TICKS_PER_CORE * cur.len() as u64
+}
+
 /// Frees the array `host_processor_info` returned, also on early returns.
 struct Dealloc {
     info: processor_info_array_t,
@@ -121,6 +144,14 @@ impl CpuReader {
     /// value is kept (0.0 if there is none).
     pub fn read(&mut self) -> Result<f32, CollectError> {
         let cur = read_ticks(self.host)?;
+        if self
+            .baseline
+            .as_deref()
+            .is_some_and(|prev| !long_enough(prev, &cur))
+        {
+            // Keep the baseline so the next read covers a real interval.
+            return Ok(self.last_pct.unwrap_or(0.0));
+        }
         let pct = self
             .baseline
             .as_deref()
@@ -137,6 +168,15 @@ impl CpuReader {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn short_windows_are_not_long_enough() {
+        let prev = vec![[0, 0, 0, 0]; 10];
+        let short = vec![[2, 1, 10, 0]; 10]; // 13 ticks per core
+        let long = vec![[20, 10, 30, 0]; 10]; // 60 ticks per core
+        assert!(!long_enough(&prev, &short));
+        assert!(long_enough(&prev, &long));
+    }
 
     #[test]
     fn normal() {
