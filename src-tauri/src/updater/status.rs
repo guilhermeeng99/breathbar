@@ -53,6 +53,30 @@ pub enum UpdateStatus {
     },
 }
 
+/// `UpdateStatus` plus a sequence number, the payload of `get_update_status`
+/// and `update:changed` (flattened: `{"seq":3,"state":"ready",...}`).
+/// `publish` bumps `seq` on every transition, so a WebView can drop a command
+/// reply that lost the race with a newer event (code review, §8).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct Stamped {
+    pub seq: u64,
+    #[serde(flatten)]
+    pub status: UpdateStatus,
+}
+
+impl Stamped {
+    pub fn initial(status: UpdateStatus) -> Self {
+        Stamped { seq: 0, status }
+    }
+
+    /// The next stamp: `seq + 1` with the new status; returns a copy.
+    pub fn advance(&mut self, status: UpdateStatus) -> Self {
+        self.seq += 1;
+        self.status = status;
+        self.clone()
+    }
+}
+
 /// The error of `check_for_updates` and `apply_update`: `"notReady"`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -103,6 +127,19 @@ mod tests {
         assert_eq!(
             serde_json::to_string(&UpdateError::NotReady).unwrap(),
             r#""notReady""#
+        );
+        let mut stamped = Stamped::initial(UpdateStatus::Checking);
+        assert_eq!(
+            serde_json::to_string(&stamped).unwrap(),
+            r#"{"seq":0,"state":"checking"}"#
+        );
+        let next = stamped.advance(UpdateStatus::Downloading {
+            version: "1.0.1".into(),
+        });
+        assert_eq!(next, stamped);
+        assert_eq!(
+            serde_json::to_string(&next).unwrap(),
+            r#"{"seq":1,"state":"downloading","version":"1.0.1"}"#
         );
         for (why, s) in [
             (Why::NotBundled, "notBundled"),

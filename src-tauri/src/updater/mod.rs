@@ -24,18 +24,18 @@ use crate::panel::{self, HideReason};
 use env::Availability;
 use machine::{Machine, Msg};
 use source::PluginSource;
-pub use status::{UpdateError, UpdateStatus};
+pub use status::{Stamped, UpdateError, UpdateStatus};
 
 pub const CHANGED_EVENT: &str = "update:changed";
 
 /// Managed state: the published status and, when enabled, the thread's channel.
 pub struct UpdaterState {
-    status: Mutex<UpdateStatus>,
+    status: Mutex<Stamped>,
     tx: Option<Sender<Msg>>,
 }
 
 impl UpdaterState {
-    fn lock(&self) -> MutexGuard<'_, UpdateStatus> {
+    fn lock(&self) -> MutexGuard<'_, Stamped> {
         self.status.lock().unwrap_or_else(|p| p.into_inner())
     }
 }
@@ -74,7 +74,7 @@ pub fn start(app: &AppHandle, availability: Availability) -> tauri::Result<()> {
         Availability::Unavailable(why) => {
             log::info!("updater: unavailable ({why:?})");
             app.manage(UpdaterState {
-                status: Mutex::new(UpdateStatus::Unavailable { why }),
+                status: Mutex::new(Stamped::initial(UpdateStatus::Unavailable { why })),
                 tx: None,
             });
             return Ok(());
@@ -83,7 +83,7 @@ pub fn start(app: &AppHandle, availability: Availability) -> tauri::Result<()> {
     log::info!("updater: enabled");
     let (tx, rx) = mpsc::channel();
     app.manage(UpdaterState {
-        status: Mutex::new(UpdateStatus::Idle { last: None }),
+        status: Mutex::new(Stamped::initial(UpdateStatus::Idle { last: None })),
         tx: Some(tx.clone()),
     });
     let hooks = Hooks::from_env();
@@ -103,11 +103,12 @@ fn auto(app: &AppHandle) -> bool {
     crate::settings::apply::get(app).settings.auto_check_updates
 }
 
-/// Stores, emits, hides the panel on `Installing`, and (debug hook) sends
+/// Stamps (`seq + 1`), stores, emits, hides the panel on `Installing`, and (debug hook) sends
 /// `Apply` on a fresh `Ready`.
 fn publish(app: &AppHandle, tx: &Sender<Msg>, hooks: Hooks, status: &UpdateStatus) {
-    *app.state::<UpdaterState>().lock() = status.clone();
-    if let Err(e) = app.emit(CHANGED_EVENT, status) {
+    // Stamped and stored under the lock, emitted after it (one publisher).
+    let stamped = app.state::<UpdaterState>().lock().advance(status.clone());
+    if let Err(e) = app.emit(CHANGED_EVENT, &stamped) {
         log::error!("updater: could not emit {CHANGED_EVENT}: {e}");
     }
     match status {
@@ -171,9 +172,9 @@ pub fn notify(app: &AppHandle, msg: Msg) {
     }
 }
 
-/// The status (panel bootstrap and `panel:will-show`, Settings).
+/// The stamped status (panel bootstrap and `panel:will-show`, Settings).
 #[tauri::command(async)]
-pub fn get_update_status(app: AppHandle) -> UpdateStatus {
+pub fn get_update_status(app: AppHandle) -> Stamped {
     app.state::<UpdaterState>().lock().clone()
 }
 
@@ -189,7 +190,7 @@ pub fn check_for_updates(app: AppHandle) -> Result<(), UpdateError> {
 #[tauri::command(async)]
 pub fn apply_update(app: AppHandle) -> Result<(), UpdateError> {
     let state = app.state::<UpdaterState>();
-    let ready = matches!(*state.lock(), UpdateStatus::Ready { .. });
+    let ready = matches!(state.lock().status, UpdateStatus::Ready { .. });
     match (&state.tx, ready) {
         (Some(tx), true) => tx.send(Msg::Apply).map_err(|_| UpdateError::NotReady),
         _ => Err(UpdateError::NotReady),

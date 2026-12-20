@@ -299,12 +299,16 @@ pub enum UpdateStatus {
 
 | Command | Args | Returns | Granted to |
 | --- | --- | --- | --- |
-| `get_update_status` | — | `UpdateStatus` | `main`, `settings` |
+| `get_update_status` | — | `Stamped` (`UpdateStatus` + `seq`) | `main`, `settings` |
 | `check_for_updates` | — | `()` (sends `CheckNow`) | `settings` |
 | `apply_update` | — | `()` or error `"notReady"` (sends `Apply`) | `main`, `settings` |
 
 All `#[tauri::command(async)]`, added to `build.rs`'s `AppManifest`. Event
-`update:changed` (`UpdateStatus`) to every WebView on each transition.
+`update:changed` (`Stamped`) to every WebView on each transition. `Stamped`
+is `UpdateStatus` flattened with a `seq: u64` that `publish` bumps on every
+transition (`{"seq":3,"state":"ready",…}`); the store drops a payload whose
+`seq` is at or below the one it holds, so a command reply that lost the race
+with a newer event cannot overwrite it.
 **No `updater:*` or `process:*` permission in any capability file**: the
 plugin's own JS commands exist but no window may call them (AC-8). CSP is
 unchanged: the request is made by Rust, so no remote origin appears in
@@ -343,10 +347,12 @@ Versão 1.0.1 pronta.                 [Reiniciar para atualizar]
   `aria-busy="true"`, text `update.installing`. No live region (no
   announcement while the panel updates); the row is in Tab order before the
   links.
-- `src/stores/update-store.ts` holds the status: bootstrap `get_update_status`,
-  `update:changed` listener, and a re-read on `panel:will-show` (the hidden
-  panel may miss events, as SPEC-0013 §3.9). `src/lib/update.ts` has the types,
-  `isUpdateStatus` guard and the invoke wrappers.
+- `src/stores/update-store.ts` holds the status and its `seq`: bootstrap
+  `get_update_status` once both listeners are registered, `update:changed`
+  listener, and a re-read on `panel:will-show` (the hidden panel may miss
+  events, as SPEC-0013 §3.9); older or equal `seq` values are dropped.
+  `src/lib/update.ts` has the types, `isUpdateStatus`/`parseStamped` guards
+  and the invoke wrappers.
 
 **Settings window** (`src/settings-window/updates-group.tsx`, < 140 lines), a
 `<fieldset>` "Atualizações" right before "Sobre": after SPEC-0019's
@@ -397,10 +403,16 @@ soft-merge rule of §3.6 (SPEC-0013 AC-15 re-run).
   5. Install dir: a user-owned `mktemp -d` (never `/Applications` in agent
      mode), so `PermissionDenied` and the admin `osascript` path cannot
      happen; `BREATHBAR_UPDATER_NO_ESCALATION=1` makes sure of it (§3.4).
-  6. Launch the old app with `open -n --env BREATHBAR_UPDATER_ENDPOINT=… --env
-     BREATHBAR_UPDATER_PUBKEY=$PUB --env BREATHBAR_UPDATER_APPLY_WHEN_READY=1
-     --env BREATHBAR_UPDATER_NO_ESCALATION=1` (debug-only hooks; the pubkey is
-     also baked in by step 2), then check AC-12.
+  6. AC-13 run: launch the old app with `open -n --env BREATHBAR_UPDATER_ENDPOINT=… --env
+     BREATHBAR_UPDATER_PUBKEY=$PUB --env BREATHBAR_UPDATER_NO_ESCALATION=1`
+     (debug-only hooks; the pubkey is also baked in by step 2) and no
+     auto-apply; RSS at 55 s (`Idle`) and 2 s after `update: ready 0.0.1`
+     (`Ready`), then quit it. AC-12 run: launch it again with
+     `BREATHBAR_UPDATER_APPLY_WHEN_READY=1` added, wait for "Breathbar 0.0.1
+     started" in the log, then for a `sampler: sample` line after that line
+     within 30 s, then check AC-12. Log checks and the wait loop live in
+     `scripts/lib/updater-e2e-checks.sh` (Vitest:
+     `src/test/updater-e2e-checks.test.ts`).
   7. **Watchdog**: if no process logs version 0.0.1 within 90 s, the script
      kills the app and the server and exits non-zero with `update did not
      complete: possible App Management/TCC prompt, owner check AC-15`. The
@@ -504,7 +516,7 @@ asked and when.
 | `src-tauri/src/updater/{mod,env,schedule,machine,source,status}.rs` | < 200 each (mod: thread + commands) |
 | `src-tauri/src/updater/{schedule,machine,env}_tests.rs`, `mock_server_tests.rs`, `exit_rule_tests.rs`, `config_tests.rs` | < 300 each |
 | `src/lib/update.ts`, `src/stores/update-store.ts`, `src/app/footer-update.tsx`, `src/settings-window/updates-group.tsx` + tests | < 140 each |
-| `scripts/make-updater-fixtures.sh`, `scripts/lib/serve-static.ts` | < 200 each |
+| `scripts/make-updater-fixtures.sh`, `scripts/lib/serve-static.ts`, `scripts/lib/updater-e2e-checks.sh` | < 200 each |
 | `scripts/updater-e2e.sh` (agent + `--owner` modes) | < 250 |
 
 Dependency: `tauri-plugin-updater = "2.14"` (default features: `rustls-tls`,
@@ -583,7 +595,8 @@ signature and install failures.
       system prompt is answered and no setting is changed; a prompt or a
       watchdog stop is recorded in §7 and handed to AC-15 instead.
 - [ ] AC-13: Resident memory in `Ready` grows by no more than the package size
-      + 5 MB over `Idle` (measured in AC-12's run); files < 400 lines; docs of
+      + 5 MB over `Idle` (measured by `updater-e2e.sh` in a run without
+      auto-apply, before AC-12's); files < 400 lines; docs of
       §5 updated.
 After the owner steps (owner checklist; the spec stays *In progress* until
 done; none of them blocks merging the implementation):
@@ -743,6 +756,33 @@ in both locales and at Muito grande.
 - **Vitest:** the footer now reads `get_update_status` at mount, so one
   verdict-card test that counted every `console.error` filters the update
   feed's message.
+- **Code review fixes (2026-12-20):**
+  - `updater-e2e.sh`: the AC-12 sampler check matched 0.0.0's own debug
+    `sampler: sample` lines (same log file, offset taken before 0.0.0
+    launched), so it passed as soon as 0.0.1 logged its start; it now only
+    counts a sample after the "Breathbar 0.0.1 started" line, and fails if
+    none comes within 30 s of seeing that line (AC-12's bound, which was not
+    timed before).
+  - `updater-e2e.sh`: with `APPLY_WHEN_READY`, `Ready` lasts one channel
+    round trip, so the 1 s RSS loop never sampled it and AC-13 compared
+    Checking/Downloading/Installing samples instead. AC-13 now has its own
+    run without the hook (Idle at 55 s, Ready 2 s after `update: ready`), then
+    the app is quit and relaunched with the hook for AC-12. Adds a second
+    60 s startup delay to the agent run.
+  - Both checks moved to `scripts/lib/updater-e2e-checks.sh`
+    (`log_relaunched`, `log_sampled_after_start`, `wait_until`; `grep
+    >/dev/null` instead of `grep -q` so a large log cannot SIGPIPE `tail`
+    under `pipefail`), tested by `src/test/updater-e2e-checks.test.ts`
+    (canned logs, plus the script's run order).
+  - Status race: `get_update_status` (async command, pool thread) and
+    `update:changed` had no order, and the bootstrap read started before the
+    listeners resolved, so a stale `Downloading` reply could overwrite a
+    sticky `Ready` (Settings has no `panel:will-show` re-read). The payload
+    is now `Stamped { seq, ..status }` (`seq` bumped in `publish`); the
+    store's `receive(status, seq)` drops `seq` at or below the held one, and
+    the bootstrap read waits for both `listen` promises. Regression tests in
+    `update-store.test.ts` (stale reply, bootstrap order),
+    `update.test.ts` (`parseStamped`) and `status.rs` (serialisation).
 - Dependencies: `tauri-plugin-updater = "2.14"` (2.14.1, FR-65; pulls
   `reqwest`/`rustls`, `minisign-verify`, `tar`, `flate2`, `zip`); dev-dependency
   `tauri` with feature `test` (same 2.13.1). No npm package.
@@ -756,3 +796,4 @@ in both locales and at Muito grande.
 | 2026-12-20 | Cross-spec consistency pass (M5/M6) | Settings: `autoCheckUpdates` last, after SPEC-0019's `scanDownloads`/`scanNodeModules`; fieldsets "Início de sessão" → "Armazenamento" → "Atualizações" → "Sobre"; soft merge with SPEC-0019 (second to merge pins the full golden, both goldens written out, and retunes `height_for`) (header, §3.6, §3.7, AC-7). Release gate wording matches SPEC-0021 (pubkey present, non-empty, decodes with the AC-1 decoder) (§3.2, §3.9). Release sequence: AC-15 runs before v1.0.0 is published and satisfies M6 exits 2/3; AC-16 is the post-release confirmation SPEC-0023 O-5/O-6 cite (header, AC-15, AC-16, §6 hand-offs marked done) | Verified cross-spec findings (settings slot collision with SPEC-0019, release gate wording, owner sequence) |
 | 2026-12-20 | §3.2 and §3.9 follow SPEC-0021 §3.13: release `bundle.sh` makes only the unsigned app (no overlay, no secrets), `package.sh` makes the tar.gz, `updater-sign.sh` the `.sig` with `--app-version` | SPEC-0021 code review: its job-layout amendment changed how the archive and signature this spec consumes are made |
 | 2026-12-20 | Implemented; status In progress (owner checks pending) | AC-1–AC-11 pass, AC-13 in part, AC-12 blocked by the missing signing identity (owner); deviations in §8 (`Source::download` returns bytes, generic `prepare_with`, `remaining`/`wait` helpers, last-attempt-only panel rule, loopback `no_proxy`, relaunch loses debug env overrides); merged after SPEC-0019: full golden pinned, `height_for` 1500 / 1860 / 2170 |
+| 2026-12-20 | Code review fixes | `updater-e2e.sh`: AC-12 counts only sampler ticks after the 0.0.1 start line, within 30 s; AC-13 measures `Ready` in its own run without `APPLY_WHEN_READY`; checks in `scripts/lib/updater-e2e-checks.sh` with Vitest tests (§3.8, AC-13). `get_update_status`/`update:changed` carry a `seq` (`Stamped`), the store drops older values and bootstraps after its listeners (§3.5, §3.7). Details in §8 |

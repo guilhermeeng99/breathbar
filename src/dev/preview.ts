@@ -58,7 +58,7 @@ export async function startPreview(root: HTMLElement) {
     get_app_info: { version: "0.0.0" },
     // SPEC-0020 §3.4: as in Rust's fixture mode, a rescan is `tooSoon`.
     rescan_storage: { startedAtUnix: (snapshot?.atUnix ?? 0) + 1, outcome: "tooSoon" },
-    get_update_status: update,
+    get_update_status: { ...update, seq: 0 },
   };
   mockIPC((cmd) => replies[cmd] ?? null, { shouldMockEvents: true });
   usePanelStore.getState().accept(snapshot);

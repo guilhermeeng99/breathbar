@@ -4,7 +4,15 @@ import en from "../../locales/en.json";
 import ptBR from "../../locales/pt-BR.json";
 import { createTranslator } from "./i18n";
 import { flatten } from "./locale-parity";
-import { applyUpdate, checkForUpdates, getUpdateStatus, isUpdateStatus, unavailableKey, WHYS } from "./update";
+import {
+  applyUpdate,
+  checkForUpdates,
+  getUpdateStatus,
+  isUpdateStatus,
+  parseStamped,
+  unavailableKey,
+  WHYS,
+} from "./update";
 
 /** SPEC-0022 AC-10 (types, guard, strings). */
 
@@ -78,14 +86,33 @@ describe("strings", () => {
 
 describe("IPC wrappers", () => {
   it("get_update_status: a valid value passes, anything else is null and logged", async () => {
-    vi.mocked(invoke).mockResolvedValueOnce({ state: "checking" });
-    expect(await getUpdateStatus()).toEqual({ state: "checking" });
+    vi.mocked(invoke).mockResolvedValueOnce({ seq: 4, state: "checking" });
+    expect(await getUpdateStatus()).toEqual({ status: { state: "checking" }, seq: 4 });
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
-    vi.mocked(invoke).mockResolvedValueOnce({ state: "nope" });
+    vi.mocked(invoke).mockResolvedValueOnce({ seq: 0, state: "nope" });
     expect(await getUpdateStatus()).toBeNull();
     vi.mocked(invoke).mockRejectedValueOnce("ipc");
     expect(await getUpdateStatus()).toBeNull();
     expect(error).toHaveBeenCalledTimes(2);
+    error.mockRestore();
+  });
+
+  it("parseStamped: needs a non-negative integer seq (code review)", () => {
+    expect(parseStamped({ seq: 2, state: "ready", version: "1.0.1", installError: false })).toEqual({
+      status: { state: "ready", version: "1.0.1", installError: false },
+      seq: 2,
+    });
+    for (const seq of [undefined, -1, 1.5, "3", null]) {
+      expect(parseStamped({ seq, state: "checking" }), String(seq)).toBeNull();
+    }
+    expect(parseStamped({ seq: 1, state: "nope" })).toBeNull();
+  });
+
+  it("get_update_status without a seq is invalid", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.mocked(invoke).mockResolvedValueOnce({ state: "checking" });
+    expect(await getUpdateStatus()).toBeNull();
+    expect(error).toHaveBeenCalledTimes(1);
     error.mockRestore();
   });
 

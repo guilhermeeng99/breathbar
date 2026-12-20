@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # SPEC-0022 §3.8: end-to-end update between two signed debug bundles, served
 # from 127.0.0.1 with a throwaway minisign key (never the project key).
-#   scripts/updater-e2e.sh           agent mode (AC-12, AC-13): user-owned temp
-#                                    install dir, NO_ESCALATION, auto-apply, 90 s
-#                                    watchdog; answers no system prompt.
+#   scripts/updater-e2e.sh           agent mode (AC-13 run without auto-apply,
+#                                    then AC-12 with it): user-owned temp install
+#                                    dir, NO_ESCALATION, 90 s watchdog; answers
+#                                    no system prompt.
 #   scripts/updater-e2e.sh --owner   owner pre-release mode (AC-15): a DMG
 #                                    downloaded in Safari, /Applications, Open
 #                                    Anyway, Full Disk Access. Owner only: it
@@ -12,6 +13,8 @@
 set -euo pipefail
 # shellcheck source=lib/signing.sh
 source "$(dirname "$0")/lib/signing.sh"
+# shellcheck source=lib/updater-e2e-checks.sh
+source "$(dirname "$0")/lib/updater-e2e-checks.sh"
 
 mode=agent
 case "${1:-}" in
@@ -125,35 +128,57 @@ fi
 ditto "$tmp/old/Breathbar.app" "$install/Breathbar.app"
 dr_before="$(codesign -d -r- "$install/Breathbar.app" 2>&1 | sed -n 's/^.*designated => //p')"
 echo '{"version":1,"onboarded":true}' >"$data/settings.json"
+pkg_kb=$(($(stat -f %z "$srv/$asset") / 1024))
+
+launch() { # launch <stdout file> [extra open args]: every data override in the temp folder
+  local out="$1"
+  shift
+  open -n --stdout "$out" --stderr "$out" \
+    --env "BREATHBAR_UPDATER_ENDPOINT=$endpoint" --env "BREATHBAR_UPDATER_PUBKEY=$PUB" \
+    --env BREATHBAR_UPDATER_NO_ESCALATION=1 "$@" \
+    --env "BREATHBAR_SETTINGS=$data/settings.json" --env "BREATHBAR_SCAN_HOME=$data/home" \
+    --env "BREATHBAR_SCAN_CACHE=$data/scan.json" --env BREATHBAR_SCAN_DELAY_SECS=3600 \
+    --env "BREATHBAR_DISK_HISTORY=$data/history.json" --env "BREATHBAR_NOTIFY_STATE=$data/notify.json" \
+    --env BREATHBAR_LOGIN_ITEM=off "$install/Breathbar.app"
+}
+app_pid() { pgrep -f "$install/Breathbar.app/Contents/MacOS/" | head -1 || true; }
+rss_kb() {
+  local pid
+  pid="$(app_pid)"
+  [[ -n "$pid" ]] || die "Breathbar from $install is not running"
+  ps -o rss= -p "$pid" | tr -d ' '
+}
+stopped() { [[ -z "$(app_pid)" ]]; }
+watchdog="update did not complete: possible App Management/TCC prompt, owner check AC-15"
+
+# 6. AC-13 in its own run, without APPLY_WHEN_READY: with the hook, Ready
+# lasts one channel round trip and no 1 s sample could land in it. Idle is
+# sampled before the check at 60 s (STARTUP_DELAY), Ready once it is logged.
+info "AC-13: launching 0.0.0 (no auto-apply) from $install"
+launch "$tmp/ready.out"
+sleep 55
+idle_kb="$(rss_kb)"
+ready_logged() { grep "update: ready 0.0.1" "$tmp/ready.out" >/dev/null 2>&1; }
+wait_until $((5 + 90)) "$watchdog (log: $tmp/ready.out)" ready_logged
+sleep 2 # let the staged package settle
+ready_kb="$(rss_kb)"
+if grep -q "update: installed" "$tmp/ready.out"; then die "AC-13: 0.0.0 installed with no apply"; fi
+echo "RSS idle ${idle_kb} KB, ready ${ready_kb} KB, package ${pkg_kb} KB"
+((ready_kb - idle_kb <= pkg_kb + 5 * 1024)) || die "AC-13: Ready grew by more than package + 5 MB"
+pkill -f "$install/Breathbar.app/Contents/MacOS/" || true
+wait_until 10 "0.0.0 did not quit" stopped
+
+# 7. AC-12: relaunch with the auto-apply hook; the watchdog covers the check
+# at 60 s plus 90 s.
 log_offset="$(stat -f %z "$log_file" 2>/dev/null || echo 0)"
-
-# 6. Launch with every data override in the temp folder and the debug hooks.
-info "launching 0.0.0 from $install"
-open -n --stdout "$tmp/old.out" --stderr "$tmp/old.out" \
-  --env "BREATHBAR_UPDATER_ENDPOINT=$endpoint" --env "BREATHBAR_UPDATER_PUBKEY=$PUB" \
-  --env BREATHBAR_UPDATER_APPLY_WHEN_READY=1 --env BREATHBAR_UPDATER_NO_ESCALATION=1 \
-  --env "BREATHBAR_SETTINGS=$data/settings.json" --env "BREATHBAR_SCAN_HOME=$data/home" \
-  --env "BREATHBAR_SCAN_CACHE=$data/scan.json" --env BREATHBAR_SCAN_DELAY_SECS=3600 \
-  --env "BREATHBAR_DISK_HISTORY=$data/history.json" --env "BREATHBAR_NOTIFY_STATE=$data/notify.json" \
-  --env BREATHBAR_LOGIN_ITEM=off "$install/Breathbar.app"
-
-# AC-13: resident memory once a second while 0.0.0 runs (until it installs).
-( for _ in $(seq 300); do
-    pid="$(pgrep -f "$install/Breathbar.app/Contents/MacOS/" | head -1 || true)"
-    [[ -n "$pid" ]] && echo "$(ps -o rss= -p "$pid" 2>/dev/null | tr -d ' ')" >>"$tmp/rss"
-    grep -q "update: installed" "$tmp/old.out" 2>/dev/null && break
-    sleep 1
-  done ) &
-
-# 7. Watchdog: the check runs 60 s after start (STARTUP_DELAY), then 90 s.
 new_log() { tail -c +"$((log_offset + 1))" "$log_file" 2>/dev/null; }
-deadline=$((SECONDS + 60 + 90))
-until new_log | grep -q "Breathbar 0.0.1 started" && new_log | grep -q "sampler: sample"; do
-  if ((SECONDS > deadline)); then
-    die "update did not complete: possible App Management/TCC prompt, owner check AC-15 (log: $tmp/old.out)"
-  fi
-  sleep 1
-done
+relaunched() { new_log | log_relaunched; }
+# Only ticks of the relaunched 0.0.1, within AC-12's 30 s of its start.
+sampled() { new_log | log_sampled_after_start; }
+info "AC-12: launching 0.0.0 (auto-apply) from $install"
+launch "$tmp/old.out" --env BREATHBAR_UPDATER_APPLY_WHEN_READY=1
+wait_until $((60 + 90)) "$watchdog (log: $tmp/old.out)" relaunched
+wait_until 30 "AC-12: 0.0.1 took no sampler tick within 30 s of its start" sampled
 # The relaunch goes through LaunchServices without our --env overrides: stop
 # it before its scanner (120 s launch delay) or anything else touches real data.
 pkill -f "$install/Breathbar.app/Contents/MacOS/" || true
@@ -169,12 +194,4 @@ fi
 dr_after="$(codesign -d -r- "$install/Breathbar.app" 2>&1 | sed -n 's/^.*designated => //p')"
 [[ "$dr_before" == "$dr_after" ]] || die "designated requirement changed: $dr_before → $dr_after"
 grep -q "update: ready 0.0.1" "$tmp/old.out" || die "no 'update: ready' line in $tmp/old.out"
-
-# AC-13: RSS in Ready (last sample before the install) vs Idle (about 55 s in,
-# before the check at 60 s) against the package size.
-pkg_kb=$(($(stat -f %z "$srv/$asset") / 1024))
-idle_kb="$(awk 'NR <= 55 && $1 != "" {v=$1} END {print v}' "$tmp/rss")"
-ready_kb="$(awk '$1 != "" {v=$1} END {print v}' "$tmp/rss")"
-echo "RSS idle ${idle_kb} KB, before install ${ready_kb} KB, package ${pkg_kb} KB"
-((ready_kb - idle_kb <= pkg_kb + 5 * 1024)) || die "AC-13: Ready grew by more than package + 5 MB"
 echo "PASS: AC-12/AC-13 (agent mode)"

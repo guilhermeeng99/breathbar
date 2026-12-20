@@ -34,7 +34,7 @@ beforeEach(() => {
   reply = { state: "idle", last: null };
   vi.mocked(invoke).mockReset();
   vi.mocked(invoke).mockImplementation(async (cmd, args) => {
-    if (cmd === "get_update_status") return reply;
+    if (cmd === "get_update_status") return { ...reply, seq: 0 };
     if (cmd === "get_login_item") return "off";
     if (cmd === "get_app_info") return { version: "1.0.0" };
     if (cmd !== "set_settings") return undefined;
