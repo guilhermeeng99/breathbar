@@ -153,6 +153,35 @@ fn set_app_muted_rules() {
 }
 
 #[test]
+fn a_key_the_file_cannot_hold_is_never_muted() {
+    let dir = temp_dir("mute-long-key");
+    let path = dir.join(FILE_NAME);
+    let state = SettingsState::new(Settings::default(), Some(path.clone()), Locale::En);
+    // Over MUTED_KEY_MAX bytes (e.g. `own:exe:` + a very long path): rejected,
+    // nothing saved, so the next launch cannot move settings.json aside.
+    let long = format!("own:exe:/{}", "p".repeat(MUTED_KEY_MAX));
+    assert!(long.len() > MUTED_KEY_MAX);
+    assert_eq!(mute(&state, &long, Some("node")), Err(MuteError::Unknown));
+    assert_eq!(mute(&state, "", Some("node")), Err(MuteError::Unknown));
+    assert!(!path.exists());
+    assert!(state.notify_prefs().muted.is_empty());
+    // Exactly MUTED_KEY_MAX bytes: muted, and the saved file loads back.
+    let max = "k".repeat(MUTED_KEY_MAX);
+    let Ok(Update::Changed { view, .. }) = mute(&state, &max, Some("node")) else {
+        panic!("expected a change");
+    };
+    assert_eq!(
+        from_json(&to_json(&view.settings)),
+        Ok(view.settings.clone())
+    );
+    assert_eq!(
+        from_json(&fs::read_to_string(&path).unwrap()),
+        Ok(view.settings)
+    );
+    fs::remove_dir_all(&dir).unwrap();
+}
+
+#[test]
 fn the_101st_mute_is_full() {
     let full = Settings {
         muted_apps: (0..MAX_MUTED)

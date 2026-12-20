@@ -522,7 +522,9 @@ pub fn notify_prefs(app: &AppHandle) -> NotifyPrefs;  // { enabled, muted: Vec<S
   `MuteError` serialises as `"unknown"` | `"full"` | `"save"`.
   - `muted: true`: the key must be an `AppUsage.key` in the current
     `AppState.processes` (Rust resolves the name; the WebView never supplies
-    one, as with `get_app_icons`), else `Err(Unknown)`. Already muted → the
+    one, as with `get_app_icons`), else `Err(Unknown)`. A key that is empty
+    or over `MUTED_KEY_MAX` bytes → `Err(Unknown)` too, so the writer never
+    stores what the file check rejects. Already muted → the
     current view, nothing saved. 100 entries → `Err(Full)`. Otherwise append
     `{ key, name }` (name cut to 64 characters).
   - `muted: false`: removes the entry if present; absent → current view.
@@ -1125,6 +1127,16 @@ with the metric group, the notch note, 3 muted apps and a two-line error line:
   `notification:allow-is-permission-granted` in `onboarding.json`, orders its
   `is_available` read before `notify::deliver::setup_live`, and retunes
   `height_for`; SPEC-0025 only if AC-14/AC-20 fail.
+- **Code review fixes (2026-12-20):**
+  - `mute::next` accepted keys over `MUTED_KEY_MAX` (1024 bytes; e.g.
+    `own:exe:` + a long `proc_pidpath` path) that `file::check_muted` rejects,
+    so one mute could make the next launch move `settings.json` aside and reset
+    every preference → `next` now returns `Err(Unknown)` for an empty or
+    over-long key before appending. Regression test
+    `a_key_the_file_cannot_hold_is_never_muted` (tests_notify.rs): a
+    `MUTED_KEY_MAX + 1`-byte key and an empty key are rejected with nothing
+    saved; a key of exactly `MUTED_KEY_MAX` bytes is saved and the file loads
+    back equal.
 - **Merge with SPEC-0019** (rebased onto it, 2026-12-20):
   - Field order: SPEC-0019's `scanDownloads`, `scanNodeModules` stay after
     `mutedApps` (SPEC-0019 §3.7 puts them after `onboarded`, which SPEC-0016
@@ -1158,3 +1170,4 @@ with the metric group, the notch note, 3 muted apps and a two-line error line:
 | 2026-12-20 | Revised after independent review | Catalog keys `apps.mute.label` + sibling `apps.mute.errorSave/errorUnknown/errorFull` (no leaf-and-parent key; per-code panel errors; 22 keys); hand-written `Settings::default()` so notifications are on for a missing or moved-aside file, SPEC-0013 golden string updated; `MutedApp` drops `deny_unknown_fields` (downgrade-safe); TS `SettingsPatch` narrowed with `Pick`, `DEFAULT_SETTINGS`/`isSettingsView` extended and tested; rule 9 reconciled with SPEC-0014 (expandable ⇔ app row; region order actions → processes → toggle, toggle outside the actions group, Tab order, test ownership; header no longer says independent); setup calls `notify_rust::set_application` once and logs `warn!` on failure, `notify-rust` direct dependency, cross-spec note for SPEC-0016 marked as not yet there; `Drop(AppActive)` with `app_active` from Settings window focus (decided over accepted risk, §6); AC-14/§7 launch through `open -n --env` and check LS registration before any fallback; AC-16 panel-open sub-case moved to AC-5; AC-17 accepts 5 or 6 min; AC-18 bounds idle wake-ups and threads with 3 uncleared notifications; AC-20 split into agent AC-20a (no keychain prompt) and owner AC-20b (Focus/DND, System Settings, never toggled by the agent) | Independent review findings on SPEC-0015 (catalog nesting, Settings default, SPEC-0014 conflict, swizzle safety, LS registration, autonomy limits, frontmost-app banners, wake-ups, flaky ACs, TS patch type, error texts, settings downgrade) |
 | 2026-12-20 | Cross-spec consistency pass (M4) | Shared `settings::apply::update<E>(app, FnOnce(&Settings) -> Result<Settings, E>) -> Result<SettingsView, UpdateError<E>>` with SPEC-0016 (first to merge introduces it); soft merge order with SPEC-0016/0017 adopted (header, §3.7, §3.8 `height_for`): canonical field order language, textSize, displayMode, trayMetric, notificationsEnabled, mutedApps, onboarded, full golden pinned by the last to merge, AC-8 checks the fields and their position instead of one exact string, hand-written `Default` must list every field (AC-8 compares it with `from_json("{\"version\":1}")`), TS `PatchKey` that SPEC-0017 extends and SPEC-0016 never extends with `onboarded`; redacting `Debug` for `Settings`/`MutedApp` so SPEC-0013's step 9 and `settings: loaded` lines never log keys or names (AC-8); `focus.rs` tracks every normal window (`TRACKED`, bitmask; onboarding included once SPEC-0016 is in; AC-5 case); `notification:allow-is-permission-granted` on every WebView capability including `onboarding.json`, AC-19 extended; SPEC-0016 §3.2 now reads the Info.plist id (cross-spec note resolved); debug bundles default to dry run with an in-memory ledger unless `BREATHBAR_NOTIFY_LIVE=1` and `BREATHBAR_NOTIFY_STATE` are set (§3.6, new AC-13a, live preamble for AC-14…AC-18); AC-20a/b on `scripts/sign-local.sh --debug`; AC-14's "exactly one copy" replaced by "the tested copy is the one Launch Services resolves", `lsregister -u` only on agent-built copies, never `/Applications`; §3.8 table no longer calls own rows non-quittable; notification fallback is conditional `SPEC-0025`, roadmap update listed | Verified cross-spec review findings (SPEC-0013/0014/0016/0017/0024, roadmap M4) |
 | 2026-12-20 | Implemented; status In progress (owner checks pending) | AC-1…AC-12, AC-13a and AC-21 pass; AC-13 in part (debug bundle instead of `tauri dev`); AC-14…AC-20 not run by the agent (no real notification on this Mac) and moved to the owner checklist; deviations in §8 |
+| 2026-12-20 | Code review fixes | §3.7 mute command: empty or over-`MUTED_KEY_MAX` keys → `Err(Unknown)`, so a saved file always passes the load check; §8 entry with regression test | Code review finding: a long-path mute saved a file the reader rejected, resetting all settings on relaunch |

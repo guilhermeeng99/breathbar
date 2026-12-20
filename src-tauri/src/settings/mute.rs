@@ -5,7 +5,7 @@ use serde::Serialize;
 use tauri::{AppHandle, Manager};
 
 use super::apply::{self, UpdateError};
-use super::{MAX_MUTED, MUTED_NAME_MAX, MutedApp, Settings, SettingsView};
+use super::{MAX_MUTED, MUTED_KEY_MAX, MUTED_NAME_MAX, MutedApp, Settings, SettingsView};
 use crate::processes::ProcessSnapshot;
 use crate::state::{self, SharedAppState};
 
@@ -13,7 +13,8 @@ use crate::state::{self, SharedAppState};
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub enum MuteError {
-    /// Muting a key that is not in the current snapshot.
+    /// Muting a key that is not in the current snapshot, or one the settings
+    /// file could not hold (empty or over `MUTED_KEY_MAX` bytes).
     Unknown,
     /// `MAX_MUTED` entries already.
     Full,
@@ -36,6 +37,11 @@ pub fn next(
     let Some(name) = name else {
         return Err(MuteError::Unknown);
     };
+    // The reader (`file::check_muted`) rejects such keys as a damaged file, so
+    // the writer must never store one.
+    if key.is_empty() || key.len() > MUTED_KEY_MAX {
+        return Err(MuteError::Unknown);
+    }
     if current.is_muted(key) {
         return Ok(next);
     }
