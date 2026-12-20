@@ -1,0 +1,59 @@
+# Manual check that the signing secrets work and that a CI-built bundle has the
+# same designated requirement as a local one (SPEC-0024 §3.8, NFR-9).
+# Run on main only: gh workflow run signing-check.yml
+# The secrets are environment secrets of `signing`, whose branch policy allows
+# main only, so a dispatch on any other ref gets no secrets and is rejected.
+#
+# Order is a contract (SPEC-0024 §3.10): every install and build step, and so
+# all third-party build code, runs BEFORE the identity is imported. Between
+# import and cleanup only `tauri bundle` (signs; does not compile and does not
+# run beforeBuildCommand), check-signature.sh and cleanup run. Add nothing there.
+# Never set APPLE_CERTIFICATE* or notarization variables (SPEC-0024 §3.1-2).
+name: Signing check
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  signing-check:
+    name: Signing check
+    runs-on: macos-26
+    timeout-minutes: 30
+    environment: signing
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+      - uses: actions-rust-lang/setup-rust-toolchain@3f76200202540b8520e0c156f4476e06c333d410 # v2.0.2
+        with:
+          cache-workspaces: "src-tauri -> target"
+          cache-save-if: false
+          cache-on-failure: false
+          build-warnings: warn
+      - run: bun install --frozen-lockfile
+      # Frontend (beforeBuildCommand) and Rust binary, release profile, no bundle.
+      - run: bun tauri build --no-bundle -- --locked
+      # The only step with the secrets in its env.
+      - name: Import signing identity
+        run: scripts/ci-import-signing-identity.sh import
+        env:
+          MACOS_CERTIFICATE_P12: ${{ secrets.MACOS_CERTIFICATE_P12 }}
+          MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+      # Bundles and signs with APPLE_SIGNING_IDENTITY (written to GITHUB_ENV by the import).
+      - run: bun tauri bundle --bundles app
+      - run: scripts/check-signature.sh src-tauri/target/release/bundle/macos/Breathbar.app
+      - name: Remove signing identity
+        if: always()
+        run: scripts/ci-import-signing-identity.sh cleanup

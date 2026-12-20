@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Status | Approved (autonomous mode, 2026-12-20) |
+| Status | In progress (owner step pending). Approved (autonomous mode, 2026-12-20) |
 | Milestone | M4 |
 | Requirements | NFR-9 (the identity part: stable signature so TCC grants survive updates; checksums and the Gatekeeper guide are SPEC-0021/0023) |
 | Related ADRs | [ADR-0011](../architecture/decisions/0011-free-distribution-self-signed.md), [ADR-0009](../architecture/decisions/0009-launch-at-login-smappservice.md), [ADR-0002](../architecture/decisions/0002-distribution-outside-app-store.md) |
@@ -401,28 +401,28 @@ start of a line. `.gitignore` gains
 ## 4. Acceptance criteria
 
 Agent, before the owner step:
-- [ ] AC-1: `scripts/create-signing-identity.sh --self-test` passes: identity
+- [x] AC-1: `scripts/create-signing-identity.sh --self-test` passes: identity
       created in a throwaway keychain, two signatures with different CDHash and
       the same DR equal to `expected_dr`, `runtime` flag, keychain deleted,
       search list and default keychain unchanged.
-- [ ] AC-2: owner-mode preflight, run **only** as `--preflight-only` with
+- [x] AC-2: owner-mode preflight, run **only** as `--preflight-only` with
       `BREATHBAR_SIGNING_DRY_RUN=1` and `</dev/null`, refuses without changing
       anything when the `.cer` already exists and when the output folder would be
       inside the repo, and with no answer it exits before step 3 (stubbed `.cer`
       / `HOME`; `security list-keychains -d user` and the login keychain's
       `find-certificate -c` result identical before and after). Step 3 is also
       refused with `BREATHBAR_SIGNING_DRY_RUN=1` and no `--preflight-only`.
-- [ ] AC-3: `scripts/sign-local.sh` with no identity in the keychain stops with
+- [x] AC-3: `scripts/sign-local.sh` with no identity in the keychain stops with
       the §3.5-2 message and exits non-zero; it never builds unsigned. The §3.5-2a
       probe's watchdog is shown to fire by running the probe function with a stub
       `codesign` that sleeps (no real prompt involved) and printing the "keychain
       prompt pending" message with a non-zero exit within ~60 s.
-- [ ] AC-4: `scripts/check-signature.sh` FAILs on today's ad-hoc bundle (DR is a
+- [x] AC-4: `scripts/check-signature.sh` FAILs on today's ad-hoc bundle (DR is a
       cdhash) and PASSes on the self-test bundle with `--bundle-id`/`--cert`.
-- [ ] AC-5: `scripts/check-no-private-keys.sh` passes on the repo (this spec and
+- [x] AC-5: `scripts/check-no-private-keys.sh` passes on the repo (this spec and
       the runbook included) and fails on a scratch commit, in a temp clone, that
       adds a text file with a PEM private-key header line generated at test time.
-- [ ] AC-6: `ci-import-signing-identity.sh` refuses to run without `CI=true` and
+- [x] AC-6: `ci-import-signing-identity.sh` refuses to run without `CI=true` and
       `RUNNER_TEMP`; `signing-check.yml` has only `workflow_dispatch`,
       `environment: signing`, `contents: read`, SHA-pinned actions, the step order
       of §3.8 (`--no-bundle` build before import, `tauri bundle` after, nothing
@@ -527,11 +527,82 @@ After the owner step (owner checklist; the spec stays *In progress* until done):
 
 ## 7. Verification
 
-Filled when implementation is complete.
+Agent part run on 2026-12-20 on the agent's Mac (macOS 27.0.1, Apple Silicon,
+tauri-cli 2.13.1, `/usr/bin/openssl` = LibreSSL 3.3.6, `/bin/bash` 3.2.57). No
+real identity exists yet; AC-8…AC-13 wait for the owner step (§3.3).
+
+| AC | Result | Evidence |
+| --- | --- | --- |
+| AC-1 | Pass | `TMPDIR=<scratchpad>/selftest scripts/create-signing-identity.sh --self-test`: identity `bc8f7601…7d8b` (CN `Breathbar Self-Signed Code Signing selftest-59951c6e`) in `<scratchpad>/selftest/breathbar-signing.kFC299/selftest.keychain-db`; both bundles 8/8 `PASS` in `check-signature.sh`; CDHash `860bc759…` vs `53af2bf7…`; both DR `identifier "io.github.guilhermeeng99.breathbar.selftest" and certificate root = H"bc8f7601aaa01f1a2dc09a7e4e7b778771907d8b"`; `flags=0x10000(runtime)`; `spctl`: rejected; "test keychain deleted; search list and default keychain unchanged", `SELF-TEST PASSED`. Independently, `security list-keychains -d user`, `security list-keychains` and `security default-keychain` were identical before and after, and the scratch folder was empty afterwards. An earlier run (before `mktemp` honoured `TMPDIR`) put the throwaway keychain under `/var/folders/…/T/`; it passed the same way and was deleted by the script |
+| AC-2 | Pass | All runs `BREATHBAR_SIGNING_DRY_RUN=1 … </dev/null`, `HOME` = a scratch folder. Stub `.cer` present → "packaging/macos/breathbar-codesign.cer already exists", exit 1. `HOME` inside the repo → "the output folder … would be inside the repository", exit 1. `--preflight-only` with no answer → "stopping before any change", exit 1 (see below). No `--preflight-only` → exits before the prompt and step 3, exit 1. Before/after: `security list-keychains -d user`, `security list-keychains`, `security default-keychain` identical, login keychain `find-certificate -c "Breathbar Self-Signed Code Signing"` exit 44 (not found) both times; no `Breathbar-signing-*` folder created. With a stubbed `HOME` macOS cannot resolve the login keychain, so the preflight now fails on that too ("could not find or search your login keychain"); in the first run, before that check existed, the preflight passed with the stubbed `HOME` and the `BREATHBAR_SIGNING_DRY_RUN` guard refused step 3 ("BREATHBAR_SIGNING_DRY_RUN=1: refusing to create the identity", exit 1). A run with the real `HOME` was not made (blocked by the agent's own safety policy; it is owner mode) |
+| AC-3 | Pass | No `.cer` → "no packaging/macos/breathbar-codesign.cer: run scripts/create-signing-identity.sh (first time)…", exit 1. Throwaway public `.cer` (no key anywhere) copied in → "identity not in your keychain: run scripts/create-signing-identity.sh (first time) or restore it (docs/process/code-signing.md)", exit 1, no build started. Probe: `signing_probe 0000… 60` with a stub `codesign` (`exec sleep 600`) first on `PATH` → "keychain prompt pending: the owner must answer Always Allow (…)", exit 124 after 60 s, stub killed (no `sleep 600` left) |
+| AC-4 | Pass | `check-signature.sh src-tauri/target/debug/bundle/macos/Breathbar.app --cert <throwaway .cer>`: 6 `FAIL` (verify: "code has no resources but signature indicates they must be present"; DR `cdhash H"065a90ee…"`; `flags=0x20002(adhoc,linker-signed)`; ad-hoc; no authority), exit 1. Self-test bundles with `--bundle-id`/`--cert`: all `PASS` (AC-1) |
+| AC-5 | Pass | On this branch's tracked files (spec and runbook included): "No private keys or keychains are tracked.", exit 0. Temp clone with the script: clean → 0; a commit adding a text file whose armor line is built at test time with `printf` → `FAIL` (exit 1, file named); a tracked `id.p12` → exit 1; the same armor text indented and in backticks → exit 0 |
+| AC-6 | Pass | `env -u CI -u RUNNER_TEMP … import`, `CI=true` without `RUNNER_TEMP`, and `CI=false RUNNER_TEMP=… cleanup`: all "refusing to run outside CI", exit 1. `signing-check.yml`: only `workflow_dispatch`, `environment: signing`, `permissions: contents: read`, the four actions pinned by the same SHAs as `ci.yml`, `persist-credentials: false`, steps install → `bun tauri build --no-bundle -- --locked` → import (only step with secrets) → `bun tauri bundle --bundles app` → `check-signature.sh` → cleanup `if: always()`. `rg APPLE_CERTIFICATE .github scripts`: only comments and the unset list (`scripts/lib/signing.sh`, `sign-local.sh`, the workflow header). `rg MACOS_CERTIFICATE .github`: only `signing-check.yml`. No `beforeBundleCommand`. Locally, `bun tauri bundle --debug --bundles app` after a `--debug` build only printed "Bundling…/Finished" (no compile, no `beforeBuildCommand`) |
+| AC-7 | Pass locally; CI on the PR | `plutil -extract bundle.macOS.hardenedRuntime raw` → `true`; `signingIdentity` absent. Lines: `create-signing-identity.sh` 249, `ci-import-signing-identity.sh` 78, `check-signature.sh` 83, `sign-local.sh` 52, `lib/signing.sh` 98, `check-no-private-keys.sh` 32, runbook 180. Local CI commands: see §8. §3.9 docs updated. Frontend/Rust/App build on GitHub run when the PR is opened |
+| AC-8…AC-11, AC-13 | Waiting for the owner | §3.3; owner checklist "SPEC-0024, about 5 minutes" |
+| AC-12 | Owner | owner checklist |
+
+Commands (agent):
+
+```bash
+TMPDIR=<scratchpad>/selftest scripts/create-signing-identity.sh --self-test      # AC-1
+BREATHBAR_SIGNING_DRY_RUN=1 HOME=<scratch> scripts/create-signing-identity.sh --preflight-only </dev/null   # AC-2
+scripts/sign-local.sh                                                             # AC-3 (no identity)
+PATH=<stub dir>:$PATH bash -c 'source scripts/lib/signing.sh; signing_probe 0000000000000000000000000000000000000000 60'   # AC-3 probe
+scripts/check-signature.sh src-tauri/target/debug/bundle/macos/Breathbar.app --cert <throwaway .cer>   # AC-4
+scripts/check-no-private-keys.sh                                                  # AC-5
+env -u CI -u RUNNER_TEMP scripts/ci-import-signing-identity.sh import             # AC-6
+```
+
+After the owner step (agent): `security find-identity -p codesigning`,
+`shasum -a 1 packaging/macos/breathbar-codesign.cer`,
+`openssl x509 -inform der -in packaging/macos/breathbar-codesign.cer -noout -dates`
+(AC-8); `scripts/sign-local.sh` and `scripts/sign-local.sh --debug`, compare
+`codesign -d -r-` and CDHash (AC-9); launch the release bundle, read the log
+(AC-10); `gh workflow run signing-check.yml`, `gh run watch` (AC-11); the
+read-only `gh api` / `gh secret list` calls of AC-13.
 
 ## 8. Implementation log
 
-Filled during/after implementation.
+- **Done (agent part):** `scripts/lib/signing.sh` (derived values, watchdog,
+  keychain probe, unset list), `scripts/create-signing-identity.sh` (owner mode,
+  `--preflight-only`, `--self-test`), `scripts/sign-local.sh`,
+  `scripts/check-signature.sh`, `scripts/ci-import-signing-identity.sh`,
+  `scripts/check-no-private-keys.sh` (new step in `ci.yml`'s Frontend job, job
+  name unchanged), `.github/workflows/signing-check.yml`,
+  `tauri.conf.json` `"hardenedRuntime": true`, `.gitignore`, the runbook
+  `docs/process/code-signing.md`, the ADR-0011 note, SPEC-0016's DR row, owner
+  checklist, `AGENTS.md`, roadmap, docs index.
+- **Local checks:** `bun run typecheck`, `bun run test`, `bun run build`,
+  `cargo fmt --check`, `cargo clippy --all-targets --locked -- -D warnings`,
+  `cargo test --locked`, `bun tauri build --debug --no-bundle -- --locked`: all
+  passed (Vitest 46 tests; cargo 158 passed, 8 ignored). No Rust or frontend source changed; only `tauri.conf.json`.
+- **Choices inside the spec:**
+  - macOS ships bash 3.2: the scripts avoid bash 4 features and expand possibly
+    empty arrays with `${a[@]+"${a[@]}"}`.
+  - The watchdog uses `$SECONDS` for the deadline; a counter of `sleep 0.1`
+    steps overshot to 66 s.
+  - `--self-test` also runs `set-key-partition-list` on its throwaway keychain
+    (with that keychain's own password) and puts each `codesign` under the 60 s
+    watchdog, so a prompt can neither appear for nor block an unattended run.
+    It checks the search lists right after `create-keychain` too, so a macOS
+    that starts adding new keychains to the list (against §3.1-8) is caught at
+    once and the keychain removed.
+  - Its work folder is `mktemp -d "${TMPDIR:-/tmp}/breathbar-signing.XXXXXX"`:
+    plain `mktemp -d` on macOS ignored `TMPDIR`.
+  - The login keychain path comes from `security login-keychain` (same file as
+    `~/Library/Keychains/login.keychain-db`). If macOS cannot resolve it, the
+    preflight fails instead of letting `find-certificate` fall back to the search
+    list (found in AC-2 with a stubbed `HOME`).
+  - With `--set-github-secrets` and `gh` not logged in, the script prints the
+    `gh` commands instead of failing after the identity already exists.
+  - `check-signature.sh` reads the CN from the `.cer` with
+    `openssl x509 -nameopt RFC2253`.
+- **Not run by the agent (by design):** owner mode, any `security` command on
+  the login keychain other than the read-only `find-certificate -c` /
+  `find-identity` / `login-keychain` / `list-keychains` lookups, any `gh`
+  write. No shellcheck on this Mac (not installed); `bash -n` on every script.
 
 ## 9. Changes to this spec
 
@@ -540,3 +611,4 @@ Filled during/after implementation.
 | 2026-12-20 | Draft | M4 signing identity (ADR-0011, roadmap Q8) |
 | 2026-12-20 | Revised after independent review | Secrets moved to a `signing` environment limited to `main` (§3.4-9, §3.8, §3.10, AC-13, §6): repository secrets reached same-repo branch runs. CI order is now build `--no-bundle` → import → `tauri bundle` → check → cleanup, so no third-party build code runs with the identity (verified in tauri-cli 2.13.1 `bundle.rs`); made a §3.10 contract. Private-key guard matches only anchored PEM armor lines; AC-5 no longer quotes the header. `sign-local.sh` gains a 60 s keychain probe, since a pending prompt blocks `codesign` and does not fail it. `--preflight-only` and `BREATHBAR_SIGNING_DRY_RUN` guards for AC-2 (uncertain finding, adopted). ADR-0011 gets an appended dated note in place of a Decision edit; the SPEC-0016 DR row is corrected too |
 | 2026-12-20 | Cross-spec consistency pass (M4) | Consumers named consistently: SPEC-0014 AC-14 added to Consumed by and the §3.10 contract row; SPEC-0015 uses `sign-local.sh --debug` (debug-only hooks, same DR per AC-9); consumers gate on the identity existing and the keychain probe passing, not on this spec's merge (§3.3); §6 names the conditional `SPEC-0025` notification fallback, reads the roadmap's "(`bun tauri build`)" as `sign-local.sh` release or `--debug`, and notes the several Launch Services copies sharing the bundle id (`/Applications` never unregistered or deleted by the agent) | Verified cross-spec review findings (SPEC-0014, SPEC-0015, roadmap M4) |
+| 2026-12-20 | Implementation (agent part); status In progress (owner step pending) | §7, §8 filled; AC-1…AC-6 pass, AC-7 local; AC-8…AC-13 wait for the owner |

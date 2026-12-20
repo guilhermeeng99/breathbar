@@ -12,6 +12,12 @@ src-tauri/gen/
 !.env.example
 *.p12
 *.key
+*.pem
+*.pfx
+*.keychain
+*.keychain-db
+# Signing identity backup folder (SPEC-0024); never inside the repo
+Breathbar-signing-*/
 
 # Logs and coverage
 *.log
