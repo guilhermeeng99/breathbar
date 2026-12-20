@@ -99,12 +99,15 @@ if [[ "$mode" == owner ]]; then
   cat <<TXT
 
 1. In Safari, open $base/ and download Breathbar-0.0.0.dmg.
-2. Open the DMG, drag Breathbar.app to Applications, open it from Finder and
-   approve it once in System Settings › Privacy & Security › Open Anyway.
+2. Before opening it, in Terminal: xattr -d com.apple.quarantine <the .dmg>
+   (macOS 27 moves an un-notarized download to the Trash and shows no Open
+   Anyway; SPEC-0023 §3.11). Open the DMG, drag Breathbar.app to
+   Applications, run xattr -dr com.apple.quarantine /Applications/Breathbar.app,
+   then open it from Finder.
 3. Grant Full Disk Access to /Applications/Breathbar.app, check that the
    storage section reports no hidden places, then quit Breathbar.
 TXT
-  read -r -p "Press Enter when Breathbar 0.0.0 is installed, approved, granted and quit… "
+  read -r -p "Press Enter when Breathbar 0.0.0 is installed, opened, granted and quit… "
   open -n --env "BREATHBAR_UPDATER_ENDPOINT=$endpoint" --env "BREATHBAR_UPDATER_PUBKEY=$PUB" /Applications/Breathbar.app
   cat <<TXT
 

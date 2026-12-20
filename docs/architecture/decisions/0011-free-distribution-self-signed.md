@@ -96,3 +96,30 @@ updater opens without a Gatekeeper prompt"):
 - Still to confirm on real bundles: SPEC-0022 AC-15 (owner, before v1.0.0;
   includes whether macOS App Management asks to allow Breathbar to modify an
   app, since a self-signed bundle has no Team ID) and AC-16 (after v1.0.1).
+
+## Consequences update (2026-12-20)
+
+Appended after the decision; **the decision is unchanged** (no paid Apple
+account, no notarization). The owner tested the draft `v0.1.0-rc.1` on macOS
+27.0.1 with the default Gatekeeper setting: a DMG or zip downloaded in a
+browser (so carrying `com.apple.quarantine`) and then opened is **moved to the
+Trash** by macOS ("Not Opened" dialog with Done), and System Settings ›
+Privacy & Security shows **no Open Anyway** button. So install path 1 above
+("download the DMG, then Open Anyway once") does not work on macOS 27, and the
+"one extra, documented step" is no longer Open Anyway.
+
+Distribution now relies on:
+- the **terminal installer** (path 2), which downloads with `curl` (no
+  quarantine), checks the SHA-256 and the certificate pin, and is the first,
+  recommended path in both READMEs;
+- a **manual** alternative for people who avoid the script: download the zip,
+  check it, and run `xattr -dr com.apple.quarantine /Applications/Breathbar.app`
+  before the first open (the same thing the installer does). Users are never
+  told to change "Allow applications from" or to disable Gatekeeper;
+- **in-app updates** (SPEC-0022), which write no quarantine and so need no
+  Gatekeeper step.
+
+Homebrew (path 3) always quarantines cask downloads, so a tap is expected to
+hit the same behaviour and must be re-tested before it ships. Details and
+evidence: [SPEC-0023](../../specs/SPEC-0023-install-guide.md) §3.11 and the
+[devlog](../../devlog/2026-12-20-gatekeeper-macos27.md).

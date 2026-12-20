@@ -46,8 +46,8 @@ links to its detailed section; the boxes live there, not here.
    the next signed build.
 5. **First rc tag**, never published: **done 2026-12-20**. Bump PR #44; the
    agent pushed `v0.1.0-rc.1` at your request; the draft (6 assets, checksums,
-   signature and updater key verified) is **kept as a draft** for O-2
-   (SPEC-0021 AC-11, [runbook](process/releasing.md)).
+   signature and updater key verified) is **kept as a draft**; you tested its
+   install on 2026-12-20 (SPEC-0023 §3.11) (SPEC-0021 AC-11, [runbook](process/releasing.md)).
    → [SPEC-0021](#spec-0021-about-10-minutes)
 6. **Before publishing v1.0.0**: SPEC-0023's O-1, O-3a (`1.0.0-rc.1`), O-2,
    O-5, O-6 (SPEC-0022 AC-15), O-7. → [M6 — first public release](#m6--first-public-release)
@@ -86,9 +86,12 @@ and a server on `127.0.0.1`; nothing reaches GitHub.
 - [ ] **AC-15 (before v1.0.0 is published; M6 exit criteria 2 and 3):** move
       any `/Applications/Breathbar.app` away, then run
       `scripts/updater-e2e.sh --owner` and follow its prompts: download the
-      DMG in Safari from the `http://127.0.0.1:<port>/` page it prints, drag
-      Breathbar to Applications, open it and approve it once with **Open
-      Anyway**, grant Full Disk Access, check the storage section reports no
+      DMG in Safari from the `http://127.0.0.1:<port>/` page it prints, run
+      `xattr -d com.apple.quarantine` on it **before** opening it (macOS 27
+      trashes an un-notarized download and shows no Open Anyway, SPEC-0023
+      §3.11), drag Breathbar to Applications, run
+      `xattr -dr com.apple.quarantine /Applications/Breathbar.app`, open it,
+      grant Full Disk Access, check the storage section reports no
       hidden places, quit. The script relaunches it; within about a minute
       click **Reiniciar para atualizar** in the panel footer. Record: any App
       Management or password prompt during the swap; that 0.0.1 opens with no
@@ -102,7 +105,7 @@ and a server on `127.0.0.1`; nothing reaches GitHub.
       **Procurar agora**, and the status line. In a plain
       `bun tauri build --debug` app the status line reads "Atualizações
       desligadas nesta versão de desenvolvimento.".
-- [ ] **AC-16 (after v1.0.1 is public):** a v1.0.0 installed from its DMG
+- [ ] **AC-16 (after v1.0.1 is public):** a v1.0.0 installed with the README
       updates through the real endpoint; v1.0.1 opens with no Gatekeeper
       prompt and keeps Full Disk Access. (Listed again as O-5b in the M6
       sequence; one tick covers both.)
@@ -745,7 +748,8 @@ Needed for the M4 checks and the v1.0 release. Runbook:
       panel, and that the log shows `sampler: sample` and a process snapshot
       with footprints (hardened runtime breaks nothing). Done 2026-12-20
       (CDHash `e0db8538…1012`; no Gatekeeper prompt for a local copy, so
-      "Open Anyway" stays with SPEC-0023 O-2; SPEC-0024 §7). The
+      "Open Anyway" stays with SPEC-0023 O-2; SPEC-0024 §7; on macOS 27 there
+      is no Open Anyway at all, SPEC-0023 §3.11). The
       `sampler: sample` line itself was not seen (it is debug-level): accepted
       on substitute evidence, `sampler: started` in the log plus the panel's
       live verdict and per-app numbers.
@@ -782,6 +786,13 @@ Runbook: [releasing](process/releasing.md). Needs the SPEC-0024 identity first
       updater key verified by the agent (AC-11, 2026-12-20).
 - [ ] Install from the draft's DMG, downloaded in a browser, with **Open
       Anyway**; the app runs (AC-12; same run as SPEC-0023 O-2).
+      **Result 2026-12-20 (macOS 27.0.1):** not possible as written. The
+      browser-downloaded DMG, and the browser-downloaded zip's app, were moved
+      to the Trash on open, and System Settings showed no Open Anyway. The
+      draft's zip installed with the terminal installer from a `file://` copy
+      ("checksum OK", "signature OK", installed) and the app runs (onboarding
+      shown, log normal). See SPEC-0023 §3.11; SPEC-0021 AC-12's wording is a
+      follow-up for SPEC-0021.
 - [x] Then **do not publish** (kept as a draft for O-2): delete the draft and its tag
       (`gh release delete v0.1.0-rc.1 --cleanup-tag`, then
       `git tag -d v0.1.0-rc.1`) or keep the draft.
@@ -822,7 +833,14 @@ upgrade, not a first install, and the checks below do not test what they claim.
       (it cannot write `/Applications`, so the README flow would not be the one
       tested). Unblocks SPEC-0023 AC-11, AC-12, AC-17 and the screenshots.
 - [ ] **O-3a, release-candidate install** (before publishing; the rc is never
-      published): `scripts/release.sh --tag 1.0.0-rc.1`; SPEC-0021's draft
+      published). Already seen on `v0.1.0-rc.1` on your Mac (not a clean O-1),
+      2026-12-20: the draft's zip and `SHA256SUMS.txt` fetched with `gh`,
+      `BREATHBAR_RELEASES_URL=file://<dir> bash scripts/install.sh --version
+      0.1.0-rc.1` printed "checksum OK", "signature OK", "Breathbar
+      0.1.0-rc.1 is installed"; the app had only `com.apple.provenance`,
+      opened with no prompt, showed the onboarding ("Get started" fully
+      visible) and logged normally. The real O-3a below still runs on
+      `1.0.0-rc.1` in O-1. Steps: `scripts/release.sh --tag 1.0.0-rc.1`; SPEC-0021's draft
       check; `gh release download v1.0.0-rc.1 --pattern 'Breathbar_*_aarch64.zip'
       --pattern SHA256SUMS.txt --dir <dir>/download/v1.0.0-rc.1`; copy `<dir>`
       into O-1 and run `BREATHBAR_RELEASES_URL=file://<dir> bash
@@ -830,16 +848,17 @@ upgrade, not a first install, and the checks below do not test what they claim.
       Expect "checksum OK", "signature OK" and 1.0.0-rc.1 installed. Keep the
       draft until O-2 is done, then delete or keep it (AC-17). **Reset O-1.**
 - [ ] **O-2, screenshots** of [the shot list](images/readme/SHOTS.md) in O-1, in
-      both system languages, after O-3a. The Gatekeeper shots need a DMG that
-      carries `com.apple.quarantine`: download the v1.0.0-rc.1 draft's DMG
-      **in a browser** while signed in to GitHub (inside O-1, or on this Mac
-      and send it to O-1 by AirDrop). A local `bun tauri build` DMG or one
-      fetched with `gh` or `curl` has no quarantine and shows no blocked
-      dialog. Check each shot for personal data; commit them and uncomment
-      their README lines (AC-3, AC-10). **Reset O-1.**
+      both system languages, after O-3a: the panel (light, dark) and the menu
+      bar strip, from the app O-3a installed. **The Gatekeeper shots cannot be
+      taken** (2026-12-20, macOS 27.0.1, draft `v0.1.0-rc.1`): a
+      browser-downloaded DMG or zip is moved to the Trash on open and System
+      Settings shows no Open Anyway, only the "Not Opened" dialog; they are
+      dropped (SPEC-0023 §3.11). Check each shot for personal data; commit
+      them and uncomment their README lines (AC-3, AC-10). **Reset O-1.**
 - [ ] **O-5, updater:** SPEC-0022 AC-15 (`updater-e2e.sh --owner`: a
-      browser-downloaded DMG in `/Applications`, Open Anyway, update from the
-      local server, no Gatekeeper prompt). M6 exit 2.
+      browser-downloaded DMG, quarantine removed with `xattr` before the first
+      open (SPEC-0023 §3.11), in `/Applications`, update from the local
+      server, no Gatekeeper prompt). M6 exit 2.
 - [ ] **O-6, Full Disk Access** granted before that update is still granted
       after it, in the same run (SPEC-0022 AC-15, SPEC-0019 AC-16). M6 exit 3.
       **Reset O-1** afterwards.
@@ -850,11 +869,14 @@ upgrade, not a first install, and the checks below do not test what they claim.
       (six assets); **Publish**, not prerelease, set as Latest; check that
       `https://github.com/guilhermeeng99/breathbar/releases/latest` opens
       `/releases/tag/v1.0.0`.
-- [ ] **O-4, follow the README** in O-1: **reset O-1**, install with the DMG
-      following only `README.md` (no Replace prompt, the welcome window
+- [ ] **O-4, follow the README** in O-1: **reset O-1**, install with the
+      **manual path** following only `README.md` › Manual install (the zip
+      downloaded **in a browser**, checksum, `codesign`, then
+      `xattr -dr com.apple.quarantine /Applications/Breathbar.app` before the
+      first open; Breathbar must open, not go to the Trash; the welcome window
       appears on first run); **reset O-1 again**, then install with the
       one-liner following only `README.pt-BR.md` (swap languages if time
-      allows). Note any unclear step. The one-liner prints "checksum OK", ends
+      allows). The DMG is no longer a README path (SPEC-0023 §3.11). Note any unclear step. The one-liner prints "checksum OK", ends
       with "Breathbar 1.0.0 is installed" (not "already installed", which
       means O-1 was not reset) and Breathbar opens with no Gatekeeper prompt.
       M6 exit 1, SPEC-0023 AC-11 and AC-12.
@@ -862,8 +884,10 @@ upgrade, not a first install, and the checks below do not test what they claim.
       the tap. If yes: create `guilhermeeng99/homebrew-tap`, put the output of
       `scripts/render-cask.sh 1.0.0 SHA256SUMS.txt` in `Casks/breathbar.rb`,
       run `brew audit --cask --online breathbar`, push, and test `brew install
-      --cask guilhermeeng99/tap/breathbar` in O-1 (it still needs Open Anyway
-      once). Tell the agent: it uncomments README Option C (SPEC-0023 AC-15).
+      --cask guilhermeeng99/tap/breathbar` in O-1. Homebrew quarantines cask
+      downloads, so on macOS 27 expect the app to be moved to the Trash on
+      open (no Open Anyway, SPEC-0023 §3.11): test this **before** pushing,
+      and if it happens, do not ship the tap. Tell the agent: it uncomments README Option C (SPEC-0023 AC-15).
 - [ ] **O-9, uninstall** in O-1 following the README: afterwards nothing named
       `io.github.guilhermeeng99.breathbar` is left in the listed places and
       there is no Login Items entry (AC-13). Note any other place the app

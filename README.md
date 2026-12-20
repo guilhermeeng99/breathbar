@@ -23,9 +23,9 @@ behind it, and **one honest action**.
 > is built in the open following a [spec-driven process](docs/process/spec-driven-development.md).
 >
 > Breathbar will always be free. Releases will be published on GitHub Releases,
-> signed with the project's own certificate but **not notarized by Apple**, so the
-> first launch needs one extra step (System Settings › Privacy & Security ›
-> **Open Anyway**, or a one-line terminal install). See
+> signed with the project's own certificate but **not notarized by Apple**. The
+> way to install it is **one line in Terminal**; a manual download also works,
+> with one extra command. See
 > [ADR-0011](docs/architecture/decisions/0011-free-distribution-self-signed.md).
 
 <a id="install"></a>
@@ -35,15 +35,11 @@ behind it, and **one honest action**.
 terminal script stops with "no release published yet".
 
 You need **macOS 14 Sonoma or later**, a Mac with **Apple silicon** (M1 or
-later) and an **admin account**. On a standard account, use the terminal
-install with `--dir ~/Applications` (below).
+later) and an **admin account**. On a standard account, add
+`--dir ~/Applications` (below).
 
-**Option A — download (DMG).** Download `Breathbar_X.Y.Z_aarch64.dmg` from the
-[latest release](https://github.com/guilhermeeng99/breathbar/releases/latest),
-open it, drag **Breathbar** to **Applications**, then eject the disk image.
-Then follow [First launch](#first-launch) once.
-
-**Option B — terminal (one line).**
+**Install with one line in Terminal (recommended).** Open **Terminal**
+(Applications › Utilities), paste this line and press Return:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/guilhermeeng99/breathbar/main/scripts/install.sh | bash
@@ -62,8 +58,8 @@ The script:
 - downloads the latest release and its `SHA256SUMS.txt` from GitHub;
 - checks the SHA-256 and that the app is signed by the Breathbar project
   certificate, and installs nothing if either check fails;
-- copies `Breathbar.app` to `/Applications` and removes the quarantine
-  attribute, so there is no "Open Anyway" step;
+- copies `Breathbar.app` to `/Applications`, makes sure it carries no
+  quarantine attribute, and opens it;
 - asks for no password and never runs anything as administrator.
 
 On a standard (non-admin) account, install into your own Applications folder:
@@ -72,7 +68,17 @@ On a standard (non-admin) account, install into your own Applications folder:
 curl -fsSL https://raw.githubusercontent.com/guilhermeeng99/breathbar/main/scripts/install.sh | bash -s -- --dir ~/Applications
 ```
 
-If the script stops, it says why in one line:
+**Why Terminal?** Breathbar is free, so it has no paid Apple developer account:
+it is signed with the project's own certificate but **not notarized by Apple**
+([why](docs/architecture/decisions/0011-free-distribution-self-signed.md)). A
+browser marks every download as "from the internet" (the quarantine
+attribute). On macOS 27, opening a marked app that is not notarized makes macOS
+say it was not opened and **move it to the Trash**, with no "Open Anyway"
+button. A file the script downloads is not marked, so this does not happen. If
+you prefer not to use the script, [install it by hand](#manual-install).
+
+If the script stops, it says why in one line. The last row is a macOS message,
+not the script's:
 
 | Message | What to do |
 | --- | --- |
@@ -81,55 +87,93 @@ If the script stops, it says why in one line:
 | cannot write to /Applications | Use an admin account, or add `--dir ~/Applications`. |
 | checksum mismatch / not signed by the Breathbar project certificate | Nothing was installed. Try again later; if it repeats, [open an issue](https://github.com/guilhermeeng99/breathbar/issues). |
 | a newer Breathbar is installed | You already have a newer version; nothing to do. |
-| this copy of the installer is not configured yet | No signed release exists yet; wait for v1.0.0, or use the DMG once it is out. |
+| this copy of the installer is not configured yet | No signed release exists yet; wait for v1.0.0. |
 | could not reach GitHub Releases / could not download … | Check your connection (and any proxy or VPN) and run the command again. |
 | needs a Mac with Apple silicon / needs macOS 14 Sonoma or later | Breathbar does not run on this Mac. |
 | … is not Breathbar …; move it away first | Another app is named `Breathbar.app` in that folder. Rename it or move it to the Trash, then run the command again. |
 | could not move the old Breathbar.app aside (is it open?) | Quit Breathbar and run the command again; the old version was kept. |
 | warning: could not remove the previous version at … | Breathbar was installed. Move the `.Breathbar.app.old` folder it names to the Trash yourself. |
+| macOS: "Breathbar" Not Opened, and the app (or the DMG) is moved to the Trash | It was downloaded in a browser and opened while still marked as quarantined. You do not need to get it back from the Trash: run the one-line install above (or follow [Manual install](#manual-install) from step 1). |
 
 <!-- Option C, Homebrew: uncommented by the agent once the owner creates the tap (SPEC-0023 §3.7, O-8).
+Not before it is re-tested on macOS 27: Homebrew always marks cask downloads as
+quarantined, so the un-notarized app may be moved to the Trash (SPEC-0023 §3.11).
 **Option C — Homebrew.**
 
 ```sh
 brew install --cask guilhermeeng99/tap/breathbar
 ```
 
-Homebrew asks you to trust the tap once. The app is not notarized, so the first
-launch still needs [Open Anyway](#first-launch). To uninstall:
+Homebrew asks you to trust the tap once. To uninstall:
 `brew uninstall --cask breathbar` (add `--zap` to remove settings and history too).
 -->
+
+<a id="manual-install"></a>
+## Manual install (without the script)
+
+This does by hand what the script does. Use the **zip**, not the DMG.
+
+1. From the [latest release](https://github.com/guilhermeeng99/breathbar/releases/latest),
+   download `Breathbar_X.Y.Z_aarch64.zip` and `SHA256SUMS.txt` (in a browser,
+   or with `curl -fLO <link>`) into the same folder.
+2. In Terminal, in that folder, check the download; the zip's line must say
+   `OK`:
+
+   ```sh
+   shasum -a 256 -c SHA256SUMS.txt --ignore-missing
+   ```
+
+3. Double-click the zip to extract it and move **Breathbar** to
+   **Applications**. **Do not open it yet.**
+4. Check that it is signed by the project certificate:
+   `codesign -d -r- /Applications/Breathbar.app` must end with the
+   certificate line shown in [Verify your download](#verify).
+5. Remove the quarantine attribute from Breathbar, then open it from
+   Applications:
+
+   ```sh
+   xattr -dr com.apple.quarantine /Applications/Breathbar.app
+   ```
+
+   If macOS asks whether Terminal may modify apps (App Management), allow it.
+
+Why step 5: Breathbar is signed but **not notarized**, because notarization
+needs a paid Apple account and the project is free. Without this step, macOS 27
+says Breathbar was not opened and moves it to the Trash. The command removes
+the "downloaded from the internet" mark from this one app only; it is the same
+thing the installer does. Run it only on a `Breathbar.app` whose checksum and
+signature you checked.
+
+**Do not** change "Allow applications from" in System Settings › Privacy &
+Security, and do not turn off Gatekeeper (`spctl --master-disable`). That
+lowers the protection for every app on your Mac, and Breathbar does not need
+it.
+
+On older macOS versions, System Settings › Privacy & Security may show an
+**Open Anyway** button after a blocked open. Do not rely on it: macOS 27 shows
+none for an app that is not notarized.
+
+The release also has a DMG with the same app. If you use it, run
+`xattr -d com.apple.quarantine Breathbar_X.Y.Z_aarch64.dmg` in its folder
+**before** opening it (otherwise macOS 27 moves the DMG to the Trash), drag
+Breathbar to Applications, eject, then do steps 4 and 5.
 
 <a id="first-launch"></a>
 ## First launch
 
-Breathbar is free and has no paid Apple developer account, so it is signed with
-the project's own certificate but **not notarized by Apple**
-([why](docs/architecture/decisions/0011-free-distribution-self-signed.md)).
-After a DMG install, macOS asks you to confirm it once:
-
-1. Open **Breathbar** from Applications. macOS says it cannot verify that
-   Breathbar is free of malware. Press **Done** (not Move to Trash).
-   <!-- ![macOS dialog saying it cannot verify Breathbar, with the Done button highlighted](docs/images/readme/gatekeeper-1-blocked-en.png) -->
-2. Open **System Settings › Privacy & Security** and scroll down to
-   **Security**. Next to "Breathbar was blocked to protect your Mac", press
-   **Open Anyway**.
-   <!-- ![System Settings, Privacy & Security, with the Open Anyway button next to "Breathbar was blocked"](docs/images/readme/gatekeeper-2-open-anyway-en.png) -->
-3. Confirm with your password or Touch ID, then press **Open Anyway** again in
-   the last dialog.
-   <!-- ![Final dialog asking to open Breathbar, with the Open Anyway button highlighted](docs/images/readme/gatekeeper-3-confirm-en.png) -->
-
-The **Open Anyway** button stays there for about an hour after you tried to
-open the app; if it is gone, open Breathbar again and repeat step 2.
-
 Breathbar has no Dock icon: look for it in the **menu bar**. The first time, a
 welcome window explains the icon.
+
+If macOS instead says "Breathbar" Not Opened and moves it to the Trash, it was
+opened while still quarantined: see the last row of the table in
+[Install](#install).
 
 <a id="updates"></a>
 ## Updates
 
-Breathbar updates itself. Updates need no "Open Anyway" step and keep Full
-Disk Access, because every version is signed with the same certificate. Checking
+Breathbar updates itself. Updates need no extra step and no Gatekeeper prompt,
+and keep Full Disk Access, because every version is signed with the same
+certificate and files Breathbar downloads itself are not quarantined. Checking
 for updates is the only network call Breathbar makes (no telemetry).
 
 Running the terminal install again also updates Breathbar (quit it first). If
@@ -138,7 +182,7 @@ macOS asks whether Terminal may modify apps (App Management), allow it.
 <a id="verify"></a>
 ## Verify your download
 
-Optional, for the careful. In the folder where you downloaded the DMG (or zip)
+Optional, for the careful. In the folder where you downloaded the zip (or DMG)
 and `SHA256SUMS.txt` from the release:
 
 ```sh

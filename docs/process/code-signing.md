@@ -45,7 +45,10 @@ Scripts:
   and updates `check-signature.sh`. Entitlements are not part of the DR.
 - Nothing is ever trusted: no trust settings, on the owner's Mac or on CI.
   `spctl --assess` says "rejected" because the app is not notarized; that is
-  expected and users do **Open Anyway** once.
+  expected. It matters only for a quarantined copy (a browser download): on
+  macOS 27 such a copy is moved to the Trash with no Open Anyway, so users
+  install with the terminal installer or remove the quarantine before the
+  first open (SPEC-0023 §3.11).
 
 ## Create (once, owner)
 

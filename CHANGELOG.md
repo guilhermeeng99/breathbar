@@ -6,6 +6,17 @@ All notable user-facing changes. Format based on
 
 ## [Unreleased]
 
+### Changed
+- Install guide (SPEC-0023): the READMEs and the release notes now lead with
+  the one-line terminal installer. Why: Breathbar is free, so it is signed but
+  not notarized by Apple, and on macOS 27 an app like that downloaded in a
+  browser is moved to the Trash when opened, with no "Open Anyway" button. The
+  installer's download is not quarantined, so it opens normally. A manual
+  alternative remains: download the zip, check it, and run
+  `xattr -dr com.apple.quarantine /Applications/Breathbar.app` before the first
+  open. Never turn off Gatekeeper. Updates are unchanged: they install with no
+  prompt.
+
 ## [0.1.0-rc.1] - 2026-12-20
 
 ### Added
