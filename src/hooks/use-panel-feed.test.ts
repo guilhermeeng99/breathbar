@@ -1,0 +1,73 @@
+import { invoke } from "@tauri-apps/api/core";
+import { renderHook } from "@testing-library/react";
+import { StrictMode } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { resetPanelStore, usePanelStore } from "@/stores/panel-store";
+import { captureListeners, fixtures } from "@/test/render-panel";
+import { usePanelFeed } from "./use-panel-feed";
+
+let events: ReturnType<typeof captureListeners>;
+const snapshotCalls = () => vi.mocked(invoke).mock.calls.filter(([c]) => c === "get_snapshot");
+
+beforeEach(() => {
+  resetPanelStore();
+  events = captureListeners();
+  vi.mocked(invoke).mockResolvedValue(null);
+});
+
+afterEach(() => vi.restoreAllMocks());
+
+const ready = () => vi.waitFor(() => expect(events.count("panel:hidden")).toBe(1));
+
+describe("usePanelFeed (AC-6)", () => {
+  it("fetches on mount and on panel:will-show", async () => {
+    renderHook(() => usePanelFeed());
+    await ready();
+    expect(snapshotCalls()).toHaveLength(1);
+    vi.mocked(invoke).mockResolvedValue(fixtures["snapshot-ok"]);
+    events.emit("panel:will-show", { arrowX: 10 });
+    expect(snapshotCalls()).toHaveLength(2);
+    await vi.waitFor(() => expect(usePanelStore.getState().status).toBe("ready"));
+  });
+
+  it("a rejected fetch with no snapshot is an error", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.mocked(invoke).mockRejectedValue(new Error("ipc"));
+    renderHook(() => usePanelFeed());
+    await vi.waitFor(() => expect(usePanelStore.getState().status).toBe("error"));
+  });
+
+  it("a valid health:update reaches the store; an invalid one is dropped", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    renderHook(() => usePanelFeed());
+    await ready();
+    events.emit("health:update", fixtures["snapshot-strained"]);
+    expect(usePanelStore.getState().snapshot?.seq).toBe(fixtures["snapshot-strained"].seq);
+    events.emit("health:update", { seq: 9999, health: { verdict: "bad" } });
+    expect(usePanelStore.getState().snapshot?.seq).toBe(fixtures["snapshot-strained"].seq);
+    expect(error).toHaveBeenCalledWith(
+      "panel feed: invalid health:update dropped",
+      expect.anything(),
+    );
+  });
+
+  it("panel:hidden bumps viewEpoch", async () => {
+    renderHook(() => usePanelFeed());
+    await ready();
+    events.emit("panel:hidden", null);
+    expect(usePanelStore.getState().viewEpoch).toBe(1);
+  });
+
+  it("removes every listener on unmount, StrictMode double mount included", async () => {
+    const { unmount } = renderHook(() => usePanelFeed(), { wrapper: StrictMode });
+    await vi.waitFor(() => {
+      for (const name of ["panel:will-show", "health:update", "panel:hidden"]) {
+        expect(events.count(name)).toBe(1);
+      }
+    });
+    unmount();
+    for (const name of ["panel:will-show", "health:update", "panel:hidden"]) {
+      expect(events.count(name)).toBe(0);
+    }
+  });
+});

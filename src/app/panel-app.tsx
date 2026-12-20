@@ -1,25 +1,27 @@
-import { invoke } from "@tauri-apps/api/core";
-import { useMemo, useRef } from "react";
+import { useRef } from "react";
 import { usePanel } from "@/hooks/use-panel";
-import { createTranslator, type Locale } from "@/lib/i18n";
+import { usePanelFeed } from "@/hooks/use-panel-feed";
+import { PanelShell, type Sections } from "./panel-shell";
 
 type Props = {
-  /** The language Rust picked (`get_locale`, loaded before the first render). */
-  locale: Locale;
+  /** Tests replace slot content; the app passes nothing. */
+  sections?: Sections;
 };
 
 /**
- * The menu bar panel (SPEC-0002 §3.8). The window is transparent: the card,
- * its arrow and its shadow are drawn here, inside the margins Rust leaves.
+ * The menu bar panel (SPEC-0002 §3.8, SPEC-0009 §3.5). The window is
+ * transparent: the card, its arrow and its shadow are drawn here, inside the
+ * margins Rust leaves. The locale comes from `LocaleProvider`.
  */
-export function PanelApp({ locale }: Props) {
-  const t = useMemo(() => createTranslator(locale), [locale]);
-  const containerRef = useRef<HTMLDivElement>(null);
-  const cardRef = useRef<HTMLElement>(null);
-  const arrowX = usePanel(containerRef, cardRef);
+export function PanelApp({ sections }: Props) {
+  const cardRef = useRef<HTMLDivElement>(null);
+  const scrollRef = useRef<HTMLElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
+  const arrowX = usePanel({ card: cardRef, scroll: scrollRef, content: contentRef });
+  usePanelFeed();
 
   return (
-    <div ref={containerRef} tabIndex={-1} className="panel-root">
+    <div tabIndex={-1} className="panel-root">
       <div className="panel-arrow-track" aria-hidden="true">
         {arrowX !== null && (
           <div
@@ -29,21 +31,12 @@ export function PanelApp({ locale }: Props) {
           />
         )}
       </div>
-      <main ref={cardRef} className="panel-card">
-        <h1 className="text-lg font-semibold">{t("app.name")}</h1>
-        <p className="panel-muted">{t("panel.placeholder")}</p>
-        <button
-          type="button"
-          className="panel-button"
-          onClick={() =>
-            invoke("quit_breathbar").catch((error: unknown) =>
-              console.error("quit_breathbar failed", error),
-            )
-          }
-        >
-          {t("panel.quit")}
-        </button>
-      </main>
+      <PanelShell
+        cardRef={cardRef}
+        scrollRef={scrollRef}
+        contentRef={contentRef}
+        sections={sections}
+      />
     </div>
   );
 }

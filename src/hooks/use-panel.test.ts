@@ -2,15 +2,32 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import panelCss from "@/styles/panel.css?raw";
 import { mockAnimationFrame } from "@/test/animation-frame";
 import { mockResizeObserver } from "@/test/resize-observer";
-import { usePanel } from "./use-panel";
+import { naturalHeight, usePanel } from "./use-panel";
 
-function renderPanelHook() {
-  const container = document.createElement("div");
-  const card = document.createElement("main");
-  return renderHook(() => usePanel({ current: container }, { current: card }));
+function elements(scrollClient = 0) {
+  const card = document.createElement("div");
+  const scroll = document.createElement("main");
+  const content = document.createElement("div");
+  Object.defineProperty(scroll, "clientHeight", { configurable: true, value: scrollClient });
+  return { card, scroll, content };
 }
+
+function renderPanelHook(els = elements()) {
+  const hook = renderHook(() =>
+    usePanel({
+      card: { current: els.card },
+      scroll: { current: els.scroll },
+      content: { current: els.content },
+    }),
+  );
+  return { ...hook, els };
+}
+
+const heightCalls = () =>
+  vi.mocked(invoke).mock.calls.filter(([cmd]) => cmd === "set_panel_height");
 
 beforeEach(() => {
   vi.mocked(invoke).mockResolvedValue(undefined);
@@ -20,35 +37,47 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("usePanel height reports", () => {
-  it("coalesces a burst into one report with the latest height", () => {
+describe("natural height (AC-8)", () => {
+  it("is card − scroll client + content", () => {
+    expect(naturalHeight(400, 300, 900)).toBe(1000);
+  });
+
+  it("reports 1000 for card 400, scroll client 300, content 900, once per frame", () => {
     const ro = mockResizeObserver();
     const raf = mockAnimationFrame();
-    renderPanelHook();
-
-    ro.trigger(120);
-    ro.trigger(150);
-    ro.trigger(187.3);
+    const { els } = renderPanelHook(elements(300));
+    ro.trigger(400, els.card);
+    ro.trigger(850, els.content);
+    ro.trigger(900.2, els.content);
     expect(raf.pending()).toBe(1);
     raf.flush();
+    expect(heightCalls()).toEqual([["set_panel_height", { height: 1001 }]]);
 
-    const calls = vi.mocked(invoke).mock.calls.filter(([cmd]) => cmd === "set_panel_height");
-    expect(calls).toEqual([["set_panel_height", { height: 188 }]]);
-
-    // The next change after the frame is reported again.
-    ro.trigger(200);
+    ro.trigger(900, els.content);
     raf.flush();
-    expect(invoke).toHaveBeenLastCalledWith("set_panel_height", { height: 200 });
+    expect(invoke).toHaveBeenLastCalledWith("set_panel_height", { height: 1000 });
+  });
+
+  it("observes the card and the content", () => {
+    const ro = mockResizeObserver();
+    const { els } = renderPanelHook();
+    expect(ro.observed.has(els.card) && ro.observed.has(els.content)).toBe(true);
+  });
+
+  it("main.panel-scroll has zero padding (the formula's precondition)", () => {
+    const rule = /\.panel-scroll\s*\{([^}]*)\}/.exec(panelCss)?.[1] ?? "";
+    expect(rule).toMatch(/padding:\s*0;/);
+    expect(rule).not.toMatch(/padding-(top|bottom|block)/);
   });
 
   it("cancels a pending frame on unmount", () => {
     const ro = mockResizeObserver();
     const raf = mockAnimationFrame();
-    const { unmount } = renderPanelHook();
-    ro.trigger(150);
+    const { unmount, els } = renderPanelHook();
+    ro.trigger(150, els.card);
     unmount();
     expect(raf.pending()).toBe(0);
-    expect(invoke).not.toHaveBeenCalledWith("set_panel_height", expect.anything());
+    expect(heightCalls()).toEqual([]);
   });
 });
 

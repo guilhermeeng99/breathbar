@@ -1,97 +1,111 @@
 import { invoke } from "@tauri-apps/api/core";
-import { type EventCallback, listen } from "@tauri-apps/api/event";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { mockAnimationFrame } from "@/test/animation-frame";
+import { resetPanelStore, usePanelStore } from "@/stores/panel-store";
 import { mockResizeObserver } from "@/test/resize-observer";
-import { PanelApp } from "./panel-app";
+import { captureListeners, fixtures, renderPanel } from "@/test/render-panel";
 
-const handlers = new Map<string, EventCallback<unknown>>();
+let events: ReturnType<typeof captureListeners>;
 
 beforeEach(() => {
-  handlers.clear();
-  vi.mocked(listen).mockImplementation(async (name, handler) => {
-    handlers.set(name, handler as EventCallback<unknown>);
-    return () => handlers.delete(name);
-  });
-  vi.mocked(invoke).mockResolvedValue(undefined);
+  resetPanelStore();
+  events = captureListeners();
+  vi.mocked(invoke).mockResolvedValue(null);
+  mockResizeObserver();
 });
 
 afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function emit(name: string, payload: unknown) {
-  act(() => handlers.get(name)?.({ event: name, id: 1, payload }));
-}
+const accept = (name: keyof typeof fixtures) =>
+  act(() => usePanelStore.getState().accept(fixtures[name]));
 
-describe("PanelApp", () => {
-  it("renders in Portuguese for pt-BR", () => {
-    mockResizeObserver();
-    render(<PanelApp locale="pt-BR" />);
-    expect(screen.getByRole("heading", { name: "Breathbar" })).toBeInTheDocument();
-    expect(screen.getByText("Em breve: como está o seu Mac.")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Sair do Breathbar" })).toBeInTheDocument();
+describe("PanelApp statuses (AC-7)", () => {
+  it.each([
+    ["pt-BR", "Lendo os dados do seu Mac…", "Sair do Breathbar"],
+    ["en", "Reading your Mac's data…", "Quit Breathbar"],
+  ] as const)("loading in %s", (locale, text, quit) => {
+    renderPanel({ locale });
+    expect(screen.getByText(text)).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
+    expect(screen.getByRole("button", { name: quit })).toBeInTheDocument();
   });
 
-  it("renders in English for en", () => {
-    mockResizeObserver();
-    render(<PanelApp locale="en" />);
-    expect(screen.getByText("Coming soon: how your Mac is doing.")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Quit Breathbar" })).toBeInTheDocument();
+  it.each([
+    ["pt-BR", "Não consegui ler os dados agora. Vou tentar de novo em instantes."],
+    ["en", "I couldn't read the data right now. I'll try again in a moment."],
+  ] as const)("error in %s", (locale, text) => {
+    renderPanel({ locale });
+    act(() => usePanelStore.getState().fail(new Error("x")));
+    expect(screen.getByText(text)).toBeInTheDocument();
+    expect(screen.getByRole("contentinfo")).toBeInTheDocument();
+  });
+
+  it.each([
+    ["pt-BR", "Pesado"],
+    ["en", "Under strain"],
+  ] as const)("ready in %s shows the level word as the h1", (locale, word) => {
+    renderPanel({ locale });
+    accept("snapshot-strained");
+    expect(screen.getByRole("heading", { level: 1, name: word })).toBeInTheDocument();
+  });
+
+  it("slots are in order and the footer is outside main", () => {
+    const { container } = renderPanel();
+    accept("snapshot-ok");
+    const main = container.querySelector("main.panel-scroll");
+    const slots = [...(main?.querySelectorAll("[data-section]") ?? [])].map((el) =>
+      el.getAttribute("data-section"),
+    );
+    expect(slots).toEqual(["verdict", "why", "apps", "storage"]);
+    const footer = screen.getByRole("contentinfo");
+    expect(main?.contains(footer)).toBe(false);
+    expect(footer.querySelector('[role="status"]')).toBeEmptyDOMElement();
+  });
+
+  it("the Quit button and Cmd-Q quit; a plain q does not", () => {
+    renderPanel();
+    fireEvent.keyDown(document, { key: "q" });
+    expect(invoke).not.toHaveBeenCalledWith("quit_breathbar");
+    fireEvent.click(screen.getByRole("button", { name: "Quit Breathbar" }));
+    fireEvent.keyDown(document, { key: "q", metaKey: true });
+    expect(vi.mocked(invoke).mock.calls.filter(([cmd]) => cmd === "quit_breathbar")).toHaveLength(2);
   });
 
   it("Esc hides the panel", () => {
-    mockResizeObserver();
-    render(<PanelApp locale="en" />);
+    renderPanel();
     fireEvent.keyDown(document, { key: "Escape" });
     expect(invoke).toHaveBeenCalledWith("hide_panel");
   });
 
-  it("Cmd-Q and the button quit", () => {
-    mockResizeObserver();
-    render(<PanelApp locale="en" />);
-    fireEvent.keyDown(document, { key: "q", metaKey: true });
-    fireEvent.click(screen.getByRole("button", { name: "Quit Breathbar" }));
-    expect(vi.mocked(invoke).mock.calls.filter(([cmd]) => cmd === "quit_breathbar")).toHaveLength(2);
+  it("no M0 placeholder remains (AC-17)", () => {
+    renderPanel();
+    accept("snapshot-ok");
+    expect(screen.queryByText(/Coming soon/)).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Breathbar" })).toBeNull();
   });
+});
 
-  it("a plain q does not quit", () => {
-    mockResizeObserver();
-    render(<PanelApp locale="en" />);
-    fireEvent.keyDown(document, { key: "q" });
-    expect(invoke).not.toHaveBeenCalledWith("quit_breathbar");
-  });
-
-  it("reports the card's border-box height", () => {
-    const ro = mockResizeObserver();
-    const raf = mockAnimationFrame();
-    render(<PanelApp locale="en" />);
-    ro.trigger(187.3);
-    raf.flush();
-    expect(invoke).toHaveBeenCalledWith("set_panel_height", { height: 188 });
-  });
-
+describe("PanelApp events", () => {
   it("places the arrow tip at arrowX and hides it for null", async () => {
-    mockResizeObserver();
-    render(<PanelApp locale="en" />);
-    await vi.waitFor(() => expect(handlers.has("panel:will-show")).toBe(true));
+    renderPanel();
+    await vi.waitFor(() => expect(events.count("panel:will-show")).toBeGreaterThan(0));
     expect(screen.queryByTestId("panel-arrow")).toBeNull();
-
-    emit("panel:will-show", { arrowX: 100 });
+    events.emit("panel:will-show", { arrowX: 100 });
     const arrow = screen.getByTestId("panel-arrow");
     expect(arrow.style.left).toBe("100px");
     expect(arrow.style.transform).toBe("translateX(-50%)");
-
-    emit("panel:will-show", { arrowX: null });
+    events.emit("panel:will-show", { arrowX: null });
     expect(screen.queryByTestId("panel-arrow")).toBeNull();
   });
 
-  it("focuses the container on panel:shown", async () => {
-    mockResizeObserver();
-    const { container } = render(<PanelApp locale="en" />);
-    await vi.waitFor(() => expect(handlers.has("panel:shown")).toBe(true));
-    emit("panel:shown", null);
-    expect(document.activeElement).toBe(container.firstElementChild);
+  it("a live update replaces the heading", async () => {
+    renderPanel();
+    await vi.waitFor(() => expect(events.count("health:update")).toBe(1));
+    events.emit("health:update", fixtures["snapshot-ok"]);
+    expect(screen.getByRole("heading", { level: 1, name: "All good" })).toBeInTheDocument();
+    events.emit("health:update", { ...fixtures["snapshot-strained"], seq: 999 });
+    expect(screen.getByRole("heading", { level: 1, name: "Under strain" })).toBeInTheDocument();
   });
 });

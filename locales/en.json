@@ -4,8 +4,15 @@
     "system": "macOS (system)"
   },
   "panel": {
-    "placeholder": "Coming soon: how your Mac is doing.",
+    "loading": "Reading your Mac's data…",
+    "error": "I couldn't read the data right now. I'll try again in a moment.",
     "quit": "Quit Breathbar"
+  },
+  "footer": {
+    "activityMonitor": "Activity Monitor",
+    "storageSettings": "Storage Settings",
+    "settings": "Settings",
+    "openFailed": "Couldn't open {target}."
   },
   "tray": {
     "level": {
@@ -55,5 +62,13 @@
     "macosUpdate": "macOS update",
     "temporary": "{label} (temporary)",
     "probable": "Probably: {label}"
+  },
+  "units": {
+    "mb": "megabytes",
+    "mbOne": "megabyte",
+    "gb": "gigabytes",
+    "gbOne": "gigabyte",
+    "tb": "terabytes",
+    "tbOne": "terabyte"
   }
 }

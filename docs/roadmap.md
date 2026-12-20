@@ -104,7 +104,9 @@ Exit criteria:
 Goal: the panel from the [UX spec](product/ux-spec.md) with live data.
 
 Specs:
-- `SPEC-0009` Panel shell & design tokens (light/dark, text sizes, a11y baseline)
+- [`SPEC-0009`](specs/SPEC-0009-panel-shell-and-tokens.md) Panel shell & design
+  tokens (light/dark, text sizes, a11y baseline) — implemented; owner checks
+  AC-25…AC-27 pending
 - `SPEC-0010` Verdict card + reasons
 - `SPEC-0011` Top apps (Memory/CPU switch, grouping, expand to processes; app
   icons and their cache, moved from SPEC-0005)

@@ -4,11 +4,10 @@
 //! to the main thread.
 
 pub mod glyph;
+mod publisher;
 pub mod view;
 
-use std::path::PathBuf;
 use std::sync::Mutex;
-use std::time::Instant;
 
 use objc2::MainThreadMarker;
 use objc2_app_kit::NSAccessibility;
@@ -16,16 +15,14 @@ use objc2_foundation::NSString;
 use tauri::tray::{MouseButton, MouseButtonState, TrayIcon, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Manager};
 
+pub use self::publisher::TrayPublisher;
 use self::view::{DisplayMode, Glyph, TrayDiff, TrayView, diff, starting_view, tray_view};
-use crate::forecast_io;
-use crate::health::engine::log_step;
-use crate::health::forecast::{DiskForecaster, DiskHistory, WallTime};
-use crate::health::{HealthEngine, HealthReport, Level};
+use crate::health::{HealthReport, Level};
 use crate::i18n::{Catalog, Locale};
 use crate::panel;
 use crate::panel_geometry::Rect;
-use crate::sampler::{self, Publisher};
-use crate::state::{self, AppState, SharedAppState};
+use crate::processes::ProcessSnapshot;
+use crate::state::AppState;
 
 pub const TRAY_ID: &str = "main";
 
@@ -72,6 +69,11 @@ impl TrayState {
         }
     }
 
+    /// `BREATHBAR_FORCE_LEVEL`, for `ForcedLevel` (SPEC-0009 §3.2).
+    pub fn forced(&self) -> Option<Level> {
+        self.forced
+    }
+
     fn set_last(&self, view: Option<TrayView>) {
         *self.last.lock().unwrap_or_else(|p| p.into_inner()) = view;
     }
@@ -104,6 +106,24 @@ pub fn parse_forced(value: Option<&str>) -> Option<Level> {
     }
 }
 
+/// Managed copy of `BREATHBAR_FORCE_LEVEL`, immutable after `setup`, so the
+/// panel feed reads it without a lock (SPEC-0009 §3.2).
+#[derive(Clone, Copy, Debug)]
+pub struct ForcedLevel(pub Option<Level>);
+
+/// The report the tray and the panel show: forced or real. `processes` is the
+/// clone the panel's rows come from, so forced culprits match them. PURE.
+pub fn shown_report(
+    forced: Option<Level>,
+    report: &HealthReport,
+    processes: Option<&ProcessSnapshot>,
+) -> HealthReport {
+    match forced {
+        Some(level) => report.forced(level, processes),
+        None => report.clone(),
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct RenderOutcome {
     /// The level rendered (forced or real).
@@ -126,10 +146,7 @@ pub fn render(app: &AppHandle, state: &AppState, report: Option<&HealthReport>) 
     let catalog = Catalog::embedded();
     let (next, elevate, reason) = match (&state.latest, report) {
         (Some(s), Some(r)) => {
-            let shown = match tray.forced {
-                Some(level) => r.forced(level, state.processes.as_ref()),
-                None => r.clone(),
-            };
+            let shown = shown_report(tray.forced, r, state.processes.as_ref());
             let why = shown.reasons.first().map(|x| x.kind.name());
             (
                 tray_view(s, &shown, tray.mode, tray.locale, catalog),
@@ -219,71 +236,6 @@ fn apply(app: &AppHandle, d: TrayDiff) {
     }
     if !ok {
         state.set_last(None);
-    }
-}
-
-/// SPEC-0004's `Publisher`. Owns the health engine and SPEC-0008's
-/// forecaster; each tick runs observe → save → step → render (SPEC-0007
-/// §3.10). Logs no sample line (the sampler worker does).
-pub struct TrayPublisher {
-    app: AppHandle,
-    engine: HealthEngine,
-    forecaster: DiskForecaster,
-    /// `None` = no saving this run (SPEC-0008 §3.6).
-    history_path: Option<PathBuf>,
-    elevated: Option<bool>,
-}
-
-impl TrayPublisher {
-    pub fn new(app: AppHandle, history: DiskHistory, history_path: Option<PathBuf>) -> Self {
-        Self {
-            app,
-            engine: HealthEngine::new(),
-            forecaster: DiskForecaster::new(history),
-            history_path,
-            elevated: None,
-        }
-    }
-}
-
-impl Publisher for TrayPublisher {
-    fn publish(&mut self, state: &AppState) -> bool {
-        let report = state.latest.as_ref().map(|s| {
-            // SPEC-0008 §3.2: None when the local date is unknown.
-            let wt = (s.wall != 0)
-                .then(|| forecast_io::local_day(s.wall))
-                .flatten()
-                .map(|day| WallTime { unix: s.wall, day });
-            let fs = self.forecaster.observe(s.disk.as_ref(), wt);
-            if fs.history_changed
-                && let Some(p) = &self.history_path
-            {
-                forecast_io::save_logged(p, self.forecaster.history());
-            }
-            let started = Instant::now();
-            let report = self.engine.step(
-                s,
-                state.processes.as_ref(),
-                fs.forecast.as_ref(),
-                started,
-                sampler::system::now_unix(),
-            );
-            log_step(&report, started.elapsed());
-            report
-        });
-        if let Some(r) = &report {
-            // Brief lock; no AppKit while held.
-            state::lock(&self.app.state::<SharedAppState>()).health = Some(r.clone());
-        }
-        let elevate = render(&self.app, state, report.as_ref()).elevate_processes;
-        if self.elevated != Some(elevate) {
-            log::info!(
-                "tray: process elevation {}",
-                if elevate { "on" } else { "off" }
-            );
-            self.elevated = Some(elevate);
-        }
-        elevate
     }
 }
 

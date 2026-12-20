@@ -6,6 +6,8 @@ mod forecast_io;
 mod health;
 mod i18n;
 mod panel;
+mod panel_dto;
+mod panel_feed;
 mod panel_geometry;
 mod processes;
 mod sampler;
@@ -20,7 +22,7 @@ use tauri_plugin_log::{RotationStrategy, Target, TargetKind};
 
 use crate::i18n::I18n;
 use crate::state::SharedAppState;
-use crate::tray::{TrayPublisher, TrayState};
+use crate::tray::{ForcedLevel, TrayPublisher, TrayState};
 
 /// UTC civil time of a Unix time in milliseconds: (year, month, day, hour,
 /// minute, second, millisecond). Days to civil date: Howard Hinnant's algorithm.
@@ -98,7 +100,8 @@ pub fn run() {
             commands::hide_panel,
             commands::set_panel_height,
             commands::quit_breathbar,
-            commands::get_locale
+            commands::get_locale,
+            commands::get_snapshot
         ])
         .setup(|app| {
             log::info!("Breathbar {} started", env!("CARGO_PKG_VERSION"));
@@ -107,7 +110,10 @@ pub fn run() {
             // `tray::render` touch already exists.
             let locale = i18n::launch_locale();
             let tray_state = TrayState::from_env(locale);
+            let forced = tray_state.forced();
             app.manage(I18n { locale });
+            app.manage(ForcedLevel(forced));
+            app.manage(panel_feed::fixture_from_env(forced));
             app.manage(SharedAppState::default());
             app.manage(tray_state);
             panel::init(app.handle())?;

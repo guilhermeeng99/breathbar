@@ -91,8 +91,9 @@ the home view.
 │  de 494 GB · enche em ~12 dias       │
 │  Lixeira 12 GB · Downloads 30 GB …   │  ← M5
 ├──────────────────────────────────────┤
-│  Monitor de Atividade · Armazenamento│
-│  ⚙ Ajustes                    Sair   │
+│  Monitor de Atividade · Ajustes de   │
+│  Armazenamento                       │
+│  ⚙ Ajustes        Sair do Breathbar  │
 └──────────────────────────────────────┘
 ```
 

@@ -538,6 +538,7 @@ Every click was cross-checked against the `Debug` log (`tray: click …`,
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-20 | §3.5 height contract refined by SPEC-0009 §3.5: the frontend reports the card's **natural** (uncapped) height, `card.borderBox − scroll.clientHeight + content.borderBox`, with a zero-padding `main.panel-scroll` and a fixed footer; Rust's 80% clamp is unchanged. Focus on `panel:shown` moves to `main.panel-scroll` | SPEC-0009 (reporting the capped height would freeze the window once content outgrows it) |
 | 2026-12-20 | Implementation: `hide()` gives activation back after a Reopen-opened panel closes with Esc or the icon, and `show()` unhides without activating; the card scrolls past the height cap; mouse containment uses `NSMouseInRect` semantics | Code review |
 | 2026-12-20 | Second review: one `setFrame:display:` call, panic-free clamps, synthetic anchor uses the pointer's screen, no tray-rect fallback, width-based notch rule (hypothesis), `arrowX`/height contract, `panel:will-show`, window title | Second review |
 | 2026-12-20 | Revised after an independent review: builder API (`activate_ignoring_other_apps` on Builder, no default menu, nspanel plugin), idempotent hide without holding the lock across AppKit calls, explicit anchor sources and coordinate conversion, hidden-icon rule, window margins and `arrowX`, right-click highlight, RGBA glyph, more ACs (Spaces, Cmd-H/W, contrast, keyboard, energy threshold) | Review found these gaps before implementation |

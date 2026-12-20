@@ -1,0 +1,154 @@
+//! The panel feed (SPEC-0009 §3.2, §3.4): `health:update` while the panel is
+//! open, `get_snapshot`, and the debug-only fixture mode. The decisions are
+//! pure functions over a `SnapshotSink`, so tests use a fake emitter.
+
+use std::path::Path;
+
+use tauri::{AppHandle, Emitter, Manager};
+
+use crate::health::{HealthReport, Level};
+use crate::panel::WINDOW_LABEL;
+use crate::panel_dto::{self, PanelSnapshot};
+use crate::state::{self, AppState, SharedAppState};
+use crate::tray::{ForcedLevel, shown_report};
+
+/// Managed: `BREATHBAR_PANEL_FIXTURE` (debug builds), read once in `setup`.
+/// `Some` replaces every snapshot and turns emission off.
+pub struct PanelFixture(pub Option<PanelSnapshot>);
+
+/// Where `health:update` goes. `AppHandle` emits to the panel window only.
+pub trait SnapshotSink {
+    fn send(&self, snapshot: &PanelSnapshot) -> Result<(), String>;
+}
+
+impl SnapshotSink for AppHandle {
+    fn send(&self, snapshot: &PanelSnapshot) -> Result<(), String> {
+        self.emit_to(WINDOW_LABEL, "health:update", snapshot)
+            .map_err(|e| e.to_string())
+    }
+}
+
+/// Writes the report and bumps `panel_seq`, in the caller's (brief) lock.
+/// Returns the new `seq`.
+pub fn record(state: &mut AppState, report: &HealthReport) -> u64 {
+    state.health = Some(report.clone());
+    state.panel_seq += 1;
+    state.panel_seq
+}
+
+/// Builds and sends one snapshot when the panel is `visible` and no fixture
+/// is set. Otherwise nothing is built (NFR-1). Returns whether it sent.
+pub fn emit_live(
+    visible: bool,
+    fixture_mode: bool,
+    forced: Option<Level>,
+    state: &AppState,
+    report: &HealthReport,
+    seq: u64,
+    sink: &impl SnapshotSink,
+) -> bool {
+    if !visible || fixture_mode {
+        return false;
+    }
+    let Some(sample) = &state.latest else {
+        return false;
+    };
+    let procs = state.processes.as_ref();
+    let shown = shown_report(forced, report, procs);
+    let snap = panel_dto::build(sample, procs, &shown, seq);
+    match sink.send(&snap) {
+        Ok(()) => {
+            log::debug!("panel: health:update seq={seq} apps={}", snap.app_rows());
+            true
+        }
+        Err(e) => {
+            log::error!("panel: health:update failed: {e}");
+            false
+        }
+    }
+}
+
+/// `get_snapshot`'s answer from an unlocked clone: the fixture (with
+/// `seq = 1`) when set, else `None` until the first report exists.
+pub fn snapshot_for(
+    fixture: Option<&PanelSnapshot>,
+    forced: Option<Level>,
+    state: &AppState,
+) -> Option<PanelSnapshot> {
+    if let Some(f) = fixture {
+        return Some(PanelSnapshot {
+            seq: 1,
+            ..f.clone()
+        });
+    }
+    let (sample, report) = (state.latest.as_ref()?, state.health.as_ref()?);
+    let procs = state.processes.as_ref();
+    let shown = shown_report(forced, report, procs);
+    Some(panel_dto::build(sample, procs, &shown, state.panel_seq))
+}
+
+/// The command's body: one brief lock to clone, then build unlocked.
+pub fn get_snapshot(app: &AppHandle, shared: &SharedAppState) -> Option<PanelSnapshot> {
+    let fixture = app.try_state::<PanelFixture>();
+    let forced = app.try_state::<ForcedLevel>().and_then(|f| f.0);
+    let fixture = fixture.as_ref().and_then(|f| f.0.as_ref());
+    if fixture.is_some() {
+        return snapshot_for(fixture, forced, &AppState::default());
+    }
+    let state = {
+        let guard = state::lock(shared);
+        AppState {
+            latest: guard.latest.clone(),
+            processes: guard.processes.clone(),
+            health: guard.health.clone(),
+            panel_seq: guard.panel_seq,
+        }
+    };
+    snapshot_for(None, forced, &state)
+}
+
+/// Parses a fixture file into a snapshot.
+pub fn read_fixture(path: &Path) -> Result<PanelSnapshot, String> {
+    let text = std::fs::read_to_string(path).map_err(|e| e.to_string())?;
+    serde_json::from_str(&text).map_err(|e| e.to_string())
+}
+
+/// `BREATHBAR_PANEL_FIXTURE=/abs/path.json` in debug builds; release builds
+/// ignore it. An unreadable or invalid file is logged and ignored.
+pub fn fixture_from_env(forced: Option<Level>) -> PanelFixture {
+    #[cfg(debug_assertions)]
+    {
+        let Some(value) = std::env::var_os("BREATHBAR_PANEL_FIXTURE") else {
+            return PanelFixture(None);
+        };
+        let path = Path::new(&value);
+        let name = path.file_name().map_or_else(
+            || path.display().to_string(),
+            |n| n.to_string_lossy().into_owned(),
+        );
+        match read_fixture(path) {
+            Ok(snap) => {
+                log::info!("panel: fixture mode {name}");
+                if forced.is_some() {
+                    log::warn!(
+                        "panel: BREATHBAR_FORCE_LEVEL ignored for the panel (BREATHBAR_PANEL_FIXTURE wins)"
+                    );
+                }
+                PanelFixture(Some(snap))
+            }
+            Err(e) => {
+                log::error!("panel: fixture {name} ignored: {e}");
+                PanelFixture(None)
+            }
+        }
+    }
+    #[cfg(not(debug_assertions))]
+    {
+        let _ = forced;
+        PanelFixture(None)
+    }
+}
+
+#[cfg(test)]
+#[path = "panel_feed_tests.rs"]
+mod tests;

@@ -132,6 +132,12 @@ fn with_state<T>(app: &AppHandle, f: impl FnOnce(&mut PanelState) -> T) -> T {
     f(&mut guard)
 }
 
+/// Whether the panel is open (SPEC-0009 §3.2). Takes only the panel's own
+/// lock, never while the `AppState` lock is held.
+pub fn is_visible(app: &AppHandle) -> bool {
+    with_state(app, |s| s.visible)
+}
+
 /// Converts the `main` window into the panel. Called once from `setup`.
 pub fn init(app: &AppHandle) -> tauri::Result<()> {
     app.manage(SharedState::default());

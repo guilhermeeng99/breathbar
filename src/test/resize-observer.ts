@@ -2,14 +2,17 @@ import { vi } from "vitest";
 
 /**
  * A controllable ResizeObserver for jsdom, which does no layout.
- * `trigger(height)` calls every active observer with a border-box block size.
+ * `trigger(height, target?)` calls every active observer with one entry of
+ * that border-box block size (for `target`, when given).
  */
 export function mockResizeObserver() {
   const callbacks = new Set<ResizeObserverCallback>();
+  const observed = new Set<Element>();
   class MockResizeObserver {
     constructor(private readonly callback: ResizeObserverCallback) {}
-    observe() {
+    observe(target: Element) {
       callbacks.add(this.callback);
+      observed.add(target);
     }
     unobserve() {}
     disconnect() {
@@ -18,8 +21,9 @@ export function mockResizeObserver() {
   }
   vi.stubGlobal("ResizeObserver", MockResizeObserver);
   return {
-    trigger(height: number) {
-      const entry = { borderBoxSize: [{ blockSize: height, inlineSize: 360 }] };
+    observed,
+    trigger(height: number, target?: Element) {
+      const entry = { target, borderBoxSize: [{ blockSize: height, inlineSize: 360 }] };
       for (const callback of callbacks) {
         callback([entry as unknown as ResizeObserverEntry], {} as ResizeObserver);
       }

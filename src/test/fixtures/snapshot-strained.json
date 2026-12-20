@@ -1,0 +1,170 @@
+{
+  "seq": 40,
+  "atUnix": 1797757200,
+  "health": {
+    "verdict": "strained",
+    "sinceUnix": 1797756900
+  },
+  "apps": {
+    "status": "ready",
+    "rows": [
+      {
+        "key": "exe:/usr/local/bin/google-chrome",
+        "name": "Google Chrome",
+        "memoryBytes": 4194304000,
+        "cpuPct": 0.0
+      },
+      {
+        "key": "com.example.visualstudiocode",
+        "name": "Visual Studio Code",
+        "memoryBytes": 4094689280,
+        "cpuPct": 1.5
+      },
+      {
+        "key": "com.example.adobecreativecloudhelperservicewithaverylongname",
+        "name": "Adobe Creative Cloud Helper Service With A Very Long Name",
+        "memoryBytes": 3995074560,
+        "cpuPct": 3.25
+      },
+      {
+        "key": "com.example.spotify",
+        "name": "Spotify",
+        "memoryBytes": 3895459840,
+        "cpuPct": 12.5
+      },
+      {
+        "key": "com.example.xcode",
+        "name": "Xcode",
+        "memoryBytes": 3795845120,
+        "cpuPct": 0.5
+      },
+      {
+        "key": "exe:/usr/local/bin/safari",
+        "name": "Safari",
+        "memoryBytes": 3696230400,
+        "cpuPct": 0.0
+      },
+      {
+        "key": "com.example.mail",
+        "name": "Mail",
+        "memoryBytes": 3596615680,
+        "cpuPct": 1.5
+      },
+      {
+        "key": "com.example.finder",
+        "name": "Finder",
+        "memoryBytes": 3497000960,
+        "cpuPct": 3.25
+      },
+      {
+        "key": "com.example.microsoftteams",
+        "name": "Microsoft Teams",
+        "memoryBytes": 3397386240,
+        "cpuPct": 12.5
+      },
+      {
+        "key": "com.example.zoom",
+        "name": "Zoom",
+        "memoryBytes": 3297771520,
+        "cpuPct": 0.5
+      },
+      {
+        "key": "exe:/usr/local/bin/notion",
+        "name": "Notion",
+        "memoryBytes": 3198156800,
+        "cpuPct": 0.0
+      },
+      {
+        "key": "com.example.figma",
+        "name": "Figma",
+        "memoryBytes": 3098542080,
+        "cpuPct": 1.5
+      },
+      {
+        "key": "com.example.dockerdesktop",
+        "name": "Docker Desktop",
+        "memoryBytes": 2998927360,
+        "cpuPct": 3.25
+      },
+      {
+        "key": "com.example.terminal",
+        "name": "Terminal",
+        "memoryBytes": 2899312640,
+        "cpuPct": 12.5
+      },
+      {
+        "key": "com.example.messages",
+        "name": "Messages",
+        "memoryBytes": 2799697920,
+        "cpuPct": 0.5
+      },
+      {
+        "key": "exe:/usr/local/bin/photos",
+        "name": "Photos",
+        "memoryBytes": 2700083200,
+        "cpuPct": 0.0
+      },
+      {
+        "key": "com.example.music",
+        "name": "Music",
+        "memoryBytes": 2600468480,
+        "cpuPct": 1.5
+      },
+      {
+        "key": "com.example.preview",
+        "name": "Preview",
+        "memoryBytes": 2500853760,
+        "cpuPct": 3.25
+      },
+      {
+        "key": "com.example.calendar",
+        "name": "Calendar",
+        "memoryBytes": 2401239040,
+        "cpuPct": 12.5
+      },
+      {
+        "key": "com.example.notes",
+        "name": "Notes",
+        "memoryBytes": 2301624320,
+        "cpuPct": 0.5
+      },
+      {
+        "key": "exe:/usr/local/bin/discord",
+        "name": "Discord",
+        "memoryBytes": 2202009600,
+        "cpuPct": 25.5
+      },
+      {
+        "key": "com.example.obsidian",
+        "name": "Obsidian",
+        "memoryBytes": 2102394880,
+        "cpuPct": 40.0
+      },
+      {
+        "key": "com.example.postman",
+        "name": "Postman",
+        "memoryBytes": 2002780160,
+        "cpuPct": 8.75
+      },
+      {
+        "key": "com.example.telegram",
+        "name": "Telegram",
+        "memoryBytes": 1903165440,
+        "cpuPct": 15.0
+      },
+      {
+        "key": "com.example.whatsapp",
+        "name": "WhatsApp",
+        "memoryBytes": 1803550720,
+        "cpuPct": 60.25
+      }
+    ],
+    "systemBucketBytes": 2726297600
+  },
+  "storage": {
+    "capacity": 494384795648,
+    "available": 38000000000,
+    "realFree": 31000000000,
+    "forecastDays": 23
+  }
+}
