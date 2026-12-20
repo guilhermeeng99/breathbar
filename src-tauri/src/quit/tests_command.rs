@@ -21,6 +21,7 @@ fn app_row(key: &str, targets: &[Target], shown: &[i32]) -> RowInfo {
         bundle_path: Some(PathBuf::from("/Applications/X.app")),
         targets: targets.to_vec(),
         shown_extra: shown.iter().copied().collect(),
+        gui_predicted: true,
     }
 }
 
@@ -31,6 +32,7 @@ fn own_row(targets: &[Target]) -> RowInfo {
         bundle_path: None,
         targets: targets.to_vec(),
         shown_extra: HashSet::new(),
+        gui_predicted: false,
     }
 }
 
@@ -267,4 +269,32 @@ fn not_owned_gone_and_timeouts() {
     );
     assert_eq!(r.unwrap_err(), QuitError::Failed);
     assert!(os.kills.borrow().is_empty());
+}
+
+/// Code review fix: the confirmation predicted a GUI pid (10) and listed only
+/// 13, but AppKit finds no GUI instance: only 13 is signalled; with nothing
+/// shown, nothing is signalled and the request fails.
+#[test]
+fn predicted_gui_missing_signals_only_shown() {
+    let targets = [
+        t(10, false, Some(1)),
+        t(11, false, Some(10)),
+        t(13, true, Some(99)),
+    ];
+    let os = FakeOs::with(&targets);
+    let tr = QuitTracker::default();
+    let now = Instant::now();
+    let row = app_row("com.example.x", &targets, &[13]);
+    let r = execute(&os, &tr, Some(row.clone()), &ctx(), false, now).unwrap();
+    assert_eq!(r.outcome, QuitOutcome::Sent);
+    assert_eq!(*os.kills.borrow(), vec![(13, Signal::Term)]);
+    assert_eq!(phase_of(&tr, &os, &row.key, now), Some(QuitPhase::Done));
+
+    let os = FakeOs::with(&targets);
+    let tr = QuitTracker::default();
+    let row = app_row("com.example.x", &targets, &[]);
+    let r = execute(&os, &tr, Some(row.clone()), &ctx(), false, now);
+    assert_eq!(r.unwrap_err(), QuitError::Failed);
+    assert!(os.kills.borrow().is_empty());
+    assert_eq!(phase_of(&tr, &os, &row.key, now), None);
 }

@@ -163,6 +163,24 @@ describe("quit controls (SPEC-0014 AC-9)", () => {
     expect(quitCalls()).toEqual([["quit_app", { key: "s", force: true }]]);
   });
 
+  // Code review fix: the row still carries stillRunning after the force resolves.
+  it("a sent force reads Ending… with no force offer until a snapshot carries the new phase", async () => {
+    renderPanel();
+    accept(snapshotWith(1, readyApps([quittable("s", { quit: "stillRunning" })])));
+    fireEvent.click(rowButton("s"));
+    fireEvent.click(within(li("s")).getByRole("button", { name: "Force quit…" }));
+    fireEvent.click(within(li("s")).getByRole("button", { name: "Force quit" }));
+    await vi.waitFor(() => expect(status("s")).toHaveTextContent("Ending…"));
+    accept(snapshotWith(2, readyApps([quittable("s", { quit: "stillRunning" })])));
+    expect(status("s")).toHaveTextContent("Ending…");
+    expect(within(li("s")).queryByRole("button", { name: "Force quit…" })).toBeNull();
+    accept(snapshotWith(3, readyApps([quittable("s", { quit: "forcing" })])));
+    expect(status("s")).toHaveTextContent("Ending…");
+    accept(snapshotWith(4, readyApps([quittable("s", { quit: "failed" })])));
+    expect(within(li("s")).getByRole("button", { name: "Force quit…" })).toBeVisible();
+    expect(quitCalls()).toHaveLength(1);
+  });
+
   it("Keep open hides the force offer until the panel hides", async () => {
     renderPanel();
     accept(snapshotWith(1, readyApps([quittable("s", { quit: "stillRunning" })])));

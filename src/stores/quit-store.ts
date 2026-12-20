@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { quitApp } from "@/lib/ipc";
+import { type QuitPhase, quitApp } from "@/lib/ipc";
 import { IDLE, type Local, type QuitEvent, reduce } from "@/lib/quit-flow";
 
 /** Where the confirmation was opened: the row or the verdict card. */
@@ -14,8 +14,8 @@ type QuitStore = {
   /** Bumped by `reset`: answers to requests from before a hide are dropped. */
   epoch: number;
   dispatch: (key: string, event: QuitEvent, origin?: Origin) => void;
-  /** Activates the open confirmation's OK: one `quit_app` call at most. */
-  send: (key: string) => void;
+  /** Activates the open confirmation's OK: one `quit_app` call at most. `phase`: the row's phase now. */
+  send: (key: string, phase: QuitPhase | null) => void;
   /** `panel-store.resetView()`: nothing local survives a hide (§3.1 item 9). */
   reset: () => void;
 };
@@ -35,11 +35,11 @@ export const useQuitStore = create<QuitStore>()((set, get) => ({
       if (withOrigin === current) return s;
       return { entries: { ...s.entries, [key]: { ...current, ...withOrigin } } };
     }),
-  send: (key) => {
+  send: (key, phase) => {
     const entry = get().entries[key];
     if (entry === undefined || (entry.step !== "confirm" && entry.step !== "confirmForce")) return;
     const { epoch, dispatch } = get();
-    dispatch(key, { type: "confirm" });
+    dispatch(key, { type: "confirm", phase });
     const current = () => get().epoch === epoch;
     quitApp(key, entry.force).then(
       (outcome) => {

@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 use super::deny::{DenyContext, DenyReason, check, is_system_path};
 use super::os::{
     BsdInfo, GuiJob, GuiOutcome, KillResult, MainThreadTimeout, ProcOs, ProcState, QuitOs, Signal,
-    escalate, filter,
+    escalate, filter, run_gated,
 };
 use super::plan::{self, Target, canon, gui_match};
 
@@ -200,7 +200,7 @@ fn graceful_plan() {
         t(12, true, Some(99)),
     ];
     let shown: HashSet<i32> = [12].into();
-    let plan = plan::graceful(&targets, &gui, &shown);
+    let plan = plan::graceful(&targets, &gui, &shown, true);
     assert_eq!(plan.sigterm, vec![12]);
     assert!(plan.sigkill.is_empty());
     assert_eq!(plan.watched, vec![10, 12]);
@@ -213,11 +213,11 @@ fn graceful_plan() {
         t(14, true, Some(9)),
     ];
     let shown: HashSet<i32> = [14].into();
-    let plan = plan::graceful(&electron, &gui, &shown);
+    let plan = plan::graceful(&electron, &gui, &shown, true);
     assert_eq!(plan.sigterm, vec![14]);
     assert_eq!(plan.mismatch, 0);
     // A via_extra pid the confirmation did not show is not signalled.
-    let plan = plan::graceful(&electron, &gui, &HashSet::new());
+    let plan = plan::graceful(&electron, &gui, &HashSet::new(), true);
     assert!(plan.sigterm.is_empty());
     assert_eq!(plan.mismatch, 1);
     // App row with no GUI instance, and an own row: SIGTERM each target.
@@ -226,9 +226,28 @@ fn graceful_plan() {
         t(21, false, Some(5)),
         t(22, false, Some(5)),
     ];
-    let plan = plan::graceful(&own, &HashSet::new(), &HashSet::new());
+    let plan = plan::graceful(&own, &HashSet::new(), &HashSet::new(), false);
     assert_eq!(plan.sigterm, vec![20, 21, 22]);
     assert_eq!(plan.watched, vec![20, 21, 22]);
+}
+
+/// Code review fix: a GUI set was predicted (the confirmation showed only
+/// `shown`) but AppKit found none: no pid outside `shown` is signalled.
+#[test]
+fn graceful_plan_predicted_gui_missing() {
+    let targets = [
+        t(10, false, Some(1)),
+        t(11, false, Some(10)),
+        t(13, true, Some(99)),
+    ];
+    let shown: HashSet<i32> = [13].into();
+    let plan = plan::graceful(&targets, &HashSet::new(), &shown, true);
+    assert_eq!(plan.sigterm, vec![13]);
+    assert_eq!(plan.watched, vec![13]);
+    assert_eq!(plan.mismatch, 2);
+    let plan = plan::graceful(&targets, &HashSet::new(), &HashSet::new(), true);
+    assert!(plan.sigterm.is_empty());
+    assert!(plan.watched.is_empty());
 }
 
 /// AC-2: force sends SIGKILL to non-GUI targets and escalates GUI ones.
@@ -323,4 +342,63 @@ fn bsd_info_of_own_and_missing_pid() {
     assert_eq!(SysProcs.state(me, info.start_secs + 1), ProcState::Gone);
     assert_eq!(bsd_info(999_999), None);
     assert_eq!(SysProcs.state(1, 0), ProcState::NotOwned);
+}
+
+/// Code review fix (§3.6 step 4): a main-thread job that starts after the
+/// timeout does nothing, so `MainThreadTimeout` means no AppKit call.
+#[test]
+fn late_main_thread_job_acts_on_nothing() {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    use std::sync::{Arc, Mutex};
+    use std::time::Duration;
+
+    type Queued = Box<dyn FnOnce() + Send>;
+    let acted = Arc::new(AtomicUsize::new(0));
+    let parked: Arc<Mutex<Option<Queued>>> = Arc::default();
+    let job = {
+        let acted = Arc::clone(&acted);
+        move || acted.fetch_add(1, Ordering::SeqCst)
+    };
+    let slot = Arc::clone(&parked);
+    let r = run_gated(
+        move |f| {
+            *slot.lock().unwrap() = Some(f);
+            Ok(())
+        },
+        job,
+        Duration::from_millis(10),
+    );
+    assert_eq!(r.unwrap_err(), MainThreadTimeout);
+    // The main thread frees up and runs the queued closure: no action.
+    (parked.lock().unwrap().take().unwrap())();
+    assert_eq!(acted.load(Ordering::SeqCst), 0);
+
+    // A job that runs in time answers.
+    let r = run_gated(
+        |f| {
+            f();
+            Ok(())
+        },
+        || 7,
+        Duration::from_millis(10),
+    );
+    assert_eq!(r, Ok(7));
+    // A job that started in time but outlasts the wait is waited for.
+    let r = run_gated(
+        |f| {
+            std::thread::spawn(f);
+            Ok(())
+        },
+        || {
+            std::thread::sleep(Duration::from_millis(50));
+            8
+        },
+        Duration::from_millis(1),
+    );
+    // Either it started before the timeout (Ok) or it was cancelled (Err);
+    // never a late action after an Err.
+    assert!(matches!(r, Ok(8) | Err(MainThreadTimeout)));
+    // A queue that fails is a timeout.
+    let r = run_gated(|_| Err(MainThreadTimeout), || 9, Duration::from_millis(10));
+    assert_eq!(r, Err(MainThreadTimeout));
 }

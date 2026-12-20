@@ -40,7 +40,7 @@ export function QuitStatus({ row, missing, origin }: { row: AppRowDto; missing: 
   const t = useT();
   const { entry, shown, dispatch } = useQuit(row, missing);
   useEffect(() => {
-    if (row.quit !== null && entry.sent) dispatch(row.key, { type: "seen" });
+    if (row.quit !== null && entry.sent) dispatch(row.key, { type: "seen", phase: row.quit });
   }, [row.quit, entry.sent, row.key, dispatch]);
   const key = entry.origin === origin ? statusKey(shown, entry.notice) : null;
   return (
@@ -156,7 +156,11 @@ export function QuitActions({ row, missing, origin, triggerClass }: ActionsProps
           <Button ref={cancelRef} disabled={sending} onClick={() => dispatch(row.key, { type: "cancel" })}>
             {t("quit.confirm.cancel")}
           </Button>
-          <Button variant={force ? "danger" : "secondary"} disabled={sending} onClick={() => send(row.key)}>
+          <Button
+            variant={force ? "danger" : "secondary"}
+            disabled={sending}
+            onClick={() => send(row.key, row.quit)}
+          >
             {t(force ? "quit.force.ok" : "quit.confirm.ok")}
           </Button>
         </div>

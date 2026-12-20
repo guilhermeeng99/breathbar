@@ -17,8 +17,8 @@ describe("quit-store (SPEC-0014 §3.7)", () => {
     const { dispatch, send } = useQuitStore.getState();
     dispatch("k", { type: "open" }, "verdict");
     expect(entry("k")).toMatchObject({ step: "confirm", origin: "verdict" });
-    send("k");
-    send("k");
+    send("k", null);
+    send("k", null);
     expect(entry("k").step).toBe("sending");
     expect(invoke).toHaveBeenCalledTimes(1);
     expect(invoke).toHaveBeenCalledWith("quit_app", { key: "k", force: false });
@@ -26,7 +26,7 @@ describe("quit-store (SPEC-0014 §3.7)", () => {
   });
 
   it("send without an open confirmation does nothing", () => {
-    useQuitStore.getState().send("k");
+    useQuitStore.getState().send("k", null);
     expect(invoke).not.toHaveBeenCalled();
   });
 
@@ -35,7 +35,7 @@ describe("quit-store (SPEC-0014 §3.7)", () => {
     vi.mocked(invoke).mockRejectedValue("tooEarly");
     const { dispatch, send } = useQuitStore.getState();
     dispatch("k", { type: "open" });
-    send("k");
+    send("k", null);
     await vi.waitFor(() => expect(entry("k").notice).toBe("failed"));
     expect(error).toHaveBeenCalled();
     error.mockRestore();
@@ -46,7 +46,7 @@ describe("quit-store (SPEC-0014 §3.7)", () => {
     vi.mocked(invoke).mockReturnValue(new Promise((r) => (resolve = r)));
     const { dispatch, send } = useQuitStore.getState();
     dispatch("k", { type: "open" });
-    send("k");
+    send("k", null);
     usePanelStore.getState().resetView();
     expect(useQuitStore.getState().entries).toEqual({});
     resolve("sent");

@@ -70,21 +70,48 @@ pub fn via_extra(targets: &[Target], gui: &HashSet<i32>) -> Vec<i32> {
         .collect()
 }
 
+/// The confirmation predicted a GUI set (`main_exe` pids of an app row), so
+/// it showed the app copy and only the `via_extra` lines (§3.1 item 3).
+pub fn predicts_gui(own_row: bool, procs: &[ProcUsage]) -> bool {
+    !own_row && procs.iter().any(|p| p.main_exe)
+}
+
 /// `AppRowDto.quit_extra` (§3.2): `via_extra` with the GUI set predicted by
 /// `main_exe`. Empty for own rows and rows with no predicted GUI pid, which
 /// keep their own copy. In `procs` order.
 pub fn predicted_extra(own_row: bool, procs: &[ProcUsage]) -> Vec<&ProcUsage> {
-    let gui: HashSet<i32> = procs.iter().filter(|p| p.main_exe).map(|p| p.pid).collect();
-    if own_row || gui.is_empty() {
+    if !predicts_gui(own_row, procs) {
         return Vec::new();
     }
+    let gui: HashSet<i32> = procs.iter().filter(|p| p.main_exe).map(|p| p.pid).collect();
     let targets: Vec<Target> = procs.iter().map(Target::from).collect();
     let extra: HashSet<i32> = via_extra(&targets, &gui).into_iter().collect();
     procs.iter().filter(|p| extra.contains(&p.pid)).collect()
 }
 
-/// §3.4 table, `force = false`. `shown` is the confirmation's prediction.
-pub fn graceful(targets: &[Target], gui: &HashSet<i32>, shown: &HashSet<i32>) -> Plan {
+/// §3.4 table, `force = false`. `shown` is the confirmation's prediction;
+/// `gui_predicted` says it predicted a GUI set (`predicts_gui`).
+pub fn graceful(
+    targets: &[Target],
+    gui: &HashSet<i32>,
+    shown: &HashSet<i32>,
+    gui_predicted: bool,
+) -> Plan {
+    if gui.is_empty() && gui_predicted {
+        // The confirmation listed only `shown`; AppKit found no GUI pid to
+        // `terminate()`. Never signal a pid the user was not shown (§6).
+        let sigterm: Vec<i32> = targets
+            .iter()
+            .map(|t| t.pid)
+            .filter(|p| shown.contains(p))
+            .collect();
+        return Plan {
+            mismatch: targets.len() - sigterm.len(),
+            watched: sigterm.clone(),
+            sigterm,
+            ..Plan::default()
+        };
+    }
     if gui.is_empty() {
         let all: Vec<i32> = targets.iter().map(|t| t.pid).collect();
         return Plan {

@@ -95,6 +95,8 @@ pub struct RowInfo {
     pub targets: Vec<Target>,
     /// `plan::predicted_extra`: what the confirmation listed.
     pub shown_extra: HashSet<i32>,
+    /// `plan::predicts_gui`: the confirmation showed the app copy.
+    pub gui_predicted: bool,
 }
 
 impl RowInfo {
@@ -121,6 +123,7 @@ pub fn row_info(shared: &SharedAppState, key: &str) -> Option<RowInfo> {
             .iter()
             .map(|p| p.pid)
             .collect(),
+        gui_predicted: plan::predicts_gui(a.own_row, &a.processes),
     })
 }
 
@@ -250,7 +253,7 @@ pub fn execute(
     let plan = if force {
         plan::force(&alive, &gui)
     } else {
-        plan::graceful(&alive, &gui, &row.shown_extra)
+        plan::graceful(&alive, &gui, &row.shown_extra, row.gui_predicted)
     };
     if plan.mismatch > 0 {
         log::info!("quit: extra mismatch={}", plan.mismatch);

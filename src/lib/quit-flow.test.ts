@@ -39,8 +39,29 @@ describe("display (SPEC-0014 AC-8)", () => {
     const sent = reduce(local({ step: "sending" }), { type: "resolved", outcome: "sent" });
     expect(display(sent, null)).toBe("quitting");
     expect(display(sent, null, true)).toBe("done");
-    const seen = reduce(sent, { type: "seen" });
+    const seen = reduce(sent, { type: "seen", phase: "quitting" });
     expect(display(seen, null)).toBe("idle");
+  });
+
+  // Code review fix: a request sent from stillRunning/failed resolves while
+  // the row still carries that phase; it must not read as the old phase.
+  it.each([
+    ["stillRunning", true, "forcing"],
+    ["failed", true, "forcing"],
+    ["stillRunning", false, "quitting"],
+  ] as const)("a request sent from %s (force=%s) reads %s until a new phase arrives", (from, force, want) => {
+    const open = local({ step: force ? "confirmForce" : "confirm", force, dismissed: !force });
+    const sending = reduce(open, { type: "confirm", phase: from });
+    const sent = reduce(sending, { type: "resolved", outcome: "sent" });
+    expect(sent.sentFrom).toBe(from);
+    expect(display(sent, from)).toBe(want);
+    // The stale phase does not count as seen.
+    expect(reduce(sent, { type: "seen", phase: from })).toBe(sent);
+    const seen = reduce(sent, { type: "seen", phase: want });
+    expect(seen.sent).toBe(false);
+    expect(display(seen, want)).toBe(want);
+    // A later stillRunning/failed is Rust's own again.
+    expect(display(seen, from)).toBe(from);
   });
 });
 
@@ -49,9 +70,9 @@ describe("reduce (SPEC-0014 AC-8)", () => {
     const open = reduce(IDLE, { type: "open" });
     expect(open.step).toBe("confirm");
     expect(reduce(open, { type: "open" })).toBe(open);
-    const sending = reduce(open, { type: "confirm" });
+    const sending = reduce(open, { type: "confirm", phase: null });
     expect(sending.step).toBe("sending");
-    expect(reduce(sending, { type: "confirm" })).toBe(sending);
+    expect(reduce(sending, { type: "confirm", phase: null })).toBe(sending);
     expect(reduce(sending, { type: "cancel" })).toBe(sending);
     expect(reduce(sending, { type: "resolved", outcome: "sent" })).toMatchObject({ step: "idle", sent: true });
   });
@@ -61,7 +82,7 @@ describe("reduce (SPEC-0014 AC-8)", () => {
       expect(reduce(local({ step: "confirm" }), { type }).step).toBe("idle");
       expect(reduce(local({ step: "confirmForce", force: true }), { type }).step).toBe("idle");
     }
-    expect(reduce(IDLE, { type: "confirm" })).toBe(IDLE);
+    expect(reduce(IDLE, { type: "confirm", phase: null })).toBe(IDLE);
   });
 
   it.each(PHASES)("openForce in %s", (phase) => {

@@ -4,7 +4,8 @@
 
 use std::mem::MaybeUninit;
 use std::path::PathBuf;
-use std::sync::mpsc;
+use std::sync::atomic::{AtomicU8, Ordering};
+use std::sync::{Arc, mpsc};
 use std::time::Duration;
 
 use objc2::MainThreadMarker;
@@ -169,15 +170,55 @@ impl QuitOs for AppOs {
         if MainThreadMarker::new().is_some() {
             return Ok(run_gui_job(&job));
         }
-        let (tx, rx) = mpsc::channel();
-        self.app
-            .run_on_main_thread(move || {
-                // The receiver may have timed out; nothing to do then.
-                let _ = tx.send(run_gui_job(&job));
-            })
-            .map_err(|_| MainThreadTimeout)?;
-        rx.recv_timeout(Duration::from_secs(2))
-            .map_err(|_| MainThreadTimeout)
+        run_gated(
+            |f| {
+                self.app
+                    .run_on_main_thread(f)
+                    .map_err(|_| MainThreadTimeout)
+            },
+            move || run_gui_job(&job),
+            MAIN_THREAD_WAIT,
+        )
+    }
+}
+
+/// How long the command waits for the main thread to start the job (§3.6 step 4).
+pub const MAIN_THREAD_WAIT: Duration = Duration::from_secs(2);
+
+const PENDING: u8 = 0;
+const RUNNING: u8 = 1;
+const CANCELLED: u8 = 2;
+
+/// Queues `job` with `queue` and waits up to `wait` for it to start. On
+/// timeout the job is cancelled before it starts: a late job does nothing,
+/// so `Err(MainThreadTimeout)` always means no AppKit call was made. Once
+/// the job has started, the wait lasts until it ends.
+pub fn run_gated<T: Send + 'static>(
+    queue: impl FnOnce(Box<dyn FnOnce() + Send>) -> Result<(), MainThreadTimeout>,
+    job: impl FnOnce() -> T + Send + 'static,
+    wait: Duration,
+) -> Result<T, MainThreadTimeout> {
+    let gate = Arc::new(AtomicU8::new(PENDING));
+    let (tx, rx) = mpsc::channel();
+    let job_gate = Arc::clone(&gate);
+    queue(Box::new(move || {
+        let start =
+            job_gate.compare_exchange(PENDING, RUNNING, Ordering::AcqRel, Ordering::Acquire);
+        if start.is_ok() {
+            let _ = tx.send(job());
+        }
+    }))?;
+    match rx.recv_timeout(wait) {
+        Ok(out) => Ok(out),
+        Err(_) => {
+            let cancel =
+                gate.compare_exchange(PENDING, CANCELLED, Ordering::AcqRel, Ordering::Acquire);
+            if cancel.is_ok() {
+                return Err(MainThreadTimeout);
+            }
+            // The job won the race and is running: its result is the answer.
+            rx.recv().map_err(|_| MainThreadTimeout)
+        }
     }
 }
 

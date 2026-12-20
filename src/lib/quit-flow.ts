@@ -19,21 +19,24 @@ export type Local = {
   dismissed: boolean;
   /** Rust accepted a request; no phase seen for it yet. */
   sent: boolean;
+  /** The row's phase when the request went out: a snapshot still carrying it is stale. */
+  sentFrom: QuitPhase | null;
 };
 
-export const IDLE: Local = { step: "idle", force: false, notice: null, dismissed: false, sent: false };
+export const IDLE: Local = { step: "idle", force: false, notice: null, dismissed: false, sent: false, sentFrom: null };
 
 export type QuitEvent =
   | { type: "open" }
   | { type: "openForce"; phase: QuitPhase | null }
   | { type: "cancel" }
   | { type: "escape" }
-  | { type: "confirm" }
+  /** `phase`: the row's phase when the request goes out. */
+  | { type: "confirm"; phase: QuitPhase | null }
   | { type: "resolved"; outcome: QuitOutcome }
   | { type: "rejected"; error: unknown }
   | { type: "dismiss" }
-  /** A snapshot carried a phase for the key: `sent` has done its job. */
-  | { type: "seen" };
+  /** A snapshot carried `phase` for the key: `sent` is done once it differs from `sentFrom`. */
+  | { type: "seen"; phase: QuitPhase | null };
 
 export type Display =
   | "idle"
@@ -76,7 +79,8 @@ export function reduce(local: Local, event: QuitEvent): Local {
     case "escape":
       return local.step === "confirm" || local.step === "confirmForce" ? { ...local, step: "idle" } : local;
     case "confirm":
-      return local.step === "confirm" || local.step === "confirmForce" ? { ...local, step: "sending" } : local;
+      return local.step === "confirm" || local.step === "confirmForce" ? { ...local, step: "sending", sentFrom: event.phase }
+        : local;
     case "resolved":
       return {
         ...local,
@@ -90,7 +94,9 @@ export function reduce(local: Local, event: QuitEvent): Local {
     case "dismiss":
       return { ...local, dismissed: true };
     case "seen":
-      return local.sent ? { ...local, sent: false } : local;
+      return local.sent && event.phase !== null && event.phase !== local.sentFrom
+        ? { ...local, sent: false }
+        : local;
   }
 }
 
@@ -103,6 +109,10 @@ export function display(local: Local, phase: QuitPhase | null, missing = false):
   if (local.step !== "idle") return local.step;
   if (missing && (phase === "quitting" || phase === "forcing" || phase === "done" || local.sent)) {
     return "done";
+  }
+  // A resolved request whose row still carries the phase from before it (§3.8).
+  if (local.sent && (phase === "stillRunning" || phase === "failed")) {
+    return local.force ? "forcing" : "quitting";
   }
   switch (phase) {
     case null:

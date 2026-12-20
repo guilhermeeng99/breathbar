@@ -750,6 +750,27 @@ owner check (exact steps in the [owner checklist](../owner-checklist.md)).
       `processes::paths` became `pub` for the deny-list.
   11. `QuitTracker` wraps `Arc<Mutex<…>>` so the command moves a clone into
       `spawn_blocking`; the escalation thread uses the AppKit-free `SysProcs`.
+- **Code review fixes (2026-12-20):**
+  1. A request sent from `stillRunning`/`failed` no longer reads as that old
+     phase: `Local.sentFrom` keeps the row's phase at `confirm`, `seen` clears
+     `sent` only for a different phase, and while `sent` a stale
+     `stillRunning`/`failed` displays `forcing` (force) or `quitting`
+     (graceful). The force offer no longer returns before Rust's new phase
+     (a second force would have hit `tooEarly` → "Não consegui…"). Tests:
+     `quit-flow.test.ts`, `quit-controls.test.tsx`.
+  2. The main-thread job is cancellable (`os::run_gated`): an atomic gate
+     (pending → running | cancelled) shared by the queued closure and the
+     waiter. On the 2 s timeout the waiter cancels it, so a job that starts
+     late calls neither `terminate()` nor `forceTerminate()`, and
+     `Err(failed)` always means no AppKit call; a job that started in time is
+     waited for. Test: `late_main_thread_job_acts_on_nothing`.
+  3. When the confirmation predicted a GUI set (`plan::predicts_gui`, carried
+     as `RowInfo.gui_predicted`) but AppKit finds none, `plan::graceful`
+     signals only the shown pids (count-only `mismatch` log) instead of every
+     target; with none shown the request fails (§6: never signal a pid outside
+     the shown list). Deviation 3 still covers rows with no predicted GUI pid.
+     Tests: `graceful_plan_predicted_gui_missing`,
+     `predicted_gui_missing_signals_only_shown`.
 - **Fixture app:** `scripts/manual/quit-fixture.swift` (58 lines): 3 GB touched
   with varied data, a "documento sem salvar" window, and
   `applicationShouldTerminate` running a "Salvar alterações?" alert that
@@ -763,3 +784,4 @@ owner check (exact steps in the [owner checklist](../owner-checklist.md)).
 | 2026-12-20 | Revised after independent review | (1) Deny rule 3 allows `/System/Applications/` and `/System/Library/CoreServices/Applications/` after an optional cryptex prefix, so Safari (App cryptex, `/System/Volumes/Preboot/Cryptexes/App/...`, verified on this Mac) is quittable; cryptex `usr/libexec` agents stay denied; `bundle:` GUI matching canonicalises both paths (symlinks, `/System/Volumes/Data`); AC-1 cases. (2) Graceful signal list is `via_extra`: `via_host` targets not in `gui` and not descended from a gui pid (`ProcUsage.ppid` added), so terminal-run Electron renderers and the GUI pid get no `SIGTERM`; the app-row confirmation lists them from a predicted `AppRowDto.quitExtra` (`ProcUsage.main_exe` predicts GUI pids) and the command signals only pids that were shown; AC-2 cases. (3) For app rows with GUI instances, "still running" and the force are limited to `watched` pids (gui + `via_extra`) and their descendants; outliving login-item/agent helpers neither block nor get killed; AC-4/AC-7 cases, §6 rule. (4) Finished quits vs SPEC-0011 freeze: Rust `Done` phase held `DONE_HOLD` = 10 s (no Sair), frontend shows `quit.done` "{app} fechou." for a `done` or missing frozen row; AC-8/AC-9 cases. (5) Rule 9 aligned with SPEC-0015 §3.8: every app row expandable, region order action bar/confirmation → process list → mute toggle; deny-listed rows get no quit controls; SPEC-0015 in Related and header (second to land rebases). (6) AC-11 fixture allocates memory (default 3 GB) to reach the memory top five, verdict path as fallback; agent quits only processes it spawned. (7) AC-10 `rg` excludes test files. (8) Escalation re-runs the §3.6 filter before each `SIGKILL`; AC-2 case. (9) AC-14 on the shipping signature (SPEC-0024 if merged, else ad-hoc noted), agent never answers a TCC prompt, §6 fallback lists SPEC-0024 follow-ups; SPEC-0024 in Related/header. (10) Verdict "Sair do {app}" secondary is provisional; added to AC-19 owner judgement | Independent review findings, all confirmed |
 | 2026-12-20 | Cross-spec consistency pass (M4) | AC-14 gated on the project identity existing (`sign-local.sh` passes its keychain probe without a prompt), not on SPEC-0024 having merged; the fallback re-signs a scratchpad copy ad-hoc with `--options runtime` (a plain `bun tauri build` without an identity has no runtime flag, SPEC-0024 §3.1 item 3), cleans it up with `lsregister -u`, records the ad-hoc cdhash in §7 and adds an owner re-check on the project-signed bundle (header, AC-14, §6). §4 preamble: once SPEC-0015 is in, debug bundles stay in notification dry run, so AC-11/AC-12 post no banners | Verified cross-spec review findings (SPEC-0024, SPEC-0015) |
 | 2026-12-20 | Implemented; status In progress (owner checks pending) | AC-1…AC-10 pass, AC-11/AC-15/AC-16 in part, AC-12…AC-14 and AC-17…AC-19 to the owner (§7); deviations in §8 (shown set = whole predicted `via_extra`, empty `quitExtra` without a predicted GUI pid, local `sent`/`seen`, status line outside the region, expandable rule includes a quit phase, focus fallback to the row button) |
+| 2026-12-20 | Code review fixes | (1) A resolved request from `stillRunning`/`failed` reads `forcing`/`quitting` until a snapshot carries a different phase (`sentFrom`), so the force offer does not come back early; (2) the main-thread GUI job is cancelled on timeout, so a late job makes no AppKit call; (3) a predicted GUI set that AppKit does not find signals only the shown pids. Regression tests for each (§8) | Code review findings, confirmed |

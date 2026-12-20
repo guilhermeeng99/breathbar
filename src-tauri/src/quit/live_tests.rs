@@ -88,6 +88,7 @@ fn own(key: &str, targets: Vec<Target>) -> RowInfo {
         bundle_path: None,
         targets,
         shown_extra: HashSet::new(),
+        gui_predicted: false,
     }
 }
 
@@ -151,6 +152,7 @@ fn live_helper_outlives_the_gui() {
         bundle_path: Some(PathBuf::from("/Applications/Fixture.app")),
         targets: vec![gui_t, helper_t],
         shown_extra: HashSet::new(),
+        gui_predicted: true,
     };
     execute(&os, &tr, Some(row), &ctx(), false, Instant::now()).unwrap();
     assert!(wait_gone(&mut gui), "the gui pid ended");
