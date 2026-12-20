@@ -4,3 +4,5 @@
 fn main() {
     breathbar_lib::run();
 }
+
+fn  badly_formatted( ){}
