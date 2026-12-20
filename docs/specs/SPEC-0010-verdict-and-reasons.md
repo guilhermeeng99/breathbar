@@ -672,7 +672,7 @@ ignored live tests); `bun tauri build --debug`.
 | AC-15 | `tokens.test.ts` unchanged and green; `git diff src/styles/tokens.css` empty; `rg "transition\|animate-\|[0-9]px\|#[0-9a-f]{3,6}" src/app/sections/verdict/` empty; a test checks no `[style]` in the verdict and why slots for every fixture |
 | AC-16 | Debug bundle, `BREATHBAR_PANEL_FIXTURE`, window bounds by pid + `screencapture -R`: `snapshot-ok` and the six `snapshot-health-*` (pt-BR), `memory` and `disk` (en) show the AC-7/AC-10 texts, shapes and chip, nothing clipped; the long name reads "Adobe Creative Cloud Helper Serv…". `disk`: a click on "Ver o que ocupa o disco" brought System Settings to the front on Storage (`osascript` frontmost process "System Settings", screenshot) and the panel window was gone (`Handoff`). `BREATHBAR_FORCE_LEVEL=strained`, no fixture: "Pesado" with the real top memory apps; after 70–80 s open, "há menos de 1 min" read "há 1 min". Dev preview `?fixture=snapshot-health-long&text=xlarge`: all text wraps inside the card; console has no errors. The bundle's Web Inspector console was not opened (no screen control of the context menu); CSP is unchanged, so the owner's SPEC-0009 AC-25 check covers it |
 | AC-17, AC-18 | Owner checklist (§ SPEC-0010) |
-| AC-19 | Line counts within §3.1 (`health.rs` 216, `health_tests.rs` 297, `reasons.ts` 227, `reasons.test.ts` 337, `verdict-card.tsx` 88, `why-section.tsx` 54, `level-shape.tsx` 76, `use-verdict-announcer.ts` 107 / test 139, `use-open-target.ts` 45 / test 56, `duration.ts` 22 / test 34); `system_links.rs` 135 (SPEC-0012's ~160); no `package.json`/`Cargo.toml` change; `build.rs` and `capabilities/main.json` change only by `open_system_settings`; CSP unchanged; `use-open-target.test.ts` covers the three listed cases |
+| AC-19 | Line counts within §3.1 (`health.rs` 216, `health_tests.rs` 297, `reasons.ts` 227, `reasons.test.ts` 337, `verdict-card.tsx` 88, `why-section.tsx` 54, `level-shape.tsx` 76, `use-verdict-announcer.ts` 107 / test 161, `use-open-target.ts` 45 / test 56, `duration.ts` 22 / test 34); `system_links.rs` 135 (SPEC-0012's ~160); no `package.json`/`Cargo.toml` change; `build.rs` and `capabilities/main.json` change only by `open_system_settings`; CSP unchanged; `use-open-target.test.ts` covers the three listed cases |
 
 ## 8. Implementation log
 
@@ -702,6 +702,16 @@ Filled during/after implementation.
   screen: the System culprit with its estimate reads "macOS (sistema) (cerca de
   1,2 GB)" (double parentheses, per §3.5's `lowTwo` + `reason.approx`); left as
   specified.
+- **Code review fixes (2026-12-20):** two AC-14 tests could not fail.
+  (1) "a change reverted inside the window says nothing" ended on the level
+  already shown, so a wrongful re-announcement set identical text; it now
+  pushes a change at 61 s and expects it announced at once (a wrongful
+  announcement at 60 s would have deferred it). (2) The equal-`seq` check only
+  exercised `panel-store`'s `accept()`; a new test sets the store's snapshot
+  directly (a different level at a seen `seq`) and re-emits it via
+  `resetView()`, expecting no text change and no timer. Each test was checked
+  to fail with its guard in `use-verdict-announcer.ts` removed. No source
+  change.
 
 ## 9. Changes to this spec
 
@@ -723,3 +733,4 @@ Decisions are numbered D1–D9 and referenced above.
 | 2026-12-20 | Cross-spec consistency pass (M3) | More-contrast level values removed (SPEC-0009's are used unchanged; no `tokens.css` edit); neutral chip tone and its border are SPEC-0009's, conditional addition dropped; edits only `panel_dto/health.rs` (adds `reasons`) and `build`'s one call, snippet header fixed; components moved to `src/app/sections/verdict/` (one convention, SPEC-0009 §3.5); shared hook renamed `src/hooks/use-open-target.ts`, generic over both open commands, owned by whichever of 0010/0012 lands first and named in both specs |
 | 2026-12-20 | D10: AC-12's keyboard part without `user-event` | Not a dependency and §3.1 allows no new package; the test checks DOM order (button first focusable in the scroll region), `:focus-visible` on focus, and one call per activation 1 s apart; native Enter/Space activation of `<button>` is the browser's (owner AC-17 covers Tab) |
 | 2026-12-20 | Implemented; status In progress (owner checks pending) | AC-1–AC-16 and AC-19 verified (§7); AC-17/AC-18 are the owner's |
+| 2026-12-20 | Code review fixes | AC-14 tests for the revert rule and the hook's own `seq` guard made able to fail (§8); test line count 161 |

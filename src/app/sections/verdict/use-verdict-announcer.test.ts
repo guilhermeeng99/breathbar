@@ -93,9 +93,14 @@ describe("verdict announcer (AC-14)", () => {
     push("strained");
     act(() => vi.advanceTimersByTime(10_000));
     push("critical");
-    act(() => vi.advanceTimersByTime(60_000));
+    act(() => vi.advanceTimersByTime(40_000));
     expect(result.current).toBe(CRITICAL);
     expect(vi.getTimerCount()).toBe(0);
+    // The silent timer must not count as an announcement: a change at 61 s
+    // is still outside the window opened at 0 s and is announced at once.
+    act(() => vi.advanceTimersByTime(1_000));
+    push("strained");
+    expect(result.current).toBe(STRAINED);
   });
 
   it("same level with other reasons, or an equal seq, says nothing", () => {
@@ -106,6 +111,23 @@ describe("verdict announcer (AC-14)", () => {
     act(() => usePanelStore.getState().accept({ ...BY_LEVEL.ok, seq }));
     expect(result.current).toBe("");
     expect(usePanelStore.getState().snapshot?.health.verdict).toBe("critical");
+  });
+
+  it("a re-emitted snapshot with a seen seq says nothing (hook guard)", () => {
+    const { result } = mount();
+    push("strained");
+    push("critical");
+    expect(result.current).toBe(CRITICAL);
+    act(() => vi.advanceTimersByTime(60_000));
+    // Bypass accept(): the store emits a different level at the same seq.
+    act(() => usePanelStore.setState({ snapshot: { ...BY_LEVEL.ok, seq } }));
+    // An unrelated field update re-emits the same snapshot.
+    act(() => usePanelStore.getState().resetView());
+    expect(result.current).toBe(CRITICAL);
+    expect(vi.getTimerCount()).toBe(0);
+    // The guard did not swallow the level either: a real newer seq is announced.
+    push("strained");
+    expect(result.current).toBe(STRAINED);
   });
 
   it("panel:will-show resets: the next snapshot is a new baseline", async () => {
