@@ -10,8 +10,8 @@ Pacebar, whose polling lives in JavaScript (see
 
 | Layer | Choice | Notes |
 | --- | --- | --- |
-| Shell | Tauri 2 (`tray-icon`, `macos-private-api`) | Latest 2.x at scaffold time |
-| Panel window | `tauri-nspanel` (pinned `rev`) | Non-activating NSPanel, like Pacebar |
+| Shell | Tauri 2.13 (`tray-icon`, `image-png`; `macos-private-api` comes with tauri-nspanel) | Tauri 3 is alpha; stay on 2.x |
+| Panel window | `tauri-nspanel` 2.1.x from crates.io | Non-activating NSPanel, like Pacebar |
 | Native APIs | `objc2`, `objc2-foundation`, `objc2-app-kit`, `objc2-service-management`, `libc`, `mach2` | No Swift |
 | Metrics | `sysinfo` (process list, CPU) + direct `sysctl` / `host_statistics64` / `proc_pid_rusage` | see [metrics collection](metrics-collection.md) |
 | Storage scan | `jwalk` or `getattrlistbulk`, utility QoS | see [storage scanning](storage-scanning.md) |
@@ -36,7 +36,8 @@ breathbar/
 │   ├── src/
 │   │   ├── main.rs           # calls breathbar_lib::run()
 │   │   ├── lib.rs            # setup, plugin registration, command handler
-│   │   ├── panel.rs          # NSPanel creation/positioning (adapted from Pacebar)
+│   │   ├── panel.rs          # NSPanel creation, show/hide/toggle (adapted from Pacebar)
+│   │   ├── panel_geometry.rs # pure positioning maths (unit-tested)
 │   │   ├── tray.rs           # status item: icon, title, tooltip, a11y label
 │   │   ├── dock.rs           # activation policy switching for settings window
 │   │   ├── sampler/          # metric collectors (macOS-specific, thin)
@@ -52,7 +53,7 @@ breathbar/
 │   │   ├── apps.rs           # icons, names, quit/force quit, deny-list
 │   │   ├── i18n.rs           # loads ../locales/*.json
 │   │   └── commands.rs       # #[tauri::command] surface
-│   ├── capabilities/default.json
+│   ├── capabilities/main.json
 │   └── tauri.conf.json
 ├── locales/                  # pt-BR.json, en.json (shared by Rust and React)
 ├── docs/                     # this documentation
@@ -84,8 +85,10 @@ flowchart LR
 3. Rust updates the **tray** only when the rendered output changed (dedupe).
 4. The **notification policy** (pure) decides whether to notify.
 5. The latest report + top-apps snapshot live in a `Mutex<AppState>`.
-6. When the panel opens, React calls `get_snapshot` and subscribes to
-   `health:update` events; Rust emits them **only while the panel is visible**.
+6. Rust creates, positions, shows and hides the panel itself and tracks whether it
+   is visible ([SPEC-0002](../specs/SPEC-0002-menu-bar-and-panel.md)). On
+   `panel:shown`, React calls `get_snapshot`; Rust emits `health:update` **only
+   while the panel is visible**.
 
 ## Sampling schedule
 
@@ -106,19 +109,20 @@ Thermal and power state changes are event-driven (`NSProcessInfo` notifications)
   `generate_handler!`. Arguments from JS are **camelCase** (Tauri converts them).
 - DTOs: `#[derive(Serialize)] #[serde(rename_all = "camelCase")]`, mirrored by
   TypeScript types in `src/lib/ipc.ts`.
-- Events: `health:update`, `panel:shown`, `panel:hidden`, `settings:changed`.
+- Events: `health:update`, `panel:will-show`, `panel:shown`, `panel:hidden`, `settings:changed`.
 
 Initial command surface:
 
 | Command | Purpose |
 | --- | --- |
 | `get_snapshot` | Latest `HealthReport` + top apps + storage summary |
-| `set_panel_visible` | Panel open/close notifications from the UI (drives sampling rate) |
+| `hide_panel` | Hide the panel (Esc) — M0 |
+| `set_panel_height { height }` | Panel height follows content; Rust clamps and keeps the top edge — M0 |
+| `quit_breathbar` | Quit the app (Quit button, Cmd-Q) — M0 |
 | `quit_app { pid, force }` | Graceful/forced quit with deny-list check |
 | `reveal_in_finder { path }` | Storage actions |
 | `open_system_settings { pane }` | Deep links (storage, privacy) |
 | `get_settings` / `set_settings` | Typed settings (store plugin) |
-| `init_panel`, `hide_panel`, `reposition_panel` | Panel management (from Pacebar) |
 
 ## Threads and energy
 

@@ -31,23 +31,28 @@ Status legend: ⬜ not started · 🟨 in progress · ✅ done
 Goal: a Breathbar app that lives in the menu bar and opens an empty panel, with CI
 guarding every PR.
 
-Specs:
-- `SPEC-0001` Project scaffold (Tauri 2 + React + Bun, `rust-toolchain.toml`,
-  strict TS, Vitest, `bunfig.toml` with 7-day `minimumReleaseAge`, Dependabot)
-- `SPEC-0002` Menu bar item and panel window (NSPanel via `tauri-nspanel`,
-  positioning under the icon, hide on blur/Esc, accessory activation policy,
-  reopen-opens-panel)
-- `SPEC-0003` CI (`cargo fmt --check`, `clippy -D warnings`, `cargo test`, `tsc`,
-  `vitest` on `macos-latest`, plus a check that every locale has every key)
+Specs (implemented in the order 0001 → 0003 → 0002, one PR each):
+- [`SPEC-0001`](specs/SPEC-0001-project-scaffold.md) Project scaffold (Tauri 2 +
+  React + Bun, `rust-toolchain.toml`, strict TS, Vitest, strict CSP, `bunfig.toml`
+  with 7-day `minimumReleaseAge`)
+- [`SPEC-0003`](specs/SPEC-0003-continuous-integration.md) CI (frontend checks on
+  `ubuntu-latest`; `cargo fmt`, `clippy -D warnings`, `cargo test` and a production
+  app build on `macos-26`; locale key parity), Dependabot, ruleset on `main`
+- [`SPEC-0002`](specs/SPEC-0002-menu-bar-and-panel.md) Menu bar item and panel
+  window (NSPanel via `tauri-nspanel`, positioning under the icon, hide on
+  blur/Esc, accessory activation policy, reopen-opens-panel)
 
-Covers: FR-1, FR-10, FR-11, FR-66, NFR-4 (strict CSP in the scaffold), NFR-7, NFR-8,
-NFR-10 (standing rule for all milestones).
+Covers: FR-1, FR-10, FR-11, FR-66, NFR-2 (no keep-alive hacks), NFR-4 (strict CSP),
+NFR-5 (baseline), NFR-6 (first slice), NFR-7, NFR-8, NFR-10 (standing rule for all
+milestones).
 
 Exit criteria:
-- [ ] `bun tauri dev` shows a template icon; clicking toggles a panel under it on any
-      display and over full-screen apps
+- [ ] A built app shows a template icon; clicking toggles a panel under it on the
+      built-in display, over full-screen apps and on every Space (an external
+      display is checked too when one is available; otherwise recorded as not
+      verified)
 - [ ] No Dock icon; reopening the app from Finder opens the panel
-- [ ] CI green on a PR; branch protection on `main`
+- [ ] CI green on a PR; ruleset on `main`
 - [ ] Devlog entry with setup problems and solutions
 
 ## M1 — Live metrics in the menu bar
@@ -176,7 +181,7 @@ Exit criteria:
 | # | Question | Needed by |
 | --- | --- | --- |
 | Q2 | App icon and menu bar glyph design (who draws them?) | M1 |
-| Q3 | Bundle identifier: `io.github.guilhermeeng99.breathbar` or a custom domain? | M0 |
+| Q3 | Bundle identifier? Proposed: `io.github.guilhermeeng99.breathbar` ([SPEC-0001](specs/SPEC-0001-project-scaffold.md) §3.2); settled when that spec is approved | M0 |
 | Q4 | Homebrew: does Homebrew still accept un-notarized casks in a third-party tap? If yes, ship `guilhermeeng99/tap`; if not, skip Homebrew | M6 |
 | Q6 | Is the native tooltip enough for "hover = summary", or should the rich hover card (FR-6) move up? Decide at M1 exit | M1 |
 | Q7 | Add a short-window storage rule (e.g. available dropped > 10 GB in 60 min) to catch sudden fills like Docker pulls or Xcode builds? | M2 |

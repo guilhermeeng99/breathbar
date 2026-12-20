@@ -27,6 +27,8 @@ identifiers, analytics or keep-alive hacks (see ADR-0003, ADR-0005).
   engine.
 - `tauri-nspanel` is a git dependency: pin a `rev` and watch compatibility with new
   Tauri / `tray-icon` versions.
+  *Note 2026-12-20:* it is now published on crates.io (2.1.1), so SPEC-0001 uses
+  the crates.io release and no git pin is needed. The decision is unchanged.
 
 ## Alternatives considered
 
