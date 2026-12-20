@@ -83,7 +83,7 @@ and a server on `127.0.0.1`; nothing reaches GitHub.
       the scanner's 120 s launch delay. If a system prompt (App Management,
       password) appears, do not answer it in this mode: note it; it belongs to
       AC-15.
-- [ ] **AC-15 (before v1.0.0 is published; M6 exit criteria 2 and 3):** move
+- [x] **AC-15 (before v1.0.0 is published; M6 exit criteria 2 and 3):** done 2026-12-20, all six checks PASS, no Gatekeeper, App Management or password prompt. move
       any `/Applications/Breathbar.app` away, then run
       `scripts/updater-e2e.sh --owner` and follow its prompts. No browser,
       DMG or `xattr`: the script copies the old 0.0.0 into `/Applications`
@@ -860,12 +860,12 @@ upgrade, not a first install, and the checks below do not test what they claim.
       Settings shows no Open Anyway, only the "Not Opened" dialog; they are
       dropped (SPEC-0023 §3.11). Check each shot for personal data; commit
       them and uncomment their README lines (AC-3, AC-10). **Reset O-1.**
-- [ ] **O-5, updater:** SPEC-0022 AC-15 (`updater-e2e.sh --owner`: the
+- [x] **O-5, updater:** done 2026-12-20 (SPEC-0022 AC-15 PASS). SPEC-0022 AC-15 (`updater-e2e.sh --owner`: the
       script installs 0.0.0 in `/Applications` as the terminal installer does,
       no quarantine (SPEC-0023 §3.11); update from the local server; `PASS`
       for installed 0.0.1, no quarantine, signature, same DR, no Gatekeeper
       prompt). M6 exit 2.
-- [ ] **O-6, Full Disk Access** granted before that update is still granted
+- [x] **O-6, Full Disk Access** done 2026-12-20 (`fda=Granted` before and after the update; SPEC-0019 AC-16). granted before that update is still granted
       after it, in the same run: the script's `PASS: Full Disk Access kept`
       line (SPEC-0022 AC-15, SPEC-0019 AC-16). M6 exit 3.
       **Reset O-1** afterwards.

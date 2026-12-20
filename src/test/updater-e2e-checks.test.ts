@@ -205,6 +205,16 @@ describe("updater-e2e.sh temp folder", () => {
   });
 });
 
+describe("updater-e2e.sh process matching", () => {
+  it("anchors every pgrep -f / pkill -f to the start of the command line", () => {
+    // Unanchored, the pattern also matched a shell whose command line merely
+    // contained the bundle path (owner run, 2026-12-20).
+    const uses = script.match(/\b(pgrep|pkill) -f "[^"]*"/g) ?? [];
+    expect(uses.length).toBeGreaterThan(0);
+    for (const use of uses) expect(use, use).toMatch(/-f "\^/);
+  });
+});
+
 describe("updater-e2e.sh run order", () => {
   const at = (needle: string) => {
     const i = script.indexOf(needle);

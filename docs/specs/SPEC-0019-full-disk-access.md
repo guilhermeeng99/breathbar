@@ -610,7 +610,7 @@ Still to edit in this spec's implementation PR:
       the log to `fda=Granted`, the FDA places disappear from the row, and the
       rescan shows the Trash/Mail sizes; **Reabrir o Breathbar** relaunches
       with the icon back within 5 s.
-- [ ] AC-16: **Owner**: §3.9 steps 1–4 pass (FDA survives an update signed
+- [x] AC-16: **Owner**: §3.9 steps 1–4 pass (FDA survives an update signed
       with the same certificate; M5 exit criterion, input to M6's).
 - [ ] AC-17: **Owner**: turning on Downloads (Permitir, and separately the
       Settings checkbox) shows the macOS Downloads prompt right after the
@@ -811,3 +811,4 @@ the real settings, disk history and home were never touched.
 | 2026-12-20 | Implemented; status In progress (owner checks pending) | AC-1–AC-12, AC-18, AC-19, AC-21 pass (AC-8 with structural checks instead of axe); AC-13 and AC-20 in part; AC-14–AC-17 owner (§7). Deviations in §8: fields after `trayMetric` and fieldset last (SPEC-0015/0016/0022 not merged), `privacy/hooks.rs`, `AccessState.scan_home`/`fake`, `wants_rescan` rule (no rescan on the first probe; rescan when the last report disagrees), typed ids in `BlockedPlaceDto`, `height_for` 805 / 950 / 1145 |
 | 2026-12-20 | Code review fixes | (1) The blocked places are cached as ids and restored at launch, so the row is not hidden after a relaunch (§3.10 `scanned` comment, §8). (2) A Downloads denial is re-checked on panel show and at scan start while consent is on (§3.7). (3) AC-10 runs `allow_downloads_patch()` through `apply::set_with` (§7). (4) Storage notes shortened to one line (§3.8), `height_for` 765 / 925 / 1092, Normal fits a 900 pt screen with the Dock (§7 AC-20); each with a regression test |
 | 2026-12-20 | Changed by SPEC-0020 | §3.6: `<AccessRow access={storage.access} />` moved from the section end to SPEC-0020's slot (after the category list, before the scan line and Detalhes); the component is unchanged. `access-row.test.tsx`'s placement test asserts the new slot | Storage section v2 (SPEC-0020 §3.3) |
+| 2026-12-20 | AC-16 Pass: Full Disk Access granted to 0.0.0 in /Applications survived the in-app update to 0.0.1 (log `fda=Granted` after the relaunch; SPEC-0022 AC-15 run) | Owner run of `updater-e2e.sh --owner` |

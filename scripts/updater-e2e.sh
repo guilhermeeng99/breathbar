@@ -45,7 +45,7 @@ server_pid=""
 cleanup() {
   [[ -n "$server_pid" ]] && kill "$server_pid" 2>/dev/null || true
   # Only processes this script started: bundles under its own temp folder.
-  pkill -f "$tmp/install/Breathbar.app/Contents/MacOS/" 2>/dev/null || true
+  pkill -f "^$tmp/install/Breathbar.app/Contents/MacOS/" 2>/dev/null || true
   rm -rf "$tmp/key"
   [[ "$mode" == agent ]] && rm -rf "$tmp"
   return 0
@@ -107,7 +107,9 @@ if [[ "$mode" == owner ]]; then
   # A reply file left by an earlier or aborted run would skip the first prompt.
   if [[ -n "${BREATHBAR_E2E_AUTOCONTINUE_FILE:-}" ]]; then rm -f "$BREATHBAR_E2E_AUTOCONTINUE_FILE"; fi
   if [[ -e "$apps" ]]; then die "$apps appeared during the build: move it away and run again"; fi
-  running() { pgrep -f "$apps/Contents/MacOS/" >/dev/null; }
+  # Anchored: an unanchored -f also matches any shell whose command line merely
+  # mentions this path (seen 2026-12-20: a monitoring command kept it "running").
+  running() { pgrep -f "^$apps/Contents/MacOS/" >/dev/null; }
   quit_seen() { ! running; }
   dr_of() { codesign -d -r- "$1" 2>&1 | sed -n 's/^.*designated => //p'; }
   info "installing 0.0.0 into $apps (ditto, no quarantine, as the terminal installer)"
@@ -185,7 +187,7 @@ launch() { # launch <stdout file> [extra open args]: every data override in the 
     --env "BREATHBAR_DISK_HISTORY=$data/history.json" --env "BREATHBAR_NOTIFY_STATE=$data/notify.json" \
     --env BREATHBAR_LOGIN_ITEM=off "$install/Breathbar.app"
 }
-app_pid() { pgrep -f "$install/Breathbar.app/Contents/MacOS/" | head -1 || true; }
+app_pid() { pgrep -f "^$install/Breathbar.app/Contents/MacOS/" | head -1 || true; }
 rss_kb() {
   local pid
   pid="$(app_pid)"
@@ -209,7 +211,7 @@ ready_kb="$(rss_kb)"
 if grep -q "update: installed" "$tmp/ready.out"; then die "AC-13: 0.0.0 installed with no apply"; fi
 echo "RSS idle ${idle_kb} KB, ready ${ready_kb} KB, package ${pkg_kb} KB"
 ((ready_kb - idle_kb <= pkg_kb + 5 * 1024)) || die "AC-13: Ready grew by more than package + 5 MB"
-pkill -f "$install/Breathbar.app/Contents/MacOS/" || true
+pkill -f "^$install/Breathbar.app/Contents/MacOS/" || true
 wait_until 10 "0.0.0 did not quit" stopped
 
 # 7. AC-12: relaunch with the auto-apply hook; the watchdog covers the check
@@ -225,7 +227,7 @@ wait_until $((60 + 90)) "$watchdog (log: $tmp/old.out)" relaunched
 wait_until 30 "AC-12: 0.0.1 took no sampler tick within 30 s of its start" sampled
 # The relaunch goes through LaunchServices without our --env overrides: stop
 # it before its scanner (120 s launch delay) or anything else touches real data.
-pkill -f "$install/Breathbar.app/Contents/MacOS/" || true
+pkill -f "^$install/Breathbar.app/Contents/MacOS/" || true
 info "0.0.1 relaunched and sampled"
 
 # AC-12 checks.
