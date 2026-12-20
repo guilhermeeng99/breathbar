@@ -72,7 +72,8 @@ Covers: FR-2, FR-3 (A, B), FR-4, FR-5, NFR-1, NFR-2, NFR-3, NFR-6.
 Exit criteria:
 - [ ] Accuracy checklist: memory pressure color, per-process footprint (± 10%) and
       available disk match Activity Monitor / Finder
-- [ ] Breathbar's own average CPU < 1% over 10 min with panel closed (measured)
+- [x] Breathbar's own average CPU < 1% over 10 min with panel closed (measured:
+      0.117% with sampler and tray, SPEC-0006 AC-20)
 - [ ] Tooltip in pt-BR and English
 
 ## M2 — Health engine

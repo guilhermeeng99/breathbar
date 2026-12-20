@@ -1,19 +1,19 @@
 import { invoke } from "@tauri-apps/api/core";
 import { useMemo, useRef } from "react";
 import { usePanel } from "@/hooks/use-panel";
-import { createTranslator, pickLocale } from "@/lib/i18n";
+import { createTranslator, type Locale } from "@/lib/i18n";
 
 type Props = {
-  /** Preferred languages, most preferred first. Defaults to the WebView's list. */
-  languages?: readonly string[];
+  /** The language Rust picked (`get_locale`, loaded before the first render). */
+  locale: Locale;
 };
 
 /**
  * The menu bar panel (SPEC-0002 §3.8). The window is transparent: the card,
  * its arrow and its shadow are drawn here, inside the margins Rust leaves.
  */
-export function PanelApp({ languages = navigator.languages }: Props) {
-  const t = useMemo(() => createTranslator(pickLocale(languages)), [languages]);
+export function PanelApp({ locale }: Props) {
+  const t = useMemo(() => createTranslator(locale), [locale]);
   const containerRef = useRef<HTMLDivElement>(null);
   const cardRef = useRef<HTMLElement>(null);
   const arrowX = usePanel(containerRef, cardRef);

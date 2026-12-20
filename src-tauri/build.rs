@@ -6,6 +6,7 @@ fn main() {
             "hide_panel",
             "set_panel_height",
             "quit_breathbar",
+            "get_locale",
         ]));
     tauri_build::try_build(attributes).expect("failed to run tauri-build");
 }

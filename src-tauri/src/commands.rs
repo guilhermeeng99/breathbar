@@ -1,6 +1,7 @@
 //! IPC commands (SPEC-0002 §3.7). Each one must also be listed in build.rs and
 //! granted in capabilities/main.json.
 
+use crate::i18n::{I18n, Locale};
 use crate::panel::{self, HideReason};
 
 /// Hides the panel (Esc in the panel).
@@ -20,4 +21,12 @@ pub fn set_panel_height(app: tauri::AppHandle, height: f64) {
 pub fn quit_breathbar(app: tauri::AppHandle) {
     log::info!("quit requested from the panel");
     app.exit(0);
+}
+
+/// The launch locale picked by Rust (SPEC-0006 §3.9), so the panel and the
+/// tooltip always use the same language. Serialises as "pt-BR" or "en".
+#[tauri::command]
+pub fn get_locale(i18n: tauri::State<'_, I18n>) -> Locale {
+    log::debug!("ipc: get_locale -> {:?}", i18n.locale);
+    i18n.locale
 }
