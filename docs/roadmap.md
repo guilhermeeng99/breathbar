@@ -116,7 +116,9 @@ Specs:
 - [`SPEC-0012`](specs/SPEC-0012-storage-summary.md) Storage summary (bar, free,
   forecast line, footer links, `open_system_settings` / `open_activity_monitor`)
   — implemented; owner checks AC-19, AC-20 pending
-- `SPEC-0013` Settings window v1 (language, text size, display mode)
+- [`SPEC-0013`](specs/SPEC-0013-settings-window.md) Settings window v1 (language,
+  text size, display mode) — implemented; on-screen checks AC-12…AC-22 (part)
+  and owner checks AC-24, AC-25 pending
 
 Covers: FR-12…FR-16, FR-18…FR-20, FR-61…FR-63, NFR-5.
 

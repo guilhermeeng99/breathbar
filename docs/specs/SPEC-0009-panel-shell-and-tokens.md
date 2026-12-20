@@ -261,6 +261,10 @@ StrictMode-safe like `use-panel.ts` (cancel flag + unlisten):
 
 ### 3.4 Fixtures, debug fixture mode and browser preview
 
+> **Changed by [SPEC-0013](SPEC-0013-settings-window.md) §3.9:** the preview
+> seeds the settings store (`?text=`, `?lang=`, and `?window=settings` for the
+> Settings window) and renders `<Root label=…/>`.
+
 - `src/test/fixtures/`: `snapshot-ok.json`, `snapshot-strained.json` (a long app
   name, 25 rows: the memory and CPU top 20 overlapping),
   `snapshot-critical-long.json` (enough content to pass the 80% height cap),
@@ -345,6 +349,12 @@ node would leave it watching a detached element after the first hide.
   scrolls and the footer stays put.
 
 ### 3.6 i18n context and text size
+
+> **Changed by [SPEC-0013](SPEC-0013-settings-window.md) §3.8/§3.9:**
+> `main.tsx` uses `loadSettings()` instead of `loadLocale()`; `Root` feeds
+> `LocaleProvider` from the settings store and `applyDocumentPrefs` calls
+> `applyTextSize`. `panel.css`'s transparent/overflow document rules are scoped
+> to `:root[data-window="main"]`.
 
 - `src/lib/i18n-context.tsx`: `LocaleProvider { locale }` and `useT()` /
   `useLocale()`. `main.tsx` keeps SPEC-0006's `await loadLocale()` and renders

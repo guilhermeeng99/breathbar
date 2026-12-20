@@ -11,8 +11,8 @@
         "dimension": "storage",
         "sinceUnix": 1799999400,
         "temporary": false,
-        "value": 3000000000,
-        "byRealFree": true,
+        "value": 4000000000,
+        "byRealFree": false,
         "appKey": null,
         "culprits": []
       }
@@ -75,6 +75,6 @@
     "realFree": 3000000000,
     "forecastDays": null,
     "level": "critical",
-    "byRealFree": true
+    "byRealFree": false
   }
 }

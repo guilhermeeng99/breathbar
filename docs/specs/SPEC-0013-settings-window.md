@@ -2,13 +2,13 @@
 
 | Field | Value |
 | --- | --- |
-| Status | Approved (autonomous mode, 2026-12-20) |
+| Status | In progress (owner checks pending) |
 | Milestone | M3 |
 | Requirements | FR-61, FR-62, FR-63 (settings window side), FR-3 (choose A or B; C and D shown greyed until SPEC-0017), FR-1 (Dock icon only while Settings is open), FR-18 (the settings button), FR-66 (Reopen while Settings is open), NFR-1, NFR-4, NFR-5, NFR-6, NFR-10 |
 | Related ADRs | [ADR-0003](../architecture/decisions/0003-rust-owns-sampling.md), [ADR-0005](../architecture/decisions/0005-no-telemetry.md), [ADR-0007](../architecture/decisions/0007-languages.md) |
 | Depends on | SPEC-0002 (panel, `HideReason`, Reopen), SPEC-0006 (`Locale`, `pick_locale`, `Catalog`, `I18n`, `TrayState`, `DisplayMode`, `get_locale`/`loadLocale`, which this spec replaces), SPEC-0007 (`tray::render(app, state, report)`), SPEC-0009 (Zustand; `src/lib/i18n-context.tsx` `LocaleProvider`/`useT`/`useLocale`; `src/lib/text-size.ts` `TextSize`/`applyTextSize`; `src/styles/tokens.css` and `panel.css`; `Button` and `icons.ts` `Settings`; `panel-footer.tsx` and the `footer.settings` key; `src/dev/preview.ts`; `tray::shown_report`; fetch on `panel:will-show`), SPEC-0010, SPEC-0011, SPEC-0012. **Merge order**: SPEC-0009 first, then SPEC-0010, 0011 and 0012 (any order; additive DTO fields and fixtures), then **this spec, last** |
 | Branch / PR | `spec/0013-settings-window` / #? |
-| Created / Done | 2026-12-20 / — |
+| Created / Done | 2026-12-20 / implemented 2026-12-20 (on-screen checks pending, §7) |
 
 ## 1. Summary
 
@@ -613,34 +613,34 @@ The agent runs the on-screen checks with the debug app
 use, and the log at `~/Library/Logs/io.github.guilhermeeng99.breathbar/`.
 "**Owner check**" items go to the owner checklist and do not block the next spec.
 
-- [ ] AC-1: `from_json`/`to_json` (Rust): defaults are
+- [x] AC-1: `from_json`/`to_json` (Rust): defaults are
       `{system, normal, a}`; round trip; `{"version":1}` alone → defaults;
       unknown field ignored; `version` 2, `"displayMode":"c"`, `"textSize":"huge"`,
       `"language":"fr"` and truncated JSON → error; `to_json(default)` is exactly
       `{"version":1,"language":"system","textSize":"normal","displayMode":"a"}`.
-- [ ] AC-2: `effective_locale` for all 3 × 2 cases (§3.1).
-- [ ] AC-3: File (temp dir): missing → defaults and no file created; `save` then
+- [x] AC-2: `effective_locale` for all 3 × 2 cases (§3.1).
+- [x] AC-3: File (temp dir): missing → defaults and no file created; `save` then
       `load` → equal; no `.tmp` left; corrupt file → moved to
       `settings.bad.json`, defaults returned; `save` into a read-only directory →
       `Err`.
-- [ ] AC-4: `set` (with a test path): same value or empty patch → no save, no
+- [x] AC-4: `set` (with a test path): same value or empty patch → no save, no
       revision change; new value → saved, revision + 1; two patches in
       different fields (`{displayMode:"b"}` then `{textSize:"large"}`) → both
       in the saved object; a failing save → `Err(Save)` and state, revision and
       file unchanged; `SettingsError::Save` serialises as `"save"`.
       `SettingsPatch` deserialisation: `{}` → all `None`; `{"displayMode":"c"}`,
       `{"textSize":"huge"}` and an unknown field `{"theme":"dark"}` → error.
-- [ ] AC-5: Tray (Rust): with `TrayInner` holding a view in mode B / pt-BR /
+- [x] AC-5: Tray (Rust): with `TrayInner` holding a view in mode B / pt-BR /
       Strained, `set_prefs(A, En)` resets `last`, increments `epoch`, and the
       next diff has `title: Some(None)` and an English tooltip and label. A diff
       built at epoch N and applied after `set_prefs` (epoch N+1) is dropped and
       leaves `last` unchanged (the apply step is split into a pure
       `accept_diff(inner, diff) -> bool` so it is testable without AppKit).
       `render` computes the view under the `TrayState` lock (review).
-- [ ] AC-6: `loadSettings` (Vitest): a valid view is returned; a rejection,
+- [x] AC-6: `loadSettings` (Vitest): a valid view is returned; a rejection,
       `null`, `{ settings: { displayMode: "c" } }` or a missing `revision` →
       `console.error` and defaults with `pickLocale(fallback)`.
-- [ ] AC-7: `SettingsApp` (Vitest, both locales): three fieldsets in UX order
+- [x] AC-7: `SettingsApp` (Vitest, both locales): three fieldsets in UX order
       with the §3.11 legends and labels; C and D disabled with "— em breve" /
       "— coming soon"; choosing B calls `set_settings` with `{ patch:
       { displayMode: "b" } }` only, and B is checked at once; choosing B and then
@@ -651,20 +651,20 @@ use, and the log at `~/Library/Logs/io.github.guilhermeeng99.breathbar/`.
       `settings.error.load` is shown; the checked display radio has focus before
       `settings_ready`; Cmd-W calls `close_settings`, Cmd-Q `quit_breathbar`;
       `settings_ready` is called exactly once under StrictMode.
-- [ ] AC-8: Store (Vitest): `receive` drops a lower revision and replaces a
+- [x] AC-8: Store (Vitest): `receive` drops a lower revision and replaces a
       degraded one; a `settings:changed` event updates the store, `<html lang>`
       and `data-text-size` (through `applyTextSize`); a component using
       SPEC-0009's `useT()` under `Root` re-renders in the other language
       without remounting; a `panel:will-show` re-read with a higher revision is
       applied, one with a lower revision is not.
-- [ ] AC-9: Panel (Vitest): the gear button is a `Button` with the `footer.settings`
+- [x] AC-9: Panel (Vitest): the gear button is a `Button` with the `footer.settings`
       text "Ajustes" / "Settings" and calls `open_settings`; Cmd-, does too;
       `pickRoot("main")` is the panel, `pickRoot("settings")` the Settings
       window, `pickRoot("x")` throws.
-- [ ] AC-10: Parity test passes with the 17 new keys of §3.11 (no
+- [x] AC-10: Parity test passes with the 17 new keys of §3.11 (no
       `settings.open`); `settings.window.title` is in `settings::KEYS`;
       `get_locale` and `loadLocale` no longer exist (`rg` finds no use).
-- [ ] AC-11: `capabilities.test.ts` (invariants, valid whatever SPEC-0009…0012
+- [x] AC-11: `capabilities.test.ts` (invariants, valid whatever SPEC-0009…0012
       added): `settings.json` has windows exactly `["settings"]` and permissions
       exactly {`core:event:allow-listen`, `core:event:allow-unlisten`,
       `allow-get-settings`, `allow-set-settings`, `allow-close-settings`,
@@ -733,7 +733,7 @@ use, and the log at `~/Library/Logs/io.github.guilhermeeng99.breathbar/`.
       focused control in each screenshot, and focus stays in the group after a
       change. Cmd-W then closes the window and `lsappinfo front` is the app that
       was frontmost before.
-- [ ] AC-23: `cargo clippy`, `cargo test`, `bun run typecheck`, `bun run test`
+- [x] AC-23: `cargo clippy`, `cargo test`, `bun run typecheck`, `bun run test`
       pass; no new crate in `Cargo.toml` and no new npm package (Zustand,
       lucide-react come from SPEC-0009); every file in §3.13 under 400 lines.
 - [ ] AC-24 (**owner check**): VoiceOver in Settings: each legend and option is
@@ -820,24 +820,90 @@ scratchpad, not added to the project) `src/store.rs:233-235` and `:318-323`;
 
 ## 7. Verification
 
-Filled when implementation is complete.
+Run 2026-12-20 in the worktree, on this Mac (system language en-US).
 
 ```bash
-(cd src-tauri && cargo test --locked settings:: tray::)   # AC-1–AC-5
-bun run test                                              # AC-6–AC-11
-bun tauri build --debug
-APP=src-tauri/target/debug/bundle/macos/Breathbar.app/Contents/MacOS/breathbar
-BREATHBAR_SETTINGS=<scratchpad>/settings.json BREATHBAR_FORCE_LEVEL=strained "$APP"
-lsappinfo info -only ApplicationType "$(lsappinfo find bundleid=io.github.guilhermeeng99.breathbar)"
-lsappinfo info -only name "$(lsappinfo front)"            # AC-13
-grep -E "settings|dock:" ~/Library/Logs/io.github.guilhermeeng99.breathbar/*.log
+npx -y bun@1.4.5 install --frozen-lockfile
+npx -y bun@1.4.5 run typecheck            # clean
+npx -y bun@1.4.5 run test                 # 33 files, 519 tests pass (AC-6–AC-11)
+npx -y bun@1.4.5 run build                # bundle has no mockIPC/startPreview
+(cd src-tauri && cargo fmt --check && cargo clippy --all-targets --locked -- -D warnings)
+(cd src-tauri && cargo test --locked)     # 275 pass, 12 ignored (AC-1–AC-5, AC-17 predicate)
+npx -y bun@1.4.5 tauri build --debug      # Breathbar.app bundle
+APP=src-tauri/target/debug/bundle/macos/Breathbar.app
+open -n --env BREATHBAR_SETTINGS=<scratchpad>/settings.json --env BREATHBAR_FORCE_LEVEL=strained "$APP"
 ```
+
+| AC | Result |
+| --- | --- |
+| AC-1–AC-4 | `settings::tests` (13 tests), incl. exact default JSON, read-only dir save `Err`, failed save leaves state, revision and file unchanged |
+| AC-5 | `tray::state::tests`: `set_prefs(A, En)` on a B / pt-BR / Strained `TrayInner` → `last = None`, epoch 1, next diff `title: Some(None)` and the English tooltip/label; an epoch-0 diff after `set_prefs` is rejected by `accept_diff` and `last` is unchanged. `render` builds the view inside `TrayInner::step` under the lock (review) |
+| AC-6–AC-9 | `settings.test.ts`, `settings-app.test.tsx` (pt-BR and en), `settings-store.test.ts`, `root.test.tsx`, `i18n-context.test.tsx`, `use-panel-feed.test.ts`, `use-panel.test.ts`, `settings-button.test.tsx` |
+| AC-10 | Parity passes; `settings.test.ts` asserts 17 `settings.*` keys in each catalog, no `settings.open`, and no `get_locale`/`loadLocale` in any source; `settings::KEYS` joins the Rust key test; `rg get_locale src src-tauri/src` finds nothing |
+| AC-11 | `src/lib/capabilities.test.ts` (5 tests) |
+| AC-14 (part) | Relaunch with `{"version":1,…,"displayMode":"b"}` and `BREATHBAR_FORCE_LEVEL=strained`, `BREATHBAR_LOCALE=pt-BR`: log `settings: loaded Settings { … display_mode: B }` and `tray: apply … title=Some(Some("Pesado"))`. Choosing B/A in the window: **not run** (see below) |
+| AC-16 (part) | Launch with `language: "en"`, `textSize: "xlarge"` and `BREATHBAR_LOCALE=pt-BR`: tooltip `Breathbar — Under strain …`, and the panel's first frame after Reopen is English at the extra-large size (screenshot). Switching in the window: **not run** |
+| AC-17 (part) | `panel::tests::hide_the_app_predicate`; SPEC-0012's `handoff_…` test still passes; `open Breathbar.app` with Settings closed shows the panel |
+| AC-18 (part) | File `{` → log `ERROR settings: file unreadable (invalid settings: EOF while parsing …), moved aside`, `settings.bad.json` next to it, defaults loaded. "The next change writes a valid file": covered by `settings::tests`, not on screen |
+| AC-15 (part) | Window heights tuned in the dev-server preview (`?window=settings`, 440 pt wide): content incl. a two-line error line measures 443 / 533 / 602 pt in pt-BR (English is the same or shorter), so `height_for` is 450 / 540 / 610. On-screen ratios: **not run** |
+| AC-23 | All checks above pass; no new crate or npm package; largest touched file `panel.rs` 383 lines |
+
+**Not run on screen (AC-12, AC-13, AC-14 clicks, AC-15 ratios, AC-16 switching,
+AC-17 interplay, AC-19–AC-22).** They need a click on the status item or the
+panel's "Ajustes" button. The debug bundle is an accessory app (no Dock icon
+until Settings opens), so the background computer-use tools cannot target it,
+and the full-screen control request was not answered; synthesising clicks from
+the shell would need an Accessibility (TCC) grant, which agents must not
+trigger. They are in the owner checklist with the exact commands.
 
 ## 8. Implementation log
 
-- **Done:** …
-- **Problems → solutions:** …
-- **Follow-ups:** …
+- **Done:** everything in §3.1–§3.13. Rust: `settings/{mod,file,apply,tests}.rs`,
+  `settings_window.rs`, `dock.rs`, `atomic_file.rs` (now also used by
+  `forecast_io::save`), `tray/state.rs` (+ tests), the five commands, the
+  second capability file, `HideReason::OpenSettings`, Reopen → Settings first.
+  Frontend: `lib/settings.ts`, `stores/settings-store.ts`, `root.tsx`,
+  `settings-window/settings-app.tsx`, `app/settings-button.tsx`, Cmd-, in
+  `use-panel.ts`, settings re-read on `panel:will-show`, `styles/settings.css`,
+  `panel.css` document rules scoped to `data-window="main"`, preview seeding.
+- **Deviations:**
+  - `tray/mod.rs` was 350 lines: `TrayState`, `TrayInner`, `PostedDiff`,
+    `accept_diff`, `parse_forced` moved to `tray/state.rs`. `TrayDiff` keeps
+    its fields; the epoch travels in `PostedDiff { epoch, diff }`, and
+    `accept_diff(inner, posted)` is the pure check AC-5 asks for. The pure
+    `TrayInner::step(build)` does the view + diff + `last` update under the
+    lock.
+  - `HideReason::hides_app` takes `settings_open: bool` (the predicate stays
+    pure and testable); `panel::hide` passes `settings_window::is_open(app)`.
+  - `SettingsState::update` (steps 1–3) is separated from `apply::set` (steps
+    4–9) so AC-4 runs without an `AppHandle`.
+  - `height_for` is 450 / 540 / 610 instead of the 400 / 450 / 500 starting
+    point (§3.6 allowed tuning): rows keep the `--bb-hit` minimum height and the
+    error line must fit too.
+  - `applyDocumentPrefs`, `followDocumentPrefs` and `listenSettingsChanged`
+    live in `settings-store.ts` (§3.13 puts "document prefs" there); the store
+    starts at revision −2 so the bootstrap's degraded −1 still replaces it.
+  - `I18n::current()` has no caller until SPEC-0015 (`allow(dead_code)` outside
+    tests, with a unit test).
+  - The fail-build hook returns an `io::Error` ("BREATHBAR_SETTINGS_FAIL_BUILD
+    test hook") wrapped in `tauri::Error`.
+- **Fixture fix (same branch):** `snapshot-health-diskfull.json` and
+  `snapshot-critical-long.json` had a `diskFull` reason with `byRealFree: true`
+  and 3 GB while `storage.available` was 4 GB, which the engine never produces
+  (`by_real_free` needs available ≥ 10 GB). Both now use the available wording
+  (`byRealFree: false`, value 4 GB, `storage.byRealFree: false`);
+  `why-section.test.tsx` expects "Disco cheio: 4,0 GB livres".
+  `fixtures_follow_the_rules` gained `check_disk_rules` (it fails on the old
+  file). Recorded in SPEC-0010 §9 and SPEC-0012 §8.
+- **Problems → solutions:** (details in the devlog)
+  - The settings window could not be driven on screen by the agent (accessory
+    app, no full-screen approval) → layout measured in the dev-server preview,
+    launch-time behaviour checked with `BREATHBAR_SETTINGS` files, the rest
+    moved to the owner checklist.
+  - `git checkout -B … origin/main` failed to write upstream config (shared
+    `.git/config` locked by another worktree) → `--no-track`.
+- **Follow-ups:** the on-screen ACs above; SPEC-0015 reads `I18n::current()`;
+  SPEC-0016 adds rows to this window; SPEC-0017 enables C and D.
 
 ## 9. Changes to this spec
 
@@ -846,3 +912,4 @@ grep -E "settings|dock:" ~/Library/Logs/io.github.guilhermeeng99.breathbar/*.log
 | 2026-12-20 | Draft | M3 planning. Decisions: `std::fs` settings file instead of `tauri-plugin-store` (silent load errors and non-atomic writes in 2.5.1); three text sizes per UX §4/FR-62; `get_locale` replaced by `get_settings`; window created on demand and destroyed on close; `revision` for event ordering; tray prefs under the `TrayState` lock |
 | 2026-12-20 | Revised after independent review | Tray `epoch` drops stale diffs and settings commands run off the main thread (`#[tauri::command(async)]`); `set_settings` takes a strict `SettingsPatch`, saves serialised in the window, degraded load disables controls; locale through SPEC-0009's `LocaleProvider` fed by the settings store, `preview.ts` and `i18n-context` listed; text size via `applyTextSize`, new `settings.css`, `panel.css` scoped to `data-window="main"`; gear uses `Button`, `icons.ts` and `footer.settings` (`settings.open` removed, `settings.error.load` added); AC-11 as invariants; panel re-reads settings on `panel:will-show`; new ACs for the ready/build guards (AC-20), memory after close (AC-21) and keyboard-only use (AC-22); initial focus; merge order (0009 → 0010/0011/0012 → 0013) |
 | 2026-12-20 | Cross-spec consistency pass (M3) | Hide-the-app predicate keeps SPEC-0012's `Handoff`: `reason ∉ {ResignedKey, OpenSettings, Handoff}`, with a `panel::tests` check and SPEC-0012 AC-8/AC-15 as regressions in AC-17; new owner AC-25 covers the roadmap's M3 checkpoint (a local release `bun tauri build` bundle runs on the owner's Mac) |
+| 2026-12-20 | Implemented; status In progress (owner checks pending) | AC-1–AC-11 and AC-23 verified, AC-14/15/16/17/18 in part (§7); the click-driven on-screen ACs and AC-24/AC-25 are in the owner checklist. Deviations in §8 (tray split into `tray/state.rs`, `PostedDiff`, `hides_app(settings_open)`, heights 450/540/610). Same branch: SPEC-0010's two diskFull fixtures made engine-consistent |

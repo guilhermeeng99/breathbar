@@ -2,16 +2,19 @@
  * Browser preview (SPEC-0009 §3.4), dev server only: `main.tsx` imports it
  * behind `import.meta.env.DEV`, so the production bundle never contains it.
  *   http://localhost:1420/?fixture=snapshot-strained&text=xlarge&lang=en
+ *   http://localhost:1420/?window=settings&lang=en   (layout only; saves fail)
+ * It seeds the settings store as `get_settings` would (SPEC-0013 §3.9).
  */
 import { mockIPC } from "@tauri-apps/api/mocks";
 import { createElement, StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { PanelApp } from "@/app/panel-app";
-import type { Locale } from "@/lib/i18n";
-import { LocaleProvider } from "@/lib/i18n-context";
+import { type Locale, pickLocale } from "@/lib/i18n";
 import type { PanelSnapshot } from "@/lib/ipc";
-import { applyTextSize, isTextSize } from "@/lib/text-size";
+import { DEFAULT_SETTINGS, type SettingsView } from "@/lib/settings";
+import { isTextSize } from "@/lib/text-size";
+import { Root } from "@/root";
 import { usePanelStore } from "@/stores/panel-store";
+import { applyDocumentPrefs, followDocumentPrefs, useSettingsStore } from "@/stores/settings-store";
 
 const fixtures = import.meta.glob<PanelSnapshot>("../test/fixtures/*.json", { import: "default" });
 
@@ -22,18 +25,25 @@ export async function startPreview(root: HTMLElement) {
   const snapshot = load ? await load() : null;
   if (!snapshot) console.error(`preview: unknown fixture "${name}"`);
   const text = params.get("text");
-  applyTextSize(isTextSize(text) ? text : "normal");
-  const locale: Locale = params.get("lang") === "en" ? "en" : "pt-BR";
+  const lang = params.get("lang");
+  const locale: Locale = lang === "en" || lang === "pt-BR" ? lang : pickLocale(navigator.languages);
+  const label = params.get("window") === "settings" ? "settings" : "main";
+  const view: SettingsView = {
+    settings: {
+      ...DEFAULT_SETTINGS,
+      textSize: isTextSize(text) ? text : "normal",
+      language: lang === "en" || lang === "pt-BR" ? lang : "system",
+    },
+    locale,
+    revision: 0,
+  };
 
   // No Rust here: answer the panel's commands and events locally.
   mockIPC((cmd) => (cmd === "get_snapshot" ? snapshot : null), { shouldMockEvents: true });
   usePanelStore.getState().accept(snapshot);
+  useSettingsStore.getState().receive(view);
+  applyDocumentPrefs(view, label);
+  followDocumentPrefs();
 
-  createRoot(root).render(
-    createElement(
-      StrictMode,
-      null,
-      createElement(LocaleProvider, { locale, children: createElement(PanelApp) }),
-    ),
-  );
+  createRoot(root).render(createElement(StrictMode, null, createElement(Root, { label })));
 }

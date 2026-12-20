@@ -244,6 +244,40 @@ fn check_rules(name: &str, snap: &PanelSnapshot) {
             "{name}: appKey"
         );
     }
+    check_disk_rules(name, snap);
+}
+
+/// The disk wording follows `health::rules::by_real_free` (regression for the
+/// diskFull fixtures that had `byRealFree` with 4 GB available, SPEC-0013 §8).
+fn check_disk_rules(name: &str, snap: &PanelSnapshot) {
+    use crate::health::thresholds::{STORAGE_CRITICAL_AVAILABLE, STORAGE_CRITICAL_EXIT_REAL_FREE};
+    if let Some(s) = &snap.storage
+        && s.by_real_free
+    {
+        assert!(
+            s.available >= STORAGE_CRITICAL_AVAILABLE
+                && s.real_free < STORAGE_CRITICAL_EXIT_REAL_FREE,
+            "{name}: storage.byRealFree needs available ≥ 10 GB and realFree < 7 GB"
+        );
+    }
+    let disk = [ReasonKindDto::DiskLow, ReasonKindDto::DiskFull];
+    for r in snap
+        .health
+        .reasons
+        .iter()
+        .filter(|r| disk.contains(&r.kind))
+    {
+        let Some(s) = &snap.storage else {
+            continue;
+        };
+        assert_eq!(r.by_real_free, s.by_real_free, "{name}: byRealFree");
+        let shown = if r.by_real_free {
+            s.real_free
+        } else {
+            s.available
+        };
+        assert_eq!(r.value, Some(shown), "{name}: disk reason value");
+    }
 }
 
 /// §3.3's table: verdict and reason kinds of each `snapshot-health-*.json`.

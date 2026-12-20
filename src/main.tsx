@@ -1,9 +1,15 @@
 import { isTauri } from "@tauri-apps/api/core";
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { PanelApp } from "@/app/panel-app";
-import { LocaleProvider } from "@/lib/i18n-context";
-import { loadLocale } from "@/lib/locale";
+import { loadSettings } from "@/lib/settings";
+import { Root } from "@/root";
+import {
+  applyDocumentPrefs,
+  followDocumentPrefs,
+  listenSettingsChanged,
+  useSettingsStore,
+} from "@/stores/settings-store";
 import "./styles.css";
 
 const root = document.getElementById("root");
@@ -14,15 +20,20 @@ if (import.meta.env.DEV && !isTauri()) {
   const { startPreview } = await import("@/dev/preview");
   await startPreview(root);
 } else {
-  // The locale is loaded once, before the first render (SPEC-0006 §3.9): no
-  // effect fetches it, so StrictMode's double effects cannot call it twice and
-  // the text never flashes in the wrong language.
-  const locale = await loadLocale();
+  // Everything before the first render (SPEC-0013 §3.9), so StrictMode's
+  // double effects can't duplicate any of it and the text never flashes in
+  // the wrong language or size. Both windows are hidden at this point.
+  const label = getCurrentWindow().label;
+  const view = await loadSettings();
+  useSettingsStore.getState().receive(view);
+  applyDocumentPrefs(view, label);
+  followDocumentPrefs();
+  listenSettingsChanged().catch((error: unknown) =>
+    console.error("settings: listen failed", error),
+  );
   createRoot(root).render(
     <StrictMode>
-      <LocaleProvider locale={locale}>
-        <PanelApp />
-      </LocaleProvider>
+      <Root label={label} />
     </StrictMode>,
   );
 }

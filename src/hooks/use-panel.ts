@@ -1,6 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { type RefObject, useEffect, useState } from "react";
+import { openSettings } from "@/app/settings-button";
 
 /** Payload of `panel:will-show` (SPEC-0002 §3.7). */
 export type WillShow = { arrowX: number | null };
@@ -26,7 +27,7 @@ export function naturalHeight(card: number, scrollClient: number, content: numbe
 /**
  * Wires the panel to Rust (SPEC-0002 §3.8, SPEC-0009 §3.5/§3.7):
  * - `panel:will-show` → arrow position; `panel:shown` → focus the scroll area;
- * - Esc hides the panel, Cmd-Q quits;
+ * - Esc hides the panel, Cmd-Q quits, Cmd-, opens Settings;
  * - the card's natural height is reported to Rust, at most once per frame.
  * Returns the arrow's x (tip, from the card's left border edge), or null.
  */
@@ -55,12 +56,16 @@ export function usePanel({ card, scroll, content }: PanelRefs): number | null {
     };
   }, [scroll]);
 
-  // Keyboard: Esc hides, Cmd-Q quits (there is no app menu).
+  // Keyboard: Esc hides, Cmd-Q quits (there is no app menu), Cmd-, opens
+  // Settings (SPEC-0013 §3.7).
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         event.preventDefault();
         invoke("hide_panel").catch((error: unknown) => console.error("hide_panel failed", error));
+      } else if (event.metaKey && event.key === ",") {
+        event.preventDefault();
+        openSettings();
       } else if (event.metaKey && event.key.toLowerCase() === "q") {
         event.preventDefault();
         invoke("quit_breathbar").catch((error: unknown) =>

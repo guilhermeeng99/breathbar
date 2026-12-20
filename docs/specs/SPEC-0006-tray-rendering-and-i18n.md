@@ -428,6 +428,13 @@ tray.a11y.{ok,issue}               "Breathbar: {verdict}" / "Breathbar: {verdict
 
 ### 3.7 Rendering, dedupe and threads
 
+> **Changed by [SPEC-0013](SPEC-0013-settings-window.md) §3.4:** `mode` and
+> `locale` moved into `TrayInner { mode, locale, epoch, last }` (one mutex, in
+> `tray/state.rs`); `render` builds the view and the diff under that lock, each
+> posted diff carries its `epoch`, and `apply` drops a diff from an older epoch
+> (`debug!("tray: stale diff dropped")`). `tray::set_prefs` starts a new epoch
+> and redraws at once.
+
 `src-tauri/src/tray/mod.rs` keeps everything from SPEC-0002 (create, clicks,
 highlight fix, `icon_frame`) and adds:
 
@@ -587,6 +594,11 @@ SVG: the output is "44 x 44, 8-bit/color RGBA", which `include_image!` accepts
 
 ### 3.9 `get_locale` and the panel
 
+> **Replaced by [SPEC-0013](SPEC-0013-settings-window.md) §3.4/§3.9:**
+> `get_locale` and `src/lib/locale.ts` are gone; the effective locale (language
+> setting or the launch locale) comes in `get_settings`'s `SettingsView`, and
+> `I18n` holds it in a `RwLock` (`current()` / `set_current`).
+
 ```rust
 #[tauri::command]
 pub fn get_locale(i18n: tauri::State<'_, I18n>) -> Locale   // serialises as "pt-BR" | "en"
@@ -618,6 +630,11 @@ pub fn get_locale(i18n: tauri::State<'_, I18n>) -> Locale   // serialises as "pt
 - The [overview](../architecture/overview.md#ipc) command table gets `get_locale`.
 
 ### 3.10 Display mode before settings exist
+
+> **Replaced by [SPEC-0013](SPEC-0013-settings-window.md) §3.1/§3.4:** the
+> display mode is a setting (`DisplayMode` is `Default` = A and serialises as
+> `"a"` / `"b"`); `tray::DEFAULT_MODE`, `parse_mode` and `BREATHBAR_TRAY_MODE`
+> are removed. `BREATHBAR_FORCE_LEVEL` and `BREATHBAR_GLYPH_PREVIEW` stay.
 
 - `tray::DEFAULT_MODE: DisplayMode = DisplayMode::A` (FR-3: A is the default).
 - **Testing override.** `BREATHBAR_TRAY_MODE=B` (case-insensitive), read once in

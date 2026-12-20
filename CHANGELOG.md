@@ -7,6 +7,12 @@ All notable user-facing changes. Format based on
 ## [Unreleased]
 
 ### Added
+- Settings window (SPEC-0013): "Ajustes" in the panel (or Cmd-,) opens a small
+  window to choose the menu bar display (icon only, or icon plus a word when
+  something is heavy), the text size (Normal / Grande / Muito grande) and the
+  language (Sistema / Português (Brasil) / English). Changes apply at once to
+  the menu bar, the panel and the window, and are kept across launches.
+  Breathbar shows a Dock icon only while the window is open.
 - Storage summary (SPEC-0012): the panel's Armazenamento section shows a bar of
   used space, space macOS frees on its own and free space, Finder's free number
   ("38 GB livres de 494 GB") with the disk-full forecast when there is one, the

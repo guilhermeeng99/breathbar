@@ -169,9 +169,12 @@ consegui abrir {link}." under them.
 
 ## 4. Settings window
 
-A small separate window (gets a Dock icon only while open, like Pacebar):
+A small separate window (gets a Dock icon only while open, like Pacebar). A
+choice applies at once, with no Save button; Cmd-W closes the window and Cmd-Q
+quits. In M3 (SPEC-0013) it has the first three rows; the others join in M4.
 
-- Exibição na barra de menus (modes A–D; metric for mode C)
+- Exibição na barra de menus (modes A–D; metric for mode C). M3: A and B; C and D
+  are shown dimmed with "— em breve" until SPEC-0017
 - Tamanho do texto: Normal / Grande / Muito grande (root `rem` × 1.0 / 1.15 / 1.3)
 - Idioma: Sistema / Português (Brasil) / English
 - Notificações: on/off; muted apps list

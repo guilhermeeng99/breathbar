@@ -173,6 +173,67 @@ disk: `open -n --env BREATHBAR_FAKE_DISK=494:20:15 src-tauri/target/debug/bundle
       screenshots of the bundle and light mode only from the browser preview
       (it does not change your Appearance setting).
 
+### SPEC-0013 (M3 settings window), about 25 minutes
+
+The agent could not click the status item or the panel's "Ajustes" button
+(the debug app is menu bar–only, and no full-screen control was granted), so
+these on-screen ACs are yours. Build once: `bun tauri build --debug`, then
+keep the log open: `tail -f ~/Library/Logs/io.github.guilhermeeng99.breathbar/Breathbar.log`.
+Use a throwaway settings file, never your real one:
+
+```bash
+APP=src-tauri/target/debug/bundle/macos/Breathbar.app
+open -n --env BREATHBAR_SETTINGS=/tmp/bb-settings.json --env BREATHBAR_FORCE_LEVEL=strained "$APP"
+lsappinfo info -only ApplicationType "$(lsappinfo find bundleid=io.github.guilhermeeng99.breathbar)"
+lsappinfo info -only name "$(lsappinfo front)"
+```
+
+- [ ] **AC-12, open:** click "Ajustes": the panel hides, one window "Ajustes do
+      Breathbar" appears centred with no white flash; the Dock shows Breathbar;
+      `lsappinfo` says `type="Foreground"`; the log has `dock: Regular` and
+      `settings window: opened` and no `no ready signal`. Icon → Cmd-, again
+      leaves one window (`focus existing`).
+- [ ] **AC-13, close:** with TextEdit frontmost before opening, the red button
+      closes the window; within 1 s the Dock icon is gone, `type="UIElement"`,
+      log `settings window: closed` and `dock: Accessory`, and `lsappinfo front`
+      is TextEdit. Same with Cmd-W.
+- [ ] **AC-14, mode:** choosing B shows "Pesado" next to the icon within 1 s;
+      A removes it. Quit, relaunch: B still chosen, `/tmp/bb-settings.json` is
+      `{"version":1,…,"displayMode":"b"}`.
+- [ ] **AC-15, text size:** Grande / Muito grande make the window and the panel
+      text visibly larger; the panel grows and keeps its top edge; the window
+      shows no scrollbar or clipped text in pt-BR and English.
+- [ ] **AC-16, language:** English changes the window text and title at once;
+      the tooltip is English; the next panel opening is English on its first
+      frame. "Sistema" with `--env BREATHBAR_LOCALE=pt-BR` brings all three back.
+- [ ] **AC-17, interplay:** with Settings open, click the icon: the panel shows;
+      Esc hides it and Settings stays. `open "$APP"` with Settings open brings
+      Settings forward (no panel); with Settings closed it shows the panel.
+- [ ] **AC-18 (rest):** start with a file containing `{`; after one change the
+      file is valid JSON again.
+- [ ] **AC-19:** Cmd-Q in Settings quits (no panic in the log).
+- [ ] **AC-20, guards:** `--env BREATHBAR_SETTINGS_NO_READY=1`: the window still
+      appears within about 2 s, log `no ready signal, shown anyway`; closing it
+      logs `dock: Accessory` and `type="UIElement"`. `--env
+      BREATHBAR_SETTINGS_FAIL_BUILD=1`: no window, log has `could not be built`
+      and `dock: Accessory`, no Dock icon, `type="UIElement"`.
+- [ ] **AC-21, memory:** panel closed, note `footprint` of Breathbar plus its
+      WebKit helpers and the WebContent count (as SPEC-0009 AC-24); open and
+      close Settings, wait 60 s, measure again: same WebContent count, total
+      within +10 MB and under 150 MB.
+- [ ] **AC-22, keyboard only:** from the open panel, Cmd-, opens Settings with
+      focus on the checked display radio; with Tab / Shift-Tab / arrows / Space
+      change all three groups (each applies, focus ring visible, focus stays in
+      the group); Cmd-W closes and the previous app is frontmost again.
+- [ ] **AC-24, VoiceOver and look:** legends and options are read, C and D read
+      as dimmed, the error line is announced; light and dark look right; the
+      Dock icon looks right. **Decide:** keep C/D greyed with "em breve", or hide
+      them until SPEC-0017.
+- [ ] **AC-25, M3 checkpoint:** build a release bundle locally (`bun tauri
+      build`, do not publish), open it from `src-tauri/target/release/bundle/macos/`:
+      the icon appears, the panel has live data in every section, and the gear
+      opens Settings, where a change applies.
+
 ### SPEC-0007 / SPEC-0008 (M2), about 15 minutes
 
 - [ ] **Accept the disk-low substitution (D13), or run AC-24 with storage Ok.**

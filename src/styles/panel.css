@@ -6,10 +6,16 @@
 html,
 body {
   margin: 0;
-  background: transparent;
-  overflow: hidden;
   color: var(--bb-fg);
   font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+}
+
+/* The panel's transparent window only; the Settings document has its own
+   (settings.css, SPEC-0013 §3.8). */
+:root[data-window="main"],
+:root[data-window="main"] body {
+  background: transparent;
+  overflow: hidden;
 }
 
 .tabular {

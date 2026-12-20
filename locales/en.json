@@ -53,6 +53,35 @@
     "settings": "Settings",
     "openFailed": "Couldn't open {target}."
   },
+  "settings": {
+    "window": {
+      "title": "Breathbar Settings"
+    },
+    "display": {
+      "legend": "Menu bar display",
+      "a": "Icon only",
+      "b": "Icon, plus a word when something is heavy",
+      "c": "Icon and a number",
+      "d": "Compact text",
+      "soon": "{option} — coming soon"
+    },
+    "textSize": {
+      "legend": "Text size",
+      "normal": "Normal",
+      "large": "Large",
+      "xlarge": "Extra large"
+    },
+    "language": {
+      "legend": "Language",
+      "system": "System",
+      "ptBR": "Português (Brasil)",
+      "en": "English"
+    },
+    "error": {
+      "save": "Couldn't save that change. Try again.",
+      "load": "Couldn't read your settings. Close this window and open it again."
+    }
+  },
   "storage": {
     "title": "Storage",
     "free": "{free} free",

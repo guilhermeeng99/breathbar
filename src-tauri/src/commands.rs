@@ -1,10 +1,12 @@
 //! IPC commands (SPEC-0002 §3.7). Each one must also be listed in build.rs and
-//! granted in capabilities/main.json.
+//! granted in capabilities/main.json or capabilities/settings.json.
 
-use crate::i18n::{I18n, Locale};
 use crate::panel::{self, HideReason};
 use crate::panel_dto::PanelSnapshot;
 use crate::panel_feed;
+use crate::settings::apply::SettingsError;
+use crate::settings::{self, SettingsPatch, SettingsView};
+use crate::settings_window;
 use crate::state::SharedAppState;
 
 /// Hides the panel (Esc in the panel).
@@ -19,19 +21,48 @@ pub fn set_panel_height(app: tauri::AppHandle, height: f64) {
     panel::set_card_height(&app, height);
 }
 
-/// Quits the app (Quit button, Cmd-Q).
+/// Quits the app (Quit button, Cmd-Q in the panel or in Settings).
 #[tauri::command]
 pub fn quit_breathbar(app: tauri::AppHandle) {
-    log::info!("quit requested from the panel");
+    log::info!("quit requested");
     app.exit(0);
 }
 
-/// The launch locale picked by Rust (SPEC-0006 §3.9), so the panel and the
-/// tooltip always use the same language. Serialises as "pt-BR" or "en".
-#[tauri::command]
-pub fn get_locale(i18n: tauri::State<'_, I18n>) -> Locale {
-    log::debug!("ipc: get_locale -> {:?}", i18n.locale);
-    i18n.locale
+/// The settings and the effective locale (SPEC-0013 §3.5). Both windows call
+/// it before their first render; the panel again on `panel:will-show`.
+#[tauri::command(async)]
+pub fn get_settings(app: tauri::AppHandle) -> SettingsView {
+    let view = settings::apply::get(&app);
+    log::debug!("ipc: get_settings -> revision {}", view.revision);
+    view
+}
+
+/// Applies a partial change (Settings window only). Runs on Tauri's thread
+/// pool: the fsync'd save never blocks the main thread.
+#[tauri::command(async)]
+pub fn set_settings(
+    app: tauri::AppHandle,
+    patch: SettingsPatch,
+) -> Result<SettingsView, SettingsError> {
+    settings::apply::set(&app, patch)
+}
+
+/// The gear button or Cmd-, in the panel.
+#[tauri::command(async)]
+pub fn open_settings(app: tauri::AppHandle) {
+    settings_window::open(&app);
+}
+
+/// Cmd-W in the Settings window.
+#[tauri::command(async)]
+pub fn close_settings(app: tauri::AppHandle) {
+    settings_window::close(&app);
+}
+
+/// The Settings window rendered once: show it.
+#[tauri::command(async)]
+pub fn settings_ready(app: tauri::AppHandle) {
+    settings_window::ready(&app);
 }
 
 /// The panel's data (SPEC-0009 §3.2), fetched on `panel:will-show`. `None`

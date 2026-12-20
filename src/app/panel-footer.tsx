@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { useT } from "@/lib/i18n-context";
 import { usePanelStore } from "@/stores/panel-store";
 import { FooterLinks } from "./footer-links";
+import { SettingsButton } from "./settings-button";
 
 function quit() {
   invoke("quit_breathbar").catch((error: unknown) => console.error("quit_breathbar failed", error));
@@ -27,7 +28,9 @@ export function PanelFooter() {
         <FooterLinks />
       </div>
       <div className="panel-footer-row">
-        <div data-footer-slot="settings" />
+        <div data-footer-slot="settings">
+          <SettingsButton />
+        </div>
         <Button variant="secondary" onClick={quit}>
           {t("panel.quit")}
         </Button>

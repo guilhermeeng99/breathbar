@@ -53,6 +53,35 @@
     "settings": "Ajustes",
     "openFailed": "Não consegui abrir {target}."
   },
+  "settings": {
+    "window": {
+      "title": "Ajustes do Breathbar"
+    },
+    "display": {
+      "legend": "Exibição na barra de menus",
+      "a": "Só o ícone",
+      "b": "Ícone e uma palavra quando algo pesa",
+      "c": "Ícone e um número",
+      "d": "Texto compacto",
+      "soon": "{option} — em breve"
+    },
+    "textSize": {
+      "legend": "Tamanho do texto",
+      "normal": "Normal",
+      "large": "Grande",
+      "xlarge": "Muito grande"
+    },
+    "language": {
+      "legend": "Idioma",
+      "system": "Sistema",
+      "ptBR": "Português (Brasil)",
+      "en": "English"
+    },
+    "error": {
+      "save": "Não consegui salvar essa mudança. Tente de novo.",
+      "load": "Não consegui ler seus ajustes. Feche esta janela e abra de novo."
+    }
+  },
   "storage": {
     "title": "Armazenamento",
     "free": "{free} livres",

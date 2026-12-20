@@ -2,7 +2,9 @@ import { invoke } from "@tauri-apps/api/core";
 import { renderHook } from "@testing-library/react";
 import { StrictMode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { SettingsView } from "@/lib/settings";
 import { resetPanelStore, usePanelStore } from "@/stores/panel-store";
+import { resetSettingsStore, useSettingsStore } from "@/stores/settings-store";
 import { captureListeners, fixtures } from "@/test/render-panel";
 import { usePanelFeed } from "./use-panel-feed";
 
@@ -18,6 +20,38 @@ beforeEach(() => {
 afterEach(() => vi.restoreAllMocks());
 
 const ready = () => vi.waitFor(() => expect(events.count("panel:hidden")).toBe(1));
+
+const settingsView = (revision: number, locale: SettingsView["locale"]): SettingsView => ({
+  settings: { language: locale, textSize: "normal", displayMode: "a" },
+  locale,
+  revision,
+});
+
+describe("settings re-read on panel:will-show (SPEC-0013 AC-8)", () => {
+  afterEach(() => resetSettingsStore());
+
+  it("applies a higher revision and ignores a lower or degraded one", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    useSettingsStore.getState().receive(settingsView(2, "pt-BR"));
+    let reply: unknown = settingsView(3, "en");
+    vi.mocked(invoke).mockImplementation(async (cmd) => (cmd === "get_settings" ? reply : null));
+    renderHook(() => usePanelFeed());
+    await ready();
+    expect(vi.mocked(invoke).mock.calls.filter(([c]) => c === "get_settings")).toHaveLength(0);
+    events.emit("panel:will-show", { arrowX: null });
+    await vi.waitFor(() => expect(useSettingsStore.getState().view.locale).toBe("en"));
+
+    reply = settingsView(1, "pt-BR");
+    events.emit("panel:will-show", { arrowX: null });
+    reply = null; // degraded
+    events.emit("panel:will-show", { arrowX: null });
+    await vi.waitFor(() =>
+      expect(vi.mocked(invoke).mock.calls.filter(([c]) => c === "get_settings")).toHaveLength(3),
+    );
+    await Promise.resolve();
+    expect(useSettingsStore.getState().view).toEqual(settingsView(3, "en"));
+  });
+});
 
 describe("usePanelFeed (AC-6)", () => {
   it("fetches on mount and on panel:will-show", async () => {

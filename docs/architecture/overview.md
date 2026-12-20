@@ -15,7 +15,7 @@ Pacebar, whose polling lives in JavaScript (see
 | Native APIs | `objc2`, `objc2-foundation`, `objc2-app-kit`, `objc2-service-management`, `libc`, `mach2` | No Swift |
 | Metrics | `sysinfo` (process list, CPU) + direct `sysctl` / `host_statistics64` / `proc_pid_rusage` | see [metrics collection](metrics-collection.md) |
 | Storage scan | `jwalk` or `getattrlistbulk`, utility QoS | see [storage scanning](storage-scanning.md) |
-| Plugins | `tauri-plugin-store`, `-log`, `-notification`, `-updater`, `-process` | Autostart via `SMAppService`, not the plugin. No `-opener`: System Settings and Activity Monitor open through `system_links.rs` (`NSWorkspace`, a closed list of targets, SPEC-0012). The store holds settings (M3) only; the disk history is its own JSON file (SPEC-0008) |
+| Plugins | `tauri-plugin-log`, `-notification`, `-updater`, `-process` | Autostart via `SMAppService`, not the plugin. No `-opener`: System Settings and Activity Monitor open through `system_links.rs` (`NSWorkspace`, a closed list of targets, SPEC-0012). No `-store`: settings are a typed `settings.json` written atomically with `std::fs` (SPEC-0013 §3.2), like the disk history (SPEC-0008); both use `atomic_file.rs` |
 | Frontend | React 19, TypeScript (strict), Tailwind CSS 4, Zustand 5, Base UI / shadcn-style components, lucide icons | |
 | Tooling | Bun, Vite, Vitest + Testing Library, `cargo fmt` / `clippy` / `test` | `rust-toolchain.toml` pinned (sysinfo MSRV 1.95) |
 
@@ -28,11 +28,12 @@ breathbar/
 │   ├── app/                  # panel shell, footer (footer-links.tsx); sections/<section>/
 │   │                         #   (SPEC-0009), e.g. sections/top-apps/ (SPEC-0011),
 │   │                         #   sections/storage/ (SPEC-0012)
-│   ├── settings-window/
+│   ├── root.tsx              # pickRoot(label) + Root (LocaleProvider fed by the settings store)
+│   ├── settings-window/      # Settings window (SPEC-0013)
 │   ├── components/ui/        # small design-system primitives
 │   ├── hooks/                # one hook per domain (use-health, use-panel, ...)
 │   ├── lib/                  # pure logic: formatting, i18n, ipc types
-│   ├── stores/               # zustand stores (panel-store.ts)
+│   ├── stores/               # zustand stores (panel-store.ts, settings-store.ts)
 │   ├── styles/               # tokens.css (every colour token), panel.css, section CSS
 │   ├── dev/                  # browser preview (dev server only, never bundled)
 │   └── test/                 # setup.ts, fixtures/*.json (shared with Rust tests)
@@ -48,7 +49,10 @@ breathbar/
 │   │   ├── panel_feed.rs     # health:update while open, get_snapshot, debug fixture mode
 │   │   ├── system_links.rs   # open_system_settings { pane } / open_activity_monitor (NSWorkspace, SPEC-0012)
 │   │   ├── tray.rs           # status item: icon, title, tooltip, a11y label
-│   │   ├── dock.rs           # activation policy switching for settings window
+│   │   ├── dock.rs           # activation policy switching for settings window (SPEC-0013)
+│   │   ├── settings/         # Settings model, settings.json file, apply chain (SPEC-0013)
+│   │   ├── settings_window.rs # the `settings` window: open, ready, close, sizes (SPEC-0013)
+│   │   ├── atomic_file.rs    # write_atomic: tmp + sync_all + rename (settings, disk history)
 │   │   ├── sampler/          # metric collectors (macOS-specific, thin)
 │   │   │   ├── mod.rs        # scheduler + Sample struct
 │   │   │   ├── memory.rs     # pressure, vm stats, swap
@@ -136,7 +140,8 @@ Thermal and power state changes are event-driven (`NSProcessInfo` notifications)
   `generate_handler!`. Arguments from JS are **camelCase** (Tauri converts them).
 - DTOs: `#[derive(Serialize)] #[serde(rename_all = "camelCase")]`, mirrored by
   TypeScript types in `src/lib/ipc.ts`.
-- Events: `health:update`, `panel:will-show`, `panel:shown`, `panel:hidden`, `settings:changed`.
+- Events: `health:update`, `panel:will-show`, `panel:shown`, `panel:hidden`, `settings:changed` (payload `SettingsView`, to every WebView; SPEC-0013).
+- Capabilities: `capabilities/main.json` (window `main`) and `capabilities/settings.json` (window `settings`); the panel cannot call `set_settings`.
 
 Initial command surface:
 
@@ -144,7 +149,6 @@ Initial command surface:
 | --- | --- |
 | `get_snapshot` | `PanelSnapshot \| null`: `{ seq, atUnix, health, apps, storage }` from the shown (forced or real) report; `null` before the first report. Fetched on `panel:will-show`; `health:update` carries the same type — M3 (SPEC-0009) |
 | `get_app_icons { keys }` | Icons of the panel's app rows as 40 px PNG `data:` URLs, rendered on the main thread from Rust's own snapshot (no path from JS), cached; ≤ 16 keys — M3 (SPEC-0011) |
-| `get_locale` | The launch locale Rust picked (`"pt-BR"` or `"en"`), so panel and tooltip agree — M1 (SPEC-0006) |
 | `hide_panel` | Hide the panel (Esc) — M0 |
 | `set_panel_height { height }` | Panel height follows content; Rust clamps and keeps the top edge — M0 |
 | `quit_breathbar` | Quit the app (Quit button, Cmd-Q) — M0 |
@@ -152,7 +156,9 @@ Initial command surface:
 | `reveal_in_finder { path }` | Storage actions |
 | `open_system_settings { pane }` | `pane: "storage"` (closed enum; SPEC-0019 adds the Full Disk Access pane). Opens System Settings with `NSWorkspace` on the main thread; on success the panel hides (`HideReason::Handoff`); rejects with `"notOpened"` / `"mainThreadUnavailable"` — M3 (SPEC-0012) |
 | `open_activity_monitor` | Launches or brings forward Activity Monitor (footer link); same behaviour — M3 (SPEC-0012) |
-| `get_settings` / `set_settings` | Typed settings (store plugin) |
+| `get_settings` | `SettingsView { settings: { language, textSize, displayMode }, locale, revision }`: the settings and the effective locale; both windows before their first render, the panel again on `panel:will-show` — M3 (SPEC-0013; replaces SPEC-0006's `get_locale`) |
+| `set_settings { patch }` | Strict partial change (`SettingsPatch`), saved atomically, then tray, windows and `settings:changed`; rejects with `"save"`. Settings window only — M3 (SPEC-0013) |
+| `open_settings` / `close_settings` / `settings_ready` | Open (panel gear, Cmd-,), close (Cmd-W) and show-after-first-render of the `settings` window; the Dock icon follows it — M3 (SPEC-0013) |
 
 ## Threads and energy
 
