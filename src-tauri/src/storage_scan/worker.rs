@@ -76,7 +76,8 @@ pub trait Env {
     fn launch_delay(&self) -> Duration;
     /// The scan body; `Err` (or a panic) is a failed attempt.
     fn scan(&mut self, trigger: Trigger) -> Result<Finished, String>;
-    fn save(&mut self, report: &ScanReport);
+    /// The report and the ids of its blocked places (SPEC-0019).
+    fn save(&mut self, report: &ScanReport, blocked: &[cache::BlockedUnit]);
 }
 
 /// The planner loop; returns when the channel is gone.
@@ -148,12 +149,13 @@ pub fn run_once(
         match result {
             Ok(fin) => {
                 let report = Arc::new(fin.report);
+                let units = cache::blocked_units(&fin.blocked);
                 s.storage_scan.report = Some(Arc::clone(&report));
                 s.access.blocked = Some(fin.blocked);
                 if fin.downloads_denied {
                     s.access.downloads_denied = true;
                 }
-                Some((report, fin.mounts_skipped, fin.probed))
+                Some((report, units, fin.mounts_skipped, fin.probed))
             }
             Err(e) => {
                 drop(s);
@@ -166,8 +168,8 @@ pub fn run_once(
     while let Ok(ScanMsg::Rescan(why)) = rx.try_recv() {
         owed |= why == RescanWhy::AccessChanged;
     }
-    if let Some((report, mounts, probed)) = finished {
-        env.save(&report);
+    if let Some((report, units, mounts, probed)) = finished {
+        env.save(&report, &units);
         log_done(trigger, &report, mounts, probed);
     }
     owed
@@ -227,6 +229,8 @@ impl Env for Live {
         let home = self.home.clone().ok_or("no home directory")?;
         let (start, cpu_start) = (Instant::now(), thread_cpu());
         let real = privacy::refresh(&self.app, privacy::Trigger::BeforeScan);
+        // A denial allowed since in System Settings is lifted before the gate.
+        privacy::hooks::recheck_downloads(&self.app);
         let shared = self.app.state::<SharedAppState>();
         let denied = state::lock(&shared).access.downloads_denied;
         // SPEC-0019 §3.7: both opt-ins are read at the start of each scan.
@@ -262,25 +266,31 @@ impl Env for Live {
             probed: self.config.fake_fda.map(|_| real),
         })
     }
-    fn save(&mut self, report: &ScanReport) {
+    fn save(&mut self, report: &ScanReport, blocked: &[cache::BlockedUnit]) {
         if let Some(path) = &self.cache
-            && let Err(e) = cache::save(path, report)
+            && let Err(e) = cache::save(path, report, blocked)
         {
             log::error!("scan: cache not saved ({e})");
         }
     }
 }
 
-/// Puts the cached report (with rebuilt paths) into `AppState`; the planner's
-/// `last` becomes its `scanned_at_unix`.
+/// Puts the cached report (with rebuilt paths) and its blocked places (with
+/// rebuilt roots) into `AppState`; the planner's `last` becomes its
+/// `scanned_at_unix`. Without the places the FDA row would stay hidden until
+/// the next daily scan (SPEC-0019 code review fix).
 pub fn load_cache_into(shared: &SharedAppState, path: &Path, home: &Path) {
-    let Some(mut report) = cache::load(path) else {
+    let Some(cached) = cache::load(path) else {
         return;
     };
+    let mut report = cached.report;
     cache::rebuild_paths(&mut report, home);
     let mut s = state::lock(shared);
     s.storage_scan.last_attempt_unix = Some(report.scanned_at_unix);
     s.storage_scan.report = Some(Arc::new(report));
+    if let Some(units) = cached.blocked {
+        s.access.blocked = Some(cache::blocked_places(&units, home));
+    }
     drop(s);
     log::info!("scan: cached report loaded");
 }

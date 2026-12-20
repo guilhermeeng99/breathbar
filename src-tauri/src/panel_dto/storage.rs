@@ -41,7 +41,8 @@ pub struct AccessDto {
     /// The UI value: the debug fake when set, else the real probe.
     pub fda: FdaState,
     pub awaiting_grant: bool,
-    /// `AccessState.blocked` is `Some` (a scan finished in this run).
+    /// `AccessState.blocked` is `Some` (a scan finished in this run, or the
+    /// cached scan's places were restored at launch).
     pub scanned: bool,
     /// At most [`MAX_PLACES`], SPEC-0018 catalog order.
     pub places: Vec<BlockedPlaceDto>,

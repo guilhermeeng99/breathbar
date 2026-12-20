@@ -328,7 +328,7 @@ This is the one FDA/blocked-places contract. SPEC-0020 consumes it as is
 pub struct AccessDto {                   // StorageDto.access
     pub fda: FdaStateDto,                // "granted" | "denied" | "unknown" (UI value, §3.4 override)
     pub awaiting_grant: bool,
-    pub scanned: bool,                   // AccessState.blocked is Some
+    pub scanned: bool,                   // AccessState.blocked is Some (a scan in this run, or the cache)
     pub places: Vec<BlockedPlaceDto>,    // at most 20, SPEC-0018 catalog order
     pub blocked_count: u32,              // JSON "blockedCount": all blocked places
 }
@@ -420,7 +420,11 @@ badge on the icon. It never expands by itself.
   `downloads_denied = true`; success → `false`. Then a rescan is requested.
   `false→false`, `true→true` and `true→false` touch nothing. At launch with
   consent on, the scan's own open decides `downloads_denied` (macOS remembers
-  the answer, so no new prompt). Same step: `if !old.scan_node_modules &&
+  the answer, so no new prompt). A recorded denial is re-checked with one
+  open + close on panel show and at the start of each scan while consent is
+  on; success clears `downloads_denied` (and, on panel show, requests a
+  rescan), so an Allow given later in Files and Folders takes effect without
+  a relaunch. Same step: `if !old.scan_node_modules &&
   new.scan_node_modules { storage_scan::request_rescan(app,
   RescanWhy::AccessChanged) }` (scope changed, so the 60 s `TooSoon` rule does
   not apply; no file is touched by the hook itself). Turning it off needs no
@@ -456,9 +460,9 @@ badge on the icon. It never expands by itself.
 | `access.downloadsNote` | O macOS vai perguntar se o Breathbar pode acessar a pasta Downloads. | macOS will ask whether Breathbar can access your Downloads folder. |
 | `settings.storage.title` | Armazenamento | Storage |
 | `settings.storage.downloads` | Medir a pasta Downloads | Measure the Downloads folder |
-| `settings.storage.downloadsNote` | Para tirar a permissão do macOS: Ajustes do Sistema › Privacidade e Segurança › Arquivos e Pastas. | To remove macOS's permission: System Settings › Privacy & Security › Files and Folders. |
+| `settings.storage.downloadsNote` | Permissão: Privacidade e Segurança › Arquivos e Pastas. | macOS permission: Privacy & Security › Files and Folders. |
 | `settings.storage.nodeModules` | Procurar pastas node_modules nos projetos | Look for node_modules folders in projects |
-| `settings.storage.nodeModulesNote` | Procuro na sua pasta pessoal, fora de Mesa, Documentos e Downloads. A verificação pode demorar mais. | I look in your home folder, outside Desktop, Documents and Downloads. Checking may take longer. |
+| `settings.storage.nodeModulesNote` | Exceto em Mesa, Documentos e Downloads; demora mais. | Skips Desktop, Documents and Downloads; takes longer. |
 | `InfoPlist` `NSDownloadsFolderUsageDescription` | O Breathbar mede o tamanho dos arquivos em Downloads para mostrar o que ocupa espaço. Ele não lê o conteúdo. | Breathbar measures the size of files in Downloads to show what takes up space. It doesn't read their contents. |
 
 `access.*` are panel keys (catalog parity test). `access.title` takes any
@@ -704,19 +708,19 @@ Results (2026-12-20, macOS 27.0.1, ad-hoc debug bundle):
 | AC-3 | Pass. `privacy::tests::classify_root_errno_table`; scanner side `storage_scan::live_tests::{ac4_blocked_places_are_never_touched, ac4_unreadable_root_and_sub_folder}` (one entry per unit, no FDA-only or container path attempted with `Denied`, a sub-folder error only adds `unreadable_dirs`). |
 | AC-4 | Pass. `privacy::hooks_tests::{before_scan_probes_on_the_caller_thread_and_returns_the_value, launch_and_panel_shown_use_the_spawner, a_change_publishes_once_and_requests_one_rescan, a_grant_before_a_relaunch_rescans_against_the_cached_report, wants_rescan_table, a_fake_denial_does_not_rescan_forever}`; `panel_feed::tests::republish_bumps_seq_and_carries_access` (one snapshot, `seq + 1`). The `privacy: fda=` line was seen in the bundle run (below). |
 | AC-5 | Pass. `system_links::tests::privacy_panes_and_urls`, `privacy::hooks_tests::opening_the_fda_pane_sets_awaiting_grant`. |
-| AC-6 | Pass. `panel_dto::storage::access_tests::{json_keys_and_values, fda_words_only, display_path_replaces_only_the_home_prefix, at_most_twenty_places_but_all_counted, not_scanned_until_the_first_scan}`. |
+| AC-6 | Pass. `panel_dto::storage::access_tests::{json_keys_and_values, fda_words_only, display_path_replaces_only_the_home_prefix, at_most_twenty_places_but_all_counted, not_scanned_until_the_first_scan}`; `storage_scan::worker::tests::blocked_places_survive_a_relaunch_through_the_cache` (`scanned` and the places come back from the cache). |
 | AC-7 | Pass. `src/lib/access.test.ts` (8 tests). |
 | AC-8 | Pass with a substitute for axe (no axe package in the repo, and the spec allows no new npm package): `access-row.test.tsx` checks a native `<button type="button" aria-expanded aria-controls>`, decorative icons `aria-hidden`, the Permitir button's two descriptions, names in both locales, the four commands, the "Privacidade e Segurança › Arquivos e Pastas" text, `storage.openFailed`, and the reset on `panel:hidden` inside the storage section. Enter/Space: a native button (jsdom does not synthesise key activation), as SPEC-0012 AC-6. |
 | AC-9 | Pass. `settings::tests::{defaults_and_exact_default_json, storage_opt_ins_default_off_and_follow_tray_metric, storage_opt_in_patches_change_only_their_field}`, `src/lib/settings.test.ts`, `src/settings-window/storage-fieldset.test.tsx`, `settings-app.test.tsx` (four groups in order). Golden for the merge order that happened (§8): `{"version":1,"language":"system","textSize":"normal","displayMode":"a","trayMetric":"memory","scanDownloads":false,"scanNodeModules":false}`. |
-| AC-10 | Pass. `privacy::hooks_tests::{downloads_hook_runs_one_open_and_one_rescan_from_false_only, node_modules_hook_requests_one_rescan_and_opens_nothing}`; `allow_downloads` applies `allow_downloads_patch()` through the same `apply::set` (step 8a), checked in the same test. |
+| AC-10 | Pass. `privacy::hooks_optin_tests::{downloads_hook_runs_one_open_and_one_rescan_from_false_only, node_modules_hook_requests_one_rescan_and_opens_nothing, allow_downloads_runs_the_apply_chain_and_step_8a, allow_downloads_and_set_are_wired_to_the_hook}`: `allow_downloads_patch()` through the real chain (`apply::set_with`, what `apply::set` runs) gives one spawned job, one open of `~/Downloads` and one rescan from `false`, nothing when already `true`; the `allow_downloads` → `apply::set` → step 8a wiring is pinned by a source check. Re-check after a denial: `a_denial_allowed_later_is_lifted_on_panel_show`, `recheck_touches_nothing_unless_opted_in_and_denied`. |
 | AC-11 | Pass. `privacy::hooks_tests::{new_commands_are_panel_only, exit_requested_handlers_exempt_restart}`, `src/lib/capabilities.test.ts`, `system_links::tests::acl_lists_commands`. CSP unchanged (`tauri.conf.json` diff only adds `bundle.macOS.files`). There is no `ExitRequested` handler in `src-tauri/src` today. |
 | AC-12 | Pass. Locale parity test; the bundle's `Info.plist` has `NSDownloadsFolderUsageDescription`; `Contents/Resources/{en,pt-BR}.lproj/InfoPlist.strings` exist with both texts (`plutil -p`). `privacy::tests::downloads_purpose_string_in_both_languages` pins the sources. |
 | AC-13 | Part. The agent may not scan the real home (session rule), so it ran its own bundle with `BREATHBAR_SCAN_HOME` on a fixture tree, temp settings, history and cache: log `privacy: fda=Denied (was Unknown, Launch)` 26 ms after start, then `scan: Daily done … fullDiskAccess=false, 6 categories, 4 blocked` (Trash, Downloads, DeviceBackups, MailMessages). TCC log for that pid: one `kTCCServiceSystemPolicyAllFiles` request from sandboxd with `preflight=no`, `authValue=0`, `authReason=5` (the Launch probe; same as SPEC-0018's observation in §9), and WebKit's `preflight=yes` checks (Camera, Microphone, ListenEvent, DeveloperTool); **no `AUTHREQ_PROMPTING`**, no prompt on screen. The real-home full scan and the before/after FDA-list check (whether the probe adds a switched-off row, §3.1-4) are owner checks. |
 | AC-14 | Owner (the agent never opens the privacy panes on this Mac). |
 | AC-15–AC-17 | Owner (§3.9). |
-| AC-18 | Pass. Largest new file `privacy/hooks_tests.rs` 366 lines; clippy `-D warnings`, `cargo test` (402 passed, 16 ignored), Vitest (40 files, 660 tests), typecheck and build clean. |
+| AC-18 | Pass. Largest new file `privacy/hooks.rs` 270 lines (after the code review split of `hooks_tests.rs`); clippy `-D warnings`, `cargo test` (408 passed, 16 ignored), Vitest (40 files, 662 tests), typecheck, build and `bun tauri build --debug --no-bundle` clean. |
 | AC-19 | Pass. `panel_dto::storage::access_tests::ui_follows_the_debug_fake`. |
-| AC-20 | Part. Dev preview (`?window=settings&mode=c`, 440 pt, pt-BR, one-line error shown): 783 / 923 / 1116 pt (en xlarge 1069) → `height_for` 805 / 950 / 1145 (one more error line). On a 900 pt screen `fitted_height` clamps (772) and the content scrolls, as before for Muito grande. On-screen check: owner. |
+| AC-20 | Part. Dev preview (`?window=settings&mode=c`, 440 pt, one-line error shown), after the code review fix (one-line storage notes): pt-BR 744 / 900 / 1065 pt (en 724 / 900 / 1018) → `height_for` 765 / 925 / 1092 (one more error line). On a 900 pt screen with the Dock (work area 800) Normal is not clamped (765 + 28 ≤ 800, `settings_window::tests::the_default_size_is_not_clamped_on_a_900_pt_screen`); Grande and Muito grande clamp to 772 and scroll there. On-screen check: owner. |
 | AC-21 | Pass. `privacy::tests::{access_context_fake_only_narrows, fake_fda_is_read_only_in_debug_builds}`; `hooks::refresh_now` uses the non-logging `context_fda` for its comparison. |
 
 The agent's instance was quit with `pkill -f <worktree>/…/Breathbar.app`; no
@@ -768,6 +772,28 @@ the real settings, disk history and home were never touched.
     fixture home in debug runs, else the real home); an errno other than
     `EPERM` leaves `downloads_denied` unchanged and still rescans.
   - axe is not a dependency; AC-8 uses structural checks (§7).
+- **Code review fixes (2026-12-20):**
+  - The FDA row stayed hidden after a relaunch for up to a day:
+    `access.blocked` was set only by a scan in this run, and with a recent
+    cache that agrees with the probe no scan runs. The cache now also keeps
+    the blocked units as ids only (`blocked: [{category, part, reason}]`, no
+    path, NFR-4; `storage_scan::cache::BlockedUnit`), and `load_cache_into`
+    rebuilds `access.blocked` with each unit's first catalog root (the
+    `*DeviceSupport` glob shows as `~/Library/Developer/Xcode`). A cache
+    written before this fix has no `blocked` key and keeps the old behaviour
+    until the next scan. `Env::save` takes the units.
+  - A Downloads denial was final for the run: `privacy::hooks::recheck_downloads`
+    (opt-in on and `downloads_denied` set → one open + close; success clears
+    the flag) runs in the `PanelShown` job (then requests a rescan) and at the
+    start of each scan. `hooks::Env` gains `scan_downloads()`.
+  - AC-10 is tested through the apply chain: `apply::set` is now
+    `set_with(state, patch, steps 4–8, hook 8a)`; the hook tests moved to
+    `privacy/hooks_optin_tests.rs`, the fakes to `privacy/hooks_fakes.rs`.
+  - The Settings window scrolled at the default size on a 1440x900 screen
+    with the Dock (SPEC-0013 AC-15): both storage notes are one line now
+    (§3.8 strings shortened; a Vitest check caps them at 58 characters), and
+    `height_for` is 765 / 925 / 1092. Grande now also clamps on that screen
+    (925 > 772), as Muito grande did before; recorded here and in SPEC-0013.
 - **Problems → solutions:** see the devlog. The ordered steps lost their
   numbers (Tailwind preflight resets `list-style`): `.access-steps` sets
   `list-style: decimal`. `log` in the agent's zsh is a builtin: the TCC query
@@ -783,3 +809,4 @@ the real settings, disk history and home were never touched.
 | 2026-12-20 | §3.3: `Skip` rows for the Apple media caches under `~/Library/Caches` (added by SPEC-0018's implementation, which writes `gate` first). Observation for §3.1-2 / AC-13: on the debug bundle the probe produced one `kTCCServiceSystemPolicyAllFiles` request with `preflight=no` from sandboxd (result `authValue=0`, no `AUTHREQ_PROMPTING`), so "no `preflight=no` request at all" does not hold for the app; AC-13 should look for `AUTHREQ_PROMPTING` | SPEC-0018 AC-12/AC-13 bundle run: one MediaLibrary prompt 24 ms into the `appCaches` walk |
 | 2026-12-20 | §3.4, AC-1: the probe is `openat(home_fd, rel, O_RDONLY\|O_DIRECTORY\|O_NOFOLLOW_ANY\|O_NONBLOCK\|O_CLOEXEC)` via `privacy::nofollow` (home opened once, followed); `Opener::open_dir(home, rel)` | Aligns the text with SPEC-0018's code review fix: `O_NOFOLLOW` only refused a symlink in the last component, so a symlinked `~/Library` could be followed out of the home |
 | 2026-12-20 | Implemented; status In progress (owner checks pending) | AC-1–AC-12, AC-18, AC-19, AC-21 pass (AC-8 with structural checks instead of axe); AC-13 and AC-20 in part; AC-14–AC-17 owner (§7). Deviations in §8: fields after `trayMetric` and fieldset last (SPEC-0015/0016/0022 not merged), `privacy/hooks.rs`, `AccessState.scan_home`/`fake`, `wants_rescan` rule (no rescan on the first probe; rescan when the last report disagrees), typed ids in `BlockedPlaceDto`, `height_for` 805 / 950 / 1145 |
+| 2026-12-20 | Code review fixes | (1) The blocked places are cached as ids and restored at launch, so the row is not hidden after a relaunch (§3.10 `scanned` comment, §8). (2) A Downloads denial is re-checked on panel show and at scan start while consent is on (§3.7). (3) AC-10 runs `allow_downloads_patch()` through `apply::set_with` (§7). (4) Storage notes shortened to one line (§3.8), `height_for` 765 / 925 / 1092, Normal fits a 900 pt screen with the Dock (§7 AC-20); each with a regression test |

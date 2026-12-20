@@ -126,9 +126,9 @@
     "storage": {
       "title": "Storage",
       "downloads": "Measure the Downloads folder",
-      "downloadsNote": "To remove macOS's permission: System Settings › Privacy & Security › Files and Folders.",
+      "downloadsNote": "macOS permission: Privacy & Security › Files and Folders.",
       "nodeModules": "Look for node_modules folders in projects",
-      "nodeModulesNote": "I look in your home folder, outside Desktop, Documents and Downloads. Checking may take longer."
+      "nodeModulesNote": "Skips Desktop, Documents and Downloads; takes longer."
     }
   },
   "access": {

@@ -71,8 +71,8 @@ fn round_trip_without_paths() {
         path: PathBuf::from("/Users/u/Library/Caches"),
         bytes: 1000,
     });
-    let json = to_json(&r);
-    let back = from_json(&json).unwrap();
+    let json = to_json(&r, &[]);
+    let back = from_json(&json).unwrap().report;
     let mut want = r.clone();
     want.categories[1].paths.clear();
     assert_eq!(back, want);
@@ -85,7 +85,7 @@ fn round_trip_without_paths() {
 
 #[test]
 fn bad_files_are_errors() {
-    let good = to_json(&sample());
+    let good = to_json(&sample(), &[]);
     assert!(from_json("not json").is_err());
     assert!(matches!(
         from_json(&good.replace("\"version\":1", "\"version\":2")),
@@ -102,9 +102,12 @@ fn load_moves_bad_files_aside() {
         ("json", "{oops".to_owned()),
         (
             "version",
-            to_json(&sample()).replace("\"version\":1", "\"version\":2"),
+            to_json(&sample(), &[]).replace("\"version\":1", "\"version\":2"),
         ),
-        ("id", to_json(&sample()).replace("\"trash\"", "\"bin\"")),
+        (
+            "id",
+            to_json(&sample(), &[]).replace("\"trash\"", "\"bin\""),
+        ),
     ] {
         let dir = temp_dir(name);
         let path = dir.join(FILE_NAME);
@@ -124,8 +127,14 @@ fn save_then_load() {
     let dir = temp_dir("save");
     let path = dir.join("sub").join(FILE_NAME);
     assert!(load(&path).is_none(), "missing file is no report");
-    save(&path, &sample()).unwrap();
-    assert_eq!(load(&path).unwrap(), sample());
+    save(&path, &sample(), &[]).unwrap();
+    assert_eq!(
+        load(&path).unwrap(),
+        Cached {
+            report: sample(),
+            blocked: Some(Vec::new())
+        }
+    );
     assert!(!dir.join("sub").join("storage-scan.json.tmp").exists());
     let _ = std::fs::remove_dir_all(&dir);
 }

@@ -345,7 +345,8 @@ builds ignore them), so the guards above can be exercised on screen (AC-20):
 starting at 400 / 450 / 500 pt and tuned during implementation so that the pt-BR
 layout (the longer one) fits with no scrollbar at each size (AC-15). Retuned by
 SPEC-0017 (640 / 735 / 855) and SPEC-0019, whose "Armazenamento" fieldset makes
-it 805 / 950 / 1145 (SPEC-0019 §7); `fitted_height` clamps it to the work area. A text-size
+it 765 / 925 / 1092 (SPEC-0019 §7, after its code review: Normal fits a 1440x900
+screen with the Dock; Grande and Muito grande clamp and scroll there); `fitted_height` clamps it to the work area. A text-size
 change while the window is open calls `set_size` (`:2404`). The content is also a
 scroll container, as a safety net.
 
@@ -934,4 +935,5 @@ trigger. They are in the owner checklist with the exact commands.
 | 2026-12-20 | Cross-spec consistency pass (M3) | Hide-the-app predicate keeps SPEC-0012's `Handoff`: `reason ∉ {ResignedKey, OpenSettings, Handoff}`, with a `panel::tests` check and SPEC-0012 AC-8/AC-15 as regressions in AC-17; new owner AC-25 covers the roadmap's M3 checkpoint (a local release `bun tauri build` bundle runs on the owner's Mac) |
 | 2026-12-20 | Implemented; status In progress (owner checks pending) | AC-1–AC-11 and AC-23 verified, AC-14/15/16/17/18 in part (§7); the click-driven on-screen ACs and AC-24/AC-25 are in the owner checklist. Deviations in §8 (tray split into `tray/state.rs`, `PostedDiff`, `hides_app(settings_open)`, heights 450/540/610). Same branch: SPEC-0010's two diskFull fixtures made engine-consistent |
 | 2026-12-20 | Code review fixes | Repeated save failures re-announce the error: failure count as the alert `key` (§8), with a regression test |
-| 2026-12-20 | SPEC-0019 contract delta (§3.10) | §3.3 gains step 8a (the Downloads and `node_modules` opt-in hooks); `height_for` retuned to 805 / 950 / 1145 for the "Armazenamento" fieldset; the settings golden gains `"scanDownloads":false,"scanNodeModules":false` after `trayMetric` (SPEC-0015/0016 not merged yet, see SPEC-0019 §8) |
+| 2026-12-20 | SPEC-0019 contract delta (§3.10) | §3.3 gains step 8a (the Downloads and `node_modules` opt-in hooks); `height_for` retuned to 805 / 950 / 1145 for the "Armazenamento" fieldset (765 / 925 / 1092 after SPEC-0019's code review); the settings golden gains `"scanDownloads":false,"scanNodeModules":false` after `trayMetric` (SPEC-0015/0016 not merged yet, see SPEC-0019 §8) |
+| 2026-12-20 | SPEC-0019 code review fixes | `height_for` 765 / 925 / 1092 (one-line storage notes): AC-15 holds at Normal on a 1440x900 screen with the Dock; Grande now clamps there too (scrolls), like Muito grande; step 8a is reached through `apply::set_with` (testable seam) |

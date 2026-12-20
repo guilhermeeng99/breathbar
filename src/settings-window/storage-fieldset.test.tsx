@@ -1,6 +1,8 @@
 import { invoke } from "@tauri-apps/api/core";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import en from "../../locales/en.json";
+import ptBR from "../../locales/pt-BR.json";
 import type { Locale } from "@/lib/i18n";
 import { LocaleProvider } from "@/lib/i18n-context";
 import { DEFAULT_SETTINGS, type Settings } from "@/lib/settings";
@@ -71,5 +73,19 @@ describe("Armazenamento fieldset (AC-9)", () => {
     fireEvent.click(box);
     await act(async () => {});
     expect(saves()).toEqual([["set_settings", { patch: { scanDownloads: false } }]]);
+  });
+});
+
+describe("Armazenamento notes fit one line (SPEC-0013 AC-15 at Normal)", () => {
+  // Measured in the browser preview at 440 pt: 64 characters wrap, 57 do not.
+  // Two-line notes pushed the default height past a 1440x900 screen with the
+  // Dock (SPEC-0019 code review fix), so `height_for` assumes one line each.
+  it.each([
+    ["pt-BR", ptBR.settings.storage],
+    ["en", en.settings.storage],
+  ] as const)("%s", (_locale, strings) => {
+    for (const note of [strings.downloadsNote, strings.nodeModulesNote]) {
+      expect(note.length, note).toBeLessThanOrEqual(58);
+    }
   });
 });

@@ -106,10 +106,37 @@ pub fn get(app: &AppHandle) -> SettingsView {
 /// §3.3. Steps 4–8a never fail the command: the file already holds the new
 /// value, so each failure is logged and the next step still runs.
 pub fn set(app: &AppHandle, patch: SettingsPatch) -> Result<SettingsView, SettingsError> {
-    let (old, view) = match app.state::<SettingsState>().update(patch)? {
+    set_with(
+        &app.state::<SettingsState>(),
+        patch,
+        |old, view| app_steps(app, old, view),
+        // Step 8a (SPEC-0019 §3.7): the Downloads and `node_modules` opt-ins.
+        |old, new| crate::privacy::hooks::on_settings_changed(app, old, new),
+    )
+}
+
+/// Steps 1–3 (`update`); when the value changed, `steps` (4–8) and then
+/// `hook` (8a) with `(old, new)`, then step 9. Split from [`set`] so tests
+/// can run the real chain with a fake step 8a (SPEC-0019 code review fix).
+pub fn set_with(
+    state: &SettingsState,
+    patch: SettingsPatch,
+    steps: impl FnOnce(Settings, &SettingsView),
+    hook: impl FnOnce(Settings, Settings),
+) -> Result<SettingsView, SettingsError> {
+    let (old, view) = match state.update(patch)? {
         Update::Unchanged(view) => return Ok(view),
         Update::Changed { old, view } => (old, view),
     };
+    let new = view.settings;
+    steps(old, &view);
+    hook(old, new);
+    log::info!("settings: {old:?} → {new:?}");
+    Ok(view)
+}
+
+/// Steps 4–8.
+fn app_steps(app: &AppHandle, old: Settings, view: &SettingsView) {
     let new = view.settings;
     app.state::<I18n>().set_current(view.locale);
     tray::set_prefs(app, new.tray_display(), view.locale);
@@ -117,8 +144,4 @@ pub fn set(app: &AppHandle, patch: SettingsPatch) -> Result<SettingsView, Settin
     if let Err(e) = app.emit(CHANGED_EVENT, view) {
         log::error!("settings: could not emit {CHANGED_EVENT}: {e}");
     }
-    // Step 8a (SPEC-0019 §3.7): the Downloads and `node_modules` opt-ins.
-    crate::privacy::hooks::on_settings_changed(app, old, new);
-    log::info!("settings: {old:?} → {new:?}");
-    Ok(view)
 }

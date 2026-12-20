@@ -126,9 +126,9 @@
     "storage": {
       "title": "Armazenamento",
       "downloads": "Medir a pasta Downloads",
-      "downloadsNote": "Para tirar a permissão do macOS: Ajustes do Sistema › Privacidade e Segurança › Arquivos e Pastas.",
+      "downloadsNote": "Permissão: Privacidade e Segurança › Arquivos e Pastas.",
       "nodeModules": "Procurar pastas node_modules nos projetos",
-      "nodeModulesNote": "Procuro na sua pasta pessoal, fora de Mesa, Documentos e Downloads. A verificação pode demorar mais."
+      "nodeModulesNote": "Exceto em Mesa, Documentos e Downloads; demora mais."
     }
   },
   "access": {

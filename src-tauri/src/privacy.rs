@@ -10,6 +10,10 @@ pub mod hooks;
 pub mod nofollow;
 
 #[cfg(test)]
+mod hooks_fakes;
+#[cfg(test)]
+mod hooks_optin_tests;
+#[cfg(test)]
 mod hooks_tests;
 #[cfg(test)]
 mod tests;
@@ -61,7 +65,8 @@ pub struct AccessContext {
 }
 
 /// One per SPEC-0018 catalog unit `(category, part)` whose root was refused.
-/// Kept in `AppState` only: never cached, never logged above `debug`.
+/// Kept in `AppState`; the cache keeps only its ids (`cache::BlockedUnit`),
+/// never the root. Never logged above `debug`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct BlockedPlace {
     pub category: CategoryId,
@@ -81,7 +86,7 @@ pub struct AccessState {
     /// `Granted`: the row offers "Reabrir o Breathbar".
     pub awaiting_grant: bool,
     pub downloads_denied: bool,
-    /// `None` until SPEC-0018's first scan.
+    /// `None` until SPEC-0018's first scan (or a cache with its places).
     pub blocked: Option<Vec<BlockedPlace>>,
     /// The home the blocked roots are below (the scanner's home), for
     /// `display_path`. Set once when the scanner starts.

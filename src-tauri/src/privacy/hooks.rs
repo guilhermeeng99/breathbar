@@ -45,6 +45,8 @@ pub trait Env: Clone + Send + 'static {
     /// The home whose `Downloads` the scanner measures (the scanner's home).
     fn downloads_home(&self) -> Option<PathBuf>;
     fn opener(&self) -> &dyn Opener;
+    /// The `scanDownloads` opt-in now.
+    fn scan_downloads(&self) -> bool;
     /// A new snapshot through SPEC-0009's path (new `seq`).
     fn publish(&self);
     /// `storage_scan::request_rescan(AccessChanged)`.
@@ -64,6 +66,9 @@ impl Env for AppHandle {
     }
     fn opener(&self) -> &dyn Opener {
         &RealOpener
+    }
+    fn scan_downloads(&self) -> bool {
+        apply::get(self).settings.scan_downloads
     }
     fn publish(&self) {
         crate::panel_feed::republish(self);
@@ -137,6 +142,8 @@ pub fn refresh_now<E: Env>(env: &E, why: Trigger) -> FdaState {
 
 /// `BeforeScan` runs at once on the caller's thread; `Launch` and
 /// `PanelShown` hand the probe to `spawner` and return the stored value.
+/// `PanelShown` also re-checks a recorded Downloads denial
+/// ([`recheck_downloads`]) and asks for a rescan when it is gone.
 pub fn refresh_with<E: Env>(env: &E, spawner: &dyn Spawn, why: Trigger) -> FdaState {
     if why == Trigger::BeforeScan {
         return refresh_now(env, why);
@@ -144,6 +151,9 @@ pub fn refresh_with<E: Env>(env: &E, spawner: &dyn Spawn, why: Trigger) -> FdaSt
     let job_env = env.clone();
     spawner.spawn(Box::new(move || {
         refresh_now(&job_env, why);
+        if why == Trigger::PanelShown && recheck_downloads(&job_env) {
+            job_env.request_rescan();
+        }
     }));
     state::lock(env.shared()).access.fda
 }
@@ -191,6 +201,28 @@ pub fn on_downloads_enabled<E: Env>(env: &E, spawner: &dyn Spawn) {
         }
         env.request_rescan();
     }));
+}
+
+/// A Downloads denial is not final: the user can allow Breathbar later in
+/// Privacy & Security › Files and Folders (the row's own remedy), which takes
+/// effect without a relaunch. With the opt-in on and `downloads_denied` set,
+/// one `open` + `close` of `Downloads` (after a recorded decision macOS
+/// answers without a prompt); success clears the flag and returns `true`.
+/// Runs on panel show (spawned) and at the start of each scan (SPEC-0019
+/// code review fix). Touches nothing otherwise.
+pub fn recheck_downloads<E: Env>(env: &E) -> bool {
+    if !env.scan_downloads() || !state::lock(env.shared()).access.downloads_denied {
+        return false;
+    }
+    let Some(home) = env.downloads_home() else {
+        return false;
+    };
+    if env.opener().open_dir(&home, "Downloads").is_err() {
+        return false;
+    }
+    state::lock(env.shared()).access.downloads_denied = false;
+    log::info!("privacy: downloads denied=false (allowed since)");
+    true
 }
 
 /// Step 8a of SPEC-0013's apply chain: only `false → true` does anything.

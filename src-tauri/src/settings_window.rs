@@ -22,13 +22,15 @@ const READY_FALLBACK: Duration = Duration::from_millis(1500);
 /// SPEC-0019's "Armazenamento" fieldset with its two notes) plus a two-line
 /// error line fits with no scrollbar (SPEC-0013 AC-15, SPEC-0017 AC-10,
 /// SPEC-0019 AC-20). Measured in the browser preview at 440 pt with a
-/// one-line error: 783 / 923 / 1116 pt (SPEC-0019 §7), plus one more line.
-/// On a short screen `fitted_height` clamps and the content scrolls.
+/// one-line error and the one-line storage notes: 744 / 900 / 1065 pt
+/// (SPEC-0019 §7, code review fix), plus one more line. Normal stays within
+/// a 1440x900 screen with the Dock (test `the_default_size_is_not_clamped_on_a_900_pt_screen`); on a short screen
+/// `fitted_height` clamps and the content scrolls.
 pub fn height_for(size: TextSize) -> f64 {
     match size {
-        TextSize::Normal => 805.0,
-        TextSize::Large => 950.0,
-        TextSize::Xlarge => 1145.0,
+        TextSize::Normal => 765.0,
+        TextSize::Large => 925.0,
+        TextSize::Xlarge => 1092.0,
     }
 }
 
@@ -265,14 +267,26 @@ mod tests {
             assert!(h + TITLEBAR <= work_area, "{size:?}: {h}");
         }
         assert_eq!(fitted_height(TextSize::Xlarge, Some(work_area)), 772.0);
-        assert_eq!(fitted_height(TextSize::Normal, Some(work_area)), 772.0);
-        assert_eq!(fitted_height(TextSize::Normal, Some(1_000.0)), 805.0);
+        assert_eq!(fitted_height(TextSize::Normal, Some(1_000.0)), 765.0);
+    }
+
+    /// SPEC-0013 AC-15 at the default text size (SPEC-0019 code review fix):
+    /// Normal is not clamped on a 1440x900 screen with the Dock, so it never
+    /// scrolls there.
+    #[test]
+    fn the_default_size_is_not_clamped_on_a_900_pt_screen() {
+        let work_area = 800.0;
+        assert_eq!(
+            fitted_height(TextSize::Normal, Some(work_area)),
+            height_for(TextSize::Normal)
+        );
+        assert!(height_for(TextSize::Normal) + TITLEBAR <= work_area);
     }
 
     #[test]
     fn a_tiny_or_bogus_work_area_keeps_a_usable_height() {
         assert_eq!(fitted_height(TextSize::Xlarge, Some(200.0)), MIN_HEIGHT);
-        assert_eq!(fitted_height(TextSize::Large, Some(0.0)), 950.0);
-        assert_eq!(fitted_height(TextSize::Large, Some(f64::NAN)), 950.0);
+        assert_eq!(fitted_height(TextSize::Large, Some(0.0)), 925.0);
+        assert_eq!(fitted_height(TextSize::Large, Some(f64::NAN)), 925.0);
     }
 }

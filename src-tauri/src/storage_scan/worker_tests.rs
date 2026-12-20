@@ -14,6 +14,7 @@ const NOW: u64 = 1_797_760_800;
 struct Fake {
     scans: Vec<Trigger>,
     saves: u32,
+    saved_blocked: Vec<cache::BlockedUnit>,
     /// Called inside each scan, with the shared state (to make requests).
     during: Option<Box<dyn FnMut(usize)>>,
     panic: bool,
@@ -50,8 +51,9 @@ impl Env for Fake {
             probed: None,
         })
     }
-    fn save(&mut self, _report: &ScanReport) {
+    fn save(&mut self, _report: &ScanReport, blocked: &[cache::BlockedUnit]) {
         self.saves += 1;
+        self.saved_blocked = blocked.to_vec();
     }
 }
 
@@ -162,7 +164,7 @@ fn cached_report_reaches_state_with_rebuilt_paths() {
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join(cache::FILE_NAME);
-    cache::save(&path, &super::super::cache::tests::sample()).unwrap();
+    cache::save(&path, &super::super::cache::tests::sample(), &[]).unwrap();
     let s = shared();
     load_cache_into(s, &path, Path::new("/Users/u"));
     let st = state::lock(s);
@@ -180,8 +182,60 @@ fn cached_report_reaches_state_with_rebuilt_paths() {
         .find(|c| c.id == CategoryId::NodeModules)
         .unwrap();
     assert!(nm.paths.is_empty());
-    assert!(st.access.blocked.is_none(), "None until the first scan");
+    assert_eq!(
+        st.access.blocked,
+        Some(Vec::new()),
+        "the cached (empty) list"
+    );
     drop(st);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// SPEC-0019 code review fix: a scan saves the ids of its blocked places and a
+/// relaunch loads them back, so `AccessDto.scanned` is true (the FDA row
+/// shows) without waiting for the next daily scan.
+#[test]
+fn blocked_places_survive_a_relaunch_through_the_cache() {
+    let s = shared();
+    let (_tx, rx) = mpsc::channel();
+    let mut env = Fake::default();
+    run_once(s, &rx, &mut env, Trigger::Daily);
+    let want = vec![cache::BlockedUnit {
+        category: CategoryId::Trash,
+        part: None,
+        reason: BlockReason::FullDiskAccess,
+    }];
+    assert_eq!(env.saved_blocked, want);
+
+    let dir = std::env::temp_dir().join(format!("breathbar-scan-blocked-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join(cache::FILE_NAME);
+    let mut units = env.saved_blocked.clone();
+    units.push(cache::BlockedUnit {
+        category: CategoryId::Xcode,
+        part: Some(crate::storage_scan::PartId::DeviceSupport),
+        reason: BlockReason::System,
+    });
+    cache::save(&path, &report(NOW), &units).unwrap();
+    let relaunched = shared();
+    load_cache_into(relaunched, &path, Path::new("/Users/u"));
+    let mut st = state::lock(relaunched);
+    st.access.scan_home = Some("/Users/u".into());
+    let dto = crate::panel_dto::storage::build_access(&st.access);
+    assert!(dto.scanned, "the row is not hidden after a relaunch");
+    assert_eq!(dto.blocked_count, 2);
+    let shown: Vec<&str> = dto.places.iter().map(|p| p.display_path.as_str()).collect();
+    assert_eq!(shown, ["~/.Trash", "~/Library/Developer/Xcode"]);
+    drop(st);
+
+    // A cache from before the fix (no `blocked` key) keeps the old behaviour.
+    let old = cache::to_json(&report(NOW), &[]).replace(",\"blocked\":[]", "");
+    assert!(!old.contains("blocked"));
+    std::fs::write(&path, old).unwrap();
+    let older = shared();
+    load_cache_into(older, &path, Path::new("/Users/u"));
+    assert!(state::lock(older).access.blocked.is_none());
     let _ = std::fs::remove_dir_all(&dir);
 }
 
