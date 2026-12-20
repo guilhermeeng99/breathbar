@@ -22,3 +22,6 @@ coverage/
 .idea/
 .vscode/*
 !.vscode/extensions.json
+
+# Local agent worktrees and settings
+.claude/

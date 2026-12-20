@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Status | Approved (autonomous mode, 2026-12-20) |
+| Status | In progress (owner checks pending) |
 | Milestone | M1 |
 | Requirements | NFR-1, NFR-2, NFR-3 (system values), inputs for FR-2 and FR-5 |
 | Related ADRs | [ADR-0003](../architecture/decisions/0003-rust-owns-sampling.md), [ADR-0004](../architecture/decisions/0004-memory-pressure-and-footprint.md), [ADR-0006](../architecture/decisions/0006-storage-thresholds.md), [ADR-0008](../architecture/decisions/0008-platform-target.md) |
@@ -753,7 +753,7 @@ cadence with any margin. `log_plugin` in `lib.rs` therefore sets
 "Agent" checks run on this Mac from a terminal. "Owner check" needs a person or
 changes a system setting. Results go in §7.
 
-- [ ] AC-1: Unit tests pass for the pure parts (`cargo test`):
+- [x] AC-1: Unit tests pass for the pure parts (`cargo test`):
       - memory: `pressure_level` for 1, 2, 4 and an error for 0, 3, 5;
         `pressure_fallback` for 5 → Critical, 3 → Warn, 0 with last Normal →
         Normal, 0 with no last → Warn; `pressure_pct`
@@ -773,15 +773,15 @@ changes a system setting. Results go in §7.
       - sysctl (live, any Mac): `hw.pagesize` as `u32` → `SysctlSize { expected: 4,
         got: 8 }`; `hw.memsize` as `u32` → `SysctlSize`; `hw.pagesize` as `u64` →
         `Ok`.
-- [ ] AC-2: Smoke tests on the live system pass locally and in CI (`macos-26`):
+- [x] AC-2: Smoke tests on the live system pass locally and in CI (`macos-26`):
       pressure is one of the three levels; `total == hw.memsize`; `0 < used ≤ total`;
       `app + wired + compressed == used`; `swap_used ≤ swap_total`; CPU in 0..=100
       after a 1 s baseline; `0 < real_free ≤ capacity`; `0 < available ≤ capacity`;
       `uptime_secs > 0`; the QoS of a thread after the call is
       `QOS_CLASS_UTILITY` (`pthread_get_qos_class_np`).
-- [ ] AC-3: Collectors never leak: 10 000 calls to the CPU reader in a test do not
+- [x] AC-3: Collectors never leak: 10 000 calls to the CPU reader in a test do not
       grow the process's footprint by more than 1 MB (checks `mach_vm_deallocate`).
-- [ ] AC-4: **Agent.** `scripts/check-sampler.sh` prints one live sample (the
+- [x] AC-4: **Agent.** `scripts/check-sampler.sh` prints one live sample (the
       `#[ignore]` printer) and, within the same 2 s, the reference values, then
       prints PASS/FAIL per line (NFR-3, system values):
       | Value | Reference | Tolerance |
@@ -820,7 +820,7 @@ changes a system setting. Results go in §7.
         `Processes` appears in a `ran` line every 5 s; without the variable, every
         30 s. This sub-check needs SPEC-0006; if this spec lands first it is
         recorded as pending in §7 and run in SPEC-0006's verification.
-- [ ] AC-7: **Agent** (NFR-1). Release **bundle** (`bun tauri build`, bundle at
+- [x] AC-7: **Agent** (NFR-1). Release **bundle** (`bun tauri build`, bundle at
       `src-tauri/target/release/bundle/macos/Breathbar.app`), panel never opened,
       idle desktop, 10 minutes, run by `scripts/measure-idle.sh`:
       1. Launch the bundle through LaunchServices with `open -n <bundle>` (variables
@@ -861,14 +861,14 @@ changes a system setting. Results go in §7.
       back. Thermal changes
       cannot be triggered on purpose; the same code path is covered by AC-1 (mapping)
       and AC-12 (rule 8).
-- [ ] AC-11: A test with a fake publisher and the real `Scheduler` checks that the
+- [x] AC-11: A test with a fake publisher and the real `Scheduler` checks that the
       worker's `execute` stores `latest` before publishing, publishes with no lock
       held (the publisher locks the state itself without deadlock), feeds the
       returned `elevate_processes` back (rule 9), and passes `Processes` this plan's
       `MemorySample.used` when `Fast` ran in the same plan, else the latest
       sample's (fake process runner records the value). Review: `lib.rs` `setup()`
       follows the §3.3 order, with `sampler::spawn` last.
-- [ ] AC-12: `Scheduler` unit tests cover rules 1–10 in §3.6 with synthetic
+- [x] AC-12: `Scheduler` unit tests cover rules 1–10 in §3.6 with synthetic
       instants: start (no job at `now`, then all four at `now + 1 s`, in `JobSet`
       order with `Fast` first); closed cadence; open cadence; **alignment**: over
       10 simulated minutes with the panel closed (also after a show/hide cycle, a
@@ -881,12 +881,12 @@ changes a system setting. Results go in §7.
       `SystemChanged` twice 0.5 s apart runs `Fast` now and once more at first run
       + 1 s (trailing edge), and a third within that window adds nothing; elevated
       moves `Processes` to 5 s and back (snapped); the 30-min paused safety net.
-- [ ] AC-13: `DriftStats` tests: empty summary, mean and max, p95 bucket boundaries,
+- [x] AC-13: `DriftStats` tests: empty summary, mean and max, p95 bucket boundaries,
       reset after the 10-min window.
-- [ ] AC-14: `cargo tree -d --target aarch64-apple-darwin` shows a single version
+- [x] AC-14: `cargo tree -d --target aarch64-apple-darwin` shows a single version
       of `libc`, `mach2`, `block2`, `objc2`, `objc2-foundation` and
       `objc2-app-kit`.
-- [ ] AC-15: Every file in §3.13 stays under 400 lines, and `cargo clippy
+- [x] AC-15: Every file in §3.13 stays under 400 lines, and `cargo clippy
       --all-targets -- -D warnings` passes with every `unsafe` block carrying a
       `// SAFETY:` comment (`clippy::undocumented_unsafe_blocks`).
 
@@ -963,20 +963,141 @@ changes a system setting. Results go in §7.
 
 ## 7. Verification
 
-Filled when implementation is complete.
+Run on 2026-12-20 on the owner's Mac (macOS 27.0.1, M-series, 10 cores, 16 GB),
+branch `spec/0004-sampler-and-collectors`. Log times are UTC.
+
+| AC | Result | Evidence |
+| --- | --- | --- |
+| AC-1 | **Pass** | `cargo test`: memory (`pressure_levels`, `pressure_fallbacks`, `pressure_percent`, `breakdown_formulas`, `purgeable_above_internal_gives_zero_app`, `swapout_rates`, `unknown_pressure_still_builds_a_sample`), CPU (5), disk (3), system (3), sysctl live (`pagesize_as_u32_is_a_size_error` gives `SysctlSize { expected: 4, got: 8 }`, `memsize_as_u32_is_a_size_error`, `pagesize_as_u64_reads`), plus `lib.rs` `utc_parts` (epoch, leap day, 2026-12-20) |
+| AC-2 | **Pass** (locally; CI runs the same tests on `macos-26`) | `sampler::live_tests`: memory consistent, CPU in 0..=100 after a 1 s baseline, disk within capacity, uptime > 0, QoS after the call = `QOS_CLASS_UTILITY` |
+| AC-3 | **Pass** | `cpu::tests::no_leak`: smallest footprint growth over three batches of 10 000 reads ≤ 1 MB (a leak would be one VM page per call, ~160 MB per batch) |
+| AC-4 | **Pass** | `scripts/check-sampler.sh`: all 14 lines PASS (output below) |
+| AC-5 | **Owner check — pending** | [owner checklist](../owner-checklist.md#spec-0004-about-15-minutes) |
+| AC-6 | **Partly pass; rest pending** | Closed: 15 consecutive `on=Due` lines 10:40:30–10:41:40 all contain `Fast`, 5 s apart (4.88–5.12 s), `DiskFree` at 10:40:30.105 and 10:41:29.975, `Processes` every 30 s, no wake-up between fast ticks. Open: the panel was opened without screen automation by opening the running bundle again (Reopen, FR-66; command at 10:41:53.152) → `sampler: ran [Fast,DiskFree,DiskAvailable,Processes] on=PanelShown` at 10:41:53.247 (95 ms), then `[Fast,Processes]` every 2 s and `DiskFree` every 10 s. **Pending:** closing the panel and the return to 5 s (needs a click; activating another app with `open -a` did not close it, see §8) — added to the owner checklist. `BREATHBAR_FORCE_LEVEL` sub-check needs SPEC-0006: **pending**, to be run in SPEC-0006's verification |
+| AC-7 | **Pass** | `scripts/measure-idle.sh` on the release bundle, `open -n`, responsibility(46755) == 46755, pid set = Breathbar + 3 WebKit processes; `top -l 121 -s 5`, sample 1 dropped. CPU sum **0.007%** (< 1%), footprint sum **51.8 MB** (< 150 MB). Per pid below |
+| AC-8 | **Pass**; App Nap column **owner check — pending** | Drift line of the AC-7 run: `sampler: drift 10 min: n=121 mean=104ms p95≤250ms max=150ms panel_open=false` (p95 < 1 s, max < 5 s). `grep -rn "beginActivity\|NSAppSleepDisabled\|backgroundThrottling" src-tauri/src src` finds nothing |
+| AC-9 | **Owner check — pending** | sleep/wake twice |
+| AC-10 | **Owner check — pending** | Low Power Mode on/off |
+| AC-11 | **Pass** | `worker::tests` (6): stored before publishing, publisher locks the state with `try_lock` (no lock held), `elevate` fed back, `Processes` gets this plan's `used` or the latest sample's, skipped before any memory sample. Review: `setup()` manages `SharedAppState`, then `panel::init`, `tray::create`, `sampler::spawn(...)?` last |
+| AC-12 | **Pass** | `schedule::tests` (15), one or more per rule 1–10, including the 10-minute alignment run with show/hide, sleep/wake and elevated on/off |
+| AC-13 | **Pass** | `drift::tests` (4) |
+| AC-14 | **Pass** | `cargo tree -d --target aarch64-apple-darwin`: one version each of `libc` 0.2.192, `mach2` 0.8.1, `block2` 0.6.2, `objc2` 0.6.5, `objc2-foundation` 0.3.2, `objc2-app-kit` 0.3.2 (`objc2`/`objc2-foundation` appear twice with the same version, as on `main`: build and normal edges) |
+| AC-15 | **Pass** | Largest new file `memory.rs` 325 lines; `cargo clippy --all-targets --locked -- -D warnings` clean with `undocumented_unsafe_blocks` |
+
+Also run: `bun run typecheck`, `bun run test` (39 tests), `bun run build`, `cargo fmt
+--check`, `cargo test --locked` (71 passed, 2 ignored printers), `bun tauri build
+--debug` and `bun tauri build --bundles app` — all succeed.
+
+**AC-4 output** (`scripts/check-sampler.sh`):
+
+```text
+PASS  pressure level         ours=1                ref=1
+PASS  pressure %             ours=23               ref=23
+PASS  total                  ours=17179869184      ref=17179869184
+PASS  app                    ours=5180801024       ref=5098438656
+PASS  wired                  ours=2515353600       ref=2514452480
+PASS  compressed             ours=1133969408       ref=1133969408
+PASS  swap used              ours=0                ref=0
+PASS  swap total             ours=0                ref=0
+PASS  cpu total %            ours=3.0              ref=3.04
+PASS  real free              ours=12087795712      ref=12087795712
+PASS  capacity               ours=494332366848     ref=494332366848
+PASS  uptime s               ours=56494            ref=56494
+PASS  low power              ours=0                ref=0
+PASS  thermal                ours=Nominal          ref=Nominal (idle Mac)
+available (Finder): 12619448320 bytes (owner check AC-5 compares it with Get Info)
+check-sampler: all PASS
+```
+
+**AC-7 output** (`scripts/measure-idle.sh`, 10:42:57–10:53:10 UTC):
+
+```text
+responsibility(46755) == 46755: OK
+pid set: 46755 46758 46759 46760
+  46755   breathbar                                cpu= 0.007%  footprint=  20.6 MB
+  46758   com.apple.WebKit.GPU                     cpu= 0.000%  footprint=  10.3 MB
+  46759   com.apple.WebKit.WebContent              cpu= 0.000%  footprint=  15.6 MB
+  46760   com.apple.WebKit.Networking              cpu= 0.000%  footprint=   5.3 MB
+PASS  CPU sum 0.007% (< 1%)
+PASS  footprint sum 51.8 MB (< 150 MB)
+```
+
+Raw `top`: Breathbar showed 0.0% in 119 of 120 samples (max 0.4%); every WebKit
+process 0.0% in all 120. Last sample:
+
+```text
+PID    COMMAND          %CPU MEM    POWER
+46755  breathbar        0.0  21M    0.0
+46758  com.apple.WebKit 0.0  10M    0.0
+46760  com.apple.WebKit 0.0  5377K  0.0
+46759  com.apple.WebKit 0.0  16M    0.0
+```
+
+**Debug-build log excerpt** (closed, then opened by Reopen):
+
+```text
+[2026-12-20][10:40:28.918][breathbar_lib::sampler::worker][INFO] sampler: started (qos=utility)
+[2026-12-20][10:40:30.105][breathbar_lib::sampler::worker][DEBUG] sampler: ran [Fast,DiskFree,DiskAvailable,Processes] on=Due late=149ms took=37ms
+[2026-12-20][10:40:35.069][breathbar_lib::sampler::worker][DEBUG] sampler: ran [Fast] on=Due late=150ms took=0ms
+[2026-12-20][10:41:00.067][breathbar_lib::sampler::worker][DEBUG] sampler: ran [Fast,Processes] on=Due late=148ms took=0ms
+[2026-12-20][10:41:29.975][breathbar_lib::sampler::worker][DEBUG] sampler: ran [Fast,DiskFree,Processes] on=Due late=57ms took=0ms
+[2026-12-20][10:41:35.069][breathbar_lib::sampler::worker][DEBUG] sampler: sample pressure=Normal pressure_pct=23 used=8.31GB app=4.91GB wired=2.34GB compressed=1.06GB swap_used=0.00GB swapouts_per_sec=0 cpu=3.1% thermal=Nominal low_power=false available=11.8GB real_free=11.2GB uptime=56611s
+[2026-12-20][10:41:53.247][breathbar_lib::sampler::worker][DEBUG] sampler: ran [Fast,DiskFree,DiskAvailable,Processes] on=PanelShown late=0ms took=16ms
+[2026-12-20][10:41:55.380][breathbar_lib::sampler::worker][DEBUG] sampler: ran [Fast,Processes] on=Due late=150ms took=0ms
+[2026-12-20][10:42:03.237][breathbar_lib::sampler::worker][DEBUG] sampler: ran [Fast,DiskFree,Processes] on=Due late=6ms took=0ms
+```
 
 ## 8. Implementation log
 
-Filled during/after implementation.
-
-- **Done:** …
-- **Problems → solutions:** …
-- **Follow-ups:** …
+- **Done:** `state.rs`; `sampler/` with `mod.rs` (types, `Msg`, `SamplerHandle`,
+  `notify`, `Publisher`, `LogPublisher`, `spawn`), `sysctl.rs`, `memory.rs`,
+  `cpu.rs`, `disk.rs`, `system.rs`, `schedule.rs` (+ `schedule_tests.rs`),
+  `drift.rs`, `worker.rs` (+ `worker_tests.rs`), `observers.rs`,
+  `live_tests.rs`; `panel.rs` sends `PanelShown`/`PanelHidden`; `lib.rs` manages
+  `SharedAppState`, spawns the sampler last and formats log lines with
+  millisecond UTC timestamps (`utc_parts`); `scripts/check-sampler.sh`,
+  `scripts/measure-idle.sh`. 57 new Rust tests (55 + 2 ignored printers).
+- **Dependencies** (AGENTS.md one-line justifications, as §3.12): `libc` 0.2.192
+  (direct; already in the lock file) for `sysctlbyname`, `statfs`, QoS and the mach
+  flavour constants; `mach2` 0.8.1 (the only new crate in `Cargo.lock`) for the
+  non-deprecated `mach_host_self`/`mach_task_self`, `host_statistics64`,
+  `host_processor_info`, `mach_vm_deallocate`; `block2` 0.6 (direct; already in the
+  lock file) for the observer blocks; new `objc2-foundation` features `NSArray`,
+  `NSDictionary`, `NSError`, `NSNotification`, `NSOperation`, `NSProcessInfo`,
+  `NSURL`, `NSValue`, `block2`; `objc2-app-kit` feature `NSWorkspace`.
+- **Problems → solutions:**
+  - `clippy::implied_bounds_in_impls` rejected `impl Publisher + Send + 'static`
+    (both bounds are supertraits) → `spawn(app, publisher: impl Publisher)`, same
+    meaning.
+  - `cpu::tests::no_leak` failed (1.5 MB growth) when run with the whole suite:
+    `phys_footprint` is process-wide and other tests allocate in parallel → the
+    test takes the smallest growth of three 10 000-call batches. A real leak grows
+    every batch by about 160 MB, so the check keeps its power.
+  - `merge(prev: Option<DiskSample>, update)` cannot remember the first disk read
+    while the other has not succeeded yet → a `DiskParts` accumulator with
+    `merge(DiskParts, DiskUpdate) -> DiskParts` and `DiskParts::sample()`.
+  - Objective-C objects created on the sampler thread (the `NSURL` call) need an
+    autorelease pool there → every `step` runs inside `objc2::rc::autoreleasepool`.
+  - The QoS coalescing predicted by the experiment is visible: fast ticks are
+    5–150 ms late (drift mean 104 ms, max 150 ms over 10 min), always inside the
+    250 ms tolerance.
+  - Observation, not changed here (SPEC-0002 behaviour): after a Reopen opens the
+    panel, activating another app with `open -a Finder`/`open -a Calculator` did
+    not close it (no `hide requested` in the log). The click-outside path that
+    SPEC-0002 verified is untouched. Left to the owner check of the closing half of
+    AC-6.
+- **Follow-ups:** SPEC-0005 replaces `NoProcesses` with `ProcessSampler` (priming in
+  `worker::run` before `now`, `AppState.processes`); SPEC-0006 replaces
+  `LogPublisher` with `TrayPublisher` and runs AC-6's `BREATHBAR_FORCE_LEVEL`
+  sub-check; owner checks AC-5, AC-6 (closing), AC-8 (App Nap column), AC-9,
+  AC-10.
 
 ## 9. Changes to this spec
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-20 | Code review fixes: a CPU delta shorter than 50 ticks per core (~0.5 s) is not published and keeps the baseline; `MemoryReader::new` takes the host port only after the fallible sysctls; when the fast grid moves after a late wake, slow jobs that did not run are re-snapped to it; a `SystemChanged` that runs Fast clears a stale trailing deadline; `check-sampler.sh` also compares the mapped pressure level. Regression tests added (74 Rust tests) | Independent code review |
 | 2026-12-20 | First draft | M1 planning |
 | 2026-12-20 | Revised after independent review: sysctl size check uses a 2×T buffer (AC-1 expects `SysctlSize`); slow jobs snapped to the fast grid; Start primes processes, then runs Fast → disk → Processes at `now + 1 s`; trailing-edge `SystemChanged`; field-level pressure/thermal fallback; exact log lines; AC-7 sums CPU over Breathbar and its responsible WebKit pids with `top -l 121 -s 5`, first sample dropped; debug-build paths in log ACs; thread lifetime stated; `Publisher` returns `RenderOutcome.elevate_processes` (memory/CPU/thermal only) from an unlocked clone; setup order; `BREATHBAR_FORCE_LEVEL` check | Review findings #0–#5, #7, #9 and the cross-spec decisions shared with SPEC-0005 and SPEC-0006 |
 | 2026-12-20 | Cross-spec consistency pass | AC-7 measures the release bundle launched with `open -n` and asserts Breathbar is its own responsible process (no `--no-bundle`); millisecond UTC log timestamps via `log_plugin` `.format(...)` (std `SystemTime`; `time` is not re-exported) for the sub-second ACs; the `sampler: sample` line is logged by the worker, not `LogPublisher`; `SafetyNet` removed from `on=<event>`, rule-10 resume logs `on=Due … cause=safety_net`; `spawn` returns `std::io::Result<()>` and manages `SamplerHandle`, setup uses `?`; `swapouts_per_sec` for logs (and later display), not the tooltip; overview docs update says "while `elevate_processes`" |
+| 2026-12-20 | Implementation deviations | `sysctl::read<T: Plain>` (a sealed marker for `i32`, `u32`, `u64`, `xsw_usage`, `timeval`) instead of `T: Copy`, so the safe function cannot produce an invalid value of a type such as `bool`; `disk::merge(DiskParts, DiskUpdate) -> DiskParts` plus `DiskParts::sample()` instead of `Option<DiskSample>` in and out (the first read must be remembered until the second succeeds); `Plan` gains `safety_net: bool`, and the worker appends ` cause=safety_net` to the next `ran` line (the resume itself runs no job; its first jobs run 1 s later, `on=Due`); `spawn(app, publisher: impl Publisher)` (the `Send + 'static` bounds are the trait's supertraits, clippy `implied_bounds_in_impls`); scheduler and worker tests in `schedule_tests.rs` and `worker_tests.rs` (`#[path]`) to keep each file under 400 lines; the process slot is a `ProcessRunner` trait with a no-op `NoProcesses`; the `sample` line prints `available=n/a real_free=n/a` until both disk reads succeeded; the first error line of a kind says `(repeated 0×)`; the AC-3 test takes the smallest growth of three batches |

@@ -28,7 +28,25 @@ log = "0.4"
 [target.'cfg(target_os = "macos")'.dependencies]
 tauri-nspanel = "2.1.1"
 objc2 = "0.6.5"
-objc2-foundation = { version = "0.3.2", features = ["NSString", "NSGeometry"] }
+# Sampler (SPEC-0004 §3.12): sysctl/statfs/QoS/mach constants.
+libc = "0.2.192"
+# Sampler: non-deprecated mach_host_self/mach_task_self, host_statistics64, host_processor_info.
+mach2 = "0.8.1"
+# Sampler: RcBlock for the notification observers.
+block2 = "0.6"
+objc2-foundation = { version = "0.3.2", features = [
+  "NSArray",
+  "NSDictionary",
+  "NSError",
+  "NSGeometry",
+  "NSNotification",
+  "NSOperation",
+  "NSProcessInfo",
+  "NSString",
+  "NSURL",
+  "NSValue",
+  "block2",
+] }
 objc2-app-kit = { version = "0.3.2", features = [
   "NSAccessibilityProtocols",
   "NSApplication",
@@ -42,6 +60,7 @@ objc2-app-kit = { version = "0.3.2", features = [
   "NSStatusItem",
   "NSView",
   "NSWindow",
+  "NSWorkspace",
 ] }
 
 [lints.rust]

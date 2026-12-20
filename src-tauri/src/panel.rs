@@ -13,6 +13,7 @@ use tauri::{AppHandle, Emitter, Manager};
 use tauri_nspanel::{CollectionBehavior, ManagerExt, PanelLevel, StyleMask, WebviewWindowExt};
 
 use crate::panel_geometry::{self as geo, Placement, Rect, Screen};
+use crate::sampler::{self, Msg};
 use crate::tray;
 
 /// Label of the window that becomes the panel (tauri.conf.json).
@@ -233,6 +234,7 @@ pub fn show(app: &AppHandle) {
             log::warn!("panel: could not focus the web content: {error}");
         }
         with_state(app, |s| s.mark_shown(placement));
+        sampler::notify(app, Msg::PanelShown);
         let _ = app.emit_to(WINDOW_LABEL, "panel:shown", ());
     });
 }
@@ -243,6 +245,7 @@ pub fn hide(app: &AppHandle, reason: HideReason) {
     if !with_state(app, |s| s.begin_hide(reason, Instant::now())) {
         return;
     }
+    sampler::notify(app, Msg::PanelHidden);
     on_main(app, move |app, mtm| {
         match app.get_webview_panel(WINDOW_LABEL) {
             Ok(panel) => panel.hide(), // orderOut:, never close()

@@ -41,8 +41,14 @@ in the spec that implements them.
 | Cached files | (external + purgeable) × page |
 | Total | `hw.memsize` |
 
-Swap: `sysctlbyname("vm.swapusage")` → `xsw_usage`. Swap-out rate: delta of
-`swapouts` from `vm_statistics64`.
+Swap: `sysctlbyname("vm.swapusage")` → `xsw_usage`. Swap-outs
+([SPEC-0004](../specs/SPEC-0004-sampler-and-collectors.md) §3.2):
+
+- `swapouts_total` — `vm_statistics64.swapouts × page`, cumulative **bytes** since
+  boot. This is the health engine's swap input: it computes its windowed rates
+  from it, so skipped or late ticks do not distort them.
+- `swapouts_per_sec` — bytes per second since the previous fast tick (0.0 on the
+  first tick and after wake). Display and logs only, never an engine input.
 
 **Memory pressure** (primary signal):
 

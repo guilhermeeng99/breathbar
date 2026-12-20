@@ -4,10 +4,55 @@
 mod commands;
 mod panel;
 mod panel_geometry;
+mod sampler;
+mod state;
 mod tray;
 
+use std::time::{SystemTime, UNIX_EPOCH};
+
 use log::LevelFilter;
+use tauri::Manager;
 use tauri_plugin_log::{RotationStrategy, Target, TargetKind};
+
+use crate::state::SharedAppState;
+
+/// UTC civil time of a Unix time in milliseconds: (year, month, day, hour,
+/// minute, second, millisecond). Days to civil date: Howard Hinnant's algorithm.
+fn utc_parts(unix_ms: u64) -> (i32, u8, u8, u8, u8, u8, u16) {
+    let ms = (unix_ms % 1000) as u16;
+    let secs = unix_ms / 1000;
+    let days = (secs / 86_400) as i64;
+    let sod = secs % 86_400;
+    let z = days + 719_468;
+    let era = z.div_euclid(146_097);
+    let doe = z.rem_euclid(146_097);
+    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let day = (doy - (153 * mp + 2) / 5 + 1) as u8;
+    let month = if mp < 10 { mp + 3 } else { mp - 9 } as u8;
+    let year = (yoe + era * 400 + i64::from(month <= 2)) as i32;
+    let (hour, minute, second) = ((sod / 3600) as u8, (sod / 60 % 60) as u8, (sod % 60) as u8);
+    (year, month, day, hour, minute, second, ms)
+}
+
+/// `[YYYY-MM-DD][HH:MM:SS.mmm][target][LEVEL] message`, UTC (SPEC-0004 §3.13).
+fn log_format(
+    out: tauri_plugin_log::fern::FormatCallback,
+    message: &std::fmt::Arguments,
+    record: &log::Record,
+) {
+    let unix_ms = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| u64::try_from(d.as_millis()).unwrap_or(0))
+        .unwrap_or(0);
+    let (y, mo, d, h, mi, s, ms) = utc_parts(unix_ms);
+    out.finish(format_args!(
+        "[{y:04}-{mo:02}-{d:02}][{h:02}:{mi:02}:{s:02}.{ms:03}][{}][{}] {message}",
+        record.target(),
+        record.level()
+    ));
+}
 
 /// Local log file + stdout only; no network (SPEC-0001 §3.6, ADR-0005).
 /// User data (home paths, process names) is logged at `Debug` at most.
@@ -28,6 +73,8 @@ fn log_plugin<R: tauri::Runtime>() -> tauri::plugin::TauriPlugin<R> {
         })
         .level_for("tao", LevelFilter::Warn)
         .level_for("wry", LevelFilter::Warn)
+        // Last; no timezone_strategy() after it, which would replace the formatter.
+        .format(log_format)
         .build()
 }
 
@@ -48,8 +95,12 @@ pub fn run() {
         ])
         .setup(|app| {
             log::info!("Breathbar {} started", env!("CARGO_PKG_VERSION"));
+            // Order (SPEC-0004 §3.3): state, panel, tray, then the sampler last,
+            // so everything it touches already exists.
+            app.manage(SharedAppState::default());
             panel::init(app.handle())?;
             tray::create(app.handle())?;
+            sampler::spawn(app.handle(), sampler::LogPublisher)?;
             Ok(())
         });
 
@@ -64,4 +115,26 @@ pub fn run() {
             panel::reopen(handle);
         }
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::utc_parts;
+
+    #[test]
+    fn epoch() {
+        assert_eq!(utc_parts(0), (1970, 1, 1, 0, 0, 0, 0));
+    }
+
+    #[test]
+    fn leap_day() {
+        // 2024-02-29T23:59:59.999Z
+        assert_eq!(utc_parts(1_709_251_199_999), (2024, 2, 29, 23, 59, 59, 999));
+    }
+
+    #[test]
+    fn spec_day() {
+        // 2026-12-20T10:00:00.123Z
+        assert_eq!(utc_parts(1_797_760_800_123), (2026, 12, 20, 10, 0, 0, 123));
+    }
 }

@@ -33,7 +33,8 @@ Source signals (see [metrics collection](../architecture/metrics-collection.md))
 - `pressure_level` — kernel `kern.memorystatus_vm_pressure_level`: 1 normal, 2 warn, 4 critical.
 - `pressure_pct` — `100 − kern.memorystatus_level`.
 - `swap_used` — `vm.swapusage`.
-- `swapout_rate` — Δ`swapouts` × page size per minute, from `host_statistics64`.
+- `swapout_rate` — Δ`swapouts_total` (cumulative swapped-out bytes since boot,
+  `swapouts` × page size from `host_statistics64`; SPEC-0004 §3.2) over the window.
 
 | Level | Condition |
 | --- | --- |

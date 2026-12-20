@@ -1,0 +1,148 @@
+//! AC-11: `execute` with a fake publisher, a fake process runner and the real
+//! `Scheduler` and collectors (they read this Mac).
+
+use std::sync::{Arc, Mutex};
+
+use super::*;
+use crate::sampler::schedule::JobSet;
+use crate::state::AppState;
+
+#[derive(Default)]
+struct Seen {
+    published: Vec<AppState>,
+    /// What the state held when the publisher ran (locked by the publisher).
+    stored_before_publish: Vec<Option<Sample>>,
+    process_used: Vec<u64>,
+}
+
+struct FakePublisher {
+    state: Arc<SharedAppState>,
+    seen: Arc<Mutex<Seen>>,
+    elevate: bool,
+}
+
+impl Publisher for FakePublisher {
+    fn publish(&mut self, snapshot: &AppState) -> bool {
+        // try_lock: a lock still held by the worker would fail here instead of
+        // deadlocking the test.
+        let guard = self
+            .state
+            .try_lock()
+            .expect("publish runs with no lock held");
+        let mut seen = self.seen.lock().unwrap();
+        seen.stored_before_publish.push(guard.latest.clone());
+        seen.published.push(snapshot.clone());
+        self.elevate
+    }
+}
+
+struct FakeProcs(Arc<Mutex<Seen>>);
+
+impl ProcessRunner for FakeProcs {
+    fn refresh(&mut self, used_bytes: u64) {
+        self.0.lock().unwrap().process_used.push(used_bytes);
+    }
+}
+
+type TestWorker = Worker<FakePublisher, FakeProcs>;
+
+fn worker(elevate: bool) -> (TestWorker, Arc<SharedAppState>, Arc<Mutex<Seen>>) {
+    let state = Arc::new(SharedAppState::default());
+    let seen = Arc::new(Mutex::new(Seen::default()));
+    let publisher = FakePublisher {
+        state: Arc::clone(&state),
+        seen: Arc::clone(&seen),
+        elevate,
+    };
+    let w = Worker::new(publisher, FakeProcs(Arc::clone(&seen)), Instant::now());
+    (w, state, seen)
+}
+
+fn plan(jobs: &[Job]) -> Plan {
+    Plan {
+        run: JobSet::of(jobs),
+        ..Plan::default()
+    }
+}
+
+#[test]
+fn start_publishes_nothing_and_first_tick_stores_before_publishing() {
+    let (mut w, state, seen) = worker(false);
+    let start = w.sched.handle(Event::Start, Instant::now());
+    w.execute(Event::Start, start, Duration::ZERO, &state);
+    assert!(seen.lock().unwrap().published.is_empty());
+    std::thread::sleep(Duration::from_millis(50));
+    w.execute(Event::Due, plan(&Job::ALL), Duration::ZERO, &state);
+
+    let seen = seen.lock().unwrap();
+    assert_eq!(seen.published.len(), 1);
+    let published = seen.published[0].latest.clone().expect("a sample");
+    assert_eq!(seen.stored_before_publish[0].as_ref(), Some(&published));
+    assert!(published.disk.is_some(), "both disk reads ran");
+    // Fast ran in this plan: Processes got this plan's `used`.
+    assert_eq!(seen.process_used, vec![published.memory.used]);
+}
+
+#[test]
+fn elevate_is_fed_back_to_the_scheduler() {
+    let (mut w, state, _) = worker(true);
+    assert!(!w.sched.elevated());
+    w.execute(Event::Due, plan(&[Job::Fast]), Duration::ZERO, &state);
+    assert!(w.sched.elevated());
+}
+
+#[test]
+fn processes_without_fast_uses_the_latest_sample() {
+    let (mut w, state, seen) = worker(false);
+    w.execute(Event::Due, plan(&[Job::Fast]), Duration::ZERO, &state);
+    let latest_used = state::lock(&state).latest.as_ref().unwrap().memory.used;
+    w.execute(Event::Due, plan(&[Job::Processes]), Duration::ZERO, &state);
+    assert_eq!(seen.lock().unwrap().process_used, vec![latest_used]);
+}
+
+#[test]
+fn processes_before_any_memory_sample_is_skipped() {
+    let (mut w, state, seen) = worker(false);
+    w.execute(Event::Due, plan(&[Job::Processes]), Duration::ZERO, &state);
+    let seen = seen.lock().unwrap();
+    assert!(seen.process_used.is_empty());
+    assert!(seen.published.is_empty(), "no Sample before Fast succeeded");
+}
+
+#[test]
+fn disk_only_wake_keeps_the_fast_time() {
+    let (mut w, state, seen) = worker(false);
+    w.execute(Event::Due, plan(&[Job::Fast]), Duration::ZERO, &state);
+    w.execute(Event::Due, plan(&[Job::DiskFree]), Duration::ZERO, &state);
+    let seen = seen.lock().unwrap();
+    assert_eq!(seen.published.len(), 2);
+    let a = seen.published[0].latest.as_ref().unwrap();
+    let b = seen.published[1].latest.as_ref().unwrap();
+    assert_eq!(a.at, b.at);
+    assert_eq!(b.disk, None, "None until both disk reads succeeded");
+}
+
+#[test]
+fn sample_line_has_the_documented_fields() {
+    let (mut w, state, _) = worker(false);
+    w.execute(Event::Due, plan(&Job::ALL), Duration::ZERO, &state);
+    let line = sample_line(state::lock(&state).latest.as_ref().unwrap());
+    for key in [
+        "pressure=",
+        "pressure_pct=",
+        "used=",
+        "app=",
+        "wired=",
+        "compressed=",
+        "swap_used=",
+        "swapouts_per_sec=",
+        "cpu=",
+        "thermal=",
+        "low_power=",
+        "available=",
+        "real_free=",
+        "uptime=",
+    ] {
+        assert!(line.contains(key), "{key} missing in {line}");
+    }
+}

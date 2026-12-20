@@ -23,6 +23,32 @@ unblocks. Tick them off in a PR (or tell the agent and it will).
         SPEC-0001 §3.5 (AC-19, and SPEC-0001 AC-6/AC-7).
 - [ ] **Optional, external display:** the panel opens under the icon on it (AC-9).
 
+### SPEC-0004, about 15 minutes
+
+Build the debug app (`bun tauri build --debug`), open
+`src-tauri/target/debug/bundle/macos/Breathbar.app`, and keep the log open:
+`tail -f ~/Library/Logs/io.github.guilhermeeng99.breathbar/Breathbar.log`.
+Log times are UTC.
+
+- [ ] **Activity Monitor › Memory** next to a `sampler: sample` line: the pressure
+      colour matches `pressure=` (green Normal, yellow Warn, red Critical);
+      "Memory Used", "Wired Memory", "Compressed" and "Swap Used" match within
+      ± 5%. Finder › Macintosh HD › Get Info "Available" matches `available=`
+      within 1 GB. Keep both screenshots (AC-5).
+- [ ] **App Nap:** Activity Monitor › CPU, add the "App Nap" column; note what it
+      shows for Breathbar with the panel closed ("No" is a finding, not a
+      failure) (AC-8).
+- [ ] **Sleep and wake, twice:** Apple menu › Sleep, wait 1 minute, wake. The log
+      shows `sampler: paused (will sleep)`, no `sampler: ran` line until
+      `sampler: resumed (did wake)`, then a `sampler: ran [Fast,DiskFree,DiskAvailable…] on=Due`
+      within 2 s (AC-9).
+- [ ] **Low Power Mode:** turn it on in System Settings › Battery, then off. Each
+      time, within 1 s: `sampler: ran [Fast] on=SystemChanged` (or `on=Due`) and a
+      `sampler: sample` line with `low_power=true`, then `false` (AC-10).
+- [ ] **Panel close cadence:** open the panel with the icon, wait 10 s, close it
+      with a click outside. While open, `sampler: ran` lines come every 2 s; after
+      closing, every 5 s again (AC-6, the closing half).
+
 ## Decisions
 
 - [ ] **Q2:** the app icon and the menu bar glyph. The current ones are
