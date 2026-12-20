@@ -6,6 +6,7 @@ import { type Level, openSystemSettings } from "@/lib/ipc";
 import { suggestionFor, verdictSentence } from "@/lib/reasons";
 import { usePanelStore } from "@/stores/panel-store";
 import { LevelShape } from "./level-shape";
+import { QuitSuggestion } from "./quit-suggestion";
 import { useVerdictAnnouncer } from "./use-verdict-announcer";
 
 const WORD_COLOUR: Record<Level, string> = {
@@ -44,18 +45,22 @@ export function VerdictCard() {
   const locale = useLocale();
   const health = usePanelStore((s) => s.snapshot?.health);
   const atUnix = usePanelStore((s) => s.snapshot?.atUnix);
+  const apps = usePanelStore((s) => s.snapshot?.apps);
   const announcement = useVerdictAnnouncer();
   if (!health || atUnix === undefined) return null;
 
   const level = health.verdict;
   const seconds = elapsed(health.sinceUnix, atUnix);
-  const suggestion = suggestionFor(health);
+  const suggestion = suggestionFor(health, apps);
   let action = null;
-  switch (suggestion) {
+  switch (suggestion?.kind) {
     case "storage":
       action = <StorageSuggestion />;
       break;
-    case null:
+    case "quit":
+      action = <QuitSuggestion appKey={suggestion.key} />;
+      break;
+    case undefined:
       break;
   }
 

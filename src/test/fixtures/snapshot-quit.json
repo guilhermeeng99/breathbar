@@ -1,0 +1,247 @@
+{
+  "seq": 12,
+  "atUnix": 1797757200,
+  "health": {
+    "verdict": "ok",
+    "sinceUnix": 1797750000,
+    "reasons": []
+  },
+  "apps": {
+    "status": "ready",
+    "rows": [
+      {
+        "key": "com.example.editor",
+        "name": "Editor",
+        "memoryBytes": 3145728000,
+        "cpuPct": 2.0,
+        "hasIcon": true,
+        "processCount": 1,
+        "processes": [
+          {
+            "pid": 610,
+            "name": "Editor",
+            "memoryBytes": 3145728000,
+            "cpuPct": 2.0
+          }
+        ],
+        "canQuit": true,
+        "ownRow": false,
+        "quit": "quitting",
+        "quitExtra": [],
+        "quitExtraCount": 0
+      },
+      {
+        "key": "com.example.stuck",
+        "name": "Stuck",
+        "memoryBytes": 2936012800,
+        "cpuPct": 1.0,
+        "hasIcon": true,
+        "processCount": 1,
+        "processes": [
+          {
+            "pid": 620,
+            "name": "Stuck",
+            "memoryBytes": 2936012800,
+            "cpuPct": 1.0
+          }
+        ],
+        "canQuit": true,
+        "ownRow": false,
+        "quit": "stillRunning",
+        "quitExtra": [],
+        "quitExtraCount": 0
+      },
+      {
+        "key": "com.example.forcing",
+        "name": "Forcing",
+        "memoryBytes": 2726297600,
+        "cpuPct": 0.5,
+        "hasIcon": true,
+        "processCount": 1,
+        "processes": [
+          {
+            "pid": 630,
+            "name": "Forcing",
+            "memoryBytes": 2726297600,
+            "cpuPct": 0.5
+          }
+        ],
+        "canQuit": true,
+        "ownRow": false,
+        "quit": "forcing",
+        "quitExtra": [],
+        "quitExtraCount": 0
+      },
+      {
+        "key": "com.example.failed",
+        "name": "Failed App",
+        "memoryBytes": 2516582400,
+        "cpuPct": 0.25,
+        "hasIcon": true,
+        "processCount": 1,
+        "processes": [
+          {
+            "pid": 640,
+            "name": "Failed App",
+            "memoryBytes": 2516582400,
+            "cpuPct": 0.25
+          }
+        ],
+        "canQuit": true,
+        "ownRow": false,
+        "quit": "failed",
+        "quitExtra": [],
+        "quitExtraCount": 0
+      },
+      {
+        "key": "com.example.done",
+        "name": "Done App",
+        "memoryBytes": 2306867200,
+        "cpuPct": 0.0,
+        "hasIcon": true,
+        "processCount": 1,
+        "processes": [
+          {
+            "pid": 650,
+            "name": "Done App",
+            "memoryBytes": 2306867200,
+            "cpuPct": 0.0
+          }
+        ],
+        "canQuit": false,
+        "ownRow": false,
+        "quit": "done",
+        "quitExtra": [],
+        "quitExtraCount": 0
+      },
+      {
+        "key": "com.apple.finder",
+        "name": "Finder",
+        "memoryBytes": 2097152000,
+        "cpuPct": 0.0,
+        "hasIcon": true,
+        "processCount": 1,
+        "processes": [
+          {
+            "pid": 660,
+            "name": "Finder",
+            "memoryBytes": 2097152000,
+            "cpuPct": 0.0
+          }
+        ],
+        "canQuit": false,
+        "ownRow": false,
+        "quit": null,
+        "quitExtra": [],
+        "quitExtraCount": 0
+      },
+      {
+        "key": "own:exe:/opt/homebrew/bin/node",
+        "name": "node",
+        "memoryBytes": 1887436800,
+        "cpuPct": 30.0,
+        "hasIcon": false,
+        "processCount": 3,
+        "processes": [
+          {
+            "pid": 670,
+            "name": "node",
+            "memoryBytes": 838860800,
+            "cpuPct": 10.0
+          },
+          {
+            "pid": 671,
+            "name": "node",
+            "memoryBytes": 629145600,
+            "cpuPct": 10.0
+          },
+          {
+            "pid": 672,
+            "name": "node",
+            "memoryBytes": 419430400,
+            "cpuPct": 10.0
+          }
+        ],
+        "canQuit": true,
+        "ownRow": true,
+        "quit": null,
+        "quitExtra": [],
+        "quitExtraCount": 0
+      },
+      {
+        "key": "com.github.electron",
+        "name": "Electron",
+        "memoryBytes": 1677721600,
+        "cpuPct": 5.0,
+        "hasIcon": true,
+        "processCount": 3,
+        "processes": [
+          {
+            "pid": 680,
+            "name": "Electron",
+            "memoryBytes": 943718400,
+            "cpuPct": 3.0
+          },
+          {
+            "pid": 681,
+            "name": "Electron Helper (Renderer)",
+            "memoryBytes": 629145600,
+            "cpuPct": 2.0
+          },
+          {
+            "pid": 682,
+            "name": "git",
+            "memoryBytes": 104857600,
+            "cpuPct": 0.0
+          }
+        ],
+        "canQuit": true,
+        "ownRow": false,
+        "quit": null,
+        "quitExtra": [
+          {
+            "pid": 682,
+            "name": "git",
+            "memoryBytes": 104857600,
+            "cpuPct": 0.0
+          }
+        ],
+        "quitExtraCount": 1
+      }
+    ],
+    "systemBucketBytes": 3221225472,
+    "memoryOrder": [
+      "com.example.editor",
+      "com.example.stuck",
+      "com.example.forcing",
+      "com.example.failed",
+      "com.example.done",
+      "com.apple.finder",
+      "own:exe:/opt/homebrew/bin/node",
+      "com.github.electron"
+    ],
+    "cpuOrder": [
+      "own:exe:/opt/homebrew/bin/node",
+      "com.github.electron",
+      "com.example.editor",
+      "com.example.stuck",
+      "com.example.forcing",
+      "com.example.failed",
+      "com.example.done",
+      "com.apple.finder"
+    ],
+    "appCount": 8,
+    "totalMemoryBytes": 19293798400,
+    "totalCpuPct": 38.75,
+    "systemBucketCpuPct": 5.0,
+    "ramBytes": 17179869184
+  },
+  "storage": {
+    "capacity": 494384795648,
+    "available": 210000000000,
+    "realFree": 180000000000,
+    "forecastDays": null,
+    "level": "ok",
+    "byRealFree": false
+  }
+}

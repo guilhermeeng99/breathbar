@@ -70,8 +70,10 @@ breathbar/
 │   │   ├── forecast_io.rs    # the forecast's impure side: localtime_r, history file
 │   │   ├── notify/           # notification policy (pure) + delivery
 │   │   ├── storage_scan/     # category scanner (M5)
-│   │   ├── apps.rs           # icons (SPEC-0011, M3), quit/force quit and
-│   │   │                     #   deny-list (SPEC-0014, M4); names live in processes/
+│   │   ├── icons/            # app icons (SPEC-0011, M3); names live in processes/
+│   │   ├── quit/             # quit/force quit (SPEC-0014, M4): deny-list, planner and
+│   │   │                     #   state machine (pure), tracker, OS layer (os.rs: the
+│   │   │                     #   only proc_pidinfo/kill/NSRunningApplication caller)
 │   │   ├── i18n.rs           # loads ../locales/*.json
 │   │   └── commands.rs       # #[tauri::command] surface
 │   ├── capabilities/main.json
@@ -152,7 +154,7 @@ Initial command surface:
 | `hide_panel` | Hide the panel (Esc) — M0 |
 | `set_panel_height { height }` | Panel height follows content; Rust clamps and keeps the top edge — M0 |
 | `quit_breathbar` | Quit the app (Quit button, Cmd-Q) — M0 |
-| `quit_app { pid, force }` | Graceful/forced quit with deny-list check |
+| `quit_app { key, force }` | Quit one app row: the WebView sends only the row key; Rust resolves the pids from its own snapshot and re-checks owner, start time and the deny-list. `terminate()` on the main thread for the app's own `NSRunningApplication` instances, `SIGTERM` per pid otherwise; `force` only after `stillRunning`/`failed`. Returns `"sent"`/`"gone"`, rejects with `"denied"`/`"unknownApp"`/`"notOwned"`/`"tooEarly"`/`"failed"`. Panel window only — M4 (SPEC-0014) |
 | `reveal_in_finder { path }` | Storage actions |
 | `open_system_settings { pane }` | `pane: "storage"` (closed enum; SPEC-0019 adds the Full Disk Access pane). Opens System Settings with `NSWorkspace` on the main thread; on success the panel hides (`HideReason::Handoff`); rejects with `"notOpened"` / `"mainThreadUnavailable"` — M3 (SPEC-0012) |
 | `open_activity_monitor` | Launches or brings forward Activity Monitor (footer link); same behaviour — M3 (SPEC-0012) |

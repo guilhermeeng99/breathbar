@@ -176,13 +176,36 @@ main thread (`run_on_main_thread`) for the visible rows only.
 
 ## Quitting apps
 
-- Graceful: `NSRunningApplication::terminate()` (app may ask to save).
-- Force: `forceTerminate()` only after a confirmation and only if the app is still
-  running ~5 s after `terminate()`. There is no public "Not Responding" API, so we
-  do not claim to detect it.
-- Non-GUI user processes: `kill(pid, SIGTERM)`, then `SIGKILL` after confirmation.
-- Only same-user processes. Deny-list: Finder, Dock, WindowServer, loginwindow,
-  SystemUIServer, Breathbar.
+SPEC-0014 (`src-tauri/src/quit/`).
+
+- **Key-based command.** The WebView sends `quit_app { key, force }`, never a pid
+  or a path. Rust takes the row's pids (with start time, `via_host`, ppid) from
+  its own process snapshot and re-checks each one at the moment of acting with
+  `proc_pidinfo(PROC_PIDTBSDINFO)`: not a zombie, `pbi_start_tvsec` equal to the
+  recorded start (pid reuse guard), `pbi_uid == getuid()` (same user only).
+- **Graceful:** `NSRunningApplication::terminate()` (on the main thread) for the
+  pids that are the app's own instances (bundle id = key, or bundle URL =
+  bundle path after `canonicalize` and dropping `/System/Volumes/Data`); the
+  app may ask to save. Its helpers are left to exit with it. Processes of the
+  row that the app did not start (terminal/IDE exception, `via_host`, and not a
+  descendant of a GUI pid) get `SIGTERM`, and only those the confirmation listed.
+  Own rows and rows with no GUI instance: `kill(pid, SIGTERM)` per pid.
+- **Watched pids:** for an app with GUI instances only those and the signalled
+  extra pids decide "still running"; login-item helpers and in-bundle agents
+  may outlive the app without blocking it or being force-killed.
+- **Force:** only after a confirmation and only when Rust's tracker says the
+  app is still running ≥ 5 s after the request (`stillRunning`/`failed`). There
+  is no public "Not Responding" API, so we do not claim to detect it.
+  `forceTerminate()` was observed to deliver `SIGTERM` (exit status 143, macOS
+  27), so the GUI pids get `SIGKILL` 3 s later if still alive (thread
+  `quit-escalate`), each re-checked with the filter immediately before the
+  signal; other force targets (watched pids and their descendants) get `SIGKILL`.
+- **Deny-list** (`quit/deny.rs`): Finder, Dock, SystemUIServer, loginwindow by
+  bundle id or executable name, WindowServer, Breathbar (identifier or own
+  pid), pid ≤ 1, anything under `/System/`, `/usr/libexec/`, `/usr/sbin/`,
+  `/sbin/` except apps in `System/Applications/` or
+  `System/Library/CoreServices/Applications/` (also inside a cryptex, so
+  Safari stays quittable), and own rows of shared `.xpc` services.
 
 ## Out of scope for v1
 

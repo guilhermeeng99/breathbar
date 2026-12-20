@@ -62,7 +62,12 @@
             "memoryBytes": 1048576000,
             "cpuPct": 0.0
           }
-        ]
+        ],
+        "canQuit": true,
+        "ownRow": false,
+        "quit": null,
+        "quitExtra": [],
+        "quitExtraCount": 0
       },
       {
         "key": "com.example.visualstudiocode",
@@ -78,7 +83,12 @@
             "memoryBytes": 4094689280,
             "cpuPct": 1.5
           }
-        ]
+        ],
+        "canQuit": true,
+        "ownRow": false,
+        "quit": null,
+        "quitExtra": [],
+        "quitExtraCount": 0
       },
       {
         "key": "com.example.adobecreativecloudhelperservicewithaverylongname",
@@ -94,7 +104,12 @@
             "memoryBytes": 3995074560,
             "cpuPct": 3.25
           }
-        ]
+        ],
+        "canQuit": true,
+        "ownRow": false,
+        "quit": null,
+        "quitExtra": [],
+        "quitExtraCount": 0
       },
       {
         "key": "com.example.spotify",
@@ -110,7 +125,12 @@
             "memoryBytes": 3895459840,
             "cpuPct": 12.5
           }
-        ]
+        ],
+        "canQuit": true,
+        "ownRow": false,
+        "quit": null,
+        "quitExtra": [],
+        "quitExtraCount": 0
       },
       {
         "key": "com.example.xcode",
@@ -126,7 +146,12 @@
             "memoryBytes": 3795845120,
             "cpuPct": 0.5
           }
-        ]
+        ],
+        "canQuit": true,
+        "ownRow": false,
+        "quit": null,
+        "quitExtra": [],
+        "quitExtraCount": 0
       },
       {
         "key": "exe:/usr/local/bin/safari",
@@ -142,7 +167,12 @@
             "memoryBytes": 3696230400,
             "cpuPct": 0.0
           }
-        ]
+        ],
+        "canQuit": true,
+        "ownRow": false,
+        "quit": null,
+        "quitExtra": [],
+        "quitExtraCount": 0
       },
       {
         "key": "com.example.mail",
@@ -158,7 +188,12 @@
             "memoryBytes": 3596615680,
             "cpuPct": 1.5
           }
-        ]
+        ],
+        "canQuit": true,
+        "ownRow": false,
+        "quit": null,
+        "quitExtra": [],
+        "quitExtraCount": 0
       },
       {
         "key": "com.example.finder",
@@ -174,7 +209,12 @@
             "memoryBytes": 3497000960,
             "cpuPct": 3.25
           }
-        ]
+        ],
+        "canQuit": true,
+        "ownRow": false,
+        "quit": null,
+        "quitExtra": [],
+        "quitExtraCount": 0
       },
       {
         "key": "com.example.microsoftteams",
@@ -190,7 +230,12 @@
             "memoryBytes": 3397386240,
             "cpuPct": 12.5
           }
-        ]
+        ],
+        "canQuit": true,
+        "ownRow": false,
+        "quit": null,
+        "quitExtra": [],
+        "quitExtraCount": 0
       },
       {
         "key": "com.example.zoom",
@@ -206,7 +251,12 @@
             "memoryBytes": 3297771520,
             "cpuPct": 0.5
           }
-        ]
+        ],
+        "canQuit": true,
+        "ownRow": false,
+        "quit": null,
+        "quitExtra": [],
+        "quitExtraCount": 0
       },
       {
         "key": "exe:/usr/local/bin/notion",
@@ -222,7 +272,12 @@
             "memoryBytes": 3198156800,
             "cpuPct": 0.0
           }
-        ]
+        ],
+        "canQuit": true,
+        "ownRow": false,
+        "quit": null,
+        "quitExtra": [],
+        "quitExtraCount": 0
       },
       {
         "key": "com.example.figma",
@@ -238,7 +293,12 @@
             "memoryBytes": 3098542080,
             "cpuPct": 1.5
           }
-        ]
+        ],
+        "canQuit": true,
+        "ownRow": false,
+        "quit": null,
+        "quitExtra": [],
+        "quitExtraCount": 0
       },
       {
         "key": "com.example.dockerdesktop",
@@ -254,7 +314,12 @@
             "memoryBytes": 2998927360,
             "cpuPct": 3.25
           }
-        ]
+        ],
+        "canQuit": true,
+        "ownRow": false,
+        "quit": null,
+        "quitExtra": [],
+        "quitExtraCount": 0
       },
       {
         "key": "com.example.terminal",
@@ -270,7 +335,12 @@
             "memoryBytes": 2899312640,
             "cpuPct": 12.5
           }
-        ]
+        ],
+        "canQuit": true,
+        "ownRow": false,
+        "quit": null,
+        "quitExtra": [],
+        "quitExtraCount": 0
       },
       {
         "key": "com.example.messages",
@@ -286,7 +356,12 @@
             "memoryBytes": 2799697920,
             "cpuPct": 0.5
           }
-        ]
+        ],
+        "canQuit": true,
+        "ownRow": false,
+        "quit": null,
+        "quitExtra": [],
+        "quitExtraCount": 0
       },
       {
         "key": "exe:/usr/local/bin/photos",
@@ -302,7 +377,12 @@
             "memoryBytes": 2700083200,
             "cpuPct": 0.0
           }
-        ]
+        ],
+        "canQuit": true,
+        "ownRow": false,
+        "quit": null,
+        "quitExtra": [],
+        "quitExtraCount": 0
       },
       {
         "key": "com.example.music",
@@ -318,7 +398,12 @@
             "memoryBytes": 2600468480,
             "cpuPct": 1.5
           }
-        ]
+        ],
+        "canQuit": true,
+        "ownRow": false,
+        "quit": null,
+        "quitExtra": [],
+        "quitExtraCount": 0
       },
       {
         "key": "com.example.preview",
@@ -334,7 +419,12 @@
             "memoryBytes": 2500853760,
             "cpuPct": 3.25
           }
-        ]
+        ],
+        "canQuit": true,
+        "ownRow": false,
+        "quit": null,
+        "quitExtra": [],
+        "quitExtraCount": 0
       },
       {
         "key": "com.example.calendar",
@@ -350,7 +440,12 @@
             "memoryBytes": 2401239040,
             "cpuPct": 12.5
           }
-        ]
+        ],
+        "canQuit": true,
+        "ownRow": false,
+        "quit": null,
+        "quitExtra": [],
+        "quitExtraCount": 0
       },
       {
         "key": "com.example.notes",
@@ -366,7 +461,12 @@
             "memoryBytes": 2301624320,
             "cpuPct": 0.5
           }
-        ]
+        ],
+        "canQuit": true,
+        "ownRow": false,
+        "quit": null,
+        "quitExtra": [],
+        "quitExtraCount": 0
       },
       {
         "key": "exe:/usr/local/bin/discord",
@@ -382,7 +482,12 @@
             "memoryBytes": 2202009600,
             "cpuPct": 25.5
           }
-        ]
+        ],
+        "canQuit": true,
+        "ownRow": false,
+        "quit": null,
+        "quitExtra": [],
+        "quitExtraCount": 0
       },
       {
         "key": "com.example.obsidian",
@@ -398,7 +503,12 @@
             "memoryBytes": 2102394880,
             "cpuPct": 40.0
           }
-        ]
+        ],
+        "canQuit": true,
+        "ownRow": false,
+        "quit": null,
+        "quitExtra": [],
+        "quitExtraCount": 0
       },
       {
         "key": "com.example.postman",
@@ -414,7 +524,12 @@
             "memoryBytes": 2002780160,
             "cpuPct": 8.75
           }
-        ]
+        ],
+        "canQuit": true,
+        "ownRow": false,
+        "quit": null,
+        "quitExtra": [],
+        "quitExtraCount": 0
       },
       {
         "key": "com.example.telegram",
@@ -430,7 +545,12 @@
             "memoryBytes": 1903165440,
             "cpuPct": 15.0
           }
-        ]
+        ],
+        "canQuit": true,
+        "ownRow": false,
+        "quit": null,
+        "quitExtra": [],
+        "quitExtraCount": 0
       },
       {
         "key": "com.example.whatsapp",
@@ -446,7 +566,12 @@
             "memoryBytes": 1803550720,
             "cpuPct": 60.25
           }
-        ]
+        ],
+        "canQuit": true,
+        "ownRow": false,
+        "quit": null,
+        "quitExtra": [],
+        "quitExtraCount": 0
       }
     ],
     "systemBucketBytes": 2726297600,

@@ -33,6 +33,8 @@ pub enum Footprint {
 #[derive(Clone, Debug)]
 pub struct RawProc {
     pub pid: i32,
+    /// sysinfo `start_time()` (Unix seconds); 0 when not enumerated.
+    pub start: u64,
     pub ppid: Option<i32>,
     pub path: Option<PathBuf>,
     pub responsible: Responsible,
@@ -132,10 +134,12 @@ impl Ctx<'_> {
         }
     }
 
-    /// §3.4 steps 1–4. `depth` bounds the XPC rule's look at the responsible process.
-    fn classify(&mut self, p: &RawProc, depth: u8) -> Row {
+    /// §3.4 steps 1–4. `depth` bounds the XPC rule's look at the responsible
+    /// process. The flag is SPEC-0014's `via_host`: true exactly on the
+    /// terminal/IDE exception's `main_bundle` arm.
+    fn classify(&mut self, p: &RawProc, depth: u8) -> (Row, bool) {
         let Some(host) = self.host_bundle(p) else {
-            return Self::exe_row(p, false);
+            return (Self::exe_row(p, false), false);
         };
         let host_is_dev = self
             .bundles
@@ -145,11 +149,11 @@ impl Ctx<'_> {
             .is_some_and(is_dev_host);
         let outside = p.path.as_deref().is_none_or(|exe| !is_inside(&host, exe));
         if !(host_is_dev && outside) {
-            return self.app_row(host);
+            return (self.app_row(host), false);
         }
         // Terminal/IDE exception (§3.5).
         if let Some(app) = p.path.as_deref().and_then(main_bundle) {
-            return self.app_row(app);
+            return (self.app_row(app), true);
         }
         // XPC services join their responsible process's own row, if it is one.
         if depth == 0
@@ -157,12 +161,12 @@ impl Ctx<'_> {
             && let Responsible::Pid(r) = p.responsible
             && let Some(rp) = self.by_pid.get(&r).copied().filter(|rp| rp.pid != p.pid)
         {
-            let row = self.classify(rp, depth + 1);
+            let (row, _) = self.classify(rp, depth + 1);
             if row.own_row {
-                return row;
+                return (row, false);
             }
         }
-        Self::exe_row(p, true)
+        (Self::exe_row(p, true), false)
     }
 }
 
@@ -193,7 +197,7 @@ pub fn group(
         };
         totals.readable_count += 1;
         totals.readable_bytes = totals.readable_bytes.saturating_add(bytes);
-        let row = ctx.classify(p, 0);
+        let (row, via_host) = ctx.classify(p, 0);
         let (usage, raw) = rows.entry(row.key.clone()).or_insert_with(|| {
             let usage = AppUsage {
                 key: row.key,
@@ -211,11 +215,16 @@ pub fn group(
         usage.pids.push(p.pid);
         usage.memory_bytes = usage.memory_bytes.saturating_add(bytes);
         *raw += p.cpu_raw.max(0.0);
+        let main_exe = is_main_exe(usage.bundle_path.as_deref(), p.path.as_deref());
         usage.processes.push(ProcUsage {
             pid: p.pid,
             name: p.path.as_deref().map_or_else(|| p.name.clone(), file_name),
             memory_bytes: bytes,
             cpu_pct: p.cpu_raw.max(0.0),
+            start_secs: p.start,
+            via_host,
+            ppid: p.ppid,
+            main_exe,
         });
     }
     let cpus = logical_cpus.max(1) as f32;
@@ -234,6 +243,14 @@ pub fn group(
     apps.sort_by(by_memory);
     totals.system_bucket_bytes = used_bytes.saturating_sub(totals.readable_bytes);
     (apps, totals)
+}
+
+/// `exe` is `<bundle>/Contents/MacOS/<file>` (SPEC-0014 §3.2 `main_exe`).
+pub fn is_main_exe(bundle: Option<&Path>, exe: Option<&Path>) -> bool {
+    let (Some(bundle), Some(exe)) = (bundle, exe) else {
+        return false;
+    };
+    exe.parent() == Some(bundle.join("Contents").join("MacOS").as_path())
 }
 
 /// The parent chain of `p`, nearest first: at most `MAX_PPID_HOPS` ancestors,

@@ -67,7 +67,10 @@ export type ProcessRowDto = {
   cpuPct: number;
 };
 
-/** `panel_dto/apps.rs`, owned by SPEC-0011. */
+/** Rust's quit tracker phase for a row (SPEC-0014 §3.5). */
+export type QuitPhase = "quitting" | "stillRunning" | "forcing" | "failed" | "done";
+
+/** `panel_dto/apps.rs`, owned by SPEC-0011 (quit fields: SPEC-0014 §3.2). */
 export type AppRowDto = {
   key: string;
   name: string;
@@ -79,6 +82,15 @@ export type AppRowDto = {
   processCount: number;
   /** ≤ 20: the top 10 by memory ∪ the top 10 by CPU, memory order. */
   processes: ProcessRowDto[];
+  /** Not deny-listed and not `done`: the row may show quit controls. */
+  canQuit: boolean;
+  /** Terminal/IDE own row: the confirmation lists its processes. */
+  ownRow: boolean;
+  /** `null` when no quit is in progress. */
+  quit: QuitPhase | null;
+  /** App rows: processes the graceful quit also asks to end (≤ 5). */
+  quitExtra: ProcessRowDto[];
+  quitExtraCount: number;
 };
 
 export type TopAppsDto = {
@@ -174,4 +186,14 @@ export function openSystemSettings(pane: SettingsPane): Promise<void> {
 /** Opens Activity Monitor; Rust hides the panel on success. */
 export function openActivityMonitor(): Promise<void> {
   return invoke<void>("open_activity_monitor");
+}
+
+/** `quit_app`'s answer (SPEC-0014 §3.6). */
+export type QuitOutcome = "sent" | "gone";
+/** `quit_app`'s error, the value the promise rejects with. */
+export type QuitError = "denied" | "unknownApp" | "notOwned" | "tooEarly" | "failed";
+
+/** Asks Rust to quit the row `key`; `force` only after "ainda está aberto". */
+export function quitApp(key: string, force: boolean): Promise<QuitOutcome> {
+  return invoke<QuitOutcome>("quit_app", { key, force });
 }

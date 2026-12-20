@@ -42,6 +42,42 @@
     "pending": "Medindo os apps…",
     "unavailable": "Não foi possível listar os apps agora."
   },
+  "quit": {
+    "hover": "Sair",
+    "action": "Sair do {app}",
+    "actionsLabel": "Ações de {app}",
+    "confirm": {
+      "title": "Sair do {app}?",
+      "app": "O app vai fechar normalmente. Se tiver algo sem salvar, ele mesmo vai perguntar.",
+      "processes": {
+        "one": "O Breathbar vai pedir para este processo encerrar:",
+        "other": "O Breathbar vai pedir para estes {count} processos encerrarem:"
+      },
+      "cancel": "Cancelar",
+      "ok": "Sair"
+    },
+    "status": {
+      "quitting": "Saindo…",
+      "stillRunning": "{app} ainda está aberto. Se ele estiver pedindo para salvar, responda na janela dele.",
+      "forcing": "Encerrando…",
+      "failed": "Não consegui encerrar {app}. Tente pelo Monitor de Atividade."
+    },
+    "done": "{app} fechou.",
+    "force": {
+      "open": "Forçar saída…",
+      "keepOpen": "Deixar aberto",
+      "title": "Forçar a saída do {app}?",
+      "body": "Tudo o que não foi salvo nele será perdido.",
+      "ok": "Forçar saída"
+    },
+    "error": {
+      "gone": "{app} já fechou.",
+      "denied": "O Breathbar não fecha este app.",
+      "notOwned": "Este app é de outro usuário do Mac.",
+      "failed": "Não consegui pedir para {app} sair."
+    },
+    "processLine": "{name} (processo {pid})"
+  },
   "panel": {
     "loading": "Lendo os dados do seu Mac…",
     "error": "Não consegui ler os dados agora. Vou tentar de novo em instantes.",

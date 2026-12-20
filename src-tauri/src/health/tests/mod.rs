@@ -76,6 +76,10 @@ pub fn app(key: &str, name: &str, pid: i32, memory_bytes: u64, cpu_pct: f32) -> 
             name: name.into(),
             memory_bytes,
             cpu_pct,
+            start_secs: 1,
+            via_host: false,
+            ppid: Some(1),
+            main_exe: false,
         }],
     }
 }

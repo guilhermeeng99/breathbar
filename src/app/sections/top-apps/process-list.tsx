@@ -3,21 +3,17 @@ import type { AppRowDto } from "@/lib/ipc";
 import { type Dimension, moreText, processList, valueOf, valueText } from "@/lib/top-apps";
 
 type Props = {
-  id: string;
   row: AppRowDto;
   dim: Dimension;
-  hidden: boolean;
 };
 
-/** An expanded app's processes (FR-15, SPEC-0011 §3.1 rule 9). */
-export function ProcessList({ id, row, dim, hidden }: Props) {
+/** An expanded app's processes (FR-15, SPEC-0011 §3.1 rule 9), inside the row's region. */
+export function ProcessList({ row, dim }: Props) {
   const t = useT();
   const locale = useLocale();
   const { rows, more } = processList(row, dim);
   return (
     <ul
-      id={id}
-      hidden={hidden}
       className="apps-processes"
       aria-label={t("apps.processes.label", { app: row.name })}
     >

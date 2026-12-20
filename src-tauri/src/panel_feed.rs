@@ -3,6 +3,7 @@
 //! pure functions over a `SnapshotSink`, so tests use a fake emitter.
 
 use std::path::Path;
+use std::time::Instant;
 
 use tauri::{AppHandle, Emitter, Manager};
 
@@ -10,6 +11,7 @@ use crate::health::{HealthReport, Level};
 use crate::panel::WINDOW_LABEL;
 use crate::panel_dto::{self, PanelSnapshot};
 use crate::processes::ProcessSnapshot;
+use crate::quit::{self, QuitInputs};
 use crate::sampler::Sample;
 use crate::state::{self, AppState, PanelSource, SharedAppState};
 use crate::tray::{ForcedLevel, shown_report};
@@ -47,8 +49,21 @@ pub fn record(
     state.panel_seq
 }
 
+/// The quit inputs for one snapshot: refreshes the tracker (SPEC-0014 §3.5).
+/// Only for a shown panel: `get_snapshot` and the visible emit path.
+fn quit_inputs(app: &AppHandle) -> QuitInputs {
+    QuitInputs {
+        phases: quit::tracker(app)
+            .map(|t| quit::view(&t, Instant::now()))
+            .unwrap_or_default(),
+        deny: quit::deny_context(app),
+    }
+}
+
 /// Builds and sends one snapshot when the panel is `visible` and no fixture
-/// is set. Otherwise nothing is built (NFR-1). Returns whether it sent.
+/// is set. Otherwise nothing is built (NFR-1), and `quit` is never called.
+/// Returns whether it sent.
+#[allow(clippy::too_many_arguments)]
 pub fn emit_live(
     visible: bool,
     fixture_mode: bool,
@@ -56,6 +71,7 @@ pub fn emit_live(
     state: &AppState,
     report: &HealthReport,
     seq: u64,
+    quit: impl FnOnce() -> QuitInputs,
     sink: &impl SnapshotSink,
 ) -> bool {
     if !visible || fixture_mode {
@@ -66,7 +82,15 @@ pub fn emit_live(
     };
     let procs = state.processes.as_ref();
     let shown = shown_report(forced, report, procs);
-    let snap = panel_dto::build(sample, procs, state.processes_unavailable, &shown, seq);
+    let quit = quit();
+    let snap = panel_dto::build(
+        sample,
+        procs,
+        state.processes_unavailable,
+        &shown,
+        seq,
+        &quit,
+    );
     match sink.send(&snap) {
         Ok(()) => {
             log::debug!("panel: health:update seq={seq} apps={}", snap.app_rows());
@@ -85,6 +109,7 @@ pub fn snapshot_for(
     fixture: Option<&PanelSnapshot>,
     forced: Option<Level>,
     state: &AppState,
+    quit: impl FnOnce() -> QuitInputs,
 ) -> Option<PanelSnapshot> {
     if let Some(f) = fixture {
         return Some(PanelSnapshot {
@@ -103,6 +128,7 @@ pub fn snapshot_for(
         state.processes_unavailable,
         &shown,
         state.panel_seq,
+        &quit(),
     ))
 }
 
@@ -112,7 +138,7 @@ pub fn get_snapshot(app: &AppHandle, shared: &SharedAppState) -> Option<PanelSna
     let forced = app.try_state::<ForcedLevel>().and_then(|f| f.0);
     let fixture = fixture.as_ref().and_then(|f| f.0.as_ref());
     if fixture.is_some() {
-        return snapshot_for(fixture, forced, &AppState::default());
+        return snapshot_for(fixture, forced, &AppState::default(), || quit_inputs(app));
     }
     let state = {
         let guard = state::lock(shared);
@@ -124,7 +150,30 @@ pub fn get_snapshot(app: &AppHandle, shared: &SharedAppState) -> Option<PanelSna
             ..AppState::default()
         }
     };
-    snapshot_for(None, forced, &state)
+    // Outside the AppState lock (SPEC-0014 §3.5).
+    snapshot_for(None, forced, &state, || quit_inputs(app))
+}
+
+/// The visible `health:update` path (publisher): same inputs as `get_snapshot`.
+pub fn emit_for(
+    app: &AppHandle,
+    visible: bool,
+    fixture: bool,
+    forced: Option<Level>,
+    state: &AppState,
+    report: &HealthReport,
+    seq: u64,
+) -> bool {
+    emit_live(
+        visible,
+        fixture,
+        forced,
+        state,
+        report,
+        seq,
+        || quit_inputs(app),
+        app,
+    )
 }
 
 /// Parses a fixture file into a snapshot.

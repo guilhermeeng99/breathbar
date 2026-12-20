@@ -53,7 +53,12 @@
             "memoryBytes": 2254857830,
             "cpuPct": 20.5
           }
-        ]
+        ],
+        "canQuit": false,
+        "ownRow": false,
+        "quit": null,
+        "quitExtra": [],
+        "quitExtraCount": 0
       },
       {
         "key": "com.example.longname",
@@ -69,7 +74,12 @@
             "memoryBytes": 1610612736,
             "cpuPct": 0.0
           }
-        ]
+        ],
+        "canQuit": true,
+        "ownRow": false,
+        "quit": null,
+        "quitExtra": [],
+        "quitExtraCount": 0
       }
     ],
     "systemBucketBytes": 3221225472,

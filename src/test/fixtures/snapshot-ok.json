@@ -35,7 +35,12 @@
             "memoryBytes": 1048576000,
             "cpuPct": 0.0
           }
-        ]
+        ],
+        "canQuit": true,
+        "ownRow": false,
+        "quit": null,
+        "quitExtra": [],
+        "quitExtraCount": 0
       },
       {
         "key": "com.example.visualstudiocode",
@@ -51,7 +56,12 @@
             "memoryBytes": 4094689280,
             "cpuPct": 1.5
           }
-        ]
+        ],
+        "canQuit": true,
+        "ownRow": false,
+        "quit": null,
+        "quitExtra": [],
+        "quitExtraCount": 0
       },
       {
         "key": "com.example.slack",
@@ -67,7 +77,12 @@
             "memoryBytes": 3995074560,
             "cpuPct": 3.25
           }
-        ]
+        ],
+        "canQuit": true,
+        "ownRow": false,
+        "quit": null,
+        "quitExtra": [],
+        "quitExtraCount": 0
       },
       {
         "key": "com.example.spotify",
@@ -83,7 +98,12 @@
             "memoryBytes": 3895459840,
             "cpuPct": 12.5
           }
-        ]
+        ],
+        "canQuit": true,
+        "ownRow": false,
+        "quit": null,
+        "quitExtra": [],
+        "quitExtraCount": 0
       },
       {
         "key": "com.example.xcode",
@@ -99,7 +119,12 @@
             "memoryBytes": 3795845120,
             "cpuPct": 0.5
           }
-        ]
+        ],
+        "canQuit": true,
+        "ownRow": false,
+        "quit": null,
+        "quitExtra": [],
+        "quitExtraCount": 0
       },
       {
         "key": "exe:/usr/local/bin/safari",
@@ -115,7 +140,12 @@
             "memoryBytes": 3696230400,
             "cpuPct": 0.0
           }
-        ]
+        ],
+        "canQuit": true,
+        "ownRow": false,
+        "quit": null,
+        "quitExtra": [],
+        "quitExtraCount": 0
       }
     ],
     "systemBucketBytes": 3221225472,

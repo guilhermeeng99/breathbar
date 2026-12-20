@@ -13,6 +13,11 @@ describe("primitives (AC-12)", () => {
     expect(button).toHaveClass("bb-hit", "bb-button", "bb-button--link");
   });
 
+  it("Button has a danger variant (SPEC-0014 §3.7)", () => {
+    render(<Button variant="danger">Force</Button>);
+    expect(screen.getByRole("button", { name: "Force" })).toHaveClass("bb-button--danger");
+  });
+
   it("Section is labelled by its h2", () => {
     render(
       <Section id="apps-title" title="Who uses most" actions={<Button>Switch</Button>}>

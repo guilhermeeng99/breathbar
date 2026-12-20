@@ -41,6 +41,11 @@ fn xcode_git_from_terminal_joins_xcode_and_clt_git_is_own() {
     let row = row_of(&apps, 701);
     assert_eq!(row.key, "com.apple.dt.xcode");
     assert!(!row.own_row);
+    assert!(
+        row.processes[0].via_host,
+        "SPEC-0014: git joined via the exception"
+    );
+    assert!(!row.processes[0].main_exe);
     assert!(!row_of(&apps, 700).pids.contains(&701));
 
     let xcode = proc_(
@@ -60,6 +65,13 @@ fn xcode_git_from_terminal_joins_xcode_and_clt_git_is_own() {
         .collect();
     assert_eq!(xcode_rows.len(), 1);
     assert_eq!(xcode_rows[0].pids, vec![701, 702]);
+    let xcode_main = xcode_rows[0]
+        .processes
+        .iter()
+        .find(|p| p.pid == 702)
+        .unwrap();
+    assert!(xcode_main.main_exe && !xcode_main.via_host);
+    assert_eq!(xcode_main.ppid, Some(1));
     let clt = row_of(&apps, 703);
     assert_eq!(
         clt.key,
@@ -101,6 +113,16 @@ fn electron_from_terminal_is_one_electron_row() {
     assert_eq!(row.name, "Electron");
     assert_eq!(row.pids, vec![800, 801, 802]);
     assert!(!row.own_row);
+    // SPEC-0014 §3.2: every pid came through the exception; only the main
+    // executable predicts a GUI pid.
+    assert!(row.processes.iter().all(|p| p.via_host));
+    let main: Vec<i32> = row
+        .processes
+        .iter()
+        .filter(|p| p.main_exe)
+        .map(|p| p.pid)
+        .collect();
+    assert_eq!(main, vec![800]);
     // No own row carries a bundle path.
     assert!(apps.iter().all(|a| a.key.starts_with("own:") == a.own_row));
     assert!(

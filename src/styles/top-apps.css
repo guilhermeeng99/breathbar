@@ -181,6 +181,70 @@
   white-space: nowrap;
 }
 
+/* SPEC-0014: the expanded region (quit actions, then processes). */
+.apps-region {
+  grid-column: 2 / -1;
+}
+
+/* The pointer shortcut: over the bar's column, revealed on row hover. */
+.quit-hover {
+  grid-column: 3;
+  grid-row: 1;
+  justify-self: end;
+  position: relative;
+  min-height: var(--bb-hit);
+  padding: 0 0.5rem;
+  border: 0;
+  border-radius: 6px;
+  background: var(--bb-button);
+  color: var(--bb-fg);
+  font: inherit;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--bb-duration);
+}
+
+.apps-row:hover .quit-hover {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.quit-hover:hover {
+  background: var(--bb-button-hover);
+}
+
+.quit-status {
+  grid-column: 2 / -1;
+  margin: 0;
+  color: var(--bb-fg);
+}
+
+.quit-status[data-failed] {
+  color: var(--bb-level-critical);
+}
+
+.apps-quit {
+  padding: 0.25rem 0;
+}
+
+.quit-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.quit-processes {
+  margin: 0;
+  padding: 0 0 0 1rem;
+}
+
+.quit-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.25rem;
+}
+
 @media (prefers-contrast: more) {
   .apps-switch-option:has(input:checked) {
     border: 2px solid var(--bb-fg);

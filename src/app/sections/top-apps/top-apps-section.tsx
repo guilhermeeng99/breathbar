@@ -17,7 +17,7 @@ import {
 } from "@/lib/top-apps";
 import { useAppIconsStore } from "@/stores/app-icons-store";
 import { usePanelStore } from "@/stores/panel-store";
-import { AggregateRow, AppRow } from "./app-row";
+import { AggregateRow, AppRow, isExpandable } from "./app-row";
 import { DimensionSwitch } from "./dimension-switch";
 
 /** Rule 8: the rows and automatic dimension captured when the freeze began. */
@@ -124,7 +124,8 @@ export function TopAppsSection() {
     if (next instanceof Node && !event.currentTarget.contains(next)) lastFocus.current = null;
   };
 
-  const buttonKeys = rows.filter((r) => r.processCount >= 2).map((r) => r.key);
+  const buttonKeys = rows.filter(isExpandable).map((r) => r.key);
+  const present = new Set(ready?.rows.map((r) => r.key));
   const stop = activeKey !== null && buttonKeys.includes(activeKey) ? activeKey : buttonKeys[0];
   const max = barMax(rows, dim);
   const rest = ready ? others(ready, dim, rows) : null;
@@ -161,6 +162,7 @@ export function TopAppsSection() {
                 onFocusedUnmount={onFocusedUnmount}
                 tabIndex={row.key === stop ? 0 : -1}
                 idBase={`${uid}-r${i}`}
+                missing={!present.has(row.key)}
               />
             ))}
             {rest && (

@@ -135,7 +135,13 @@ is not shown in the list (technical word, §6). Hidden when OK and replaced by
 - "macOS (sistema)" reads "cerca de 3,4 GB" / "about 3.4 GB" (an approximate
   value); in memory it is always shown and reads "não medido agora" / "not
   measured right now" when it is 0 (SPEC-0011 §3.1).
-- Row hover reveals **Sair** (FR-30). Chevron expands helper processes (FR-15).
+- Row hover reveals **Sair** (FR-30), a pointer shortcut. Every app row has a
+  chevron (SPEC-0014): its expanded region starts with an action bar
+  **Sair do {app}** (the keyboard and VoiceOver path), then the helper
+  processes (FR-15). Sair opens an inline confirmation ("Sair do {app}?",
+  focus on **Cancelar**, Esc cancels); a status line under the name says
+  "Saindo…", "{app} fechou." or, after ~5 s, "ainda está aberto" with
+  **Forçar saída…** (second confirmation, red button) and **Deixar aberto**.
 - Rows "Outros apps", "macOS (sistema)", Breathbar itself and any deny-listed app
   (FR-32) show no **Sair**.
 - Breathbar appears in the list like any other app — honesty over vanity.

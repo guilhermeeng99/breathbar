@@ -5,7 +5,7 @@ mod bundle;
 mod ffi;
 mod group;
 pub mod hosts;
-mod paths;
+pub mod paths;
 
 #[cfg(test)]
 mod live_tests;
@@ -74,6 +74,17 @@ pub struct ProcUsage {
     pub memory_bytes: u64,
     /// cpu_raw / logical CPUs, 0..=100 of the whole Mac.
     pub cpu_pct: f32,
+    /// sysinfo `start_time()` = `proc_bsdinfo.pbi_start_tvsec` (SPEC-0014 §3.2):
+    /// the pid-reuse guard of a quit.
+    pub start_secs: u64,
+    /// Joined this app row through the terminal/IDE exception (SPEC-0005
+    /// §3.4 step 3): a process the app did not launch.
+    pub via_host: bool,
+    /// `RawProc.ppid`; tells a GUI pid's descendants apart (SPEC-0014 §3.4).
+    pub ppid: Option<i32>,
+    /// The executable is `<row's bundle_path>/Contents/MacOS/<file>`: a
+    /// predicted GUI pid (SPEC-0014 §3.2).
+    pub main_exe: bool,
 }
 
 // Consumers arrive with SPEC-0006 (tooltip), SPEC-0007 and SPEC-0011.
@@ -252,6 +263,7 @@ impl ProcessSampler {
             (meta.cpu_ms, meta.at, meta.last_raw, meta.seen) = (cpu_ms, now, raw, true);
             procs.push(RawProc {
                 pid,
+                start,
                 ppid: proc_.parent().map(|p| p.as_u32() as i32),
                 path: meta.path.clone(),
                 responsible: meta.responsible,
@@ -272,6 +284,7 @@ impl ProcessSampler {
             .collect();
         procs.extend(missing.into_iter().map(|pid| RawProc {
             pid,
+            start: 0,
             ppid: None,
             path: ffi::pid_path(pid),
             responsible: Responsible::Unknown,

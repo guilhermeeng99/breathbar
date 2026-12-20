@@ -4,6 +4,7 @@
 use crate::panel::{self, HideReason};
 use crate::panel_dto::PanelSnapshot;
 use crate::panel_feed;
+use crate::quit::{self, QuitError, QuitOutcome, QuitTracker};
 use crate::settings::apply::SettingsError;
 use crate::settings::{self, SettingsPatch, SettingsView};
 use crate::settings_window;
@@ -80,4 +81,17 @@ pub fn get_snapshot(
             .map_or("none".to_owned(), |s| format!("seq={}", s.seq))
     );
     snapshot
+}
+
+/// Quits one app row (SPEC-0014 §3.6). The WebView sends only the row's key
+/// and `force`; Rust resolves and re-checks the pids.
+#[tauri::command]
+pub async fn quit_app(
+    app: tauri::AppHandle,
+    state: tauri::State<'_, SharedAppState>,
+    tracker: tauri::State<'_, QuitTracker>,
+    key: String,
+    force: bool,
+) -> Result<QuitOutcome, QuitError> {
+    quit::run(app, &state, &tracker, key, force).await
 }

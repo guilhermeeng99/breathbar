@@ -8,6 +8,7 @@ use crate::health::causes::CulpritKey;
 use crate::health::tests::{Stream, app, snapshot};
 use crate::panel_dto::health::LevelDto;
 use crate::processes::ProcessSnapshot;
+use crate::quit::QuitInputs;
 
 #[derive(Default)]
 struct FakeSink(RefCell<Vec<PanelSnapshot>>);
@@ -54,7 +55,11 @@ fn hidden_builds_and_emits_nothing() {
     let (mut state, report) = ok_state();
     let seq = rec(&mut state, &report);
     let sink = FakeSink::default();
-    assert!(!emit_live(false, false, None, &state, &report, seq, &sink));
+    // SPEC-0014 AC-15 (NFR-1): the quit tracker is not refreshed while hidden.
+    let quit = || -> QuitInputs { panic!("quit inputs built while hidden") };
+    assert!(!emit_live(
+        false, false, None, &state, &report, seq, quit, &sink
+    ));
     assert!(sink.0.borrow().is_empty());
 }
 
@@ -64,7 +69,16 @@ fn visible_emits_once_with_the_published_seq() {
     rec(&mut state, &report);
     let seq = rec(&mut state, &report);
     let sink = FakeSink::default();
-    assert!(emit_live(true, false, None, &state, &report, seq, &sink));
+    assert!(emit_live(
+        true,
+        false,
+        None,
+        &state,
+        &report,
+        seq,
+        QuitInputs::test,
+        &sink
+    ));
     let sent = sink.0.borrow();
     assert_eq!(sent.len(), 1);
     assert_eq!(sent[0].seq, 2);
@@ -91,13 +105,20 @@ fn fixture_mode_never_emits_and_wins_over_the_forced_level() {
         &state,
         &report,
         seq,
+        QuitInputs::test,
         &sink
     ));
     assert!(sink.0.borrow().is_empty());
 
     let fixture: PanelSnapshot =
         serde_json::from_str(crate::panel_dto::FIXTURES[1].1).expect("strained fixture");
-    let got = snapshot_for(Some(&fixture), Some(Level::Critical), &state).unwrap();
+    let got = snapshot_for(
+        Some(&fixture),
+        Some(Level::Critical),
+        &state,
+        QuitInputs::test,
+    )
+    .unwrap();
     assert_eq!(got.seq, 1);
     assert_eq!(got.health.verdict, LevelDto::Strained);
     assert_eq!(
@@ -112,8 +133,11 @@ fn fixture_mode_never_emits_and_wins_over_the_forced_level() {
 #[test]
 fn no_report_no_snapshot() {
     let (state, _) = ok_state();
-    assert_eq!(snapshot_for(None, None, &state), None);
-    assert_eq!(snapshot_for(None, None, &AppState::default()), None);
+    assert_eq!(snapshot_for(None, None, &state, QuitInputs::test), None);
+    assert_eq!(
+        snapshot_for(None, None, &AppState::default(), QuitInputs::test),
+        None
+    );
 }
 
 #[test]
@@ -136,7 +160,7 @@ fn shown_report_forces_with_the_given_processes() {
 fn snapshot_and_event_use_the_shown_report() {
     let (mut state, report) = ok_state();
     let seq = rec(&mut state, &report);
-    let got = snapshot_for(None, Some(Level::Critical), &state).unwrap();
+    let got = snapshot_for(None, Some(Level::Critical), &state, QuitInputs::test).unwrap();
     assert_eq!(got.health.verdict, LevelDto::Critical);
     assert_eq!(got.seq, seq);
     let sink = FakeSink::default();
@@ -147,6 +171,7 @@ fn snapshot_and_event_use_the_shown_report() {
         &state,
         &report,
         seq,
+        QuitInputs::test,
         &sink,
     );
     assert_eq!(sink.0.borrow()[0].health.verdict, LevelDto::Strained);
@@ -161,14 +186,23 @@ fn snapshot_pairs_the_report_with_its_own_sample() {
     let seq = rec(&mut state, &report);
     let recorded_wall = state.latest.as_ref().unwrap().wall;
     let sink = FakeSink::default();
-    emit_live(true, false, None, &state, &report, seq, &sink);
+    emit_live(
+        true,
+        false,
+        None,
+        &state,
+        &report,
+        seq,
+        QuitInputs::test,
+        &sink,
+    );
 
     let mut newer = state.latest.clone().unwrap();
     newer.wall = recorded_wall + 2;
     state.latest = Some(newer);
     state.processes = None;
 
-    let got = snapshot_for(None, None, &state).unwrap();
+    let got = snapshot_for(None, None, &state, QuitInputs::test).unwrap();
     assert_eq!(got.seq, seq);
     assert_eq!(got.at_unix, recorded_wall);
     assert_eq!(got, sink.0.borrow()[0]);
@@ -194,10 +228,21 @@ fn processes_unavailable_reaches_both_paths() {
     state.processes_unavailable = true;
     let seq = rec(&mut state, &report);
     assert_eq!(
-        snapshot_for(None, None, &state).unwrap().apps,
+        snapshot_for(None, None, &state, QuitInputs::test)
+            .unwrap()
+            .apps,
         AppsDto::Unavailable
     );
     let sink = FakeSink::default();
-    emit_live(true, false, None, &state, &report, seq, &sink);
+    emit_live(
+        true,
+        false,
+        None,
+        &state,
+        &report,
+        seq,
+        QuitInputs::test,
+        &sink,
+    );
     assert_eq!(sink.0.borrow()[0].apps, AppsDto::Unavailable);
 }

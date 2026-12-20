@@ -13,6 +13,11 @@ export function row(key: string, memoryBytes: number, cpuPct: number, extra: Par
     hasIcon: true,
     processCount: 1,
     processes: [{ pid: 1, name: key, memoryBytes, cpuPct }],
+    canQuit: false,
+    ownRow: false,
+    quit: null,
+    quitExtra: [],
+    quitExtraCount: 0,
     ...extra,
   };
 }

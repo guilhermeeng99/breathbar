@@ -255,6 +255,63 @@ lsappinfo info -only name "$(lsappinfo front)"
       plus anything else in that folder you know of; repeats at the M5 exit
       with Full Disk Access.
 
+### SPEC-0014 (M4 quit and force quit), about 25 minutes
+
+The agent could not click the panel (no screen control), so every check that
+activates **Sair** is yours. Only quit things you started for the test. Build
+once (`bun tauri build --debug`), keep the log open
+(`tail -f ~/Library/Logs/io.github.guilhermeeng99.breathbar/Breathbar.log`, UTC)
+and build the fixture app into `/tmp` (the commands are at the top of
+`scripts/manual/quit-fixture.swift`; it holds 3 GB and asks "Salvar
+alterações?" when asked to quit).
+
+```bash
+APP=src-tauri/target/debug/bundle/macos/Breathbar.app
+open -n /tmp/QuitFixture.app --args 3   # rank 1 in Memória (agent-checked)
+open -n "$APP"; open "$APP"             # second `open` shows the panel
+```
+
+- [ ] **AC-11, unsaved changes (M4 exit):** hover the QuitFixture row → **Sair**
+      → focus is on **Cancelar** → click **Sair**. The fixture shows its own
+      "Salvar alterações?" alert (the panel may hide: that is expected). Leave
+      the alert open, wait 5 s, open the panel: the row reads "QuitFixture ainda
+      está aberto…" with **Forçar saída…** and **Deixar aberto**. **Forçar
+      saída…** → the red **Forçar saída** → the fixture is gone within 5 s
+      (`pgrep QuitFixture` prints nothing) and the row reads "QuitFixture
+      fechou.". The log has `quit: force=false gui=1 signalled=0 gone=0`, then
+      `quit: force=true gui=1 …` and possibly `quit: escalated=1`.
+- [ ] **AC-12, plain processes:** in Terminal, `yes > /dev/null`; Processador
+      view → row "yes" → **Sair** → the confirmation lists "yes (processo N)" →
+      **Sair**: `pgrep -x yes` is empty within 4 s and Terminal is still open.
+      During a `cargo build` in this repo, the own row of `rustc` lists
+      "rustc (processo N)" lines (cancel there).
+- [ ] **AC-13, keyboard only:** open the panel, Tab to the first app row, Enter
+      expands it, Tab to "Sair do …", Enter: focus is on **Cancelar** (take a
+      screenshot); Esc closes the confirmation and the panel stays open; a
+      second Esc closes the panel.
+- [ ] **AC-14, hardened runtime, no Automation prompt:** this Mac had no
+      project identity when the agent ran, so do it once the SPEC-0024
+      identity exists: `scripts/sign-local.sh`, open the signed release bundle
+      and repeat AC-11's graceful step. No "Breathbar wants to control
+      QuitFixture" prompt may appear (if one does, answer **Don't Allow** and
+      tell the agent; SPEC-0014 §6 then needs your decision on the fallback).
+- [ ] **AC-16, English:** `open -n "$APP" --args -AppleLanguages '(en)'`: the
+      confirmation ("Quit QuitFixture?", Cancel/Quit) and the force texts are
+      English (the agent checked the status lines on a fixture).
+- [ ] **AC-15, nothing while closed:** after AC-11, keep the panel closed for
+      5 minutes: no new `quit:` line in the log.
+- [ ] **AC-17, a real app:** TextEdit with System Settings › Desktop & Dock ›
+      "Ask to keep changes when closing documents" on, a document typed into
+      and not saved: **Sair** on TextEdit's row shows TextEdit's own save
+      dialog.
+- [ ] **AC-18, VoiceOver:** the action bar ("Sair do …"), the confirmation's
+      title and body, Cancelar/Sair and the status line are read; the hover
+      **Sair** is not.
+- [ ] **AC-19, decide:** the copy's tone; the chevron now on every app row; the
+      hover **Sair** over the bar; the red **Forçar saída** in light, dark and
+      Increase contrast; and whether the verdict card's "Sair do {app}" stays
+      secondary (grey, current) or becomes primary (blue, as UX §3 says).
+
 ### SPEC-0007 / SPEC-0008 (M2), about 15 minutes
 
 - [ ] **Accept the disk-low substitution (D13), or run AC-24 with storage Ok.**

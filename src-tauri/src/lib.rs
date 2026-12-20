@@ -14,6 +14,7 @@ mod panel_feed;
 mod panel_geometry;
 mod privacy;
 mod processes;
+mod quit;
 mod sampler;
 mod settings;
 mod settings_window;
@@ -115,6 +116,7 @@ pub fn run() {
             commands::close_settings,
             commands::settings_ready,
             commands::get_snapshot,
+            commands::quit_app,
             system_links::open_system_settings,
             icons::get_app_icons,
             system_links::open_activity_monitor
@@ -139,6 +141,7 @@ pub fn run() {
             app.manage(panel_feed::fixture_from_env(forced));
             app.manage(SharedAppState::default());
             app.manage(icons::IconCache::default());
+            app.manage(quit::QuitTracker::default());
             app.manage(tray_state);
             panel::init(app.handle())?;
             tray::create(app.handle())?;

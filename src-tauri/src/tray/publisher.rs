@@ -91,7 +91,7 @@ impl Publisher for TrayPublisher {
         }
         if let (Some(r), Some(seq)) = (&report, seq) {
             let forced = self.app.try_state::<ForcedLevel>().and_then(|f| f.0);
-            panel_feed::emit_live(visible, fixture, forced, state, r, seq, &self.app);
+            panel_feed::emit_for(&self.app, visible, fixture, forced, state, r, seq);
         }
         elevate
     }
