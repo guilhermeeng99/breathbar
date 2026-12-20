@@ -442,7 +442,9 @@ soft-merge rule of §3.6 (SPEC-0013 AC-15 re-run).
      Open Anyway. The owner removes the quarantine with `xattr` from the DMG
      before opening it and from `/Applications/Breathbar.app` before the
      first open, which is SPEC-0023's manual install state (the installer's
-     state has no quarantine either).
+     state has no quarantine either). Safari's "Open safe files after
+     downloading" is turned off first (or Chrome is used), because Safari
+     would otherwise open the DMG itself and macOS 27 would trash it.
   3. The owner grants Full Disk Access to `/Applications/Breathbar.app`, checks
      SPEC-0019's probe, and quits it. The script relaunches it with `open -n
      --env BREATHBAR_UPDATER_ENDPOINT=… --env BREATHBAR_UPDATER_PUBKEY=…`

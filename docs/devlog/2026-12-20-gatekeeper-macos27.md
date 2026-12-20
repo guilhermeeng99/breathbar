@@ -37,7 +37,9 @@ notarized), on the owner's Mac, macOS 27.0.1 (`26A434`), Gatekeeper setting
   READMEs and in the release notes. It matches the owner's intent of
   2026-12-19 ("quem quiser instalar, instala pelo terminal… baixa a release
   pelo github").
-- Manual alternative: zip (not DMG), checksum, `codesign -d -r-`, `xattr -dr`
+- Manual alternative: zip (not DMG) with `curl -fLO`, checksum,
+  `codesign --verify --strict --deep -R='<DR>'` (printing `signature OK`; review
+  fix: `codesign -d -r-` only prints the requirement), `xattr -dr`
   before the first open. The DMG stays a release asset for now (the cask and
   the `assemble.sh` cross-check use it); whether to drop it is SPEC-0021's
   call.

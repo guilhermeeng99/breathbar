@@ -142,9 +142,12 @@ Both READMEs get the same sections, in this order, right after the intro:
    Management), the README says to allow it, as recorded in the owner check
    of §3.8.
 4. **Verify your download** (optional, for the careful). `shasum -a 256 -c
-   SHA256SUMS.txt --ignore-missing` in the download folder; `codesign -d -r-
-   /Applications/Breathbar.app` shows `certificate root = H"<sha1>"`, and the
-   README prints that SHA-1 (from the committed `.cer`, AC-9 keeps it equal).
+   SHA256SUMS.txt --ignore-missing` in the download folder; `codesign --verify
+   --strict --deep -R='identifier "<bundle id>" and certificate root =
+   H"<sha1>"' /Applications/Breathbar.app && echo 'signature OK'` must print
+   `signature OK` (amended by §3.11: `codesign -d -r-` only prints the stored
+   requirement and checks nothing), and the README prints that SHA-1 (from the
+   committed `.cer`, AC-9 keeps it equal).
 5. **Uninstall** (§3.10).
 
 The "early development" note is replaced at release time, not by this spec's
@@ -357,7 +360,8 @@ recording this (its `release-notes.md` install pointer becomes "the contents of
 nothing to render): install (links to the README `#install` and `#first-launch`
 anchors, both languages); "first install needs Open Anyway once, updates do
 not"; how to verify (`shasum -a 256 -c SHA256SUMS.txt --ignore-missing`,
-`codesign -d -r-`; the SHA-1 itself is SPEC-0021's line); a two-line pt-BR
+`codesign --verify … -R=` printing `signature OK`, amended by §3.11; the
+SHA-1 itself is SPEC-0021's line); a two-line pt-BR
 summary with a link to `README.pt-BR.md`. `check-readme.sh` also checks that
 every README anchor the fragment links to exists.
 
@@ -404,7 +408,7 @@ installed") after printing "checksum OK", so AC-11/AC-12 would not be tested.
 | O-6 | before | Full Disk Access granted before the update is still granted after it, in the same AC-15 run; reset O-1 afterwards | M6 exit 3 (SPEC-0022 AC-15, SPEC-0019 AC-16) |
 | O-7 | before | Requirements sweep: every P0/P1 row in `requirements.md` maps to a Done spec (the agent prepares the table, the owner signs off) | M6 exit 4 |
 | O-3 | publish | Publish v1.0.0 (only after every "before" row): merge the release-prep PR; `scripts/release.sh --tag 1.0.0`; SPEC-0021 §3.8's draft check (its six assets); **Publish** (not prerelease, set as Latest); confirm `/releases/latest` redirects to `/releases/tag/v1.0.0` | O-4, O-8, O-9; SPEC-0021 AC-13 |
-| O-4 | after | (Amended §3.11: "via the DMG" now means the manual zip + `xattr` path, zip downloaded in a browser.) Reset O-1, then install via the DMG following only `README.md` (English: no Replace prompt, welcome window on first run); reset O-1 again, then install via the one-liner following only `README.pt-BR.md`, which must end with "Breathbar 1.0.0 is installed" (not "already installed"); swap languages if time allows. Note any step that was unclear. This is the first run of the real HTTPS download path | M6 exit 1, AC-11, AC-12 |
+| O-4 | after | (Amended §3.11: "via the DMG" now means the manual zip + `xattr` path, zip downloaded with `curl -fLO` as the README says; also confirm Safari's default on macOS 27 unzips and deletes a downloaded zip, as the README warns.) Reset O-1, then install via the DMG following only `README.md` (English: no Replace prompt, welcome window on first run); reset O-1 again, then install via the one-liner following only `README.pt-BR.md`, which must end with "Breathbar 1.0.0 is installed" (not "already installed"); swap languages if time allows. Note any step that was unclear. This is the first run of the real HTTPS download path | M6 exit 1, AC-11, AC-12 |
 | O-5b | later | When v1.0.1 is public: SPEC-0022 AC-16 (v1.0.0 → v1.0.1 through the real endpoint, no Gatekeeper prompt, FDA kept). Confirmation only, not an exit gate | SPEC-0022 AC-16 |
 | O-8 | after | Optional: decide on Homebrew (closes Q4 in the roadmap either way); if yes, create `guilhermeeng99/homebrew-tap`, push the rendered cask, test `brew install --cask guilhermeeng99/tap/breathbar` in O-1 | Q4 |
 | O-9 | after | Uninstall in O-1 following the README; nothing named `io.github.guilhermeeng99.breathbar` left in the listed places | AC-13 |
@@ -478,9 +482,16 @@ decision (ADR-0011, consequences update of 2026-12-20).
   trashes such an app; the script's downloads carry no quarantine, fact 2).
 - The browser path survives only as **Manual install** (new anchor
   `manual-install`, between `install` and `first-launch`): download the
-  **zip** (not the DMG) in a browser or with `curl`; check
+  **zip** (not the DMG) with `curl -fLO` (Chrome or Firefox also work; not
+  Safari, whose default "Open safe files after downloading" unzips the
+  download and deletes the zip, so there is nothing left to checksum); check
   `shasum -a 256 -c SHA256SUMS.txt --ignore-missing`; extract; move to
-  Applications; check `codesign -d -r-` against the README's certificate line;
+  Applications; run `codesign --verify --strict --deep -R='identifier
+  "io.github.guilhermeeng99.breathbar" and certificate root = H"<sha1>"'
+  /Applications/Breathbar.app && echo 'signature OK'`, which must print
+  `signature OK` (not `codesign -d -r-`, which only prints the requirement
+  stored in the signature and checks nothing; any signer can embed a matching
+  explicit requirement; `check-readme.sh` requires the `--verify` form);
   then, **before the first open**, run exactly
   `xattr -dr com.apple.quarantine /Applications/Breathbar.app` (allow the App
   Management prompt if one appears). The README says why in plain words: the
@@ -557,8 +568,9 @@ manual zip + `xattr` path following `README.md`; the one-liner follows
       / hidden while it does not exist.
 - [ ] AC-10: All README images exist, are referenced, ≤ 400 KB, show no personal
       data (owner check).
-- [ ] AC-11: On the clean environment, the manual path (zip in a browser,
-      checksum, `codesign`, `xattr -dr` before the first open, §3.11) works by
+- [ ] AC-11: On the clean environment, the manual path (zip with `curl -fLO`,
+      checksum, `codesign --verify … -R=` printing `signature OK`, `xattr -dr`
+      before the first open, §3.11) works by
       following only the README (owner, O-4). Was: the DMG path.
 - [ ] AC-12: On the clean environment, the one-liner installs, prints "checksum
       OK", and Breathbar opens with no Gatekeeper prompt (owner, O-4).
@@ -774,3 +786,4 @@ passed); `check-install-script.sh`, `check-readme.sh`, `test-install.sh`
 | 2026-12-20 | Code review fixes | "Reset O-1" defined in §3.9 and required after O-3a, O-2 and O-5/O-6 and before each O-4 install; O-4 one-liner must end with "Breathbar 1.0.0 is installed"; O-2 moved after O-3a, Gatekeeper shots from a browser- or AirDrop-downloaded rc draft DMG; §3.5 top-level guard handles one-line functions and strict assignments, with a self-test; READMEs cover `~/Applications` in Verify/Uninstall and list more installer messages (§8) | Verified code review findings |
 | 2026-12-20 | Certificate committed (SPEC-0024 owner step) | `CERT_SHA1` set, README "verify" lines shown in both languages; AC-9 re-verified in the configured state |
 | 2026-12-20 | Amendment §3.11: terminal installer leads (macOS 27 Gatekeeper) | Owner's test of `v0.1.0-rc.1`: browser-downloaded DMG and zip are moved to the Trash with no Open Anyway on macOS 27; the installer works. One-liner first, manual zip + `xattr` path, never disable Gatekeeper; new `manual-install` anchor; Gatekeeper shots dropped; AC-1, AC-3, AC-11 and O-2/O-4 amended; DMG kept as an asset (follow-up in §8) |
+| 2026-12-20 | Review fixes to §3.11 | The manual signature step and Verify use `codesign --verify --strict --deep -R='<DR>' … && echo 'signature OK'` (a real check, like `install.sh`), not `codesign -d -r-`, which only prints the stored requirement; `check-readme.sh` requires it. Manual download is `curl -fLO` first (Safari's default unzips and deletes the zip); owner AC-15/O-5 turn off Safari's "Open safe files after downloading" or use Chrome; O-4 confirms the Safari behaviour | Verified review findings |

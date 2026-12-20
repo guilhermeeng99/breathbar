@@ -113,9 +113,13 @@ Homebrew asks you to trust the tap once. To uninstall:
 
 This does by hand what the script does. Use the **zip**, not the DMG.
 
-1. From the [latest release](https://github.com/guilhermeeng99/breathbar/releases/latest),
-   download `Breathbar_X.Y.Z_aarch64.zip` and `SHA256SUMS.txt` (in a browser,
-   or with `curl -fLO <link>`) into the same folder.
+1. In Terminal, in an empty folder, download `Breathbar_X.Y.Z_aarch64.zip`
+   and `SHA256SUMS.txt` from the
+   [latest release](https://github.com/guilhermeeng99/breathbar/releases/latest)
+   with `curl -fLO <link>` (copy each link from the release page). Chrome or
+   Firefox also work. Avoid Safari: by default it unzips the download and
+   deletes the zip, so step 2 has nothing to check. If that happened, delete
+   what Safari extracted and download the zip again with `curl -fLO`.
 2. In Terminal, in that folder, check the download; the zip's line must say
    `OK`:
 
@@ -125,9 +129,13 @@ This does by hand what the script does. Use the **zip**, not the DMG.
 
 3. Double-click the zip to extract it and move **Breathbar** to
    **Applications**. **Do not open it yet.**
-4. Check that it is signed by the project certificate:
-   `codesign -d -r- /Applications/Breathbar.app` must end with the
-   certificate line shown in [Verify your download](#verify).
+4. Check that it is signed by the project certificate. This must print
+   `signature OK` and no error; if it prints anything else, delete the app
+   and stop:
+
+   ```sh
+   codesign --verify --strict --deep -R='identifier "io.github.guilhermeeng99.breathbar" and certificate root = H"837aebe81bc46485be5924fcbf434da4593345fa"' /Applications/Breathbar.app && echo 'signature OK'
+   ```
 5. Remove the quarantine attribute from Breathbar, then open it from
    Applications:
 
@@ -189,17 +197,20 @@ and `SHA256SUMS.txt` from the release:
 shasum -a 256 -c SHA256SUMS.txt --ignore-missing
 ```
 
-Each file you have must print `OK`. To check who signed the installed app
-(use `~/Applications/Breathbar.app` if you installed with `--dir ~/Applications`):
+Each file you have must print `OK`. To check that the installed app is
+intact and signed by the project certificate (use
+`~/Applications/Breathbar.app` if you installed with `--dir ~/Applications`):
 
 ```sh
-codesign -d -r- /Applications/Breathbar.app
+codesign --verify --strict --deep -R='identifier "io.github.guilhermeeng99.breathbar" and certificate root = H"837aebe81bc46485be5924fcbf434da4593345fa"' /Applications/Breathbar.app && echo 'signature OK'
 ```
 
-The output must end with
-`certificate root = H"837aebe81bc46485be5924fcbf434da4593345fa"`
-(the SHA-1 of the project certificate,
-[`packaging/macos/breathbar-codesign.cer`](packaging/macos/breathbar-codesign.cer)).
+It must print `signature OK` and no error. The hash
+`837aebe81bc46485be5924fcbf434da4593345fa` is the SHA-1 of the project
+certificate,
+[`packaging/macos/breathbar-codesign.cer`](packaging/macos/breathbar-codesign.cer).
+`codesign -d -r- /Applications/Breathbar.app` only prints the requirement
+stored in the signature (for information); it does not check it.
 
 <a id="uninstall"></a>
 ## Uninstall

@@ -9,6 +9,7 @@ images=docs/images/readme fragment=packaging/release-notes-install.md
 want="install manual-install first-launch updates verify uninstall"
 max_bytes=409600
 oneliner="curl -fsSL https://raw.githubusercontent.com/guilhermeeng99/breathbar/main/scripts/install.sh | bash"
+verify_cmd="codesign --verify --strict --deep -R='identifier \"io.github.guilhermeeng99.breathbar\" and certificate root = H\"837aebe81bc46485be5924fcbf434da4593345fa\"' /Applications/Breathbar.app && echo 'signature OK'"
 failures=0
 pass() { echo "PASS  $*"; }
 fail() { echo "FAIL  $*"; failures=$((failures + 1)); }
@@ -31,6 +32,15 @@ for readme in $readmes; do
   if visible "$readme" | awk '/^<a id="install"><\/a>$/{f=1} /^<a id="manual-install"><\/a>$/{f=0} f' | grep -q '\.dmg'; then
     fail "$readme Install mentions a .dmg before Manual install"
   else pass "$readme Install offers no DMG"; fi
+
+  # §3.11: Manual install and Verify check the signature with a real
+  # `codesign --verify -R=<pinned DR>` that prints "signature OK", not with
+  # `codesign -d -r-` (which only prints the stored requirement).
+  for sec in manual-install verify; do
+    if visible "$readme" | awk -v s="$sec" '$0=="<a id=\""s"\"></a>"{f=1; next} /^<a id="[a-z-]*"><\/a>$/{f=0} f' | grep -qF "$verify_cmd"; then
+      pass "$readme $sec has the codesign --verify command"
+    else fail "$readme $sec must contain: $verify_cmd"; fi
+  done
 
   # Every relative link and image exists.
   missing=""
@@ -68,6 +78,9 @@ done
 # AC-14: the release-notes fragment exists and links only to existing anchors.
 if [ -f "$fragment" ]; then
   pass "$fragment exists"
+  if grep -qF 'codesign --verify' "$fragment" && ! grep -qF 'codesign -d -r-' "$fragment"; then
+    pass "$fragment verifies with codesign --verify"
+  else fail "$fragment must verify with codesign --verify, not codesign -d -r-"; fi
   links="$(grep -oE 'README(\.pt-BR)?\.md#[a-z-]+' "$fragment" | sort -u || true)"
   [ -n "$links" ] || fail "$fragment links to no README anchor"
   for link in $links; do

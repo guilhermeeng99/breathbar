@@ -85,8 +85,11 @@ and a server on `127.0.0.1`; nothing reaches GitHub.
       AC-15.
 - [ ] **AC-15 (before v1.0.0 is published; M6 exit criteria 2 and 3):** move
       any `/Applications/Breathbar.app` away, then run
-      `scripts/updater-e2e.sh --owner` and follow its prompts: download the
-      DMG in Safari from the `http://127.0.0.1:<port>/` page it prints, run
+      `scripts/updater-e2e.sh --owner` and follow its prompts: first turn off
+      Safari › Settings › General › "Open "safe" files after downloading" (or
+      use Chrome), otherwise Safari opens the DMG itself, which on macOS 27
+      sends it to the Trash; download the
+      DMG from the `http://127.0.0.1:<port>/` page it prints, run
       `xattr -d com.apple.quarantine` on it **before** opening it (macOS 27
       trashes an un-notarized download and shows no Open Anyway, SPEC-0023
       §3.11), drag Breathbar to Applications, run
@@ -871,12 +874,16 @@ upgrade, not a first install, and the checks below do not test what they claim.
       `/releases/tag/v1.0.0`.
 - [ ] **O-4, follow the README** in O-1: **reset O-1**, install with the
       **manual path** following only `README.md` › Manual install (the zip
-      downloaded **in a browser**, checksum, `codesign`, then
+      downloaded with `curl -fLO`, checksum, `codesign --verify` printing
+      `signature OK`, then
       `xattr -dr com.apple.quarantine /Applications/Breathbar.app` before the
       first open; Breathbar must open, not go to the Trash; the welcome window
       appears on first run); **reset O-1 again**, then install with the
       one-liner following only `README.pt-BR.md` (swap languages if time
-      allows). The DMG is no longer a README path (SPEC-0023 §3.11). Note any unclear step. The one-liner prints "checksum OK", ends
+      allows). The DMG is no longer a README path (SPEC-0023 §3.11). Also
+      download the zip once in Safari with default settings and note whether
+      it unzips it and deletes the zip (the README says so; confirm on
+      macOS 27). Note any unclear step. The one-liner prints "checksum OK", ends
       with "Breathbar 1.0.0 is installed" (not "already installed", which
       means O-1 was not reset) and Breathbar opens with no Gatekeeper prompt.
       M6 exit 1, SPEC-0023 AC-11 and AC-12.

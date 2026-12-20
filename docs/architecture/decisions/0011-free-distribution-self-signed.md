@@ -113,7 +113,8 @@ Distribution now relies on:
   quarantine), checks the SHA-256 and the certificate pin, and is the first,
   recommended path in both READMEs;
 - a **manual** alternative for people who avoid the script: download the zip,
-  check it, and run `xattr -dr com.apple.quarantine /Applications/Breathbar.app`
+  check its checksum and its signature (`codesign --verify -R=` against the
+  pinned requirement, as the installer does), and run `xattr -dr com.apple.quarantine /Applications/Breathbar.app`
   before the first open (the same thing the installer does). Users are never
   told to change "Allow applications from" or to disable Gatekeeper;
 - **in-app updates** (SPEC-0022), which write no quarantine and so need no

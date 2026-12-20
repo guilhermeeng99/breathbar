@@ -117,9 +117,13 @@ histórico).
 
 Isto faz à mão o que o script faz. Use o **zip**, não o DMG.
 
-1. Na [versão mais recente](https://github.com/guilhermeeng99/breathbar/releases/latest),
-   baixe `Breathbar_X.Y.Z_aarch64.zip` e `SHA256SUMS.txt` (pelo navegador ou
-   com `curl -fLO <link>`) para a mesma pasta.
+1. No Terminal, numa pasta vazia, baixe `Breathbar_X.Y.Z_aarch64.zip` e
+   `SHA256SUMS.txt` da
+   [versão mais recente](https://github.com/guilhermeeng99/breathbar/releases/latest)
+   com `curl -fLO <link>` (copie cada link da página da versão). Chrome ou
+   Firefox também servem. Evite o Safari: por padrão ele extrai o download e
+   apaga o zip, e aí o passo 2 não tem o que conferir. Se isso aconteceu, apague
+   o que o Safari extraiu e baixe o zip de novo com `curl -fLO`.
 2. No Terminal, nessa pasta, confira o download; a linha do zip precisa dizer
    `OK`:
 
@@ -129,9 +133,13 @@ Isto faz à mão o que o script faz. Use o **zip**, não o DMG.
 
 3. Dê dois cliques no zip para extrair e mova o **Breathbar** para
    **Aplicativos**. **Ainda não abra o app.**
-4. Confira se ele foi assinado pelo certificado do projeto:
-   `codesign -d -r- /Applications/Breathbar.app` precisa terminar com a linha
-   do certificado mostrada em [Conferir o download](#verify).
+4. Confira se ele foi assinado pelo certificado do projeto. Isto precisa
+   mostrar `signature OK` e nenhum erro; se mostrar outra coisa, apague o app e
+   pare:
+
+   ```sh
+   codesign --verify --strict --deep -R='identifier "io.github.guilhermeeng99.breathbar" and certificate root = H"837aebe81bc46485be5924fcbf434da4593345fa"' /Applications/Breathbar.app && echo 'signature OK'
+   ```
 5. Tire o atributo de quarentena do Breathbar e só então abra o app em
    Aplicativos:
 
@@ -196,18 +204,20 @@ DMG) e o `SHA256SUMS.txt` da versão:
 shasum -a 256 -c SHA256SUMS.txt --ignore-missing
 ```
 
-Cada arquivo que você tem precisa mostrar `OK`. Para ver quem assinou o app
-instalado (use `~/Applications/Breathbar.app` se instalou com
-`--dir ~/Applications`):
+Cada arquivo que você tem precisa mostrar `OK`. Para conferir que o app
+instalado está íntegro e foi assinado pelo certificado do projeto (use
+`~/Applications/Breathbar.app` se instalou com `--dir ~/Applications`):
 
 ```sh
-codesign -d -r- /Applications/Breathbar.app
+codesign --verify --strict --deep -R='identifier "io.github.guilhermeeng99.breathbar" and certificate root = H"837aebe81bc46485be5924fcbf434da4593345fa"' /Applications/Breathbar.app && echo 'signature OK'
 ```
 
-A saída precisa terminar com
-`certificate root = H"837aebe81bc46485be5924fcbf434da4593345fa"`
-(o SHA-1 do certificado do projeto,
-[`packaging/macos/breathbar-codesign.cer`](packaging/macos/breathbar-codesign.cer)).
+Precisa mostrar `signature OK` e nenhum erro. O hash
+`837aebe81bc46485be5924fcbf434da4593345fa` é o SHA-1 do certificado do
+projeto,
+[`packaging/macos/breathbar-codesign.cer`](packaging/macos/breathbar-codesign.cer).
+`codesign -d -r- /Applications/Breathbar.app` só mostra o requisito gravado na
+assinatura (para informação); não o confere.
 
 <a id="uninstall"></a>
 ## Desinstalar

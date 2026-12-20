@@ -8,7 +8,8 @@ Requires macOS 14 Sonoma or later on Apple silicon.
   ([details](https://github.com/guilhermeeng99/breathbar/blob/main/README.md#install)).
 - **Manual:** Breathbar is not notarized (the project is free), so on macOS 27
   an app downloaded in a browser is moved to the Trash when opened. Download
-  the `.zip` below (not the DMG), check it, move Breathbar to Applications and
+  the `.zip` below (not the DMG) with `curl -fLO` (Safari deletes the zip
+  when it unzips it), check it, move Breathbar to Applications and
   run `xattr -dr com.apple.quarantine /Applications/Breathbar.app` **before**
   the first open
   ([steps](https://github.com/guilhermeeng99/breathbar/blob/main/README.md#manual-install)).
@@ -17,8 +18,9 @@ Requires macOS 14 Sonoma or later on Apple silicon.
 
 **Verify** (optional): in the download folder,
 `shasum -a 256 -c SHA256SUMS.txt --ignore-missing`; for the installed app,
-`codesign -d -r- /Applications/Breathbar.app` shows the certificate SHA-1 below
-([how](https://github.com/guilhermeeng99/breathbar/blob/main/README.md#verify)).
+`codesign --verify --strict --deep -R='…'` with the certificate SHA-1 below
+must print `signature OK`
+([exact command](https://github.com/guilhermeeng99/breathbar/blob/main/README.md#verify)).
 
 **Em português:** instale com a linha do Terminal acima. Para baixar à mão, use
 o `.zip` e rode o comando `xattr` acima antes de abrir o app pela primeira vez.

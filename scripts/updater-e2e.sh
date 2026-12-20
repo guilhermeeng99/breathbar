@@ -6,8 +6,8 @@
 #                                    dir, NO_ESCALATION, 90 s watchdog; answers
 #                                    no system prompt.
 #   scripts/updater-e2e.sh --owner   owner pre-release mode (AC-15): a DMG
-#                                    downloaded in Safari, /Applications, Open
-#                                    Anyway, Full Disk Access. Owner only: it
+#                                    downloaded in a browser (Safari auto-open
+#                                    off), xattr, /Applications, Full Disk Access. Owner only: it
 #                                    raises Gatekeeper and TCC prompts on purpose.
 # Needs the signing identity (SPEC-0024, scripts/sign-local.sh) and Bun.
 set -euo pipefail
@@ -98,7 +98,10 @@ if [[ "$mode" == owner ]]; then
   echo "<a href=\"Breathbar-0.0.0.dmg\">Breathbar-0.0.0.dmg</a>" >"$srv/index.html"
   cat <<TXT
 
-1. In Safari, open $base/ and download Breathbar-0.0.0.dmg.
+1. In Safari › Settings › General, turn off 'Open "safe" files after
+   downloading' (or use Chrome): otherwise the browser opens the DMG itself,
+   which on macOS 27 sends it to the Trash. Then open $base/ and download
+   Breathbar-0.0.0.dmg.
 2. Before opening it, in Terminal: xattr -d com.apple.quarantine <the .dmg>
    (macOS 27 moves an un-notarized download to the Trash and shows no Open
    Anyway; SPEC-0023 §3.11). Open the DMG, drag Breathbar.app to
