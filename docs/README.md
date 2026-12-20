@@ -20,6 +20,7 @@ Start here. Everything is written before it is built
 - [Spec-driven development](process/spec-driven-development.md) — how we work
 - [Specs](specs/README.md) — one per unit of work
 - [Devlog](devlog/README.md) — steps, problems and solutions
+- [Owner checklist](owner-checklist.md) — checks and decisions waiting for the owner
 - [Research](research/README.md) — background notes
 
 ## Glossary

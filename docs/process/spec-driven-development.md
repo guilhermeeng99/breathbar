@@ -62,6 +62,23 @@ flowchart LR
 `Draft` → `Approved` → `In progress` → `Done` (or `Superseded by SPEC-NNNN` /
 `Dropped` with a reason).
 
+## Autonomous mode
+
+On 2026-12-20 the owner asked the agent to keep going until the roadmap is done,
+while away. Until the owner says otherwise:
+
+- **Specs.** The agent may approve a spec only after an independent review whose
+  confirmed findings are all fixed. The spec records the approval as "Approved
+  (autonomous mode, date)".
+- **Checks and decisions only the owner can make** go into the
+  [owner checklist](../owner-checklist.md) instead of blocking the work: VoiceOver,
+  external displays, design choices, secrets backup. The spec stays *In progress*
+  until those checks are done; the next spec does not wait for them.
+- **Nothing irreversible or public happens without the owner.** That covers
+  publishing a release, sharing secrets, and changing account settings beyond the
+  repository.
+- Every change still goes through a branch, a PR and green CI.
+
 ## Working with AI coding agents
 
 `AGENTS.md` at the repo root tells agents to read this process first, work on one
