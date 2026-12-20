@@ -1,0 +1,8 @@
+{
+  "app": {
+    "name": "Breathbar"
+  },
+  "panel": {
+    "placeholder": "Coming soon: how your Mac is doing."
+  }
+}

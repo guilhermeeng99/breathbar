@@ -16,7 +16,8 @@ misteriosos. O Breathbar faz essa leitura por você e entrega um **veredito**, o
 **motivos** e **uma ação honesta**.
 
 > [!NOTE]
-> **Status: planejamento.** Ainda não há app para baixar. O projeto está sendo
+> **Status: início do desenvolvimento (M0).** Ainda não há app para baixar. O
+> ícone atual é provisório até o definitivo ser desenhado. O projeto está sendo
 > construído em público seguindo um [processo guiado por specs](docs/process/spec-driven-development.md).
 > Veja o [roadmap](docs/roadmap.md). A primeira versão pública será a
 > **v1.0.0**, quando o roadmap inteiro estiver pronto.

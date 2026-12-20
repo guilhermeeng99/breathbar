@@ -1,0 +1,4 @@
+# At the repo root so it applies whether cargo runs in src-tauri/ or with
+# --manifest-path from here (cargo reads config from the current directory up).
+[env]
+MACOSX_DEPLOYMENT_TARGET = "14.0"

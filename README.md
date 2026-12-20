@@ -15,7 +15,8 @@ Breathbar does the reading for you and gives you a **verdict**, the **reasons**
 behind it, and **one honest action**.
 
 > [!NOTE]
-> **Status: planning.** There is no app to download yet. The project is being
+> **Status: early development (M0).** There is no app to download yet. The
+> current app icon is a placeholder until a real one is designed. The project is being
 > built in the open following a [spec-driven process](docs/process/spec-driven-development.md).
 > See the [roadmap](docs/roadmap.md) for what comes next. The first public
 > release will be **v1.0.0**, when the whole roadmap is done.

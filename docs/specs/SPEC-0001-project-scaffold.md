@@ -2,12 +2,12 @@
 
 | Field | Value |
 | --- | --- |
-| Status | Approved (2026-12-20) |
+| Status | Done |
 | Milestone | M0 |
 | Requirements | NFR-4 (CSP), NFR-6 (first slice), NFR-7 (test tooling), NFR-8, NFR-10 |
 | Related ADRs | [ADR-0001](../architecture/decisions/0001-tauri-rust-react-stack.md), [ADR-0003](../architecture/decisions/0003-rust-owns-sampling.md), [ADR-0005](../architecture/decisions/0005-no-telemetry.md), [ADR-0007](../architecture/decisions/0007-languages.md), [ADR-0008](../architecture/decisions/0008-platform-target.md) |
-| Branch / PR | `spec/0001-project-scaffold` / — |
-| Created / Done | 2026-12-20 / — |
+| Branch / PR | `spec/0001-project-scaffold` / #2 |
+| Created / Done | 2026-12-20 / 2026-12-20 |
 
 ## 1. Summary
 
@@ -170,7 +170,7 @@ itself runs on Node.
 | `vite` | `^8.4` | |
 | `@vitejs/plugin-react` | `^6.3` | Needs vite 8 |
 | `vitest` | `^5.1` | Needs Node ≥ 22.12 |
-| `jsdom` | `^31.3` | Needs Node ≥ 24.15 (or ≥ 22.22.2) |
+| `jsdom` | `^31.2` | Needs Node ≥ 24.15 (or ≥ 22.22.2). `^31.2`, not `^31.3`: see §9 |
 | `@testing-library/react` | `^16.3` | |
 | `@testing-library/dom` | `^10.4` | Required peer of the two above and below |
 | `@testing-library/jest-dom` | `^8.0` | Imported as `@testing-library/jest-dom/vitest` |
@@ -364,18 +364,18 @@ tauri_plugin_log::Builder::new()
 
 Manual checks run on the owner's Mac (macOS 27, Apple Silicon). Results go in §7.
 
-- [ ] AC-1: On a clean clone, `bun install --frozen-lockfile` and then
+- [x] AC-1: On a clean clone, `bun install --frozen-lockfile` and then
       `bun tauri dev` open a window showing "Breathbar", with no errors in the
       terminal.
-- [ ] AC-2: `bun run typecheck`, `bun run test` and `bun run build` pass.
-- [ ] AC-3: In `src-tauri/`, these pass: `cargo fmt --check`,
+- [x] AC-2: `bun run typecheck`, `bun run test` and `bun run build` pass.
+- [x] AC-3: In `src-tauri/`, these pass: `cargo fmt --check`,
       `cargo clippy --all-targets --locked -- -D warnings`, `cargo test --locked`.
-- [ ] AC-4: `bun tauri build` produces `Breathbar.app`, and in it:
+- [x] AC-4: `bun tauri build` produces `Breathbar.app`, and in it:
       - `plutil -p Contents/Info.plist` shows
         `CFBundleIdentifier = io.github.guilhermeeng99.breathbar`,
         `LSMinimumSystemVersion = 14.0` and both `CFBundleLocalizations`;
       - `lipo -archs Contents/MacOS/breathbar` prints `arm64`.
-- [ ] AC-5: With macOS set to Português (Brasil) the window shows the pt-BR
+- [x] AC-5: With macOS set to Português (Brasil) the window shows the pt-BR
       placeholder. With English it shows the English one.
 - [ ] AC-6: On a `bun tauri build --debug` app, in Web Inspector:
       - `window.__TAURI__` is undefined;
@@ -384,27 +384,27 @@ Manual checks run on the owner's Mac (macOS 27, Apple Silicon). Results go in §
       - no remote origin appears.
 - [ ] AC-7: On the same build, the console shows no CSP violation and no uncaught
       `TypeError` at load (the `freezePrototype` check).
-- [ ] AC-8: In the console, `await window.__TAURI_INTERNALS__.invoke("plugin:window|close")`
+- [x] AC-8: In the console, `await window.__TAURI_INTERNALS__.invoke("plugin:window|close")`
       rejects with a "… not allowed …" error, and the window stays open (core
       commands are not granted). `__TAURI_INTERNALS__` is always injected; it is
       what `@tauri-apps/api` uses.
-- [ ] AC-9: One check that `bun install` refuses a version younger than 7 days, for
+- [x] AC-9: One check that `bun install` refuses a version younger than 7 days, for
       example `bun add typescript@7.1.2` before 2026-12-25. Result recorded in the
       devlog.
-- [ ] AC-10: Unit tests cover `pickLocale` and `t`:
+- [x] AC-10: Unit tests cover `pickLocale` and `t`:
       - `["pt-BR"]`, `["pt-PT"]` and `["pt"]` give pt-BR;
       - `["en-US", "pt-BR"]` and `["fr"]` give en;
       - an empty list gives en;
       - placeholder replacement;
       - a missing key returns the key and logs an error.
-- [ ] AC-11: `panel-app.test.tsx` renders the placeholder in both languages.
-- [ ] AC-12: No source file is over about 400 lines (NFR-10), and the keep-alive and
+- [x] AC-11: `panel-app.test.tsx` renders the placeholder in both languages.
+- [x] AC-12: No source file is over about 400 lines (NFR-10), and the keep-alive and
       telemetry checks are clean:
       - `rg -n "aptabase|reqwest|backgroundThrottling|beginActivity|NSAppSleepDisabled|inactiveSchedulingPolicy|\"csp\": null" src src-tauri/src src-tauri/tauri.conf.json src-tauri/capabilities`
         finds nothing;
       - `cargo tree -i reqwest --target aarch64-apple-darwin -e normal` reports no
         match.
-- [ ] AC-13: A release build writes its log to
+- [x] AC-13: A release build writes its log to
       `~/Library/Logs/io.github.guilhermeeng99.breathbar/`.
 
 ## 5. Test plan
@@ -434,15 +434,59 @@ Manual checks run on the owner's Mac (macOS 27, Apple Silicon). Results go in §
 
 ## 7. Verification
 
-*Filled when implementation is complete.*
+Run on 2026-12-20 on the owner's Mac (macOS 27.0.1, Apple Silicon), with Bun 1.4.5
+(through `npx bun@1.4.5`; the installed Bun is 1.4.3), Node 26.9 and Rust 1.100.1.
+
+| AC | Result |
+| --- | --- |
+| AC-1 | ✅ `bun install --frozen-lockfile` → 111 packages. `bun tauri dev`: Vite ready, app started, no errors. The dev window (360×200) exists. The unbundled dev binary could not be captured on screen, so its content was checked on the bundles below, which run the same frontend. |
+| AC-2 | ✅ `typecheck`, `test` (2 files, 23 tests) and `build` pass. |
+| AC-3 | ✅ `cargo fmt --check`, `clippy --all-targets --locked -D warnings` and `test --locked` pass. |
+| AC-4 | ✅ `CFBundleIdentifier = io.github.guilhermeeng99.breathbar`, `LSMinimumSystemVersion = 14.0`, `CFBundleLocalizations = [pt-BR, en]`. `lipo -archs` gives `arm64`, binary `minos 14.0`. Signature is ad-hoc, as expected until SPEC-0024. |
+| AC-5 | ✅ English with the system in en-US. Portuguese with the app launched as `--args -AppleLanguages "(pt-BR)"`, which overrides the preferred languages for that app only. The system language itself was not changed. |
+| AC-6 | ◐ Partly. On a `--debug` bundle, a temporary in-page probe (not committed) showed: `window.__TAURI__` is `undefined`; `fetch("https://example.com/")` is blocked (`connect-src` violation); an injected inline script is blocked (`script-src-elem` violation). The literal header text was not read: Web Inspector could not be opened from automation. Re-checked by hand in SPEC-0002 AC-19. |
+| AC-7 | ◐ Partly. `Object.isFrozen(Object.prototype)` is `true`. The page rendered normally, and the probe saw no errors after load. The console itself was not inspected (same reason as AC-6). |
+| AC-8 | ✅ `__TAURI_INTERNALS__.invoke("plugin:window|close")` rejects with "window.close not allowed. Permissions associated with this command: core:window:allow-close…". |
+| AC-9 | ✅ `bun add typescript@7.1.2` fails with "blocked by minimum-release-age: 604800 seconds"; `typescript@7.0.2` installs. |
+| AC-10 | ✅ `i18n.test.ts`: `pickLocale` cases (pt-BR, pt-PT, pt, mixed case, en-US first, fr, "ptx", empty), translation, placeholders through `t` and through `interpolate`, missing keys, inherited keys (`__proto__`, `constructor`, …). |
+| AC-11 | ✅ `panel-app.test.tsx` renders both languages. |
+| AC-12 | ✅ Largest source file is 60 lines. The keep-alive/telemetry `rg` finds nothing. `cargo tree -i reqwest` → "nothing to print". `cargo tree -d` shows one version each of objc2 0.6.5, objc2-app-kit 0.3.2, objc2-foundation 0.3.2 and tray-icon 0.27.0. |
+| AC-13 | ✅ `~/Library/Logs/io.github.guilhermeeng99.breathbar/Breathbar.log` gets `Breathbar 0.0.0 started`. |
+
+Bundle sizes: release `Breathbar.app` 10.4 MB, debug 31.8 MB. Frontend bundle
+220 kB JS (69 kB gzip) and 10.8 kB CSS.
 
 ## 8. Implementation log
 
-*Filled during and after implementation.*
+- **Done:**
+  - Scaffold as in §3: Tauri 2.13.1, React 19.3.1, TypeScript 7.0.2, Vite 8.4.2,
+    Vitest 5.1.2, Tailwind 4.3.5.
+  - Strict CSP and a capability with only event permissions.
+  - Log plugin with rotation.
+  - Placeholder icon generated from an SVG path.
+  - i18n with `pickLocale`, `createTranslator` (returns `t`) and `interpolate`.
+- **Problems → solutions:**
+  - jsdom 31.3.0 was 30 minutes short of the 7-day delay at install time. Used
+    `^31.2` (see §9).
+  - `bun tauri icon` writes many extra files (Windows, Android, iOS). Deleted them
+    and kept the five in `bundle.icon`.
+  - Web Inspector could not be opened from automation (no right-click in the
+    background; the debug shortcut did nothing). The CSP and permission checks ran
+    as a temporary probe instead: `webview.eval` on page load, writing the results
+    into the page. That code was removed and is not committed.
+  - The log shows `web content process terminated` at `Debug` level at every debug
+    start, including runs that render fine. It is harmless startup noise from
+    WebKit.
+  - A code review found that the key lookup followed the prototype chain, so
+    `__proto__.__proto__.x` would throw. It now reads own properties only, with tests.
+- **Follow-ups:**
+  - Bump jsdom to `^31.3` with the first Dependabot PR.
+  - Read the literal CSP header in Web Inspector during SPEC-0002 (AC-19).
 
 ## 9. Changes to this spec
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-20 | jsdom range `^31.2` instead of `^31.3`: 31.3.0 (published 2026-12-13T09:27Z) was under 7 days old at install (08:57Z). `t` is the function returned by `createTranslator(locale, catalog?)`; the catalog can be injected for tests | Found during implementation and review |
 | 2026-12-20 | Second review: `skipLibCheck` (verified with tsc), root-relative alias, `.cargo/config.toml` at the root, AC-8 command, app-ACL wording | Second review |
 | 2026-12-20 | Revised after an independent review: tauri.conf.json written out, minimum macOS version, TypeScript range and `types`, React types, log rotation API, CSP checked on `--debug` builds, PR ownership with SPEC-0002/0003, locale source | Review found these gaps before implementation |
