@@ -196,6 +196,15 @@ describe("updater-e2e.sh owner mode", () => {
   });
 });
 
+describe("updater-e2e.sh temp folder", () => {
+  it("uses the canonical path, so pgrep -f finds the bundles it launched", () => {
+    // macOS TMPDIR ends with "/" ("…/T//breathbar-…") and /var links to
+    // /private/var; the running binary's path has neither. Found on the
+    // owner's Mac 2026-12-20: AC-13 died with "is not running".
+    expect(script).toMatch(/tmp="\$\(cd "\$\(mktemp -d [^\n]*\)" && pwd -P\)"/);
+  });
+});
+
 describe("updater-e2e.sh run order", () => {
   const at = (needle: string) => {
     const i = script.indexOf(needle);
