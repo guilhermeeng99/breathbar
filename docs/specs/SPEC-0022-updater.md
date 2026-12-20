@@ -7,7 +7,7 @@
 | Requirements | FR-65, NFR-9 (the update part: same identity and no Gatekeeper step after the first install), NFR-4 (CSP unchanged), NFR-1, NFR-2 (no extra wake-ups worth measuring), NFR-5, NFR-6, NFR-10 |
 | Related ADRs | [ADR-0005](../architecture/decisions/0005-no-telemetry.md), [ADR-0011](../architecture/decisions/0011-free-distribution-self-signed.md), [ADR-0002](../architecture/decisions/0002-distribution-outside-app-store.md), [ADR-0003](../architecture/decisions/0003-rust-owns-sampling.md) |
 | Depends on | SPEC-0002 (`panel::show`, `panel:will-show`), SPEC-0009 (footer §3.8, `Button`, Zustand, `useT`), SPEC-0013 (settings file, `SettingsState`, `settings:changed`, Settings window, `capabilities.test.ts`, `height_for`), SPEC-0015/0016/0017 (`settings::apply::update<E>`, canonical field order, hand-written `Default`, TS `PatchKey`, the "Sobre" group), SPEC-0024 (`sign-local.sh`, `check-signature.sh`, the `signing` environment), SPEC-0021 (owns the minisign key, `scripts/create-updater-key.sh`, `plugins.updater.pubkey`, the release build, asset names and `latest.json`; §3.2, §3.9). **Merge order**: after SPEC-0013, 0015, 0016, 0017 and 0024; independent of SPEC-0021's merge (works with no pubkey, §3.3). **Soft order with SPEC-0019** (shared settings field order and fieldset order, §3.6, §3.7): either may merge first; the second pins the full `to_json(default)` golden and retunes `height_for`. **Consumed by** SPEC-0021 (the endpoint and the `latest.json` keys this spec reads, §3.9) and SPEC-0023 (install guide; its O-5/O-6 cite AC-15 for v1.0.0 and AC-16 as the post-release confirmation) |
-| Branch / PR | `spec/0022-updater` / — (not opened by the agent) |
+| Branch / PR | `spec/0022-updater` / #36 |
 | Created / Done | 2026-12-20 / — |
 
 ## 1. Summary
@@ -168,8 +168,9 @@ and SPEC-0021 §3.5 step 4 later adds, in the owner's run:
   `bun tauri build`, CI `App build` (`--no-bundle`) and SPEC-0024's
   `sign-local.sh` keep working without the minisign key (§3.1-7). Releases
   do not use them either (SPEC-0021 §3.13): `package.sh` makes the tar.gz and
-  `updater-sign.sh` the `.sig`; `updater-e2e.sh` writes its own temporary
-  overlay. No overlay file is committed.
+  `updater-sign.sh` the `.sig`; `updater-e2e.sh` and the fixtures do the
+  same (`updater_tgz` from `scripts/release/lib.sh`, then `tauri signer sign
+  --app-version`). No overlay file exists.
 
 ### 3.3 Availability (`updater/env.rs`, pure + one probe)
 
@@ -375,7 +376,10 @@ soft-merge rule of §3.6 (SPEC-0013 AC-15 re-run).
   output committed in `src-tauri/tests/fixtures/updater/`): a throwaway key
   made in `mktemp -d` and deleted at the end; committed are only `test.pub`
   (as written by `tauri signer generate`, already base64, §3.1-10),
-  `payload.tar.gz` (a dummy `Breathbar.app/Contents/Info.plist`),
+  `payload.tar.gz` (a dummy `Breathbar.app/Contents/Info.plist`, archived by
+  `updater_tgz` in `scripts/release/lib.sh`, the `tar` recipe SPEC-0021's
+  `package.sh` uses; the mock server serves it as
+  `Breathbar_1.2.3_aarch64.app.tar.gz`),
   `payload-1.2.3.sig` (`--app-version 1.2.3`), `payload-unversioned.sig`
   (signed without `--app-version`), `payload-otherkey.sig`. No private key is
   committed (SPEC-0024's `check-no-private-keys.sh` stays green).
@@ -388,14 +392,17 @@ soft-merge rule of §3.6 (SPEC-0013 AC-15 re-run).
   dev-dependency `tauri` with feature `test` (mock runtime; same version).
 - **End to end, agent mode** (`scripts/updater-e2e.sh`, < 250 lines, local):
   1. Throwaway key in `mktemp -d` (`tauri signer generate --ci -p ""`); `$PUB`
-     = its `.pub` content. A temp overlay `$tmp/updater.conf.json` =
-     `{"bundle":{"createUpdaterArtifacts":true}}` (no committed overlay).
+     = its `.pub` content. No `createUpdaterArtifacts` (as in a release,
+     SPEC-0021 §3.13).
   2. Old bundle: `sign-local.sh --debug -- --config '{"version":"0.0.0","plugins":{"updater":{"pubkey":"'$PUB'"}}}'`
      (version set explicitly; extra tauri args only after `--`, SPEC-0024
      §3.5); copy the `.app` aside.
-  3. New bundle: `TAURI_SIGNING_PRIVATE_KEY=<throwaway key> TAURI_SIGNING_PRIVATE_KEY_PASSWORD= sign-local.sh --debug -- --config $tmp/updater.conf.json --config '{"version":"0.0.1","plugins":{"updater":{"pubkey":"'$PUB'"}}}'`.
-     Fails if the build log contains "does not match the public key" or
-     "failed to decode pubkey" (§3.1-7).
+  3. New bundle: the same build with `"version":"0.0.1"`, then the archive
+     as SPEC-0021 makes it: `updater_tgz` (`scripts/release/lib.sh`, shared
+     with `package.sh`) and `tauri signer sign -f <throwaway key> -p ""
+     --app-version 0.0.1` (as `updater-sign.sh`). Fails unless the `.sig`'s
+     key number equals `$PUB`'s and its trusted comment ends in
+     `version:0.0.1`.
   4. Assets named as SPEC-0021 §3.7 names them: `Breathbar_0.0.1_aarch64.app.tar.gz`
      (+ `.sig`) and a `latest.json` with both `darwin-aarch64-app` and
      `darwin-aarch64` pointing at `http://127.0.0.1:<port>/Breathbar_0.0.1_aarch64.app.tar.gz`;
@@ -783,6 +790,34 @@ in both locales and at Muito grande.
     the bootstrap read waits for both `listen` promises. Regression tests in
     `update-store.test.ts` (stale reply, bootstrap order),
     `update.test.ts` (`parseStamped`) and `status.rs` (serialisation).
+- **Rebase on SPEC-0020/0021/0023 (2026-12-20):** rebased after SPEC-0021
+  (#33), SPEC-0023 (#34) and SPEC-0020 (#35). Conflicts: CHANGELOG, devlog
+  and specs indexes, roadmap, this spec's §9 (SPEC-0021's review row kept),
+  `build.rs`, `capabilities/main.json`, `lib.rs` (`storage_actions` and
+  `updater` commands both registered, 0022's builder/plugin/setup shape kept)
+  and `src/dev/preview.ts` (both mocks). Settings: SPEC-0020 changes no
+  setting, so the golden and field order (`autoCheckUpdates` last) stand.
+  `height_for` re-measured on the rebased tree (Vite preview, 440 pt, mode C,
+  3 muted apps, approval note, `update=error`; `main.settings-scroll`
+  scrollHeight): pt-BR 1437 / 1789 / 2091, en 1418 / 1721 / 2015 pt, so
+  1500 / 1860 / 2170 keep 63–79 pt of margin; unchanged.
+- **Reconciled with SPEC-0021's release scripts:** the review of SPEC-0021
+  rewrote §3.2/§3.9 (release `bundle.sh` → `package.sh` `tar` →
+  `updater-sign.sh --app-version`), but `updater-e2e.sh` still made its
+  archive with `createUpdaterArtifacts` (tauri's own tar, which SPEC-0021 no
+  longer uses and says must not be set) and the fixtures used a plain `tar`
+  without `--no-xattrs`/`--no-mac-metadata`/root ownership. Fixed: the recipe
+  moved to `updater_tgz` in `scripts/release/lib.sh` (`package.sh` calls it),
+  `make-updater-fixtures.sh` and `updater-e2e.sh` use it and sign with
+  `tauri signer sign --app-version`; the e2e checks the `.sig` key number and
+  `version:` comment with `lib.sh`'s decoders. Fixtures regenerated (new
+  throwaway `test.pub`; no pinned key number depends on it); the mock server
+  serves the archive at SPEC-0021's asset name
+  `Breathbar_1.2.3_aarch64.app.tar.gz`. `scripts/release/dry-run-local.sh`
+  passes with the shared recipe (one top-level `Breathbar.app`, no
+  AppleDouble files, same CDHash in zip/tar.gz/DMG, `.sig` key = pubkey,
+  `version:0.0.0`). `updater-e2e.sh` itself still needs the SPEC-0024
+  identity (owner, AC-12/AC-13 unchanged).
 - Dependencies: `tauri-plugin-updater = "2.14"` (2.14.1, FR-65; pulls
   `reqwest`/`rustls`, `minisign-verify`, `tar`, `flate2`, `zip`); dev-dependency
   `tauri` with feature `test` (same 2.13.1). No npm package.
@@ -797,3 +832,4 @@ in both locales and at Muito grande.
 | 2026-12-20 | §3.2 and §3.9 follow SPEC-0021 §3.13: release `bundle.sh` makes only the unsigned app (no overlay, no secrets), `package.sh` makes the tar.gz, `updater-sign.sh` the `.sig` with `--app-version` | SPEC-0021 code review: its job-layout amendment changed how the archive and signature this spec consumes are made |
 | 2026-12-20 | Implemented; status In progress (owner checks pending) | AC-1–AC-11 pass, AC-13 in part, AC-12 blocked by the missing signing identity (owner); deviations in §8 (`Source::download` returns bytes, generic `prepare_with`, `remaining`/`wait` helpers, last-attempt-only panel rule, loopback `no_proxy`, relaunch loses debug env overrides); merged after SPEC-0019: full golden pinned, `height_for` 1500 / 1860 / 2170 |
 | 2026-12-20 | Code review fixes | `updater-e2e.sh`: AC-12 counts only sampler ticks after the 0.0.1 start line, within 30 s; AC-13 measures `Ready` in its own run without `APPLY_WHEN_READY`; checks in `scripts/lib/updater-e2e-checks.sh` with Vitest tests (§3.8, AC-13). `get_update_status`/`update:changed` carry a `seq` (`Stamped`), the store drops older values and bootstraps after its listeners (§3.5, §3.7). Details in §8 |
+| 2026-12-20 | Rebased after SPEC-0020/0021/0023; e2e and fixture scripts use SPEC-0021's archive recipe (`updater_tgz`) and `tauri signer sign --app-version` instead of `createUpdaterArtifacts` (§3.2, §3.8, §8) | SPEC-0021's amended job layout makes the release tar.gz with `tar` in `package.sh`; the tests must exercise the same archive |
