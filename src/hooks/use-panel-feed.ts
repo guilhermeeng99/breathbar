@@ -12,7 +12,8 @@ function fetchSnapshot() {
  * The panel's data feed (SPEC-0009 §3.3), registered once in `PanelApp`:
  * - on mount and on `panel:will-show` → `get_snapshot`;
  * - `health:update` (only while open) → guard → store;
- * - `panel:hidden` → home-view reset.
+ * - `panel:shown` / `panel:hidden` → `shownAt` (sections that mount after the
+ *   event still know when the panel opened); `panel:hidden` → home-view reset.
  * StrictMode-safe: a cancelled effect unlistens as soon as it can.
  */
 export function usePanelFeed() {
@@ -34,7 +35,14 @@ export function usePanelFeed() {
         }
       }),
     );
-    add(listen("panel:hidden", () => usePanelStore.getState().resetView()));
+    add(listen("panel:shown", () => usePanelStore.getState().setShown(true)));
+    add(
+      listen("panel:hidden", () => {
+        const { setShown, resetView } = usePanelStore.getState();
+        setShown(false);
+        resetView();
+      }),
+    );
     fetchSnapshot();
     return () => {
       cancelled = true;

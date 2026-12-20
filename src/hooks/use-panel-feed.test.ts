@@ -58,15 +58,26 @@ describe("usePanelFeed (AC-6)", () => {
     expect(usePanelStore.getState().viewEpoch).toBe(1);
   });
 
+  it("panel:shown sets shownAt; panel:hidden clears it", async () => {
+    vi.spyOn(Date, "now").mockReturnValue(1234);
+    renderHook(() => usePanelFeed());
+    await ready();
+    expect(usePanelStore.getState().shownAt).toBeNull();
+    events.emit("panel:shown", null);
+    expect(usePanelStore.getState().shownAt).toBe(1234);
+    events.emit("panel:hidden", null);
+    expect(usePanelStore.getState().shownAt).toBeNull();
+  });
+
   it("removes every listener on unmount, StrictMode double mount included", async () => {
     const { unmount } = renderHook(() => usePanelFeed(), { wrapper: StrictMode });
     await vi.waitFor(() => {
-      for (const name of ["panel:will-show", "health:update", "panel:hidden"]) {
+      for (const name of ["panel:will-show", "panel:shown", "health:update", "panel:hidden"]) {
         expect(events.count(name)).toBe(1);
       }
     });
     unmount();
-    for (const name of ["panel:will-show", "health:update", "panel:hidden"]) {
+    for (const name of ["panel:will-show", "panel:shown", "health:update", "panel:hidden"]) {
       expect(events.count(name)).toBe(0);
     }
   });

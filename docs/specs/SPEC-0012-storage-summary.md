@@ -779,6 +779,17 @@ Test totals: Vitest 306 (18 files), `cargo test` 239 passed + 11 ignored live te
     fractional ResizeObserver height; regression test added.
   - Legend swatches empty: the fill variable lived on the bar only; moved to the
     section wrapper.
+- **Code review fixes (2026-12-20):**
+  - The 15 s Unavailable timer missed the first open: the section mounts only
+    once status is `ready`, which on the first open happens after
+    `panel:shown`, so a section listening for the event itself never started
+    the timer and stayed on "Lendo o disco…". `panel-store` now keeps
+    `shownAt` (set by `usePanelFeed` on `panel:shown`, cleared on
+    `panel:hidden`); `useUnavailable` reads it and fires 15 s after the open,
+    whenever the section mounted. Regression test: `panel:shown` while
+    `loading`, snapshot with `storage: null` 2 s later, Unavailable at 15 s.
+    SPEC-0009 code touched: `panel-store.ts`, `use-panel-feed.ts` (and the
+    listener count in `panel-shell.test.tsx`).
 - **Follow-ups:** add the `diskFull` reason to `snapshot-storage-realfree.json`
   when SPEC-0010 lands; AC-15's icon-click path and the footer storage link,
   and AC-16 on the bundle, on the next on-screen pass; SPEC-0013 must add
@@ -792,3 +803,4 @@ Test totals: Vitest 306 (18 files), `cargo test` 239 passed + 11 ignored live te
 | 2026-12-20 | Revised after independent review | `HideReason::Handoff` skips `NSApp.hide` and the click guard; AC-15 adds the Reopen path (#0). Meter value text with spoken units, percent and level words; level chip from the tray's words, NFR-5 (#1, #2). Stripe and gap colours per level with contrast pairs; tokens moved to `tokens.css` and SPEC-0009's contrast test (#3, B1). `history_path_for` pure and debug-only, invalid override = inactive, mtime check replaced (#4). Mode B set in §7/AC-13 with expected titles (#5). Header `flex-wrap`, mock fixed to 40 columns, AC-17 at Large and Muito grande (#6, #7). en `storage.freeReal` without "only" (#8). Headline uses real free only when below available; no false note (#9). Always-present status line, Detalhes ≥ 28 px, announcement in AC-19 (#10). NFR-3 check with a one-step tolerance at `/` (#11). Docs list extended (#12). `storage.unavailable` after 15 s (#13). Binding M3 decisions: merge order in the header; builds on SPEC-0009's minimal `StorageDto`, shown report, `seq` store, `format.ts`, `LocaleProvider`/`useT`, primitives and remount reset; footer links wired here (`FooterLinks`; its failure key is now SPEC-0009's, see the cross-spec pass); paths `src/app/sections/storage/` and `src/styles/storage.css`; three text sizes; least-privilege ACL unchanged | Independent review findings #0–#13 (all confirmed) and binding decisions B1–B5 |
 | 2026-12-20 | Cross-spec consistency pass (M3) | `footer.openFailed` and the footer status-line slot moved to SPEC-0009 (this spec renders the line, adds no `footer.*` key); manage button and footer links use the shared `src/hooks/use-open-target.ts`, owned by whichever of 0010/0012 lands first (file table, §3.4, §3.7, AC-7); `storage.unit.*` and `spokenDisk` replaced by SPEC-0009's `spokenSize`/`units.*`; critical chip tokens moved to SPEC-0009 (tone set fixed there); more-contrast pairs recomputed with SPEC-0009's more-contrast level values and card; `snapshot-storage-realfree.json`'s `health` block specified to satisfy SPEC-0010 AC-4; folder convention stated |
 | 2026-12-20 | Implemented | Deviations in §8: `by_real_free` keeps SPEC-0007's `(level, &DiskSample)` signature; real-free fixture without SPEC-0010's reason until it merges; `flex-basis` transition; SPEC-0009 natural-height rounding fix found here |
+| 2026-12-20 | Code review fixes | Unavailable timer counts from `panel-store.shownAt` (set on `panel:shown`) instead of a listener in the section, so the first open, where the section mounts after the event, still shows Unavailable at 15 s; regression test added (§8) | Code review finding #0 (confirmed) |

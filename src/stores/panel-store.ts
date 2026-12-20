@@ -8,10 +8,14 @@ export type PanelStore = {
   status: PanelStatus;
   /** Bumped on every hide: the panel view remounts at home (SPEC-0009 §3.7). */
   viewEpoch: number;
+  /** `Date.now()` of the last `panel:shown`; null while hidden or before the first open. */
+  shownAt: number | null;
   accept: (snapshot: PanelSnapshot | null) => void;
   /** `get_snapshot` rejected. */
   fail: (error?: unknown) => void;
   resetView: () => void;
+  /** `panel:shown` → now; `panel:hidden` → null. */
+  setShown: (shown: boolean) => void;
 };
 
 /**
@@ -22,6 +26,7 @@ export const usePanelStore = create<PanelStore>()((set, get) => ({
   snapshot: null,
   status: "loading",
   viewEpoch: 0,
+  shownAt: null,
   accept: (snapshot) => {
     // null = no report yet: stay as we are.
     if (snapshot === null) return;
@@ -40,9 +45,10 @@ export const usePanelStore = create<PanelStore>()((set, get) => ({
     }
   },
   resetView: () => set((s) => ({ viewEpoch: s.viewEpoch + 1 })),
+  setShown: (shown) => set({ shownAt: shown ? Date.now() : null }),
 }));
 
 /** The store's starting state, for tests and the browser preview. */
 export function resetPanelStore() {
-  usePanelStore.setState({ snapshot: null, status: "loading", viewEpoch: 0 });
+  usePanelStore.setState({ snapshot: null, status: "loading", viewEpoch: 0, shownAt: null });
 }

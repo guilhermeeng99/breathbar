@@ -1,4 +1,3 @@
-import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Chip } from "@/components/ui/chip";
@@ -17,36 +16,27 @@ export const UNAVAILABLE_AFTER_MS = 15_000;
 const openStorage = () => openSystemSettings("storage");
 
 /**
- * While `waiting`, a 15 s timer starts on every `panel:shown` (not on mount:
- * the sampler reads the disk on open). True once it fired (SPEC-0012 §3.4).
+ * While `waiting` and the panel is open, a timer runs to 15 s after the last
+ * `panel:shown` (not after mount: the sampler reads the disk on open, and on
+ * the first open this section mounts after the event). Read from the store so
+ * a late mount still counts from the open. True once it fired (SPEC-0012 §3.4).
  */
 function useUnavailable(waiting: boolean): boolean {
+  const shownAt = usePanelStore((s) => s.shownAt);
   const [timedOut, setTimedOut] = useState(false);
   const logged = useRef(false);
   useEffect(() => {
-    if (!waiting) return;
-    let cancelled = false;
-    let unlisten: UnlistenFn | undefined;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    listen("panel:shown", () => {
-      clearTimeout(timer);
-      timer = setTimeout(() => {
-        setTimedOut(true);
-        if (!logged.current) {
-          logged.current = true;
-          console.error("storage: no disk sample after 15 s");
-        }
-      }, UNAVAILABLE_AFTER_MS);
-    }).then(
-      (u) => (cancelled ? u() : (unlisten = u)),
-      (error: unknown) => console.error("storage: listen failed", error),
-    );
-    return () => {
-      cancelled = true;
-      clearTimeout(timer);
-      unlisten?.();
-    };
-  }, [waiting]);
+    if (!waiting || shownAt === null) return;
+    const remaining = Math.max(0, UNAVAILABLE_AFTER_MS - (Date.now() - shownAt));
+    const timer = setTimeout(() => {
+      setTimedOut(true);
+      if (!logged.current) {
+        logged.current = true;
+        console.error("storage: no disk sample after 15 s");
+      }
+    }, remaining);
+    return () => clearTimeout(timer);
+  }, [waiting, shownAt]);
   return waiting && timedOut;
 }
 

@@ -124,6 +124,24 @@ describe("section text (AC-4)", () => {
     expect(error.mock.calls.filter(([m]) => String(m).startsWith("storage:"))).toHaveLength(1);
   });
 
+  it("first open: panel:shown before the section mounts still times out 15 s after it", async () => {
+    vi.useFakeTimers();
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    renderPanel({ locale: "en" });
+    await act(async () => {});
+    expect(usePanelStore.getState().status).toBe("loading");
+    events.emit("panel:shown", null);
+    act(() => vi.advanceTimersByTime(2_000));
+    act(() => usePanelStore.getState().accept({ ...fixtures["snapshot-ok"], seq: ++seq, storage: null }));
+    const section = screen.getByRole("region", { name: "Storage" });
+    expect(lines(section)).toEqual(["Reading the disk…"]);
+    act(() => vi.advanceTimersByTime(12_999));
+    expect(lines(section)).toEqual(["Reading the disk…"]);
+    act(() => vi.advanceTimersByTime(1));
+    expect(lines(section)).toEqual(["Couldn't read the disk."]);
+    expect(error.mock.calls.filter(([m]) => String(m).startsWith("storage:"))).toHaveLength(1);
+  });
+
   it("capacity 0: no bar, one console.error", () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     const { section } = show(storage({ capacity: 0 }));
