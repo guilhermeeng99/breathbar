@@ -1,11 +1,14 @@
 //! The status item. SPEC-0002 §3.2: glyph, tooltip, accessibility label, and
 //! clicks that toggle the panel (no menu). SPEC-0006 §3.7: after every sampler
 //! tick `render` computes a `TrayView` and posts only the changed properties
-//! to the main thread.
+//! to the main thread. SPEC-0017: modes C and D, coloured title runs.
 
 pub mod glyph;
+pub mod metric;
+mod palette;
 mod publisher;
 mod state;
+mod title_style;
 pub mod view;
 
 use objc2::MainThreadMarker;
@@ -14,10 +17,12 @@ use objc2_foundation::NSString;
 use tauri::tray::{MouseButton, MouseButtonState, TrayIcon, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Manager};
 
+use self::metric::Title;
+pub use self::metric::TrayDisplay;
 pub use self::publisher::TrayPublisher;
 pub use self::state::TrayState;
 use self::state::{PostedDiff, accept_diff};
-use self::view::{DisplayMode, starting_view, tray_view};
+use self::view::{starting_view, tray_view};
 use crate::health::{HealthReport, Level};
 use crate::i18n::{Catalog, Locale};
 use crate::panel;
@@ -71,8 +76,8 @@ pub fn render(app: &AppHandle, state: &AppState, report: Option<&HealthReport>) 
         (Some(s), Some(r)) => Some((s, shown_report(tray.forced, r, state.processes.as_ref()))),
         _ => None,
     };
-    let step = tray.lock().step(|mode, locale| match &shown {
-        Some((s, r)) => tray_view(s, r, mode, locale, catalog),
+    let step = tray.lock().step(|display, locale| match &shown {
+        Some((s, r)) => tray_view(s, r, display, locale, catalog),
         None => starting_view(locale, catalog),
     });
     let reason = shown
@@ -103,7 +108,8 @@ pub fn render(app: &AppHandle, state: &AppState, report: Option<&HealthReport>) 
 }
 
 /// Runs on the main thread: touches only the changed properties, in the order
-/// icon, title, tooltip, label. On any failure the next tick re-applies all.
+/// icon, title (plain, then its colour runs), tooltip, label. On any failure
+/// the next tick re-applies all.
 fn apply(app: &AppHandle, posted: PostedDiff) {
     let Some(state) = app.try_state::<TrayState>() else {
         return;
@@ -115,9 +121,11 @@ fn apply(app: &AppHandle, posted: PostedDiff) {
         return;
     }
     let d = posted.diff;
+    let styled = matches!(&d.title, Some(Some(t)) if !t.runs.is_empty());
     log::debug!(
-        "tray: apply {} icon={:?} title={:?} tooltip={:?} label={:?}",
+        "tray: apply {}{} icon={:?} title={:?} tooltip={:?} label={:?}",
         d.fields(),
+        if styled { ",title-style" } else { "" },
         d.icon,
         d.title,
         d.tooltip,
@@ -147,30 +155,78 @@ fn apply(app: &AppHandle, posted: PostedDiff) {
         };
         check("icon", result);
     }
+    let probe = d.title.is_some() || d.label.is_some();
+    let mut styled_ok = true;
     if let Some(title) = d.title {
-        check("title", tray.set_title(title.as_deref()));
+        // Plain first: keeps tray-icon's stored title and click overlay in step.
+        check(
+            "title",
+            tray.set_title(title.as_ref().map(|t| t.text.as_str())),
+        );
+        if let Some(t) = title.filter(|t| !t.runs.is_empty()) {
+            styled_ok = style_title(&tray, t);
+        }
     }
     if let Some(tooltip) = d.tooltip {
         check("tooltip", tray.set_tooltip(Some(tooltip)));
     }
+    ok &= styled_ok;
     if let Some(label) = d.label {
         ok &= set_accessibility_label(&tray, label);
     }
+    #[cfg(debug_assertions)]
+    if probe {
+        debug_probes(&tray);
+    }
+    #[cfg(not(debug_assertions))]
+    let _ = probe;
     if !ok {
         state.set_last(None);
     }
 }
 
-/// A settings change (SPEC-0013 §3.4): stores the mode and locale, starts a
-/// new epoch, and redraws now instead of at the next tick. Called from a
-/// command thread, so the redraw is always queued on the main thread. Its
-/// `RenderOutcome` is dropped: only the sampler feeds `set_elevated`.
-pub fn set_prefs(app: &AppHandle, mode: DisplayMode, locale: Locale) {
+/// The colour runs of a title (SPEC-0017 §3.4), over the plain title just set.
+fn style_title(tray: &TrayIcon, title: Title) -> bool {
+    let result = tray.with_inner_tray_icon(move |inner| {
+        let mtm = MainThreadMarker::new()?;
+        let button = inner.ns_status_item()?.button(mtm)?;
+        title_style::set_attributed_title(&button, &title);
+        Some(())
+    });
+    let ok = matches!(result, Ok(Some(())));
+    if !ok {
+        log::error!("tray: could not find the button for the title style");
+    }
+    ok
+}
+
+/// Debug builds only (SPEC-0017 §3.4): the status button's drawn width and
+/// the label VoiceOver reads, for AC-10 and AC-11.
+#[cfg(debug_assertions)]
+fn debug_probes(tray: &TrayIcon) {
+    let _ = tray.with_inner_tray_icon(|inner| {
+        let mtm = MainThreadMarker::new()?;
+        let button = inner.ns_status_item()?.button(mtm)?;
+        let w = button.frame().size.width;
+        log::debug!("tray: title width {w:.1}");
+        let label = NSAccessibility::accessibilityLabel(&*button)
+            .map_or_else(|| "<none>".to_owned(), |l| l.to_string());
+        log::debug!("tray: a11y label {label}");
+        Some(())
+    });
+}
+
+/// A settings change (SPEC-0013 §3.4): stores the display (mode and metric)
+/// and locale, starts a new epoch, and redraws now instead of at the next
+/// tick. Called from a command thread, so the redraw is always queued on the
+/// main thread. Its `RenderOutcome` is dropped: only the sampler feeds
+/// `set_elevated`.
+pub fn set_prefs(app: &AppHandle, display: TrayDisplay, locale: Locale) {
     let Some(tray) = app.try_state::<TrayState>() else {
         log::error!("tray: set_prefs before TrayState is managed");
         return;
     };
-    tray.lock().set_prefs(mode, locale);
+    tray.lock().set_prefs(display, locale);
     refresh(app);
 }
 
@@ -202,6 +258,15 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
         .on_tray_icon_event(|tray, event| on_event(tray.app_handle(), event))
         .build(app)?;
     set_accessibility_label(&tray, start.a11y_label);
+    let font = tray.with_inner_tray_icon(|inner| {
+        let mtm = MainThreadMarker::new()?;
+        let button = inner.ns_status_item()?.button(mtm)?;
+        title_style::set_font(&button);
+        Some(())
+    });
+    if !matches!(font, Ok(Some(()))) {
+        log::warn!("tray: could not set the title font");
+    }
     Ok(())
 }
 

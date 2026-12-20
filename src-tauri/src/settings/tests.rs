@@ -1,4 +1,4 @@
-//! SPEC-0013 AC-1–AC-4.
+//! SPEC-0013 AC-1–AC-4; SPEC-0017 AC-7.
 
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
@@ -8,8 +8,7 @@ use super::apply::{SettingsError, SettingsState, Update};
 use super::file::{self, BAD_FILE_NAME, FILE_NAME, SettingsFileError, from_json, to_json};
 use super::*;
 
-const DEFAULT_JSON: &str =
-    r#"{"version":1,"language":"system","textSize":"normal","displayMode":"a"}"#;
+const DEFAULT_JSON: &str = r#"{"version":1,"language":"system","textSize":"normal","displayMode":"a","trayMetric":"memory"}"#;
 
 fn temp_dir(name: &str) -> PathBuf {
     let dir = std::env::temp_dir().join(format!("bb-settings-{name}-{}", std::process::id()));
@@ -35,6 +34,7 @@ fn defaults_and_exact_default_json() {
     assert_eq!(d.language, LanguagePref::System);
     assert_eq!(d.text_size, TextSize::Normal);
     assert_eq!(d.display_mode, DisplayMode::A);
+    assert_eq!(d.tray_metric, TrayMetric::Memory);
     assert_eq!(to_json(&d), DEFAULT_JSON);
 }
 
@@ -44,11 +44,12 @@ fn round_trip_and_lenient_fields() {
         language: LanguagePref::En,
         text_size: TextSize::Xlarge,
         display_mode: DisplayMode::B,
+        tray_metric: TrayMetric::Cpu,
     };
     assert_eq!(from_json(&to_json(&s)), Ok(s));
     assert_eq!(
         to_json(&s),
-        r#"{"version":1,"language":"en","textSize":"xlarge","displayMode":"b"}"#
+        r#"{"version":1,"language":"en","textSize":"xlarge","displayMode":"b","trayMetric":"cpu"}"#
     );
     assert_eq!(from_json(r#"{"version":1}"#), Ok(Settings::default()));
     let with_unknown = r#"{"version":1,"language":"pt-BR","theme":"dark"}"#;
@@ -66,7 +67,8 @@ fn bad_files_are_errors() {
     );
     assert_eq!(from_json("{}"), Err(SettingsFileError::Version(None)));
     for bad in [
-        r#"{"version":1,"displayMode":"c"}"#,
+        r#"{"version":1,"displayMode":"e"}"#,
+        r#"{"version":1,"trayMetric":"gpu"}"#,
         r#"{"version":1,"textSize":"huge"}"#,
         r#"{"version":1,"language":"fr"}"#,
         r#"{"version":1,"language":"#,
@@ -183,7 +185,7 @@ fn set_saves_only_real_changes() {
     assert!(matches!(state.update(large), Ok(Update::Changed { view, .. }) if view.revision == 2));
     assert_eq!(
         fs::read_to_string(&path).unwrap(),
-        r#"{"version":1,"language":"system","textSize":"large","displayMode":"b"}"#
+        r#"{"version":1,"language":"system","textSize":"large","displayMode":"b","trayMetric":"memory"}"#
     );
 
     // Language → locale.
@@ -223,7 +225,8 @@ fn without_a_path_changes_apply_in_memory() {
 fn patch_is_strict() {
     assert_eq!(patch("{}").unwrap(), SettingsPatch::default());
     for bad in [
-        r#"{"displayMode":"c"}"#,
+        r#"{"displayMode":"e"}"#,
+        r#"{"trayMetric":"gpu"}"#,
         r#"{"textSize":"huge"}"#,
         r#"{"theme":"dark"}"#,
         r#"{"language":"fr"}"#,
@@ -241,6 +244,62 @@ fn view_serialises_for_the_frontend() {
     };
     assert_eq!(
         serde_json::to_string(&view).unwrap(),
-        r#"{"settings":{"language":"system","textSize":"normal","displayMode":"a"},"locale":"pt-BR","revision":3}"#
+        r#"{"settings":{"language":"system","textSize":"normal","displayMode":"a","trayMetric":"memory"},"locale":"pt-BR","revision":3}"#
     );
+}
+
+// --- SPEC-0017 AC-7 ---
+
+#[test]
+fn modes_c_and_d_and_the_metric_parse_in_file_and_patch() {
+    for (json, mode) in [("c", DisplayMode::C), ("d", DisplayMode::D)] {
+        let file = format!(r#"{{"version":1,"displayMode":"{json}"}}"#);
+        assert_eq!(from_json(&file).map(|s| s.display_mode), Ok(mode));
+        let p = patch(&format!(r#"{{"displayMode":"{json}"}}"#)).unwrap();
+        assert_eq!(p.display_mode, Some(mode));
+    }
+    let file = from_json(r#"{"version":1,"trayMetric":"cpu"}"#).unwrap();
+    assert_eq!(file.tray_metric, TrayMetric::Cpu);
+    assert_eq!(
+        patch(r#"{"trayMetric":"cpu"}"#).unwrap().tray_metric,
+        Some(TrayMetric::Cpu)
+    );
+    // An M3 file (no trayMetric) loads as memory.
+    let old = from_json(r#"{"version":1,"language":"en","displayMode":"b"}"#).unwrap();
+    assert_eq!(old.tray_metric, TrayMetric::Memory);
+    let json = to_json(&Settings::default());
+    assert!(
+        json.contains(r#""displayMode":"a","trayMetric":"memory""#),
+        "{json}"
+    );
+}
+
+#[test]
+fn a_metric_patch_keeps_the_mode() {
+    let state = SettingsState::new(
+        Settings {
+            display_mode: DisplayMode::C,
+            ..Settings::default()
+        },
+        None,
+        Locale::En,
+    );
+    let disk = patch(r#"{"trayMetric":"disk"}"#).unwrap();
+    let Ok(Update::Changed { view, .. }) = state.update(disk) else {
+        panic!("expected a change");
+    };
+    assert_eq!(view.settings.display_mode, DisplayMode::C);
+    assert_eq!(view.settings.tray_metric, TrayMetric::Disk);
+    assert_eq!(
+        view.settings.tray_display(),
+        crate::tray::TrayDisplay {
+            mode: DisplayMode::C,
+            metric: TrayMetric::Disk
+        }
+    );
+    // Switching away and back keeps the metric.
+    let a = patch(r#"{"displayMode":"a"}"#).unwrap();
+    let c = patch(r#"{"displayMode":"c"}"#).unwrap();
+    assert!(state.update(a).is_ok() && state.update(c).is_ok());
+    assert_eq!(state.view().settings.tray_metric, TrayMetric::Disk);
 }

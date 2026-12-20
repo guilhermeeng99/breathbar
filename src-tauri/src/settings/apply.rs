@@ -112,7 +112,7 @@ pub fn set(app: &AppHandle, patch: SettingsPatch) -> Result<SettingsView, Settin
     };
     let new = view.settings;
     app.state::<I18n>().set_current(view.locale);
-    tray::set_prefs(app, new.display_mode, view.locale);
+    tray::set_prefs(app, new.tray_display(), view.locale);
     settings_window::on_settings_changed(app, old, new, view.locale);
     if let Err(e) = app.emit(CHANGED_EVENT, view) {
         log::error!("settings: could not emit {CHANGED_EVENT}: {e}");

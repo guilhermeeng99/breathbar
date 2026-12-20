@@ -17,14 +17,16 @@ pub const SETTINGS_WIDTH: f64 = 440.0;
 /// The window shows itself after this long without `settings_ready`.
 const READY_FALLBACK: Duration = Duration::from_millis(1500);
 
-/// The content height for a text size: the pt-BR layout (the longer one)
-/// plus a two-line error line fits with no scrollbar (AC-15). Measured in the
-/// browser preview: 443 / 533 / 602 pt (SPEC-0013 §8).
+/// The content height for a text size: the pt-BR layout (the longer one) in
+/// its tallest state (mode C with its metric group, the mode D notch note)
+/// plus a two-line error line fits with no scrollbar (SPEC-0013 AC-15,
+/// SPEC-0017 AC-10). Measured in the browser preview: 630 / 725 / 845 pt
+/// (SPEC-0017 §8).
 pub fn height_for(size: TextSize) -> f64 {
     match size {
-        TextSize::Normal => 450.0,
-        TextSize::Large => 540.0,
-        TextSize::Xlarge => 610.0,
+        TextSize::Normal => 640.0,
+        TextSize::Large => 735.0,
+        TextSize::Xlarge => 855.0,
     }
 }
 

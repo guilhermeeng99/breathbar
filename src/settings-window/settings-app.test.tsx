@@ -8,7 +8,7 @@ import type { Settings, SettingsView } from "@/lib/settings";
 import { resetSettingsStore, useSettingsStore } from "@/stores/settings-store";
 import { resetSettingsReady, SettingsApp } from "./settings-app";
 
-const BASE: Settings = { language: "system", textSize: "normal", displayMode: "a" };
+const BASE: Settings = { language: "system", textSize: "normal", displayMode: "a", trayMetric: "memory" };
 
 function seed(revision = 0, settings: Settings = BASE, locale: Locale = "pt-BR") {
   useSettingsStore.getState().receive({ settings, locale, revision });
@@ -49,18 +49,18 @@ describe("SettingsApp (AC-7)", () => {
     [
       "pt-BR",
       ["Exibição na barra de menus", "Tamanho do texto", "Idioma"],
-      ["Só o ícone", "Ícone e uma palavra quando algo pesa", "Ícone e um número — em breve", "Texto compacto — em breve"],
+      ["Só o ícone", "Ícone e uma palavra quando algo pesa", "Ícone e um número", "Texto compacto"],
       ["Normal", "Grande", "Muito grande"],
       ["Sistema", "Português (Brasil)", "English"],
     ],
     [
       "en",
       ["Menu bar display", "Text size", "Language"],
-      ["Icon only", "Icon, plus a word when something is heavy", "Icon and a number — coming soon", "Compact text — coming soon"],
+      ["Icon only", "Icon, plus a word when something is heavy", "Icon and a number", "Compact text"],
       ["Normal", "Large", "Extra large"],
       ["System", "Português (Brasil)", "English"],
     ],
-  ] as const)("%s: three groups in UX order, C and D disabled", (locale, legends, display, sizes, languages) => {
+  ] as const)("%s: three groups in UX order, C and D enabled", (locale, legends, display, sizes, languages) => {
     show(locale);
     const groups = screen.getAllByRole("group");
     expect(groups.map((g) => g.querySelector("legend")?.textContent)).toEqual(legends);
@@ -68,9 +68,8 @@ describe("SettingsApp (AC-7)", () => {
     expect(labels(0)).toEqual(display);
     expect(labels(1)).toEqual(sizes);
     expect(labels(2)).toEqual(languages);
-    expect(radio(display[2])).toBeDisabled();
-    expect(radio(display[3])).toBeDisabled();
-    expect(radio(display[1])).toBeEnabled();
+    for (const label of display) expect(radio(label)).toBeEnabled();
+    expect(document.body.textContent).not.toMatch(/em breve|coming soon/);
     expect(radio(display[0])).toBeChecked();
   });
 
@@ -185,5 +184,65 @@ describe("SettingsApp (AC-7)", () => {
     (document.activeElement as HTMLElement | null)?.blur();
     fireEvent.focus(window);
     expect(document.activeElement).toBe(radio("Só o ícone"));
+  });
+});
+
+describe("SettingsApp, modes C and D (SPEC-0017 AC-8)", () => {
+  const METRICS = {
+    "pt-BR": { c: "Ícone e um número", d: "Texto compacto", legend: "Número mostrado", metrics: ["Memória (pressão)", "Processador", "Espaço livre no disco"] },
+    en: { c: "Icon and a number", d: "Compact text", legend: "Number shown", metrics: ["Memory (pressure)", "Processor", "Free disk space"] },
+  } as const;
+
+  it.each(["pt-BR", "en"] as const)("%s: the metric group exists only while C is shown", async (locale) => {
+    const m = METRICS[locale];
+    const saves = deferSaves();
+    show(locale);
+    expect(screen.queryByRole("group", { name: m.legend })).toBeNull();
+    fireEvent.click(radio(m.c));
+    const group = screen.getByRole("group", { name: m.legend });
+    const metrics = within(group).getAllByRole("radio");
+    expect(metrics.map((r) => r.closest("label")?.textContent)).toEqual([...m.metrics]);
+    expect(metrics[0]).toBeChecked();
+    await act(async () => {});
+    expect(calls("set_settings")).toEqual([["set_settings", { patch: { displayMode: "c" } }]]);
+    await act(async () => saves[0]?.resolve({ settings: { ...BASE, displayMode: "c" }, locale, revision: 1 }));
+    fireEvent.click(radio(m.d));
+    expect(screen.queryByRole("group", { name: m.legend })).toBeNull();
+  });
+
+  it("a metric sends only trayMetric and keeps C", async () => {
+    const saves = deferSaves();
+    seed(1, { ...BASE, displayMode: "c" });
+    show();
+    fireEvent.click(radio("Espaço livre no disco"));
+    expect(radio("Espaço livre no disco")).toBeChecked();
+    await act(async () => {});
+    expect(calls("set_settings")).toEqual([["set_settings", { patch: { trayMetric: "disk" } }]]);
+    await act(async () =>
+      saves[0]?.resolve({ settings: { ...BASE, displayMode: "c", trayMetric: "disk" }, locale: "pt-BR", revision: 2 }),
+    );
+    expect(radio("Ícone e um número")).toBeChecked();
+    expect(radio("Espaço livre no disco")).toBeChecked();
+  });
+
+  it("the stored metric shows when C is chosen again", () => {
+    seed(1, { ...BASE, displayMode: "a", trayMetric: "cpu" });
+    show("en");
+    fireEvent.click(radio("Icon and a number"));
+    expect(radio("Processor")).toBeChecked();
+  });
+
+  it.each([
+    ["pt-BR", "Texto compacto", "Em MacBooks com notch"],
+    ["en", "Compact text", "On MacBooks with a notch"],
+  ] as const)("%s: the D radio is described by the notch note", (locale, d, start) => {
+    show(locale);
+    const input = radio(d);
+    const id = input.getAttribute("aria-describedby");
+    expect(id).toBeTruthy();
+    const note = document.getElementById(id ?? "");
+    expect(note?.textContent?.startsWith(start)).toBe(true);
+    expect(note?.textContent).toMatch(/Finder/);
+    expect(input).toHaveAccessibleDescription(note?.textContent ?? "");
   });
 });

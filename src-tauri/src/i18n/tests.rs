@@ -151,6 +151,11 @@ fn tray_strings_avoid_technical_words() {
         walk("tray", &root["tray"], &mut strings);
         assert!(!strings.is_empty(), "{name}: no tray strings");
         for (key, text) in strings {
+            // Mode D's "CPU"/"Mem" are technical on purpose: it is the opt-in
+            // power-user mode (SPEC-0017 §3.7, UX §1).
+            if key.starts_with("tray.compact.") {
+                continue;
+            }
             // Drop `{placeholder}` names: only the visible words count.
             let visible: String = text
                 .split('{')

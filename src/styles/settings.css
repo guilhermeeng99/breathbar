@@ -59,6 +59,23 @@
   outline-offset: 2px;
 }
 
+/* The mode C metric (SPEC-0017 §3.6): nested under its radio. */
+.settings-subgroup {
+  margin-inline-start: 1.75rem;
+}
+
+.settings-sublegend {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+/* The notch note under mode D: muted, aligned with the option text. */
+.settings-note {
+  margin: 0 0 0 1.75rem;
+  font-size: 0.875rem;
+  color: var(--bb-muted);
+}
+
 .settings-option:has(input:disabled) {
   color: var(--bb-muted);
 }

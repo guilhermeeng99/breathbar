@@ -1,18 +1,11 @@
 //! The six status item images (SPEC-0006 §3.8, FR-2, NFR-5). Sources:
 //! `icons/source/tray/*.svg`, rendered to 44×44 RGBA PNGs with
 //! `bun tauri icon <svg> --png 44`. Placeholders until owner question Q2.
+//! Colours and their contrast test: `palette.rs` (SPEC-0017).
 
 use tauri::image::Image;
 
 use super::view::Glyph;
-
-/// Palette of the coloured SVGs, checked by the tests (AC-9).
-/// Amber for Under strain: ≥ 3:1 against light and dark menu bars.
-#[cfg(test)]
-pub const AMBER: (u8, u8, u8) = (0xC2, 0x6A, 0x00);
-/// Red for Critical: ≥ 3:1 against light and dark menu bars.
-#[cfg(test)]
-pub const RED: (u8, u8, u8) = (0xE5, 0x48, 0x4D);
 
 const OK: Image<'static> = tauri::include_image!("icons/tray/tray-template.png");
 const OK_DISK: Image<'static> = tauri::include_image!("icons/tray/tray-template-disk.png");
@@ -50,37 +43,7 @@ pub fn parse_preview(value: &str) -> Option<(Glyph, bool)> {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    fn luminance((r, g, b): (u8, u8, u8)) -> f64 {
-        let lin = |c: u8| {
-            let c = f64::from(c) / 255.0;
-            if c <= 0.04045 {
-                c / 12.92
-            } else {
-                ((c + 0.055) / 1.055).powf(2.4)
-            }
-        };
-        0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b)
-    }
-
-    fn contrast(a: (u8, u8, u8), b: (u8, u8, u8)) -> f64 {
-        let (la, lb) = (luminance(a), luminance(b));
-        (la.max(lb) + 0.05) / (la.min(lb) + 0.05)
-    }
-
-    #[test]
-    fn colours_have_three_to_one_contrast_on_light_and_dark_bars() {
-        let light = (0xEC, 0xEC, 0xEC);
-        let dark = (0x33, 0x33, 0x33);
-        for colour in [AMBER, RED] {
-            for bar in [light, dark] {
-                let c = contrast(colour, bar);
-                assert!(c >= 3.0, "{colour:?} on {bar:?}: {c:.2}");
-            }
-        }
-    }
-
-    type Rgb = (u8, u8, u8);
+    use crate::tray::palette::{AMBER, RED, Rgb};
 
     fn hex((r, g, b): (u8, u8, u8)) -> String {
         format!("#{r:02X}{g:02X}{b:02X}")

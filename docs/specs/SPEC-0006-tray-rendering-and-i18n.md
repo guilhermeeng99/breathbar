@@ -310,6 +310,9 @@ pub fn with_forced(real: (Level, Option<ReasonKind>), forced: Option<Level>) -> 
 
 ### 3.6 TrayView and the pure function
 
+> Modes C and D, `TrayView.title` as a `Title { text, runs }`, `shown_free`
+> and the monospaced-digit font: [SPEC-0017](SPEC-0017-display-modes-c-and-d.md) §3.1–§3.4.
+
 `src-tauri/src/tray/view.rs`:
 
 ```rust

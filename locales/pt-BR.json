@@ -99,7 +99,13 @@
       "b": "Ícone e uma palavra quando algo pesa",
       "c": "Ícone e um número",
       "d": "Texto compacto",
-      "soon": "{option} — em breve"
+      "metric": {
+        "legend": "Número mostrado",
+        "memory": "Memória (pressão)",
+        "cpu": "Processador",
+        "disk": "Espaço livre no disco"
+      },
+      "dNote": "Em MacBooks com notch, um texto longo pode ficar escondido atrás dele. Se o ícone sumir, abra o Breathbar pelo Finder ou Spotlight."
     },
     "textSize": {
       "legend": "Tamanho do texto",
@@ -177,6 +183,10 @@
     "a11y": {
       "ok": "Breathbar: {verdict}",
       "issue": "Breathbar: {verdict} — {reason}"
+    },
+    "compact": {
+      "cpu": "CPU {value}",
+      "memory": "Mem {value}"
     }
   },
   "cause": {

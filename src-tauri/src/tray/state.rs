@@ -1,19 +1,20 @@
-//! The tray's managed state (SPEC-0006 §3.7, SPEC-0013 §3.4): display mode,
-//! locale, the last view handed to the main thread and an `epoch` that drops
+//! The tray's managed state (SPEC-0006 §3.7, SPEC-0013 §3.4): display mode
+//! and metric (SPEC-0017), locale, the last view handed to the main thread and an `epoch` that drops
 //! diffs computed before a settings change. The pure parts (`step`,
 //! `accept_diff`, `set_prefs`) are tested without AppKit.
 
 use std::sync::{Mutex, MutexGuard};
 
 use super::glyph;
-use super::view::{DisplayMode, Glyph, TrayDiff, TrayView, diff, starting_view};
+use super::metric::TrayDisplay;
+use super::view::{Glyph, TrayDiff, TrayView, diff, starting_view};
 use crate::health::Level;
 use crate::i18n::{Catalog, Locale};
 
 /// What `render` computes and `apply` checks, all under one lock.
 #[derive(Debug)]
 pub struct TrayInner {
-    pub mode: DisplayMode,
+    pub display: TrayDisplay,
     pub locale: Locale,
     /// +1 per `set_prefs`; a diff from an older epoch is dropped.
     pub epoch: u64,
@@ -37,19 +38,19 @@ pub struct Step {
 }
 
 impl TrayInner {
-    pub fn new(mode: DisplayMode, locale: Locale, catalog: &Catalog) -> Self {
+    pub fn new(display: TrayDisplay, locale: Locale, catalog: &Catalog) -> Self {
         TrayInner {
-            mode,
+            display,
             locale,
             epoch: 0,
             last: Some(starting_view(locale, catalog)),
         }
     }
 
-    /// Builds the next view with the current mode and locale, diffs it
+    /// Builds the next view with the current display and locale, diffs it
     /// against `last` and stores it. PURE (the caller holds the lock).
-    pub fn step(&mut self, build: impl FnOnce(DisplayMode, Locale) -> TrayView) -> Step {
-        let next = build(self.mode, self.locale);
+    pub fn step(&mut self, build: impl FnOnce(TrayDisplay, Locale) -> TrayView) -> Step {
+        let next = build(self.display, self.locale);
         let level = next.level;
         let old_level = self.last.as_ref().map(|v| v.level);
         let changes = diff(self.last.as_ref(), &next);
@@ -67,9 +68,10 @@ impl TrayInner {
     }
 
     /// A settings change (SPEC-0013 §3.4): new prefs, a new epoch, and no last
-    /// view, so the next `step` re-sends every property.
-    pub fn set_prefs(&mut self, mode: DisplayMode, locale: Locale) {
-        self.mode = mode;
+    /// view, so the next `step` re-sends every property. A metric change is
+    /// a prefs change (SPEC-0017 §3.1).
+    pub fn set_prefs(&mut self, display: TrayDisplay, locale: Locale) {
+        self.display = display;
         self.locale = locale;
         self.epoch += 1;
         self.last = None;
@@ -93,9 +95,9 @@ pub struct TrayState {
 }
 
 impl TrayState {
-    /// Reads the overrides once (`setup`, SPEC-0006 §3.10). `mode` and
+    /// Reads the overrides once (`setup`, SPEC-0006 §3.10). `display` and
     /// `locale` come from the settings (SPEC-0013 §3.4).
-    pub fn from_env(mode: DisplayMode, locale: Locale) -> Self {
+    pub fn from_env(display: TrayDisplay, locale: Locale) -> Self {
         let var = |name: &str| std::env::var(name).ok();
         let forced = parse_forced(var("BREATHBAR_FORCE_LEVEL").as_deref());
         if let Some(level) = forced {
@@ -113,7 +115,7 @@ impl TrayState {
         #[cfg(not(debug_assertions))]
         let preview = None;
         TrayState {
-            inner: Mutex::new(TrayInner::new(mode, locale, Catalog::embedded())),
+            inner: Mutex::new(TrayInner::new(display, locale, Catalog::embedded())),
             forced,
             preview,
         }

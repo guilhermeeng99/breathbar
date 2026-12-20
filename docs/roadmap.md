@@ -137,7 +137,8 @@ Specs:
   AC-16 (part), and owner checks AC-17…AC-19 pending
 - `SPEC-0015` Notification policy & delivery (plain notifications via plugin)
 - `SPEC-0016` Launch at login (`SMAppService`) and onboarding screen
-- `SPEC-0017` Display modes C and D
+- [`SPEC-0017`](specs/SPEC-0017-display-modes-c-and-d.md) Display modes C and D
+  — implemented (owner checks pending)
 - [`SPEC-0024`](specs/SPEC-0024-self-signed-identity.md) Self-signed code-signing
   identity: create the certificate, back it up, local signing script, CI secret
   (runbook: [code signing](process/code-signing.md))

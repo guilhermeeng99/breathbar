@@ -6,7 +6,7 @@ import { flatten } from "./locale-parity";
 import { DEFAULT_SETTINGS, isSettingsView, loadSettings, saveSettings, type SettingsView } from "./settings";
 
 const VIEW: SettingsView = {
-  settings: { language: "en", textSize: "large", displayMode: "b" },
+  settings: { language: "en", textSize: "large", displayMode: "b", trayMetric: "cpu" },
   locale: "en",
   revision: 3,
 };
@@ -31,7 +31,9 @@ describe("loadSettings (AC-6)", () => {
 
   it.each([
     ["null", null],
-    ["display mode c", { ...VIEW, settings: { ...VIEW.settings, displayMode: "c" } }],
+    ["display mode e", { ...VIEW, settings: { ...VIEW.settings, displayMode: "e" } }],
+    ["tray metric gpu", { ...VIEW, settings: { ...VIEW.settings, trayMetric: "gpu" } }],
+    ["no tray metric", { ...VIEW, settings: { language: "en", textSize: "large", displayMode: "b" } }],
     ["no revision", { settings: VIEW.settings, locale: "en" }],
     ["unknown locale", { ...VIEW, locale: "fr" }],
     ["unknown text size", { ...VIEW, settings: { ...VIEW.settings, textSize: "huge" } }],
@@ -51,6 +53,12 @@ describe("saveSettings", () => {
     expect(invoke).toHaveBeenCalledWith("set_settings", { patch: { displayMode: "b" } });
   });
 
+  it("sends a metric alone (SPEC-0017)", async () => {
+    vi.mocked(invoke).mockResolvedValueOnce(VIEW);
+    await saveSettings({ trayMetric: "cpu" });
+    expect(invoke).toHaveBeenCalledWith("set_settings", { patch: { trayMetric: "cpu" } });
+  });
+
   it("rejects an invalid reply", async () => {
     vi.mocked(invoke).mockResolvedValueOnce({});
     await expect(saveSettings({ textSize: "large" })).rejects.toThrow();
@@ -61,6 +69,16 @@ describe("isSettingsView", () => {
   it("accepts every valid combination shape", () => {
     expect(isSettingsView({ settings: DEFAULT_SETTINGS, locale: "pt-BR", revision: 0 })).toBe(true);
     expect(isSettingsView({ settings: DEFAULT_SETTINGS, locale: "pt-BR", revision: 0.5 })).toBe(false);
+  });
+
+  it("accepts modes C and D and every metric (SPEC-0017 AC-8)", () => {
+    for (const displayMode of ["c", "d"] as const) {
+      for (const trayMetric of ["memory", "cpu", "disk"] as const) {
+        const settings = { ...DEFAULT_SETTINGS, displayMode, trayMetric };
+        expect(isSettingsView({ settings, locale: "en", revision: 1 })).toBe(true);
+      }
+    }
+    expect(DEFAULT_SETTINGS.trayMetric).toBe("memory");
   });
 });
 
@@ -80,11 +98,19 @@ describe("AC-10", () => {
     expect(users).toEqual([]);
   });
 
-  it("both catalogs have the 17 settings.* keys and no settings.open", () => {
+  it("both catalogs have the 21 settings.* keys and no settings.open or settings.display.soon", () => {
     for (const catalog of [ptBR, en]) {
       const keys = [...flatten(catalog).keys()].filter((k) => k.startsWith("settings."));
-      expect(keys).toHaveLength(17);
+      expect(keys).toHaveLength(21);
       expect(keys).not.toContain("settings.open");
+      expect(keys).not.toContain("settings.display.soon");
     }
+  });
+
+  it("no source uses settings.display.soon (SPEC-0017 AC-8)", () => {
+    const users = Object.entries(sources)
+      .filter(([, text]) => text.includes("settings.display.soon"))
+      .map(([path]) => path);
+    expect(users).toEqual([]);
   });
 });

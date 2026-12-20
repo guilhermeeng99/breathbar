@@ -9,6 +9,7 @@ use crate::health::forecast::Forecast;
 use crate::health::tests::{GB, Stream, app, disk, ok_sample, snapshot};
 use crate::health::thresholds::{STORAGE_CRITICAL_AVAILABLE, STORAGE_LOW_AVAILABLE};
 use crate::health::{DimState, Dimension, Dims, Severity};
+use crate::tray::metric::TrayMetric;
 
 const GIB: u64 = 1 << 30;
 const PT: Locale = Locale::PtBr;
@@ -81,7 +82,11 @@ fn strained() -> (Sample, HealthReport) {
 }
 
 fn view(s: &Sample, r: &HealthReport, mode: DisplayMode, locale: Locale) -> TrayView {
-    tray_view(s, r, mode, locale, catalog())
+    let display = TrayDisplay {
+        mode,
+        metric: TrayMetric::Memory,
+    };
+    tray_view(s, r, display, locale, catalog())
 }
 
 fn ok_report() -> HealthReport {
@@ -147,27 +152,27 @@ fn disk_low(available: u64, real_free: u64) -> (Sample, HealthReport) {
 fn mode_b_titles() {
     let (s, r) = strained();
     assert_eq!(
-        view(&s, &r, DisplayMode::B, PT).title.as_deref(),
+        view(&s, &r, DisplayMode::B, PT).title_text(),
         Some("Pesado")
     );
     assert_eq!(
-        view(&s, &r, DisplayMode::B, EN).title.as_deref(),
+        view(&s, &r, DisplayMode::B, EN).title_text(),
         Some("Under strain")
     );
     let c = memory(Severity::Critical, Some(chrome(GIB)));
     assert_eq!(
-        view(&s, &c, DisplayMode::B, PT).title.as_deref(),
+        view(&s, &c, DisplayMode::B, PT).title_text(),
         Some("Crítico")
     );
     assert_eq!(
-        view(&s, &c, DisplayMode::B, EN).title.as_deref(),
+        view(&s, &c, DisplayMode::B, EN).title_text(),
         Some("Critical")
     );
     let (d, r) = disk_low(14 * GB + GB / 3, 12 * GB);
     let pt = view(&d, &r, DisplayMode::B, PT);
-    assert_eq!(pt.title.as_deref(), Some("Disco 14 GB"));
+    assert_eq!(pt.title_text(), Some("Disco 14 GB"));
     assert_eq!(
-        view(&d, &r, DisplayMode::B, EN).title.as_deref(),
+        view(&d, &r, DisplayMode::B, EN).title_text(),
         Some("Disk 14 GB")
     );
     assert_eq!((pt.glyph, pt.disk_badge), (Glyph::Strained, true));
@@ -200,14 +205,14 @@ fn real_free_case() {
         (pt.level, pt.glyph, pt.disk_badge),
         (Level::Critical, Glyph::Critical, true)
     );
-    assert_eq!(pt.title.as_deref(), Some("Disco 3,0 GB"));
+    assert_eq!(pt.title_text(), Some("Disco 3,0 GB"));
     assert_eq!(
         pt.tooltip,
         "Breathbar — Crítico\nDisco cheio\nDisco: 3,0 GB realmente livres\nClique para ver detalhes"
     );
     assert_eq!(pt.a11y_label, "Breathbar: Crítico — disco cheio");
     let en = view(&s, &r, DisplayMode::B, EN);
-    assert_eq!(en.title.as_deref(), Some("Disk 3.0 GB"));
+    assert_eq!(en.title_text(), Some("Disk 3.0 GB"));
     assert_eq!(
         en.tooltip,
         "Breathbar — Critical\nDisk full\nDisk: only 3.0 GB actually free\nClick for details"
@@ -215,7 +220,7 @@ fn real_free_case() {
     // Available below 10 GB: the normal wording and Finder's number.
     let (s, r) = disk_full(4 * GB, 4 * GB + GB / 2);
     let pt = view(&s, &r, DisplayMode::B, PT);
-    assert_eq!(pt.title.as_deref(), Some("Disco 4,0 GB"));
+    assert_eq!(pt.title_text(), Some("Disco 4,0 GB"));
     assert!(
         pt.tooltip.contains("\nDisco: 4,0 GB livres\n"),
         "{}",
@@ -260,7 +265,7 @@ fn title_limits() {
         disk_full(400 * GB, 5 * GB - 1),
     ] {
         for locale in [PT, EN] {
-            let title = view(&s, &r, DisplayMode::B, locale).title.unwrap();
+            let title = view(&s, &r, DisplayMode::B, locale).title.unwrap().text;
             assert!(
                 title.chars().count() <= TITLE_MAX && !title.contains('…'),
                 "{title}"
@@ -327,7 +332,7 @@ fn diff_rules() {
     assert_eq!(diff(Some(&a), &a), None);
     let all = diff(None, &a).unwrap();
     assert_eq!(all.icon, Some((Glyph::Strained, false)));
-    assert_eq!(all.title, Some(Some("Pesado".into())));
+    assert_eq!(all.title, Some(Some(Title::plain("Pesado".into()))));
     assert_eq!(all.fields(), "icon,title,tooltip,label");
     let mut b = a.clone();
     b.tooltip.push('!');
@@ -360,3 +365,6 @@ fn ok_tooltip_follows_cpu_only() {
 
 #[path = "view_health_tests.rs"]
 mod health_reasons;
+
+#[path = "view_modes_tests.rs"]
+mod modes;

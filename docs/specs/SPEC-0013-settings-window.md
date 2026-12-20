@@ -60,6 +60,9 @@ changes through `settings:changed`.
 
 ### 3.1 Settings model (`src-tauri/src/settings/mod.rs`, pure)
 
+> SPEC-0017 adds `displayMode` `"c"`/`"d"` and `trayMetric` (§3.5 there); the
+> rejection examples now use `"e"`.
+
 ```rust
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub enum LanguagePref {
@@ -473,6 +476,9 @@ export async function saveSettings(patch: SettingsPatch): Promise<SettingsView>;
   no change to SPEC-0002's `panel:will-show` payload.
 
 ### 3.10 Settings UI (`src/settings-window/`)
+
+> SPEC-0017 §3.6 enables C and D, adds the mode C metric group and the notch
+> note, removes `settings.display.soon`, and retunes `height_for`.
 
 ```text
 ┌ Ajustes do Breathbar ───────────────────────┐

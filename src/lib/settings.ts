@@ -4,17 +4,30 @@ import { isTextSize, type TextSize } from "@/lib/text-size";
 
 /** Mirror of Rust's `settings` (SPEC-0013 §3.1). Rust owns them. */
 export type LanguagePref = "system" | "pt-BR" | "en";
-/** "c" | "d": SPEC-0017. */
-export type DisplayMode = "a" | "b";
-export type Settings = { language: LanguagePref; textSize: TextSize; displayMode: DisplayMode };
+/** "c" and "d": SPEC-0017. */
+export type DisplayMode = "a" | "b" | "c" | "d";
+/** The number of mode C (SPEC-0017); kept in every mode. */
+export type TrayMetric = "memory" | "cpu" | "disk";
+export type Settings = {
+  language: LanguagePref;
+  textSize: TextSize;
+  displayMode: DisplayMode;
+  trayMetric: TrayMetric;
+};
 export type SettingsPatch = Partial<Settings>;
 /** `revision` −1 marks a degraded view (the load failed). */
 export type SettingsView = { settings: Settings; locale: Locale; revision: number };
 
-export const DEFAULT_SETTINGS: Settings = { language: "system", textSize: "normal", displayMode: "a" };
+export const DEFAULT_SETTINGS: Settings = {
+  language: "system",
+  textSize: "normal",
+  displayMode: "a",
+  trayMetric: "memory",
+};
 
 export const LANGUAGES: readonly LanguagePref[] = ["system", "pt-BR", "en"];
-export const DISPLAY_MODES: readonly DisplayMode[] = ["a", "b"];
+export const DISPLAY_MODES: readonly DisplayMode[] = ["a", "b", "c", "d"];
+export const TRAY_METRICS: readonly TrayMetric[] = ["memory", "cpu", "disk"];
 
 function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
@@ -25,7 +38,8 @@ function isSettings(value: unknown): value is Settings {
     isObject(value) &&
     (LANGUAGES as readonly unknown[]).includes(value.language) &&
     isTextSize(value.textSize) &&
-    (DISPLAY_MODES as readonly unknown[]).includes(value.displayMode)
+    (DISPLAY_MODES as readonly unknown[]).includes(value.displayMode) &&
+    (TRAY_METRICS as readonly unknown[]).includes(value.trayMetric)
   );
 }
 

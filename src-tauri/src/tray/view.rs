@@ -4,7 +4,8 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::health::rules::{by_real_free, shown_free};
+use super::metric::{Title, TrayDisplay, compact_title, metric_title, shown_free};
+use crate::health::rules::by_real_free;
 use crate::health::{
     CauseId, Certainty, Culprit, CulpritKey, HealthReport, Level, Reason, ReasonKind, StorageLevel,
 };
@@ -12,16 +13,20 @@ use crate::i18n::format::{format_disk, format_memory, format_percent};
 use crate::i18n::{Catalog, Locale};
 use crate::sampler::Sample;
 
-/// The menu bar display mode, a setting since SPEC-0013 (FR-3): `"a"` | `"b"`.
-/// C and D: SPEC-0017. A payload with `"c"` fails to deserialise, so they are
-/// not selectable in M3.
+/// The menu bar display mode, a setting since SPEC-0013 (FR-3):
+/// `"a"` | `"b"` | `"c"` | `"d"` (C and D: SPEC-0017).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum DisplayMode {
     /// Icon only (the default, FR-3).
     #[default]
     A,
+    /// Icon and a word when something is heavy.
     B,
+    /// Icon and one number (`TrayMetric`).
+    C,
+    /// Icon and a compact text, `CPU 12% · Mem 40% · 210 GB`.
+    D,
 }
 
 /// Asset family; `Ok` is the template glyph.
@@ -36,19 +41,26 @@ pub enum Glyph {
 pub struct TrayView {
     pub level: Level,
     pub glyph: Glyph,
-    /// `None` = no title (mode A, or OK in mode B).
-    pub title: Option<String>,
+    /// `None` = no title (mode A, OK in mode B, C/Disk without a disk reading).
+    pub title: Option<Title>,
     /// At most 4 lines joined with '\n'.
     pub tooltip: String,
     pub a11y_label: String,
     pub disk_badge: bool,
 }
 
+#[cfg(test)]
+impl TrayView {
+    pub fn title_text(&self) -> Option<&str> {
+        self.title.as_ref().map(|t| t.text.as_str())
+    }
+}
+
 /// Only the properties that changed. `title: Some(None)` clears the title.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct TrayDiff {
     pub icon: Option<(Glyph, bool)>,
-    pub title: Option<Option<String>>,
+    pub title: Option<Option<Title>>,
     pub tooltip: Option<String>,
     pub label: Option<String>,
 }
@@ -101,6 +113,8 @@ pub const KEYS: &[&str] = &[
     "tray.short.hot",
     "tray.a11y.ok",
     "tray.a11y.issue",
+    "tray.compact.cpu",
+    "tray.compact.memory",
     "cause.spotlight",
     "cause.photos",
     "cause.icloud",
@@ -244,7 +258,7 @@ fn reason_line(r: &Reason, locale: Locale, catalog: &Catalog) -> Option<(String,
 pub fn tray_view(
     sample: &Sample,
     report: &HealthReport,
-    mode: DisplayMode,
+    display: TrayDisplay,
     locale: Locale,
     catalog: &Catalog,
 ) -> TrayView {
@@ -253,10 +267,17 @@ pub fn tray_view(
     let storage = report.dims.storage.level;
     let disk_badge = storage != StorageLevel::Ok;
     // Shown free space: `real_free` in the real-free case (§3.5), else Finder's number.
-    let disk = sample.disk.as_ref().map(|d| {
-        let real = by_real_free(storage, d);
-        (format_disk(shown_free(storage, d), locale), real)
-    });
+    let disk = sample
+        .disk
+        .as_ref()
+        .zip(shown_free(sample, report))
+        .map(|(d, free)| (format_disk(free, locale), by_real_free(storage, d)));
+    // C and D show their numbers at every level, OK included (UX §1).
+    let numbers = match display.mode {
+        DisplayMode::A | DisplayMode::B => None,
+        DisplayMode::C => Some(metric_title(sample, report, display.metric, locale)),
+        DisplayMode::D => Some(Some(compact_title(sample, report, locale, catalog))),
+    };
     let verdict = t(level_key(level), &[]);
     let heading = t("tray.tooltip.heading", &[("verdict", &verdict)]);
     let disk_line = disk
@@ -281,7 +302,7 @@ pub fn tray_view(
         return TrayView {
             level,
             glyph: Glyph::Ok,
-            title: None,
+            title: numbers.flatten(),
             tooltip: join(lines),
             a11y_label: t("tray.a11y.ok", &[("verdict", &verdict)]),
             disk_badge,
@@ -289,14 +310,14 @@ pub fn tray_view(
     };
 
     let line = reason_line(top, locale, catalog);
-    let title = match mode {
-        DisplayMode::A => None,
-        DisplayMode::B => Some(match (&top.kind, &disk) {
+    let title = match display.mode {
+        DisplayMode::B => Some(Title::plain(match (&top.kind, &disk) {
             (ReasonKind::DiskLow | ReasonKind::DiskFull, Some((free, _))) => {
                 fit_title(&t("tray.title.disk", &[("free", free)]))
             }
             _ => fit_title(&verdict),
-        }),
+        })),
+        DisplayMode::A | DisplayMode::C | DisplayMode::D => numbers.flatten(),
     };
     let a11y_label = match &line {
         Some((_, short)) => t(

@@ -135,7 +135,7 @@ pub fn run() {
             app.manage(SettingsState::new(settings, settings_path, system));
             app.manage(I18n::new(locale));
             app.manage(settings_window::Hooks::from_env());
-            let tray_state = TrayState::from_env(settings.display_mode, locale);
+            let tray_state = TrayState::from_env(settings.tray_display(), locale);
             let forced = tray_state.forced();
             app.manage(ForcedLevel(forced));
             app.manage(panel_feed::fixture_from_env(forced));

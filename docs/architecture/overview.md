@@ -48,7 +48,10 @@ breathbar/
 │   │   ├── icons/            # app icons for the panel: get_app_icons, cache, AppKit render (SPEC-0011)
 │   │   ├── panel_feed.rs     # health:update while open, get_snapshot, debug fixture mode
 │   │   ├── system_links.rs   # open_system_settings { pane } / open_activity_monitor (NSWorkspace, SPEC-0012)
-│   │   ├── tray.rs           # status item: icon, title, tooltip, a11y label
+│   │   ├── tray/             # status item: icon, title, tooltip, a11y label (SPEC-0006/0013);
+│   │   │                     #   view.rs (pure TrayView), metric.rs (modes C/D titles, SPEC-0017),
+│   │   │                     #   palette.rs (glyph and title colours), title_style.rs (AppKit font
+│   │   │                     #   and coloured title), state.rs, glyph.rs, publisher.rs
 │   │   ├── dock.rs           # activation policy switching for settings window (SPEC-0013)
 │   │   ├── settings/         # Settings model, settings.json file, apply chain (SPEC-0013)
 │   │   ├── settings_window.rs # the `settings` window: open, ready, close, sizes (SPEC-0013)

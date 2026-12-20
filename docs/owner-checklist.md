@@ -312,6 +312,40 @@ open -n "$APP"; open "$APP"             # second `open` shows the panel
       Increase contrast; and whether the verdict card's "Sair do {app}" stays
       secondary (grey, current) or becomes primary (blue, as UX §3 says).
 
+### SPEC-0017 (M4 display modes C and D), about 15 minutes
+
+The agent checked titles, colour runs, widths and labels from the debug log
+(spec §7), but could not see this Mac's status item on screen or click
+anything. Build once (`bun tauri build --debug`), use a throwaway settings
+file, and keep the log open as in the SPEC-0013 section:
+
+```bash
+APP=src-tauri/target/debug/bundle/macos/Breathbar.app
+mkdir -p /tmp/bb-scan-home
+open -n --env BREATHBAR_SETTINGS=/tmp/bb-settings.json --env BREATHBAR_FORCE_LEVEL=strained \
+  --env BREATHBAR_SCAN_HOME=/tmp/bb-scan-home --env BREATHBAR_SCAN_DELAY_SECS=3600 "$APP"
+```
+
+- [ ] **AC-9, on screen:** in Ajustes choose "Ícone e um número": within 1 s a
+      number appears next to the amber glyph, coloured (Memória). Choose
+      Processador: the number is plain. Choose "Texto compacto": `Mem 34%` is
+      coloured, `CPU` plain (the disk part is coloured only if your disk is
+      nearly full). Back to "Só o ícone": the text goes away.
+- [ ] **AC-10, click:** in mode C, click on the number (not the glyph): the
+      panel toggles. With C chosen, Ajustes shows no scrollbar at Normal,
+      Grande and Muito grande in Português.
+- [ ] **AC-12, colours:** the coloured numbers are readable on a light bar, a
+      dark bar, a tinted bar and Liquid Glass (switch System Settings ›
+      Appearance yourself; the agent never changes it).
+- [ ] **AC-12, notch (if you have a notched MacBook):** in mode D with the item
+      hidden behind the notch, open Breathbar from Finder: the panel shows.
+- [ ] **AC-12, VoiceOver:** the status item reads the same label in A, B, C
+      and D ("Breathbar: Pesado — pouca memória"), without the number.
+- [ ] **AC-12, wording:** the notch note under "Texto compacto" reads well.
+- [ ] **Decide (spec §6):** colour per dimension (current) or the verdict
+      colour for the whole title; and whether the label should include the
+      number in mode C (would change FR-4).
+
 ### SPEC-0007 / SPEC-0008 (M2), about 15 minutes
 
 - [ ] **Accept the disk-low substitution (D13), or run AC-24 with storage Ok.**

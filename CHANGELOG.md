@@ -7,6 +7,12 @@ All notable user-facing changes. Format based on
 ## [Unreleased]
 
 ### Added
+- Display modes C and D (SPEC-0017): in Ajustes, "Ícone e um número" shows one
+  number next to the icon — memory pressure, processor or free disk, your
+  choice — and "Texto compacto" shows `CPU 12% · Mem 40% · 210 GB`. Numbers
+  keep a steady width, and a number turns amber or red only when its own part
+  of the Mac is not OK, in colours readable on light and dark menu bars. A note
+  under "Texto compacto" explains what to do if the notch hides the icon.
 - Quit and force quit (SPEC-0014): an app in "Quem mais usa" can be closed
   from the panel. Hover a row for **Sair**, or expand it (every app row now has
   a chevron) for **Sair do {app}**; after a short confirmation the app closes
