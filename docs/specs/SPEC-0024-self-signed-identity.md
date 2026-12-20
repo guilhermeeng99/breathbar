@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Status | Done (2026-12-20): every AC passes; AC-10 on the owner's Mac (signed release bundle from `/Applications`). Approved (autonomous mode, 2026-12-20) |
+| Status | Done (2026-12-20): every AC passes; AC-10 on the owner's Mac (signed release bundle from `/Applications`; the debug-level `sampler: sample` line was not seen, accepted on substitute evidence: `sampler: started` plus the panel's live per-app numbers, §7). Approved (autonomous mode, 2026-12-20) |
 | Milestone | M4 |
 | Requirements | NFR-9 (the identity part: stable signature so TCC grants survive updates; checksums and the Gatekeeper guide are SPEC-0021/0023) |
 | Related ADRs | [ADR-0011](../architecture/decisions/0011-free-distribution-self-signed.md), [ADR-0009](../architecture/decisions/0009-launch-at-login-smappservice.md), [ADR-0002](../architecture/decisions/0002-distribution-outside-app-store.md) |
@@ -490,6 +490,9 @@ After the owner step (owner checklist; the spec stays *In progress* until done):
       "Open Anyway" (or `xattr -dr com.apple.quarantine` for a local copy), shows
       the tray icon, opens the panel, and the log shows `sampler: sample` and a
       process snapshot with footprints, i.e. hardened runtime breaks nothing.
+      (Recorded 2026-12-20: `sampler: sample` was not seen, it is debug-level;
+      accepted on substitute evidence, `sampler: started` plus the panel's live
+      verdict and per-app numbers; §7.)
 - [x] AC-11: `gh workflow run signing-check.yml` on `main` succeeds and its
       `check-signature.sh` output shows the same DR as AC-9.
 - [x] AC-13: `gh api repos/{owner}/{repo}/environments/signing` shows

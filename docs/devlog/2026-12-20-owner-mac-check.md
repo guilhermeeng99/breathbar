@@ -32,7 +32,8 @@ fixed the two UI defects the run found.
    checklist: AC-10 ticked; "Start here" step 4 notes what this run covered.
    No other box ticked, because none of their exact steps was followed:
    SPEC-0002 tray/panel basics, SPEC-0016 onboarding shown once and done,
-   SPEC-0020 a scan on the real home, SPEC-0017 modes on a notched Mac.
+   SPEC-0020 a scan on the real home, SPEC-0017 modes (mode D hid the item
+   behind the notch/overflow).
 6. Agent: fixed the two defects below, each with regression tests; measured
    the onboarding window in the dev preview (`?window=onboarding`, mocked IPC)
    at 480 pt in en and pt-BR at every text size, in the Browser pane

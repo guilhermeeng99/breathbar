@@ -40,7 +40,7 @@ links to its detailed section; the boxes live there, not here.
    icon and panel basics (icon in the menu bar, panel opens from it);
    SPEC-0016 onboarding shown on first launch and done; SPEC-0020 a scan on
    the real home (26.5 s, no TCC prompt); SPEC-0017 modes A/B/C applied live
-   and mode D hidden behind the notch on a notched Mac. It also found two UI
+   and mode D hid the item behind the notch/overflow. It also found two UI
    bugs, fixed in the next PR: "Get started" clipped in onboarding (SPEC-0016
    AC-19) and "Checking folders…" shown twice (SPEC-0020). Re-check both on
    the next signed build.
@@ -744,7 +744,10 @@ Needed for the M4 checks and the v1.0 release. Runbook:
       panel, and that the log shows `sampler: sample` and a process snapshot
       with footprints (hardened runtime breaks nothing). Done 2026-12-20
       (CDHash `e0db8538…1012`; no Gatekeeper prompt for a local copy, so
-      "Open Anyway" stays with SPEC-0023 O-2; SPEC-0024 §7).
+      "Open Anyway" stays with SPEC-0023 O-2; SPEC-0024 §7). The
+      `sampler: sample` line itself was not seen (it is debug-level): accepted
+      on substitute evidence, `sampler: started` in the log plus the panel's
+      live verdict and per-app numbers.
 
 ## Release (SPEC-0021..0023, M6) — only you tag and publish
 
