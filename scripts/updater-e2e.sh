@@ -5,10 +5,16 @@
 #                                    then AC-12 with it): user-owned temp install
 #                                    dir, NO_ESCALATION, 90 s watchdog; answers
 #                                    no system prompt.
-#   scripts/updater-e2e.sh --owner   owner pre-release mode (AC-15): a DMG
-#                                    downloaded in a browser (Safari auto-open
-#                                    off), xattr, /Applications, Full Disk Access. Owner only: it
-#                                    raises Gatekeeper and TCC prompts on purpose.
+#   scripts/updater-e2e.sh --owner   owner pre-release mode (AC-15): installs
+#                                    0.0.0 into /Applications like the terminal
+#                                    installer (ditto, no quarantine), Full Disk
+#                                    Access, update, PASS/FAIL lines. Runs on real
+#                                    data: the owner starts it, or an agent does
+#                                    only when the owner is present and asks; the
+#                                    owner does every TCC click and authentication.
+#   BREATHBAR_E2E_AUTOCONTINUE_FILE=<path>: owner prompts wait for that file
+#   (first line = reply, written atomically via <path>.tmp + mv) instead of
+#   stdin; see owner_reply.
 # Needs the signing identity (SPEC-0024, scripts/sign-local.sh) and Bun.
 set -euo pipefail
 # shellcheck source=lib/signing.sh
@@ -93,43 +99,71 @@ endpoint="$base/latest.json"
 log_file="$HOME/Library/Logs/$(bundle_id)/Breathbar.log"
 
 if [[ "$mode" == owner ]]; then
-  # AC-15 (§3.8 owner mode). The owner does every click; this script waits.
-  hdiutil create -quiet -volname Breathbar -srcfolder "$tmp/old/Breathbar.app" -ov -format UDZO "$srv/Breathbar-0.0.0.dmg"
-  echo "<a href=\"Breathbar-0.0.0.dmg\">Breathbar-0.0.0.dmg</a>" >"$srv/index.html"
+  # AC-15 (§3.8 owner mode). The script installs as scripts/install.sh does
+  # (ditto, no quarantine); the owner does every click and authentication.
+  apps=/Applications/Breathbar.app
+  # A reply file left by an earlier or aborted run would skip the first prompt.
+  if [[ -n "${BREATHBAR_E2E_AUTOCONTINUE_FILE:-}" ]]; then rm -f "$BREATHBAR_E2E_AUTOCONTINUE_FILE"; fi
+  if [[ -e "$apps" ]]; then die "$apps appeared during the build: move it away and run again"; fi
+  running() { pgrep -f "$apps/Contents/MacOS/" >/dev/null; }
+  quit_seen() { ! running; }
+  dr_of() { codesign -d -r- "$1" 2>&1 | sed -n 's/^.*designated => //p'; }
+  info "installing 0.0.0 into $apps (ditto, no quarantine, as the terminal installer)"
+  ditto "$tmp/old/Breathbar.app" "$apps"
+  # `grep >/dev/null`, not `grep -q`: no SIGPIPE upstream for pipefail to hide.
+  has_quarantine() { xattr -lr "$apps" | grep com.apple.quarantine >/dev/null; }
+  no_quarantine() { ! has_quarantine; }
+  if has_quarantine; then die "$apps carries com.apple.quarantine"; fi
+  "$root/scripts/check-signature.sh" "$apps"
+  dr_before="$(dr_of "$apps")"
+  open "$apps"
   cat <<TXT
 
-1. In Safari › Settings › General, turn off 'Open "safe" files after
-   downloading' (or use Chrome): otherwise the browser opens the DMG itself,
-   which on macOS 27 sends it to the Trash. Then open $base/ and download
-   Breathbar-0.0.0.dmg.
-2. Before opening it, in Terminal: xattr -d com.apple.quarantine <the .dmg>
-   (macOS 27 moves an un-notarized download to the Trash and shows no Open
-   Anyway; SPEC-0023 §3.11). Open the DMG, drag Breathbar.app to
-   Applications, run xattr -dr com.apple.quarantine /Applications/Breathbar.app,
-   then open it from Finder.
-3. Grant Full Disk Access to /Applications/Breathbar.app, check that the
-   storage section reports no hidden places, then quit Breathbar.
+1. Breathbar 0.0.0 is open from /Applications with your real data. In System
+   Settings › Privacy & Security › Full Disk Access, turn Breathbar on (you
+   authenticate). In the panel, check the storage section shows no hidden
+   places. Then quit Breathbar (panel › Sair).
 TXT
-  read -r -p "Press Enter when Breathbar 0.0.0 is installed, opened, granted and quit… "
-  open -n --env "BREATHBAR_UPDATER_ENDPOINT=$endpoint" --env "BREATHBAR_UPDATER_PUBKEY=$PUB" /Applications/Breathbar.app
+  owner_reply "Press Enter when Full Disk Access is granted and Breathbar is quit… " >/dev/null
+  wait_until 30 "Breathbar 0.0.0 is still running: quit it, move $apps away, run again" quit_seen
+  mark="$(log_mark "$log_file")" && log_inode="${mark% *}" log_offset="${mark#* }"
+  open -n --env "BREATHBAR_UPDATER_ENDPOINT=$endpoint" --env "BREATHBAR_UPDATER_PUBKEY=$PUB" "$apps"
   cat <<TXT
 
-4. Within about a minute the panel footer shows "Reiniciar para atualizar":
-   click it. Record any App Management or password prompt.
-5. Check 0.0.1 opens with no Gatekeeper prompt (also after quitting and
-   reopening it from Finder) and that Full Disk Access is still granted.
+2. Within about a minute the panel footer shows "Reiniciar para atualizar":
+   click it. Note any App Management or password prompt during the swap.
+3. When 0.0.1 is running, quit it and reopen it from Finder (Applications):
+   note whether any Gatekeeper prompt appears.
 TXT
-  read -r -p "Press Enter after step 5… "
-  echo "--- xattr -l (expect no com.apple.quarantine)"
-  xattr -lr /Applications/Breathbar.app | grep -i quarantine || echo "(no quarantine)"
-  echo "--- check-signature.sh"
-  "$root/scripts/check-signature.sh" /Applications/Breathbar.app || true
+  owner_reply "Press Enter when 0.0.1 has been reopened from Finder… " >/dev/null
+  gk="$(owner_reply "No Gatekeeper prompt at any point? (y/n) ")"
+  fda=""
+  for _ in $(seq 30); do
+    fda="$(log_since "$log_file" "$log_inode" "$log_offset" | log_fda_after_update)" && break
+    sleep 1
+  done
+  failed=0
+  check() { # check <label> <command…>: one PASS/FAIL line, never stops the run
+    local label="$1"
+    shift
+    if "$@"; then echo "PASS: $label"; else echo "FAIL: $label"; failed=1; fi
+  }
+  version="$(plutil -extract CFBundleShortVersionString raw -o - "$apps/Contents/Info.plist" 2>/dev/null || echo none)"
+  signature_ok() { "$root/scripts/check-signature.sh" "$apps" >"$tmp/check-signature.out" 2>&1; }
+  echo
+  check "installed 0.0.1 in $apps (found $version)" test "$version" = 0.0.1
+  check "no com.apple.quarantine" no_quarantine
+  check "check-signature.sh (output: $tmp/check-signature.out)" signature_ok
+  check "designated requirement unchanged" test "$(dr_of "$apps")" = "$dr_before"
+  check "Full Disk Access kept (log after relaunch: fda=${fda:-none})" test "$fda" = Granted
+  check "no Gatekeeper prompt (owner: ${gk:-no answer})" yes_reply "$gk"
   cat <<TXT
 
-Cleanup (yours, not done here): move /Applications/Breathbar.app to the Trash
-and remove its Full Disk Access entry in System Settings. Temp files: $tmp
+Record any App Management or password prompt in SPEC-0022 §7.
+Cleanup (yours, not done here): quit Breathbar, move $apps to the Trash and
+remove its Full Disk Access entry in System Settings. Temp files: $tmp
 TXT
-  exit 0
+  exit "$failed"
 fi
 
 # 5. Agent mode: a user-owned install dir (never /Applications).
@@ -178,8 +212,8 @@ wait_until 10 "0.0.0 did not quit" stopped
 
 # 7. AC-12: relaunch with the auto-apply hook; the watchdog covers the check
 # at 60 s plus 90 s.
-log_offset="$(stat -f %z "$log_file" 2>/dev/null || echo 0)"
-new_log() { tail -c +"$((log_offset + 1))" "$log_file" 2>/dev/null; }
+mark="$(log_mark "$log_file")" && log_inode="${mark% *}" log_offset="${mark#* }"
+new_log() { log_since "$log_file" "$log_inode" "$log_offset"; }
 relaunched() { new_log | log_relaunched; }
 # Only ticks of the relaunched 0.0.1, within AC-12's 30 s of its start.
 sampled() { new_log | log_sampled_after_start; }

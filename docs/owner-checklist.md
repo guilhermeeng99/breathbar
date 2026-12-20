@@ -85,23 +85,25 @@ and a server on `127.0.0.1`; nothing reaches GitHub.
       AC-15.
 - [ ] **AC-15 (before v1.0.0 is published; M6 exit criteria 2 and 3):** move
       any `/Applications/Breathbar.app` away, then run
-      `scripts/updater-e2e.sh --owner` and follow its prompts: first turn off
-      Safari › Settings › General › "Open "safe" files after downloading" (or
-      use Chrome), otherwise Safari opens the DMG itself, which on macOS 27
-      sends it to the Trash; download the
-      DMG from the `http://127.0.0.1:<port>/` page it prints, run
-      `xattr -d com.apple.quarantine` on it **before** opening it (macOS 27
-      trashes an un-notarized download and shows no Open Anyway, SPEC-0023
-      §3.11), drag Breathbar to Applications, run
-      `xattr -dr com.apple.quarantine /Applications/Breathbar.app`, open it,
-      grant Full Disk Access, check the storage section reports no
-      hidden places, quit. The script relaunches it; within about a minute
-      click **Reiniciar para atualizar** in the panel footer. Record: any App
-      Management or password prompt during the swap; that 0.0.1 opens with no
-      Gatekeeper prompt (also after quitting and reopening it from Finder);
-      that Full Disk Access is still granted. Then move
-      `/Applications/Breathbar.app` to the Trash and remove its Full Disk
-      Access entry (the script prints these steps; it does neither).
+      `scripts/updater-e2e.sh --owner` and follow its prompts. No browser,
+      DMG or `xattr`: the script copies the old 0.0.0 into `/Applications`
+      itself, as the terminal installer does (no quarantine, SPEC-0023
+      §3.11), checks its signature and opens it with your real data. You:
+      grant Full Disk Access (System Settings › Privacy & Security › Full
+      Disk Access, Breathbar on; you authenticate), check the storage
+      section shows no hidden places, quit, press Enter. The script
+      relaunches it; within about a minute click **Reiniciar para
+      atualizar** in the panel footer, then quit 0.0.1 and reopen it from
+      Finder, press Enter and answer whether any Gatekeeper prompt appeared.
+      The script prints `PASS`/`FAIL` for: 0.0.1 installed, no quarantine,
+      signature, same DR, Full Disk Access kept (read from the app's log),
+      no Gatekeeper prompt. Note any App Management or password prompt during
+      the swap. Then move `/Applications/Breathbar.app` to the Trash and
+      remove its Full Disk Access entry (the script prints these steps; it
+      does neither). The agent runs this only if you are present and ask it
+      to; then it sets `BREATHBAR_E2E_AUTOCONTINUE_FILE` and you tell it when
+      each step is done and the Gatekeeper y/n. You still do every System
+      Settings click and authentication yourself.
 - [ ] **On screen (any debug run of AC-12/AC-15):** the footer row reads
       "Versão 0.0.1 pronta." with a blue **Reiniciar para atualizar** above
       the links; Ajustes › Atualizações shows the switch (on), its hint,
@@ -858,12 +860,14 @@ upgrade, not a first install, and the checks below do not test what they claim.
       Settings shows no Open Anyway, only the "Not Opened" dialog; they are
       dropped (SPEC-0023 §3.11). Check each shot for personal data; commit
       them and uncomment their README lines (AC-3, AC-10). **Reset O-1.**
-- [ ] **O-5, updater:** SPEC-0022 AC-15 (`updater-e2e.sh --owner`: a
-      browser-downloaded DMG, quarantine removed with `xattr` before the first
-      open (SPEC-0023 §3.11), in `/Applications`, update from the local
-      server, no Gatekeeper prompt). M6 exit 2.
+- [ ] **O-5, updater:** SPEC-0022 AC-15 (`updater-e2e.sh --owner`: the
+      script installs 0.0.0 in `/Applications` as the terminal installer does,
+      no quarantine (SPEC-0023 §3.11); update from the local server; `PASS`
+      for installed 0.0.1, no quarantine, signature, same DR, no Gatekeeper
+      prompt). M6 exit 2.
 - [ ] **O-6, Full Disk Access** granted before that update is still granted
-      after it, in the same run (SPEC-0022 AC-15, SPEC-0019 AC-16). M6 exit 3.
+      after it, in the same run: the script's `PASS: Full Disk Access kept`
+      line (SPEC-0022 AC-15, SPEC-0019 AC-16). M6 exit 3.
       **Reset O-1** afterwards.
 - [ ] **O-7, requirements sweep:** every P0/P1 row of `requirements.md` maps to
       a Done spec; the agent prepares the table, you sign off. M6 exit 4.
