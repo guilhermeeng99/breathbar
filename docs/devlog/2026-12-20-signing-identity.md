@@ -24,8 +24,9 @@ owner step, then the agent's follow-up. Runbook:
    launched.
 5. Read-only `gh api` / `gh secret list` checks of the environment
    (SPEC-0024 AC-13).
-6. After merge: `signing-check.yml` on `main` (AC-11), recorded in a
-   follow-up.
+6. After merge (#38): `signing-check.yml` on `main` succeeded (run
+   50681008165), same DR as the local bundles (AC-11), recorded in a
+   follow-up PR.
 
 ## Problems and solutions
 
