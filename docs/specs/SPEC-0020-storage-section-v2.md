@@ -7,7 +7,7 @@
 | Requirements | FR-17, FR-33; FR-41 (the on-demand trigger and the "last checked" time); supports FR-42 (places SPEC-0019's `AccessRow`), FR-12 (the verdict's storage suggestion now leads here), FR-20, FR-62, NFR-3 (category sizes), NFR-4, NFR-5, NFR-6, NFR-10. **Not** FR-34: nothing is deleted, moved or emptied |
 | Related ADRs | [ADR-0003](../architecture/decisions/0003-rust-owns-sampling.md), [ADR-0005](../architecture/decisions/0005-no-telemetry.md) (no network), [ADR-0011](../architecture/decisions/0011-free-distribution-self-signed.md) (TCC grants and signed builds) |
 | Depends on | SPEC-0009 (snapshot envelope, store, `viewEpoch` remount, fixtures, `Section`/`Button`, `format.ts`), SPEC-0010 (`formatDuration`, `elapsed`, storage suggestion), SPEC-0012 (`StorageDto` and its builder, section layout, `system_links.rs` main-thread helper, `HideReason::Handoff`, the section's status line, `useOpenTarget`), SPEC-0018 (scanner: `ScanState`, cached `ScanReport`, `request_rescan`), SPEC-0019 (`StorageDto.access: AccessDto`, `AccessRow`, `privacy::gate`, `access_context`, `privacy::fda::probe`, the `scanNodeModules` opt-in). **Merge order:** after SPEC-0012, SPEC-0018 and SPEC-0019 |
-| Branch / PR | `spec/0020-storage-section-v2` / #? |
+| Branch / PR | `spec/0020-storage-section-v2` / #35 |
 | Created / Done | 2026-12-20 / implemented 2026-12-20, owner checks pending |
 
 ## 1. Summary
@@ -694,6 +694,12 @@ syntax (one filter only); the whole suite was run instead.
   would not announce "list, N items" (AC-15). jsdom always reports a `ul` as a
   list, so the regression test in `category-list.test.tsx` asserts the
   attribute itself.
+- **Rebase on main (2026-12-20):** rebased after SPEC-0021 (#33) and
+  SPEC-0023 (#34). Conflicts only in `CHANGELOG.md`, `docs/devlog/README.md`
+  and `docs/specs/README.md`, resolved keeping both sides (newest on top;
+  SPEC-0021 keeps main's "In progress (owner step pending)"). No code
+  conflict; all local checks re-run green (Vitest 800, cargo 515 + 16
+  ignored).
 
 ## 9. Changes to this spec
 
