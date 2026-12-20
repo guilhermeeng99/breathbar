@@ -15,6 +15,8 @@ set -euo pipefail
 source "$(dirname "$0")/lib/signing.sh"
 # shellcheck source=lib/updater-e2e-checks.sh
 source "$(dirname "$0")/lib/updater-e2e-checks.sh"
+# shellcheck source=release/lib.sh
+source "$(dirname "$0")/release/lib.sh" # asset_name, updater_tgz, key numbers
 
 mode=agent
 case "${1:-}" in
@@ -42,22 +44,18 @@ cleanup() {
 }
 trap cleanup EXIT
 
-# 1. Throwaway key and the temporary overlay (no committed overlay, §3.2).
+# 1. Throwaway key. No tauri updater artifacts: like a release (SPEC-0021
+# §3.13), the archive is made with `tar` and signed with `tauri signer sign`.
 unset TAURI_SIGNING_PRIVATE_KEY TAURI_SIGNING_PRIVATE_KEY_PASSWORD TAURI_SIGNING_PRIVATE_KEY_PATH
 info "throwaway minisign key"
 (cd "$root" && bun tauri signer generate --ci -p "" -w "$tmp/key/updater.key" >/dev/null)
 PUB="$(tr -d '\n' <"$tmp/key/updater.key.pub")"
-echo '{"bundle":{"createUpdaterArtifacts":true}}' >"$tmp/updater.conf.json"
 out="$root/src-tauri/target/debug/bundle/macos"
 
-build() { # build <version> <log> [extra tauri args before the version overlay]
+build() { # build <version> <log>: signed debug bundle with the throwaway pubkey
   local version="$1" log="$2"
-  shift 2
-  "$root/scripts/sign-local.sh" --debug -- "$@" \
+  "$root/scripts/sign-local.sh" --debug -- \
     --config "{\"version\":\"$version\",\"plugins\":{\"updater\":{\"pubkey\":\"$PUB\"}}}" 2>&1 | tee "$log"
-  if grep -q -e "does not match the public key" -e "failed to decode pubkey" "$log"; then
-    die "updater signing mismatch in $log (§3.1-7)"
-  fi
 }
 
 # 2. Old bundle (0.0.0, no updater artifacts), copied aside.
@@ -65,14 +63,18 @@ info "old bundle 0.0.0"
 build 0.0.0 "$tmp/build-old.log"
 ditto "$out/Breathbar.app" "$tmp/old/Breathbar.app"
 
-# 3. New bundle (0.0.1) with the .app.tar.gz and its signature.
+# 3. New bundle (0.0.1), archived and signed as SPEC-0021's package.sh and
+# updater-sign.sh do: same tar recipe, same asset name, --app-version.
 info "new bundle 0.0.1"
-TAURI_SIGNING_PRIVATE_KEY="$(cat "$tmp/key/updater.key")" TAURI_SIGNING_PRIVATE_KEY_PASSWORD="" \
-  build 0.0.1 "$tmp/build-new.log" --config "$tmp/updater.conf.json"
-asset="Breathbar_0.0.1_aarch64.app.tar.gz"
-cp "$out/Breathbar.app.tar.gz" "$srv/$asset"
-cp "$out/Breathbar.app.tar.gz.sig" "$srv/$asset.sig"
-rm -rf "$tmp/key" # the bundles are built; nothing else needs the private key
+build 0.0.1 "$tmp/build-new.log"
+asset="$(asset_name 0.0.1 app.tar.gz)"
+updater_tgz "$out" "$srv/$asset"
+(cd "$root" && bun tauri signer sign -f "$tmp/key/updater.key" -p "" --app-version 0.0.1 "$srv/$asset" >/dev/null)
+rm -rf "$tmp/key" # signed; nothing else needs the private key
+[[ "$(sig_keynum "$srv/$asset.sig")" == "$(pubkey_keynum "$PUB")" ]] \
+  || die "updater signature key does not match the throwaway pubkey"
+[[ "$(sig_trusted_comment "$srv/$asset.sig")" == *$'\t'"version:0.0.1" ]] \
+  || die "updater signature lacks version:0.0.1 (requireSignedVersion)"
 
 # 4. Serve; latest.json in SPEC-0021 §3.7's shape.
 bun "$root/scripts/lib/serve-static.ts" "$srv" >"$tmp/server.out" 2>"$tmp/server.log" &

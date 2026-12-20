@@ -3,15 +3,19 @@
 # test, in src-tauri/tests/fixtures/updater/. Two throwaway keys are made in a
 # temp folder and deleted on exit; only public material is written:
 #   test.pub                 the `.pub` file as `tauri signer generate` writes it (base64)
-#   payload.tar.gz           a dummy Breathbar.app/Contents/Info.plist
+#   payload.tar.gz           a dummy Breathbar.app/Contents/Info.plist, archived
+#                            with SPEC-0021's recipe (release/lib.sh updater_tgz,
+#                            the same call package.sh makes)
 #   payload-1.2.3.sig        signed with --app-version 1.2.3
 #   payload-unversioned.sig  signed without --app-version
 #   payload-otherkey.sig     signed by another throwaway key (--app-version 1.2.3)
 # Not the project key: that one is SPEC-0021's (scripts/create-updater-key.sh).
 # Usage: scripts/make-updater-fixtures.sh
 set -euo pipefail
+# shellcheck source=release/lib.sh
+source "$(dirname "$0")/release/lib.sh"
 
-root="$(cd "$(dirname "$0")/.." && pwd)"
+root="$release_root"
 out="$root/src-tauri/tests/fixtures/updater"
 tmp="$(mktemp -d "${TMPDIR:-/tmp}/breathbar-updater-fixtures.XXXXXX")"
 trap 'rm -rf "$tmp"' EXIT
@@ -42,8 +46,8 @@ cat >"$tmp/payload/Breathbar.app/Contents/Info.plist" <<'PLIST'
 </dict>
 </plist>
 PLIST
-# No AppleDouble (._*) entries for the folder's extended attributes.
-COPYFILE_DISABLE=1 tar -C "$tmp/payload" -czf "$tmp/payload.tar.gz" Breathbar.app
+# The release archive recipe: one top-level Breathbar.app, no AppleDouble files.
+updater_tgz "$tmp/payload" "$tmp/payload.tar.gz"
 
 sign() { # sign <key> <out name> [--app-version V]
   local key="$1" name="$2"

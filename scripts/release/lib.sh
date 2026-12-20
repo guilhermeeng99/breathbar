@@ -15,6 +15,17 @@ info() { echo "==> $*"; }
 # asset_name <version> <suffix>: Breathbar_<v>_aarch64.<suffix> (SPEC-0021 §3.7).
 asset_name() { printf '%s_%s_%s.%s' "$release_product" "$1" "$release_arch" "$2"; }
 
+# updater_tgz <dir> <out>: the updater archive of <dir>/Breathbar.app, made
+# with `tar` (SPEC-0021 §3.7): one top-level Breathbar.app directory (the
+# updater skips the first path component, SPEC-0022 §3.1-5), no AppleDouble
+# files, xattrs, ACLs or flags, root-owned entries. macOS (bsdtar) only. The
+# single recipe shared by package.sh and SPEC-0022's fixture and e2e scripts.
+updater_tgz() {
+  COPYFILE_DISABLE=1 tar -czf "$2" \
+    --no-xattrs --no-mac-metadata --no-acls --no-fflags \
+    --uid 0 --gid 0 --uname root --gname wheel -C "$1" "$release_product.app"
+}
+
 # bundle_dir: ${CARGO_TARGET_DIR:-src-tauri/target}/release/bundle, absolute;
 # a relative CARGO_TARGET_DIR is resolved against src-tauri/, as cargo does.
 bundle_dir() {

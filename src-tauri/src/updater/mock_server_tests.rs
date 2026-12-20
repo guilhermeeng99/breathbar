@@ -18,6 +18,7 @@ const PAYLOAD: &[u8] = include_bytes!("../../tests/fixtures/updater/payload.tar.
 const SIG_123: &str = include_str!("../../tests/fixtures/updater/payload-1.2.3.sig");
 const SIG_UNVERSIONED: &str = include_str!("../../tests/fixtures/updater/payload-unversioned.sig");
 const SIG_OTHER_KEY: &str = include_str!("../../tests/fixtures/updater/payload-otherkey.sig");
+const ASSET: &str = "Breathbar_1.2.3_aarch64.app.tar.gz";
 
 type Routes = HashMap<String, (u16, Vec<u8>)>;
 
@@ -83,7 +84,8 @@ fn checks_and_downloads_against_a_local_server() {
     let mut tampered = PAYLOAD.to_vec();
     let last = tampered.len() - 1;
     tampered[last] ^= 0xff;
-    routes.insert("/payload.tar.gz".into(), (200, PAYLOAD.to_vec()));
+    // The asset name SPEC-0021 §3.7 gives the updater archive.
+    routes.insert(format!("/{ASSET}"), (200, PAYLOAD.to_vec()));
     routes.insert("/tampered.tar.gz".into(), (200, tampered));
     routes.insert("/nocontent/latest.json".into(), (204, vec![]));
     let base = serve(routes);
@@ -136,7 +138,7 @@ fn checks_and_downloads_against_a_local_server() {
 fn serve(mut routes: Routes) -> String {
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
     let base = format!("http://{}", listener.local_addr().unwrap());
-    let ok = format!("{base}/payload.tar.gz");
+    let ok = format!("{base}/{ASSET}");
     let bad = format!("{base}/tampered.tar.gz");
     let mut add = |name: &str, body: Vec<u8>| {
         routes.insert(format!("/{name}/latest.json"), (200, body));
