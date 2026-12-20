@@ -27,6 +27,7 @@ Entry template:
 
 | Date | Entry |
 | --- | --- |
+| 2026-12-20 | [SPEC-0023: install guide, install script, release checklist](2026-12-20-spec-0023.md) |
 | 2026-12-20 | [SPEC-0021: release workflow (agent part)](2026-12-20-spec-0021.md) |
 | 2026-12-20 | [SPEC-0016: launch at login and onboarding](2026-12-20-spec-0016.md) |
 | 2026-12-20 | [SPEC-0015: notifications](2026-12-20-spec-0015.md) |

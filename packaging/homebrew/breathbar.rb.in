@@ -1,0 +1,39 @@
+# Template for the optional third-party tap guilhermeeng99/homebrew-tap
+# (SPEC-0023 §3.7, roadmap Q4). Render with: scripts/render-cask.sh <version> <SHA256SUMS.txt>
+# No install hook that removes the quarantine attribute: users confirm Open Anyway once.
+cask "breathbar" do
+  version "@VERSION@"
+  sha256 "@SHA256@"
+
+  url "https://github.com/guilhermeeng99/breathbar/releases/download/v#{version}/Breathbar_#{version}_aarch64.dmg"
+  name "Breathbar"
+  desc "Menu bar app that explains in plain words why the computer is slow"
+  homepage "https://github.com/guilhermeeng99/breathbar"
+
+  livecheck do
+    url :url
+    strategy :github_latest
+  end
+
+  auto_updates true
+  depends_on arch: :arm64
+  depends_on macos: :sonoma
+
+  app "Breathbar.app"
+
+  zap trash: [
+    "~/Library/Application Support/io.github.guilhermeeng99.breathbar",
+    "~/Library/Caches/io.github.guilhermeeng99.breathbar",
+    "~/Library/LaunchAgents/io.github.guilhermeeng99.breathbar.plist",
+    "~/Library/Logs/io.github.guilhermeeng99.breathbar",
+    "~/Library/WebKit/io.github.guilhermeeng99.breathbar",
+  ]
+
+  caveats <<~EOS
+    Breathbar is signed with its project's own certificate but not notarized
+    by Apple. The first time you open it, macOS blocks it once: open
+    System Settings > Privacy & Security and press "Open Anyway".
+    Steps with screenshots:
+      https://github.com/guilhermeeng99/breathbar#first-launch
+  EOS
+end

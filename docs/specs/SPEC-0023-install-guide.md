@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Status | Approved (autonomous mode, 2026-12-20) |
+| Status | In progress (owner step pending) |
 | Milestone | M6 |
 | Requirements | NFR-9 (checksums, the documented one-time Gatekeeper step, the release checklist), NFR-6 (pt-BR and English), NFR-5 (screenshot alt text); roadmap M6 exit criterion 1; answers Q4's research question (the ship decision stays with the owner, O-8) |
 | Related ADRs | [ADR-0011](../architecture/decisions/0011-free-distribution-self-signed.md), [ADR-0005](../architecture/decisions/0005-no-telemetry.md), [ADR-0002](../architecture/decisions/0002-distribution-outside-app-store.md) |
@@ -407,23 +407,23 @@ Finder and Trash, not `rm -rf`, so a slip can be undone.
 
 ## 4. Acceptance criteria
 
-- [ ] AC-1: Both READMEs have the anchors `install`, `first-launch`, `updates`,
+- [x] AC-1: Both READMEs have the anchors `install`, `first-launch`, `updates`,
       `verify`, `uninstall`, in that order, before sections with the same steps
       and commands; `check-readme.sh` passes in CI.
-- [ ] AC-2: The one-liner in both READMEs is byte-identical and points to
+- [x] AC-2: The one-liner in both READMEs is byte-identical and points to
       `scripts/install.sh` on `main`; the "read it first" variant is next to it.
 - [ ] AC-3: First launch shows the three Gatekeeper screenshots per language
       with alt text; the button and pane names in the text match the shots.
-- [ ] AC-4: `install.sh` is bash 3.2 compatible, < 200 lines, everything in
+- [x] AC-4: `install.sh` is bash 3.2 compatible, < 200 lines, everything in
       `main()`, and passes `check-install-script.sh`.
 - [ ] AC-5: `test-install.sh` passes every case of §3.4 on macos-26 in the Rust
       job.
-- [ ] AC-6: A checksum or signature failure leaves `--dir` exactly as before
+- [x] AC-6: A checksum or signature failure leaves `--dir` exactly as before
       (listing and modification times compared in the test).
-- [ ] AC-7: The script never calls `sudo`, `kill`, `pkill` or `osascript`, and
+- [x] AC-7: The script never calls `sudo`, `kill`, `pkill` or `osascript`, and
       refuses while the current user's Breathbar runs (`pgrep -U`).
-- [ ] AC-8: Test hooks are ignored unless the base URL is `file://` (test case).
-- [ ] AC-9: `CERT_SHA1` in `install.sh` and the SHA-1 printed in both READMEs
+- [x] AC-8: Test hooks are ignored unless the base URL is `file://` (test case).
+- [x] AC-9: `CERT_SHA1` in `install.sh` and the SHA-1 printed in both READMEs
       equal `shasum -a 1 packaging/macos/breathbar-codesign.cer`, or are `UNSET`
       / hidden while it does not exist.
 - [ ] AC-10: All README images exist, are referenced, ≤ 400 KB, show no personal
@@ -441,7 +441,7 @@ Finder and Trash, not `rm -rf`, so a slip can be undone.
 - [ ] AC-15: `render-cask.sh` output passes `ruby -c` and `brew style <file>`
       (agent, scratch folder; no tap created), has no `postflight`; `brew audit
       --cask --online` runs in the owner's tap (O-8).
-- [ ] AC-16: The roadmap records the §3.7 answer under Q4, which stays open
+- [x] AC-16: The roadmap records the §3.7 answer under Q4, which stays open
       until O-8; `docs/process/releasing.md` has SPEC-0023's items (§3.8); the
       owner checklist's M6 section exists; SPEC-0021 has the §9 row on notes
       and runbook ownership.
@@ -452,7 +452,7 @@ Finder and Trash, not `rm -rf`, so a slip can be undone.
       and the real `CERT_SHA1` (no certificate hook): "checksum OK", signature
       accepted, version 1.0.0-rc.1 installed (owner, O-3a). No rc is
       published.
-- [ ] AC-18: Upgrading over an existing install and a stale staging dir both
+- [x] AC-18: Upgrading over an existing install and a stale staging dir both
       succeed, and a failed final `mv` restores the old app (`test-install.sh`).
 
 ## 5. Test plan
@@ -512,11 +512,66 @@ Finder and Trash, not `rm -rf`, so a slip can be undone.
 
 ## 7. Verification
 
-Filled when implementation is complete.
+Agent part, 2026-12-20, on this Mac (macOS 27, arm64, `/bin/bash` 3.2.57).
+Every install ran against **local fake releases** served through `file://`
+from a temp folder, into temp `--dir` folders: no network, no GitHub release,
+nothing written to `/Applications`, no quarantine removed from a real app.
+
+| AC | Result | Evidence |
+| --- | --- | --- |
+| AC-1 | **Pass** (CI step added) | `bash scripts/check-readme.sh`: both READMEs `install first-launch updates verify uninstall`, links, alt text, fragment anchors. Negative run on a copy (missing image, no alt, removed anchor, 500 KB image): each fails |
+| AC-2 | **Pass** | The one-liner is byte-identical in both READMEs (`grep -c` = the same 1 line each), `main` branch URL, read-first variant right after it |
+| AC-3 | Owner (O-2) | Image lines in HTML comments with alt text; shot list `docs/images/readme/SHOTS.md`. en and pt-BR button names written before the shots; O-2 corrects them |
+| AC-4 | **Pass** | `install.sh` 199 lines, run by `/bin/bash` 3.2 in every test, everything in `main()`; `check-install-script.sh` all PASS (negative run on a copy: a top-level `sudo` line fails three checks) |
+| AC-5 | **Pass locally** (23/23); CI run pending | `bash scripts/test-install.sh` on this Mac; added to the Rust job (macos-26). First CI run is this PR's |
+| AC-6 | **Pass** | Corrupt zip, missing zip line, ad-hoc signature, wrong bundle id, missing release, running app, read-only dir: `find … stat -f '%N %m %c %p'` of `--dir` identical before and after |
+| AC-7 | **Pass** | `check-install-script.sh` word check (`sudo eval kill pkill killall osascript`), `pgrep -x -U`; test: a process with the case's own name → "Breathbar is running", none → install passes |
+| AC-8 | **Pass** | Test sources the script with an `https://` base URL and all three hooks set: URL, `CERT_SHA1`, process name, `--proto` unchanged |
+| AC-9 | **Pass** (`UNSET` state) | No `packaging/macos/breathbar-codesign.cer` yet: `CERT_SHA1=UNSET`, both READMEs keep the SHA-1 line in a comment; `--release` fails as designed |
+| AC-10 | Owner (O-2) | `check-readme.sh` size/reference checks ready; no images yet |
+| AC-11, AC-12 | Owner (O-4) | — |
+| AC-13 | Owner (O-9); list partly confirmed | This Mac's debug/dev builds created exactly `~/Library/{Application Support,Caches,Logs,WebKit}/io.github.guilhermeeng99.breathbar` (listed only, nothing removed); no `Preferences` plist. LaunchAgent path from SPEC-0016 §3.6 |
+| AC-14 | **Partly** | Fragment exists, < 40 lines, no placeholders, anchors checked. SPEC-0021's `assemble.sh` does not exist yet, so its dry-run inclusion is checked when SPEC-0021 lands |
+| AC-15 | **Agent part pass**; owner `brew audit` (O-8) | `render-cask.sh 1.0.0` on a fake `SHA256SUMS.txt` in the scratch folder: `ruby -c` Syntax OK, `brew style` no offenses (after two fixes: no "Mac" in `desc`, `depends_on macos: :sonoma`), no `postflight`; rejects an rc version and a missing DMG line. No tap created |
+| AC-16 | **Pass** | Roadmap Q4 row records the answer and stays open; `docs/process/releasing.md` "Install guide (SPEC-0023)" section; owner checklist "M6 — first public release"; SPEC-0021 §9 row |
+| AC-17 | Owner (O-3a) | The `file://` path and `--version 1.0.0-rc.1` are covered by the test with a throwaway certificate |
+| AC-18 | **Pass** | Tests: upgrade 0.9.0 → 1.0.0, stale `.installing`, an interrupted swap (only `.old` left) recovered, and a forced failure of the final `mv` (a shell function override) restores 0.9.0 with nothing left over |
+
+Other checks: `bash -n` on every new script; `ruby -ryaml` loads `ci.yml`;
+`bun install --frozen-lockfile`, `typecheck`, `test` (632 passed), `build`
+pass. No Rust or `tauri.conf.json` change, so cargo was not run.
 
 ## 8. Implementation log
 
-Filled during/after implementation.
+- **Contract with SPEC-0021 (§3.1):** unchanged. SPEC-0021 is approved but not
+  implemented: `docs/process/releasing.md` did not exist, so this PR creates
+  it with only the "Install guide (SPEC-0023)" section and a header saying
+  SPEC-0021 writes the rest. `assemble.sh` already plans to include
+  `packaging/release-notes-install.md` verbatim.
+- **Fragment links are absolute** (`https://github.com/…/blob/main/README.md#install`):
+  a release body on GitHub does not resolve repository-relative links.
+  `check-readme.sh` extracts `README(.pt-BR).md#anchor` from them.
+- **Interrupted swap:** besides the stale `.installing`, step 8 first moves a
+  lone `.Breathbar.app.old` back to `Breathbar.app` (a run stopped between the
+  two renames), so the downgrade and same-version checks see the real old app.
+  Not in §3.4; covered by a test.
+- **Signature messages:** the requirement check pins the bundle id too, so a
+  wrong id fails at `codesign -R` with the generic "not signed by the Breathbar
+  project certificate" message; the Info.plist id/version checks remain as a
+  second line.
+- **Running-process fixture:** a copy of `/bin/sleep` under another name is
+  killed at launch (SIGKILL) on macOS 27, so the test compiles a tiny sleeper
+  with `clang` instead.
+- **`version_key`** forces base 10 (`10#`), so a version part like `08` is not
+  read as octal.
+- **`check-install-script.sh`** also checks: the last line is the `main` guard;
+  no top-level command outside functions (assignments without command
+  substitution only); `BUNDLE_ID` equals `tauri.conf.json`; no bash 4 features.
+- **`brew style`** installed Homebrew's own style gems (rubygems, into
+  Homebrew's vendor folder) on first use. No GitHub release contacted.
+- **Homebrew source re-check:** `cask/audit.rb:644` still returns early for
+  non-official taps; the approval carry-over lives in `cask/quarantine.rb`
+  (§3.7 named `cask/upgrade.rb`).
 
 ## 9. Changes to this spec
 
@@ -525,3 +580,4 @@ Filled during/after implementation.
 | 2026-12-20 | Draft | — |
 | 2026-12-20 | Revised after independent review | O-1 needs a VM, second Mac or admin account without an installed app; standard users use `--dir ~/Applications`; `pgrep -U` and a file://-only process-name hook; `--version` accepts `-rc.N`, new O-3a and AC-17 (prerelease install before v1.0.0); O-3 follows SPEC-0021 (`release.sh --tag`, draft check, Publish, six assets); release notes and runbook owned by SPEC-0021, SPEC-0023 supplies `release-notes-install.md` and runbook items (render script and `release-checklist.md` dropped, AC-14 reduced); Q4 stays open until O-8; README sections use fixed language-neutral anchors; step 9 swaps by rename with rollback, new upgrade and stale-staging tests (AC-18) |
 | 2026-12-20 | Cross-spec consistency pass (M5/M6) | No rc is ever published (SPEC-0021 §3.8): §3.1 tag and release-state rows, §3.4 step 2, O-3a and AC-17 rewritten to install the **draft's** assets (`gh release download`) through `BREATHBAR_RELEASES_URL=file://` with the real `CERT_SHA1`, §6 risk now says the real HTTPS path is first run by O-4 on v1.0.0; one release sequence shared with SPEC-0021 AC-13 and SPEC-0022 (before publishing: O-1, O-2, O-3a, O-5 = SPEC-0022 AC-15 for exits 2/3, O-6, O-7 exit 4; then O-3 publish; after: O-4 exit 1, fixes in v1.0.1; O-5b = SPEC-0022 AC-16 confirmation) (§3.9); `check-install-script.sh --release` runs in SPEC-0021's `verify` job (§3.1, §3.5, §3.8, §6); screenshot rule stated once and shared with SPEC-0019/0020 (§3.6) | Verified cross-spec findings (published-prerelease blocker, opposite owner order, guard job, screenshot rule) |
+| 2026-12-20 | Implementation (agent part) | `docs/process/releasing.md` created by this spec with only its section, since SPEC-0021 is not implemented yet; fragment links absolute; step 8 also recovers a lone `.Breathbar.app.old`; shot list in `docs/images/readme/SHOTS.md`; Homebrew approval code is in `cask/quarantine.rb` (§7, §8) |

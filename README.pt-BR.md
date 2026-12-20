@@ -29,7 +29,162 @@ misteriosos. O Breathbar faz essa leitura por você e entrega um **veredito**, o
 > linha pelo Terminal). Veja o
 > [ADR-0011](docs/architecture/decisions/0011-free-distribution-self-signed.md).
 
+<a id="install"></a>
+## Instalar
+
+**Disponível a partir da v1.0.0.** Até lá não há versão para instalar, e o
+script do Terminal para com "no release published yet".
+
+Você precisa do **macOS 14 Sonoma ou mais novo**, de um Mac com **Apple
+silicon** (M1 ou mais novo) e de uma **conta de administrador**. Numa conta
+padrão, use a instalação pelo Terminal com `--dir ~/Applications` (abaixo).
+
+**Opção A — baixar (DMG).** Baixe `Breathbar_X.Y.Z_aarch64.dmg` da
+[versão mais recente](https://github.com/guilhermeeng99/breathbar/releases/latest),
+abra, arraste o **Breathbar** para **Aplicativos** e ejete a imagem de disco.
+Depois siga [Primeira abertura](#first-launch) uma vez.
+
+**Opção B — Terminal (uma linha).**
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/guilhermeeng99/breathbar/main/scripts/install.sh | bash
+```
+
+Prefere ler antes (é curto)?
+
+```sh
+curl -fsSLO https://raw.githubusercontent.com/guilhermeeng99/breathbar/main/scripts/install.sh
+less install.sh
+bash install.sh
+```
+
+O script:
+
+- baixa a versão mais recente e o `SHA256SUMS.txt` dela do GitHub;
+- confere o SHA-256 e se o app foi assinado pelo certificado do projeto
+  Breathbar, e não instala nada se uma das duas checagens falhar;
+- copia o `Breathbar.app` para `/Applications` e remove o atributo de
+  quarentena, então não há o passo "Abrir Mesmo Assim";
+- não pede senha e nunca roda nada como administrador.
+
+Numa conta padrão (sem administrador), instale na sua própria pasta de
+Aplicativos:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/guilhermeeng99/breathbar/main/scripts/install.sh | bash -s -- --dir ~/Applications
+```
+
+Se o script parar, ele diz o motivo numa linha, em inglês:
+
+| Mensagem | O que fazer |
+| --- | --- |
+| no release published yet | Ainda não há versão publicada: aguarde a v1.0.0. |
+| Breathbar is running | O Breathbar está aberto. Saia dele (painel › Sair do Breathbar) e rode o comando de novo. |
+| cannot write to /Applications | Sem permissão para gravar em Aplicativos. Use uma conta de administrador ou acrescente `--dir ~/Applications`. |
+| checksum mismatch / not signed by the Breathbar project certificate | O download não bate com o publicado; nada foi instalado. Tente mais tarde; se repetir, [abra uma issue](https://github.com/guilhermeeng99/breathbar/issues). |
+| a newer Breathbar is installed | Você já tem uma versão mais nova; nada a fazer. |
+
+<!-- Opção C, Homebrew: o agente tira o comentário quando o dono criar o tap (SPEC-0023 §3.7, O-8).
+**Opção C — Homebrew.**
+
+```sh
+brew install --cask guilhermeeng99/tap/breathbar
+```
+
+O Homebrew pede para você confiar no tap uma vez. O app não é notarizado, então
+a primeira abertura ainda precisa do [Abrir Mesmo Assim](#first-launch). Para
+desinstalar: `brew uninstall --cask breathbar` (com `--zap` remove também os
+ajustes e o histórico).
+-->
+
+<a id="first-launch"></a>
+## Primeira abertura
+
+O Breathbar é gratuito e não tem conta paga de desenvolvedor da Apple. Por isso
+ele é assinado com o certificado do próprio projeto, mas **não é notarizado pela
+Apple** ([por quê](docs/architecture/decisions/0011-free-distribution-self-signed.md)).
+Depois de instalar pelo DMG, o macOS pede uma confirmação, uma vez só:
+
+1. Abra o **Breathbar** em Aplicativos. O macOS diz que não consegue verificar
+   se o Breathbar está livre de malware. Clique em **OK** (não em Mover para o
+   Lixo).
+   <!-- ![Aviso do macOS dizendo que não consegue verificar o Breathbar, com o botão OK destacado](docs/images/readme/gatekeeper-1-blocked-pt-BR.png) -->
+2. Abra **Ajustes do Sistema › Privacidade e Segurança** e role até
+   **Segurança**. Ao lado de "O Breathbar foi bloqueado para proteger o seu
+   Mac", clique em **Abrir Mesmo Assim**.
+   <!-- ![Ajustes do Sistema, Privacidade e Segurança, com o botão Abrir Mesmo Assim ao lado de "O Breathbar foi bloqueado"](docs/images/readme/gatekeeper-2-open-anyway-pt-BR.png) -->
+3. Confirme com a sua senha ou com o Touch ID e clique de novo em **Abrir Mesmo
+   Assim** no último aviso.
+   <!-- ![Último aviso perguntando se quer abrir o Breathbar, com o botão Abrir Mesmo Assim destacado](docs/images/readme/gatekeeper-3-confirm-pt-BR.png) -->
+
+O botão **Abrir Mesmo Assim** fica disponível por cerca de uma hora depois da
+tentativa de abrir o app; se ele sumiu, abra o Breathbar de novo e repita o
+passo 2.
+
+O Breathbar não tem ícone no Dock: procure por ele na **barra de menus**. Na
+primeira vez, uma janela de boas-vindas explica o ícone.
+
+<a id="updates"></a>
+## Atualizações
+
+O Breathbar se atualiza sozinho. As atualizações não precisam do "Abrir Mesmo
+Assim" e mantêm o Acesso Total ao Disco, porque toda versão é assinada com o
+mesmo certificado. Procurar atualizações é o único acesso à internet que o
+Breathbar faz (sem telemetria).
+
+Rodar a instalação pelo Terminal de novo também atualiza o Breathbar (saia dele
+antes). Se o macOS perguntar se o Terminal pode modificar apps (Gerenciamento
+de Apps), permita.
+
+<a id="verify"></a>
+## Conferir o download
+
+Opcional, para quem quer ter certeza. Na pasta onde você baixou o DMG (ou o
+zip) e o `SHA256SUMS.txt` da versão:
+
+```sh
+shasum -a 256 -c SHA256SUMS.txt --ignore-missing
+```
+
+Cada arquivo que você tem precisa mostrar `OK`. Para ver quem assinou o app
+instalado:
+
+```sh
+codesign -d -r- /Applications/Breathbar.app
+```
+
+<!-- Aparece quando packaging/macos/breathbar-codesign.cer for commitado (SPEC-0024); check-install-script.sh mantém igual ao CERT_SHA1 do install.sh.
+A saída precisa terminar com `certificate root = H"<CERT_SHA1>"` (o SHA-1 do
+certificado do projeto, [`packaging/macos/breathbar-codesign.cer`](packaging/macos/breathbar-codesign.cer)).
+-->
+
+<a id="uninstall"></a>
+## Desinstalar
+
+1. No painel, abra **Ajustes** e desligue **Abrir ao iniciar sessão**. Depois
+   escolha **Sair do Breathbar** no painel.
+2. Arraste `/Applications/Breathbar.app` (Aplicativos › Breathbar) para o Lixo.
+3. Opcional, para apagar também os ajustes e o histórico: no Finder, escolha
+   **Ir › Ir para a Pasta** e mova para o Lixo cada um destes, se existir:
+   - `~/Library/Application Support/io.github.guilhermeeng99.breathbar`
+   - `~/Library/Logs/io.github.guilhermeeng99.breathbar`
+   - `~/Library/Caches/io.github.guilhermeeng99.breathbar`
+   - `~/Library/WebKit/io.github.guilhermeeng99.breathbar`
+   - `~/Library/LaunchAgents/io.github.guilhermeeng99.breathbar.plist`
+     (só em Macs onde a alternativa de abrir ao iniciar sessão foi usada)
+4. Opcional: em **Ajustes do Sistema › Privacidade e Segurança › Acesso Total ao
+   Disco**, selecione o Breathbar e clique em **−**. Os ajustes de notificação
+   somem junto com o app.
+
+Finder e Lixo, não um comando no Terminal, para que um engano possa ser desfeito.
+
 ## Como vai ser
+
+<!-- Capturas do app (SPEC-0023 §3.6), sem comentário no PR de capturas do dono:
+![O painel do Breathbar no modo claro: o veredito, os motivos, os apps que mais usam memória e o resumo do armazenamento](docs/images/readme/panel-light-pt-BR.png)
+![O painel do Breathbar no modo escuro](docs/images/readme/panel-dark-pt-BR.png)
+![O ícone da barra de menus nos três níveis: tudo certo, pesado e crítico, cada um com sua forma](docs/images/readme/menubar-levels.png)
+-->
 
 | Onde | O que você vê |
 | --- | --- |
