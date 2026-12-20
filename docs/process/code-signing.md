@@ -62,8 +62,8 @@ It asks `Continue? [y/N]`, then:
 2. writes `~/Breathbar-signing-YYYYMMDD/` (mode 0700): `breathbar-codesign.p12`,
    `p12-password.txt`, `breathbar-codesign.cer`, `README.txt`;
 3. imports the p12 into your login keychain (`-T /usr/bin/codesign`);
-4. signs a tiny test app. **If the keychain asks, answer Always Allow**;
-5. copies the certificate to `packaging/macos/breathbar-codesign.cer`;
+4. copies the certificate to `packaging/macos/breathbar-codesign.cer`;
+5. signs a tiny test app (120 s watchdog). **If the keychain asks, answer Always Allow**;
 6. with `--set-github-secrets`: creates the `signing` environment (branch policy:
    `main` only) and uploads the two secrets. Without it, prints the `gh` commands
    (see [CI secrets](#ci-secrets)).
@@ -73,8 +73,18 @@ folder. Leave the `.cer` in the working tree; it gets committed in a PR.
 
 The script refuses to run if a certificate with that name is already in the login
 keychain, if the `.cer` already exists, or if the output folder exists. That
-means an identity exists: see [Restore](#restore-on-a-new-mac) or
-[Rotate](#rotate-before-expiry), never create a second one by accident.
+means an identity exists: see [Interrupted create](#interrupted-create),
+[Restore](#restore-on-a-new-mac) or [Rotate](#rotate-before-expiry), never
+create a second one by accident.
+
+## Interrupted create
+
+If the script stops after step 3 (Deny, locked keychain, a failed check or
+`gh` call), it prints how to finish. Do not create another identity: check the
+`.cer` is in `packaging/macos/` (else copy it from the backup folder), run
+`scripts/sign-local.sh` until every check passes (its probe shows any prompt),
+run the [CI secrets](#ci-secrets) commands from the backup folder, then
+[back up](#back-up) and delete the folder.
 
 ## Back up
 
@@ -139,25 +149,26 @@ Values go on stdin, never `--body`. Check with
 `gh api 'repos/{owner}/{repo}/environments/signing/deployment-branch-policies'`,
 `gh secret list --env signing` (both secrets) and `gh secret list` (neither).
 
-A job that signs declares `environment: signing` and follows this order, a
-contract SPEC-0021 reuses:
+Signing uses two jobs (contract, SPEC-0024 §3.10). A process left by a step
+keeps running for the rest of its job, so no runner that built gets the key:
+1. **build**, no `environment`, no secret: install, `bun tauri build --bundles
+   app -- --locked` (unsigned), `ditto -c -k --keepParent` the `.app`, upload it;
+2. **sign**, `environment: signing`, `needs: build`, fresh runner: checkout,
+   download, `ditto -x -k`, `ci-import-signing-identity.sh import` (the only
+   step with the secrets), `codesign --force --options runtime -s
+   "$APPLE_SIGNING_IDENTITY" <app>`, `check-signature.sh <app>`, `cleanup`
+   (`if: always()`). Only pinned GitHub actions (before the import), repository
+   scripts and Apple tools: no `bun`, no `cargo`, no install.
 
-1. install and build with `bun tauri build --no-bundle -- --locked`
-   (all third-party build code runs here, before the identity exists);
-2. `scripts/ci-import-signing-identity.sh import` (the only step with the secrets);
-3. `bun tauri bundle --bundles app` (signs; does not compile, and
-   `beforeBundleCommand` stays unset);
-4. `scripts/check-signature.sh <app>`;
-5. `scripts/ci-import-signing-identity.sh cleanup` with `if: always()`.
-
-Nothing else runs between import and cleanup. The manual check is
-`gh workflow run signing-check.yml` (on `main`).
+Manual check: `gh workflow run signing-check.yml` (on `main`).
 
 ## Key lost
 
-There is no way to sign with the old identity again. Create a new one (delete the
-old `.cer` in a PR, run the create command, commit the new `.cer`, replace the
-two secrets). **Every user then grants Full Disk Access and the login item once
+There is no way to sign with the old identity again. Create a new one: delete
+the old identity (certificate and key) from the login keychain in Keychain
+Access and the old `.cer` in a PR, run the create command, commit the new
+`.cer`, replace the two secrets. The create command refuses while a certificate
+named "Breathbar Self-Signed Code Signing" is in the login keychain. **Every user then grants Full Disk Access and the login item once
 more**, because the DR changes. Say so plainly in the release notes of the first
 release signed with the new key.
 
@@ -168,13 +179,21 @@ The certificate expires 10 years after creation
 Whether macOS keeps honouring an expired self-signed signature for TCC is
 unknown, so plan the rotation in year 9. The consequence is the same as a lost
 key (one more grant for every user): announce it in the release notes ahead of
-time, then follow "Key lost" with the old key still at hand. Remove the old key
-from the keychain (Keychain Access) and the password manager only after the
-first release with the new one.
+time. Check that the password manager holds the old p12 and its password, then
+follow "Key lost" (it removes the old identity from the login keychain). Keep
+the old password-manager entry until the first release with the new key; if
+you need the old key before then, [restore](#restore-on-a-new-mac) it next to
+the new one. Both have the same name, which is fine: every script selects the
+identity by the SHA-1 of the committed `.cer`.
 
 ## If a key was committed
 
-`scripts/check-no-private-keys.sh` fails CI if a `.p12`, `.pfx`, `.pem`, `.key`,
-`.keychain` or `.keychain-db` file, or a PEM private-key armor line, is tracked.
+`scripts/check-no-private-keys.sh` fails CI if a tracked file has a key or
+keychain extension (`.p12`, `.pfx`, `.pem`, `.key`, `.p8`, `.keychain`,
+`.keychain-db`, any case), is `p12-password.txt` or under `Breathbar-signing-*/`,
+is a `.cer`/`.crt`/`.der` other than the committed certificate, starts with a DER
+PKCS#12 header (any name), or holds a PEM private-key armor line or base64
+PKCS#12 data (the secret's form). It runs after the push, so check before you
+commit too.
 If a real private key was ever pushed, treat it as lost: rotate (above) and
 replace the secrets.

@@ -21,10 +21,26 @@ done
 (( set_secrets == 0 )) || [[ "$mode" == owner ]] || die "--set-github-secrets only goes with owner mode"
 [[ "$(uname -s)" == Darwin ]] || die "macOS only"
 
-work="" selftest_kc=""
+work="" selftest_kc="" imported=0 finished=0
 cleanup() {
+  local status=$?
   [[ -z "$selftest_kc" || ! -e "$selftest_kc" ]] || security delete-keychain "$selftest_kc" 2>/dev/null || true
   [[ -z "$work" ]] || rm -rf "$work"
+  # Owner mode stopped after the import: the identity exists, so a rerun would
+  # fail preflight. Say how to finish instead (runbook: "Interrupted create").
+  if (( imported && ! finished )); then
+    cat >&2 <<EOF
+
+Stopped (status $status) AFTER the identity was imported. Do not create another one.
+  - The identity is in your login keychain; the backup is in $outdir/.
+  - packaging/macos/breathbar-codesign.cer is in place (copied right after the import).
+  - Run scripts/sign-local.sh: its keychain probe shows any prompt (Always Allow)
+    or a locked keychain; it must end with every check PASS.
+  - Then the GitHub step, environment first:
+$(gh_commands | sed 's/^/      /')
+  - Then back up and delete $outdir/ (runbook: "Interrupted create", "Back up").
+EOF
+  fi
 }
 trap cleanup EXIT
 # make_identity <dir> <cn>: key.pem, cert.pem, breathbar-codesign.{cer,p12},
@@ -141,7 +157,7 @@ preflight() {
   esac
   [[ ! -e "$outdir" ]] || { echo "$outdir already exists" >&2; ok=0; }
   if (( ok == 0 )); then
-    echo "Preflight failed. If an identity was already made, see 'Restore' and 'Rotate' in $signing_runbook." >&2
+    echo "Preflight failed. If an identity was already made, see 'Interrupted create', 'Restore' and 'Rotate' in $signing_runbook." >&2
     return 1
   fi
   echo "Preflight passed."
@@ -215,20 +231,23 @@ EOF
   security import "$outdir/breathbar-codesign.p12" -k "$login_kc" -f pkcs12 \
     -P "$(cat "$outdir/p12-password.txt")" -T /usr/bin/codesign >/dev/null
   sha1="$(identity_sha1 "$outdir/breathbar-codesign.cer")"
+  imported=1
   security find-identity -p codesigning | grep -qi "$sha1" \
     || die "the identity $sha1 is not listed by security find-identity after the import"
-
-  info "smoke test (answer Always Allow if the keychain asks)"
-  app="$work/smoke/SelfTest.app"
-  tiny_bundle "$app" "io.github.guilhermeeng99.breathbar.selftest" 0
-  codesign --force -s "$sha1" --options runtime "$app"
-  "$signing_root/scripts/check-signature.sh" "$app" \
-    --bundle-id io.github.guilhermeeng99.breathbar.selftest --cert "$outdir/breathbar-codesign.cer"
-
+  # The public certificate goes into the repo right away, so a failure below
+  # leaves a state that the runbook's "Interrupted create" finishes.
   rm -f "$work/key.pem"
   mkdir -p "$(dirname "$signing_cert")"
   cp "$outdir/breathbar-codesign.cer" "$signing_cert"
   chmod 644 "$signing_cert"
+
+  info "smoke test (answer Always Allow if the keychain asks; 120 s watchdog)"
+  app="$work/smoke/SelfTest.app"
+  tiny_bundle "$app" "io.github.guilhermeeng99.breathbar.selftest" 0
+  run_with_watchdog 120 codesign --force -s "$sha1" --options runtime "$app" \
+    || die "smoke codesign failed or a keychain prompt went unanswered (status $?; 124 = watchdog)"
+  "$signing_root/scripts/check-signature.sh" "$app" \
+    --bundle-id io.github.guilhermeeng99.breathbar.selftest --cert "$outdir/breathbar-codesign.cer"
 
   if (( set_secrets )); then set_github_secrets; else echo "GitHub not touched. When ready, run (environment first):"; gh_commands; fi
   cat <<EOF
@@ -244,6 +263,7 @@ To do now:
   3. Delete $outdir/ after the backup.
 Leave packaging/macos/breathbar-codesign.cer in place; it gets committed.
 EOF
+  finished=1
 }
 
 if [[ "$mode" == selftest ]]; then self_test; else owner_mode; fi

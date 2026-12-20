@@ -161,7 +161,7 @@ prompt", not on this spec having merged.
 ### 3.4 `scripts/create-signing-identity.sh`
 
 Usage: `scripts/create-signing-identity.sh [--set-github-secrets] | --preflight-only | --self-test`.
-Bash, `set -euo pipefail`, `umask 077`, macOS only, < 250 lines.
+Bash, `set -euo pipefail`, `umask 077`, macOS only, < 300 lines.
 
 **Owner mode** (default):
 1. Preflight, failing with a clear message: `/usr/bin/openssl`, `security`,
@@ -169,7 +169,11 @@ Bash, `set -euo pipefail`, `umask 077`, macOS only, < 250 lines.
    `Breathbar Self-Signed Code Signing` is already in the login keychain
    (`security find-certificate -c … login.keychain-db`); `packaging/macos/breathbar-codesign.cer`
    does not exist. Either one existing means an identity was already made:
-   stop and point to the runbook's "restore" and "rotate" sections.
+   stop and point to the runbook's "interrupted create", "restore" and
+   "rotate" sections. Rotation therefore removes the old identity from the
+   login keychain first (its p12 stays in the password manager); every script
+   selects the identity by SHA-1, so a restored old one with the same CN can
+   sit next to the new one.
 2. Print what will happen (one key in the login keychain, files in
    `~/Breathbar-signing-YYYYMMDD/`, nothing trusted, nothing uploaded unless the
    flag is set) and ask `Continue? [y/N]`. With `--preflight-only` the script
@@ -191,13 +195,19 @@ Bash, `set -euo pipefail`, `umask 077`, macOS only, < 250 lines.
    moment of the import, as tauri itself does; acceptable on a single-user Mac.
 6. Check: `security find-identity -p codesigning` lists `identity_sha1`. Fail
    loudly otherwise, so a bad import never surfaces later as a `codesign` error.
-7. Smoke test: build a tiny bundle in the work dir (`clang` hello world plus an
+7. Delete the unencrypted `key.pem` (the work dir trap removes the rest), copy
+   the `.cer` to `packaging/macos/breathbar-codesign.cer` (right after the
+   import, so a later failure leaves only steps 8–10 to finish).
+8. Smoke test: build a tiny bundle in the work dir (`clang` hello world plus an
    `Info.plist` with `CFBundleIdentifier=io.github.guilhermeeng99.breathbar.selftest`),
-   sign it with `codesign --force -s <sha1> --options runtime`, run
-   `check-signature.sh --bundle-id … --cert …` on it. Any keychain prompt
-   appears here, with the owner at the keyboard.
-8. Delete the unencrypted `key.pem` (the work dir trap removes the rest), copy
-   the `.cer` to `packaging/macos/breathbar-codesign.cer`.
+   sign it with `codesign --force -s <sha1> --options runtime` under a 120 s
+   watchdog, run `check-signature.sh --bundle-id … --cert …` on it. Any
+   keychain prompt appears here, with the owner at the keyboard.
+
+   If anything fails after step 5, the `EXIT` trap prints a recovery block (the
+   identity is in the keychain, the backup in the output folder, the `.cer` in
+   place; run `sign-local.sh`, then the `gh` commands, then back up), matching
+   the runbook's "Interrupted create" section.
 9. With `--set-github-secrets`: require `gh auth status`, then, in this order
    (the branch policy exists before any secret does):
    `gh api -X PUT repos/{owner}/{repo}/environments/signing -F 'deployment_branch_policy[protected_branches]=false' -F 'deployment_branch_policy[custom_branch_policies]=true'`;
@@ -210,7 +220,7 @@ Bash, `set -euo pipefail`, `umask 077`, macOS only, < 250 lines.
 10. Print the summary: SHA-1, SHA-256, expiry date, the output folder, and the
     three owner to-dos (password manager, secrets if not done, delete the folder).
 
-**`--self-test`** (the agent's mode): the same steps 3, 6, 7 against a
+**`--self-test`** (the agent's mode): the same steps 3, 6, 8 against a
 throwaway keychain `"$work/selftest.keychain-db"` with a random password and a
 random CN suffix, using `codesign --keychain` and `security find-identity … "$kc"`.
 It signs the tiny bundle twice with different code (`return 0` / `return 1`) and
@@ -315,51 +325,82 @@ and its policy before the secrets (§3.4-9).
 `CI=true` and `RUNNER_TEMP` are set, so it never edits a developer's search list):
 - `import`: keychain `"$RUNNER_TEMP/breathbar-signing.keychain-db"` with a random
   password; `unlock-keychain`; `set-keychain-settings -lut 21600`; decode the p12
-  to `$RUNNER_TEMP` (deleted right after); `security import -f pkcs12 -k … -P …
+  into its own `mktemp -d` folder under `$RUNNER_TEMP` (`umask 077`, so mode
+  0700; deleted right after); `security import -f pkcs12 -k … -P …
   -T /usr/bin/codesign`; `set-key-partition-list -S apple-tool:,apple:,codesign: -s -k …`
   (no UI on a runner); prepend it to the user search list keeping the existing
   entries; check `security find-identity -p codesigning "$kc"` lists the
   committed `identity_sha1` (so a wrong secret fails here, not at `codesign`);
   write `APPLE_SIGNING_IDENTITY=<sha1>` to `$GITHUB_ENV`. Every secret value is
-  passed through `::add-mask::` and never echoed.
+  passed through `::add-mask::` and never echoed. `security import` takes the
+  p12 password only on argv (`-P`); that is safe only because the job runs no
+  other process of ours or of a dependency (the two-job layout below), which
+  is why the layout is a contract.
 - `cleanup`: delete the keychain, restore the saved search list. Runs in an
   `if: always()` step.
 
-**`.github/workflows/signing-check.yml`**: `on: workflow_dispatch` only, one
-job with `environment: signing` (so a dispatch on any ref other than `main` gets
-no secrets and the job is rejected), `permissions: contents: read`,
-`runs-on: macos-26`, actions pinned by SHA like `ci.yml`,
-`persist-credentials: false`. Steps, in this order:
-1. checkout, Bun, Node, Rust (as App build), `bun install --frozen-lockfile`;
-2. `bun tauri build --no-bundle -- --locked` (compiles the frontend through
-   `beforeBuildCommand` and the Rust binary; all third-party build code, Vite
-   plugins and Cargo build scripts, runs here, **before** the identity exists on
-   the runner);
-3. `scripts/ci-import-signing-identity.sh import` (the only step with the secrets
-   in its `env`);
-4. `bun tauri bundle --bundles app`: verified in tauri-cli 2.13.1
-   `src/bundle.rs`, it does not compile or run `beforeBuildCommand`; it runs only
-   `beforeBundleCommand` (which must stay unset, AC-6) and then
-   `tauri_bundler::bundle_project`, which signs;
-5. `scripts/check-signature.sh src-tauri/target/release/bundle/macos/Breathbar.app`;
-6. `scripts/ci-import-signing-identity.sh cleanup` with `if: always()`.
+**`.github/workflows/signing-check.yml`**: `on: workflow_dispatch` only,
+`permissions: contents: read`, `runs-on: macos-26`, actions pinned by SHA like
+`ci.yml` (plus `actions/upload-artifact` v7.0.2 `cf430e03…`, the pin SPEC-0021
+uses, and `actions/download-artifact` v8.0.2 `9000827c…`),
+`persist-credentials: false`. **Two jobs**, because on a GitHub runner a
+process started by one step (a `postinstall` script, a Cargo `build.rs`, a Vite
+plugin) can keep running through every later step of the same job; it could
+then copy the decoded p12, read the password from `security import`'s argv, or
+call `codesign` against the unlocked keychain. Splitting install and build
+from the earlier single job's later steps is not enough.
+1. **`build`**, no `environment`, so no secret: checkout, Bun, Node, Rust (as
+   App build), `bun install --frozen-lockfile`, `bun tauri build --bundles app
+   -- --locked` (no `APPLE_SIGNING_IDENTITY`, so tauri does not sign, §3.1-3),
+   `ditto -c -k --keepParent` of `Breathbar.app` (the artifact zip loses file
+   modes and symlinks; `ditto` keeps them), `actions/upload-artifact`
+   (retention 1 day).
+2. **`sign`**, `needs: build`, `environment: signing` (so a dispatch on any ref
+   other than `main` gets no secrets and the job is rejected), a fresh runner:
+   checkout, `actions/download-artifact`, `ditto -x -k` into `$RUNNER_TEMP/app`,
+   `scripts/ci-import-signing-identity.sh import` (the only step with the
+   secrets in its `env`), `codesign --force --options runtime -s
+   "$APPLE_SIGNING_IDENTITY" "$RUNNER_TEMP/app/Breathbar.app"` (the call tauri
+   makes, §3.1-1; the bundle has one executable, so the bundle signature covers
+   it; a spec that adds nested code signs it first here and in its own job),
+   `scripts/check-signature.sh` on it, `scripts/ci-import-signing-identity.sh
+   cleanup` with `if: always()`.
 
-Rule: **no install or build step, and no third-party code, runs between import
-and cleanup.** Otherwise a compromised dependency could sign arbitrary code with
-the project certificate, which carries the same DR and so inherits users' TCC
-grants. No artifact upload. Proves the secret works and that a CI-built bundle
+Rule: **the job that imports the identity runs no install, no build, no `bun`,
+no `cargo` and no third-party code**: only pinned GitHub-owned actions (before
+the import), repository scripts and Apple tools. Otherwise a compromised
+dependency could exfiltrate the key or sign arbitrary code with the project
+certificate, which carries the same DR and so inherits users' TCC grants. What
+it signs was built by the `build` job, so a compromised dependency can still
+put code into the app (as in any build); it cannot reach the key or sign
+anything else. The only artifact is the unsigned app between the two jobs. Proves the secret works and that a CI-built bundle
 has **the same DR** as a local one, which is what keeps TCC grants when users
 move from one release to the next.
 
 **`scripts/check-no-private-keys.sh`**, a new step in `ci.yml`'s *Frontend* job
-(job name unchanged, so the ruleset is untouched): fails if a tracked file ends
-in `.p12`, `.pfx`, `.pem`, `.key`, `.keychain` or `.keychain-db` (`git ls-files`),
-or has a real PEM private-key armor line, found with
-`git grep -I -E '^-----BEGIN ([A-Z0-9]+ )*PRIVATE KEY-----'`. The pattern is
-anchored at the start of the line and needs the five dashes on both sides, so
-docs and scripts that mention or quote it (indented, in backticks, in a
-variable) do not match; no tracked doc may contain a full armor line at the
-start of a line. `.gitignore` gains
+(job name unchanged, so the ruleset is untouched). It fails if a tracked file:
+- ends in `.p12`, `.pfx`, `.pem`, `.key`, `.p8`, `.keychain` or `.keychain-db`,
+  in any case (`git ls-files | grep -iE`);
+- is named `p12-password.txt` or sits under a `Breathbar-signing-*/` folder (the
+  owner's backup);
+- ends in `.cer`, `.crt` or `.der` and is not `packaging/macos/breathbar-codesign.cer`;
+  that one file must parse as a DER X.509 certificate
+  (`openssl x509 -inform der`). Its SHA-1 is not pinned in the script: the
+  file is itself the source of the hash (§3.10);
+- starts (index blob, any name, binary included) with a DER PKCS#12 header:
+  SEQUENCE with any length form, then `INTEGER 3` (bytes `30 … 02 01 03`), so a
+  renamed p12 is caught although `git grep -I` skips binary files;
+- has a real PEM private-key armor line, found with
+  `git grep -I -E '^-----BEGIN ([A-Z0-9]+ )*PRIVATE KEY-----'`, or the base64
+  form of a p12 (the CI secret's value), found with
+  `git grep -I -E 'MII[A-Za-z0-9+/]{3}IBAz'` (the encoding of `30 82 LL LL 02 01 03 30`).
+
+The armor pattern is anchored at the start of the line and needs the five
+dashes on both sides, and the base64 pattern needs a bracket that base64 never
+contains at that place, so docs and scripts that mention them do not match; no
+tracked doc may contain a full armor line at the start of a line or real
+base64 p12 data. The guard runs after the push, so the runbook also asks for a
+look before committing. `.gitignore` gains
 `*.pem`, `*.pfx`, `*.keychain`, `*.keychain-db` and `Breathbar-signing-*/`
 (it has `*.p12` and `*.key` already).
 
@@ -393,7 +434,7 @@ start of a line. `.gitignore` gains
 | `packaging/macos/breathbar-codesign.cer` is the only source of the identity hash and the expected DR | this spec | every script, SPEC-0021 |
 | `APPLE_SIGNING_IDENTITY=<sha1>`; `APPLE_CERTIFICATE*` and notarization variables never set | this spec | SPEC-0021 |
 | Secrets `MACOS_CERTIFICATE_P12`, `MACOS_CERTIFICATE_PASSWORD` exist only as secrets of the `signing` environment (branch policy `main`; SPEC-0021 adds its tag rule there, never repository secrets); jobs that sign declare `environment: signing`; `ci-import-signing-identity.sh import\|cleanup` | this spec | SPEC-0021 |
-| CI signing order: build with `--no-bundle` first, then import, then `tauri bundle`, then check, then cleanup (`if: always()`); no install, build or third-party code runs while the identity is on the runner; `beforeBundleCommand` stays unset | this spec | SPEC-0021 |
+| CI signing layout: a `build` job with no `environment` and no secret does every install and build and uploads the unsigned `.app` (`ditto` zip); a separate `sign` job (`needs: build`, `environment: signing`, fresh runner) runs only pinned GitHub-owned actions before the import, then import, `codesign --force --options runtime -s <sha1>`, check, cleanup (`if: always()`); no install, build, `bun`, `cargo` or third-party code ever runs on a runner that holds the identity | this spec | SPEC-0021 |
 | `scripts/sign-local.sh` gives the signed bundle for manual checks; `--debug` gives a signed debug bundle with the same DR (AC-9), used where debug-only hooks are needed | this spec | SPEC-0014 (AC-14), SPEC-0015 (AC-20a/b, `--debug`), 0016, 0019 |
 | `scripts/check-signature.sh <app>` must pass on every shipped bundle | this spec | SPEC-0021 |
 | `hardenedRuntime: true`, no entitlements; entitlements added only by the spec that needs them | this spec | SPEC-0014 (if needed) |
@@ -421,12 +462,15 @@ Agent, before the owner step:
       cdhash) and PASSes on the self-test bundle with `--bundle-id`/`--cert`.
 - [x] AC-5: `scripts/check-no-private-keys.sh` passes on the repo (this spec and
       the runbook included) and fails on a scratch commit, in a temp clone, that
-      adds a text file with a PEM private-key header line generated at test time.
+      adds a text file with a PEM private-key header line generated at test time,
+      and likewise on a throwaway p12 renamed to `.bin`, its base64 in a text
+      file, `p12-password.txt`, an upper-case `.P12`, a second `.cer`, and a p12
+      at the allowed `.cer` path; a real DER certificate there passes.
 - [x] AC-6: `ci-import-signing-identity.sh` refuses to run without `CI=true` and
       `RUNNER_TEMP`; `signing-check.yml` has only `workflow_dispatch`,
-      `environment: signing`, `contents: read`, SHA-pinned actions, the step order
-      of §3.8 (`--no-bundle` build before import, `tauri bundle` after, nothing
-      else in between), and no `APPLE_CERTIFICATE`
+      `contents: read`, SHA-pinned actions, the two jobs of §3.8 (`build` with
+      no `environment` does install and build; only `sign` has
+      `environment: signing`, and it runs no `bun`, `cargo` or install), and no `APPLE_CERTIFICATE`
       (`rg APPLE_CERTIFICATE .github scripts` only finds the unset list and docs);
       `tauri.conf.json` has no `beforeBundleCommand`; `rg 'MACOS_CERTIFICATE' .github`
       finds it only in `signing-check.yml`.
@@ -496,12 +540,16 @@ After the owner step (owner checklist; the spec stays *In progress* until done):
   change merged to `main` that adds `environment: signing` to another job (review
   blocker; AC-6's `rg` check), and anyone with admin rights on the repository
   changing the branch policy (AC-13 reads it).
-- **Supply-chain code using the identity on CI.** Mitigated by the §3.8 order:
-  every install and build step, so all npm and Cargo build code, runs before the
-  identity is imported; only `tauri bundle` (signing), `check-signature.sh` and
-  cleanup run while it exists. Residual: tauri-cli itself, which is pinned by the
-  lockfile. A later tauri-cli where `tauri bundle` compiles again would break
-  this; AC-6 is rerun in SPEC-0021.
+- **Supply-chain code using the identity on CI.** Mitigated by the §3.8
+  two-job layout: every install and build step, so all npm and Cargo build code
+  and tauri-cli itself, runs in the `build` job, which has no secret; the
+  identity is imported only on the fresh runner of the `sign` job, which runs
+  `codesign` and repository scripts only. An earlier single-job order (build
+  before import) was not enough: a process left behind by a build step keeps
+  running for the rest of the job (security review, 2026-12-20). Residual: the
+  pinned GitHub-owned checkout and artifact actions in the `sign` job (they run
+  before the import and finish), and a malicious dependency adding code to the
+  app it builds, which signing cannot prevent.
 - **The agent tripping the real owner mode while testing.** AC-2 only uses
   `--preflight-only` plus `BREATHBAR_SIGNING_DRY_RUN=1` and no stdin, so no prompt
   answer can reach step 3 (the import into the real login keychain). Decision on
@@ -599,6 +647,51 @@ read-only `gh api` / `gh secret list` calls of AC-13.
     `gh` commands instead of failing after the identity already exists.
   - `check-signature.sh` reads the CN from the `.cer` with
     `openssl x509 -nameopt RFC2253`.
+- **Security review fixes (2026-12-20):**
+  - CI signing split into two jobs (§3.8, §3.10, §6, AC-6, workflow header):
+    `build` (no environment, no secret) installs, builds the unsigned `.app`
+    with `bun tauri build --bundles app`, zips it with `ditto` and uploads it;
+    `sign` (`needs: build`, `environment: signing`, fresh runner) downloads it,
+    imports, signs with `codesign --force --options runtime -s <sha1>`, checks,
+    cleans up. A leftover process from a build step can no longer see the key,
+    its password on `security import`'s argv, or the unlocked keychain. New
+    pins: `actions/upload-artifact` v7.0.2 `cf430e030ddbb5b0abf93d22962f4752f3646cd9`
+    (as SPEC-0021) and `actions/download-artifact` v8.0.2
+    `9000827ccba6bdab643e8b6fd33ac0654aef8333` (tag resolved with `gh api`).
+    Not run on GitHub yet (needs the owner's secrets, AC-11); YAML parses.
+  - `ci-import-signing-identity.sh`: `umask 077`; the p12 is decoded into its
+    own `mktemp -d` folder under `$RUNNER_TEMP` and removed with it; cleanup
+    removes any such folder. The password stays on argv (`security` has no
+    other way), now covered by the job isolation, as its header says.
+  - `create-signing-identity.sh`: the `.cer` is copied into the repo right
+    after the import; the smoke `codesign` runs under a 120 s watchdog; an
+    `EXIT` trap prints a recovery block if owner mode stops after the import;
+    the preflight message names "Interrupted create". The file is now 269
+    lines, so §3.4's limit went from 250 to 300.
+  - Runbook: new "Interrupted create" section; "Key lost" and "Rotate" now
+    remove the old identity from the login keychain before running create
+    (the preflight refuses otherwise; option (b) of the finding) and keep the
+    password-manager entry until the first release with the new key; CI
+    section describes the two jobs; guard section lists the new checks. 199
+    lines.
+  - `check-no-private-keys.sh` (§3.8): case-insensitive extensions (plus
+    `.p8`), `p12-password.txt` and `Breathbar-signing-*/` paths, any `.cer`/
+    `.crt`/`.der` other than the committed one, which must parse as DER X.509,
+    a DER PKCS#12 header check on every index blob (binary included), and a
+    base64 PKCS#12 pattern. Takes about 2.6 s on 191 files. The `.cer` SHA-1 is
+    not pinned in the script (the file is the source of the hash); the DER
+    parse plus the p12 header check stand in for it.
+  - Re-checked: `bash -n` on every script; `check-no-private-keys.sh` on this
+    branch → exit 0; in a temp clone with a throwaway key made at test time,
+    clean → 0, renamed p12 (`.bin`) → 1, base64 p12 in a `.txt` and in an
+    assignment → 1, `X.P12` → 1, `p12-password.txt` → 1, real DER cert at the
+    allowed path → 0, a p12 at the allowed path → 1, `other.cer` → 1, armor
+    line → 1. `--self-test` with `TMPDIR` in the scratchpad → `SELF-TEST
+    PASSED`; `security list-keychains -d user`, `security list-keychains` and
+    `security default-keychain -d user` identical before and after.
+    `ci-import-signing-identity.sh` without `CI` → refused, exit 1. The `rg`
+    checks of AC-6 give the same results (`MACOS_CERTIFICATE` only in the
+    `sign` job of `signing-check.yml`). Owner mode not run.
 - **Not run by the agent (by design):** owner mode, any `security` command on
   the login keychain other than the read-only `find-certificate -c` /
   `find-identity` / `login-keychain` / `list-keychains` lookups, any `gh`
@@ -612,3 +705,4 @@ read-only `gh api` / `gh secret list` calls of AC-13.
 | 2026-12-20 | Revised after independent review | Secrets moved to a `signing` environment limited to `main` (§3.4-9, §3.8, §3.10, AC-13, §6): repository secrets reached same-repo branch runs. CI order is now build `--no-bundle` → import → `tauri bundle` → check → cleanup, so no third-party build code runs with the identity (verified in tauri-cli 2.13.1 `bundle.rs`); made a §3.10 contract. Private-key guard matches only anchored PEM armor lines; AC-5 no longer quotes the header. `sign-local.sh` gains a 60 s keychain probe, since a pending prompt blocks `codesign` and does not fail it. `--preflight-only` and `BREATHBAR_SIGNING_DRY_RUN` guards for AC-2 (uncertain finding, adopted). ADR-0011 gets an appended dated note in place of a Decision edit; the SPEC-0016 DR row is corrected too |
 | 2026-12-20 | Cross-spec consistency pass (M4) | Consumers named consistently: SPEC-0014 AC-14 added to Consumed by and the §3.10 contract row; SPEC-0015 uses `sign-local.sh --debug` (debug-only hooks, same DR per AC-9); consumers gate on the identity existing and the keychain probe passing, not on this spec's merge (§3.3); §6 names the conditional `SPEC-0025` notification fallback, reads the roadmap's "(`bun tauri build`)" as `sign-local.sh` release or `--debug`, and notes the several Launch Services copies sharing the bundle id (`/Applications` never unregistered or deleted by the agent) | Verified cross-spec review findings (SPEC-0014, SPEC-0015, roadmap M4) |
 | 2026-12-20 | Implementation (agent part); status In progress (owner step pending) | §7, §8 filled; AC-1…AC-6 pass, AC-7 local; AC-8…AC-13 wait for the owner |
+| 2026-12-20 | Security review fixes | CI signing split into a secret-free `build` job and a `sign` job that runs only Apple tools and repo scripts (§3.8, §3.10, §6, AC-6): a leftover build process could read the p12, its argv password or use the unlocked keychain. Import script decodes the p12 into a 0700 `mktemp -d`. Owner mode copies the `.cer` right after the import, watchdogs the smoke `codesign` and prints recovery steps if interrupted; runbook gains "Interrupted create" and a rotation that works with the preflight (§3.4, limit 300 lines). Private-key guard: any-case extensions, backup file names, extra `.cer`, DER and base64 PKCS#12 by content (§3.8, AC-5). Details in §8 |

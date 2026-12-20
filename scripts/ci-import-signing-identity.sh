@@ -8,7 +8,11 @@
 #           `if: always()`).
 # Runs only on a CI runner (CI=true and RUNNER_TEMP set), so it never edits a
 # developer's keychain search list.
+# Run it only in a job with no install or build step (SPEC-0024 §3.10): the p12
+# password is on `security import`'s argv (it has no stdin option), so the job
+# must hold no process but ours.
 set -euo pipefail
+umask 077
 # shellcheck source=lib/signing.sh
 source "$(dirname "$0")/lib/signing.sh"
 
@@ -37,11 +41,12 @@ import() {
   security unlock-keychain -p "$kcpw" "$kc"
   security set-keychain-settings -lut 21600 "$kc"
 
-  tmp="$RUNNER_TEMP/breathbar-signing.p12"
-  printf '%s' "$p12" | base64 -d >"$tmp"
-  security import "$tmp" -k "$kc" -f pkcs12 -P "$pw" -T /usr/bin/codesign >/dev/null \
-    || { rm -f "$tmp"; die "security import failed (wrong secret or password?)"; }
-  rm -f "$tmp"
+  # A mode-0700 directory of its own (umask 077), removed right after.
+  tmp="$(mktemp -d "$RUNNER_TEMP/breathbar-signing-p12.XXXXXX")"
+  printf '%s' "$p12" | base64 -d >"$tmp/identity.p12"
+  security import "$tmp/identity.p12" -k "$kc" -f pkcs12 -P "$pw" -T /usr/bin/codesign >/dev/null \
+    || { rm -rf "$tmp"; die "security import failed (wrong secret or password?)"; }
+  rm -rf "$tmp"
   # No UI on a runner: allow Apple tools and codesign to use the key without a prompt.
   security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$kcpw" "$kc" >/dev/null
 
@@ -67,7 +72,7 @@ cleanup() {
     security list-keychains -d user -s ${list[@]+"${list[@]}"}
     rm -f "$saved_list"
   fi
-  rm -f "$RUNNER_TEMP/breathbar-signing.p12"
+  rm -rf "$RUNNER_TEMP"/breathbar-signing-p12.*
   info "signing keychain removed, search list restored"
 }
 
