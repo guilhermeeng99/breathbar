@@ -304,6 +304,11 @@ lines. Prints one `PASS`/`FAIL` line per check and exits non-zero on any `FAIL`:
    entitlements; §3.6 says who changes this).
 5. Info only, never `FAIL`: `spctl --assess --type execute` result (expected
    "rejected" because not notarized) and the CDHash.
+   Note (2026-12-20, SPEC-0023 §3.11): this rejection is harmless for a copy
+   without `com.apple.quarantine` (installer, updater, local build). For a
+   quarantined copy (a browser download) macOS 27 goes further than a prompt:
+   it moves the app or DMG to the Trash and offers no Open Anyway. The
+   identity is unchanged; only the install guide changed.
 
 ### 3.8 CI: secrets, import script, manual check
 
@@ -721,3 +726,4 @@ read-only `gh api` / `gh secret list` calls of AC-13.
 | 2026-12-20 | AC-12 recorded | Backup in the owner's private Google Drive folder; local output folder moved to the Trash. AC-10 remains (owner) |
 | 2026-12-20 | AC-11 recorded | `signing-check.yml` on `main` green, same DR as AC-9; AC-10 and AC-12 remain (owner) |
 | 2026-12-20 | AC-10 recorded; status Done | The owner opened the signed release bundle from `/Applications` (CDHash `e0db8538…1012`, DR = `expected_dr`): tray, panel, sampler, process snapshot, scan without TCC prompts, Settings and display modes all worked under the hardened runtime (§7). Every AC passes |
+| 2026-12-20 | §3.7 step 5: note on macOS 27 Gatekeeper behaviour for quarantined copies | SPEC-0023 §3.11 (owner's `v0.1.0-rc.1` test); no change to the identity or checks |

@@ -216,15 +216,18 @@ Specs:
   [releasing](process/releasing.md)) — implemented; updater key created and committed (AC-10); first rc tag pending
 - [`SPEC-0022`](specs/SPEC-0022-updater.md) In-app updater (minisign) — implemented; owner checks pending
   (AC-15 answers exit criteria 2 and 3 before v1.0.0)
-- [`SPEC-0023`](specs/SPEC-0023-install-guide.md) Install guide (pt-BR + English) with screenshots of the "Open
-  Anyway" step, one-line terminal install script, optional Homebrew tap (Q4)
+- [`SPEC-0023`](specs/SPEC-0023-install-guide.md) Install guide (pt-BR + English) led by the
+  one-line terminal install script (macOS 27 trashes browser downloads with no "Open
+  Anyway", §3.11), a manual zip + `xattr` path, optional Homebrew tap (Q4)
   — implemented (owner steps O-1…O-9 pending)
 
 Covers: FR-65, NFR-9.
 
 Exit criteria:
-- [ ] On a clean Mac, both install paths (DMG + "Open Anyway", terminal script)
-      work by following only the README — **owner step** (SPEC-0023 O-4)
+- [ ] On a clean Mac, both install paths (terminal script; manual zip +
+      `xattr` before the first open, which replaced DMG + "Open Anyway" after
+      macOS 27 trashed the browser download, SPEC-0023 §3.11) work by
+      following only the README — **owner step** (SPEC-0023 O-4)
 - [ ] An update installed by the updater opens with no Gatekeeper prompt —
       **owner step** (SPEC-0022 AC-15, O-5)
 - [ ] Full Disk Access survives an update — **owner step** (SPEC-0022 AC-15, O-6)
@@ -244,7 +247,7 @@ Exit criteria:
 | # | Question | Needed by |
 | --- | --- | --- |
 | Q2 | App icon and menu bar glyph design (who draws them?) | M1 |
-| Q4 | Homebrew: does Homebrew still accept un-notarized casks in a third-party tap? If yes, ship `guilhermeeng99/tap`; if not, skip Homebrew. **Answered (2026-12-20, [SPEC-0023](specs/SPEC-0023-install-guide.md) §3.7): allowed** (the notarization audit applies only to official taps), but un-notarized casks still get the quarantine attribute, so users still press Open Anyway once. The cask template and `scripts/render-cask.sh` are ready. **Ship the tap? Owner decision, O-8** in the [owner checklist](owner-checklist.md); moves to Resolved then | M6 |
+| Q4 | Homebrew: does Homebrew still accept un-notarized casks in a third-party tap? If yes, ship `guilhermeeng99/tap`; if not, skip Homebrew. **Answered (2026-12-20, [SPEC-0023](specs/SPEC-0023-install-guide.md) §3.7): allowed** (the notarization audit applies only to official taps), but un-notarized casks still get the quarantine attribute; on macOS 27 that means the app is expected to be moved to the Trash with no Open Anyway (SPEC-0023 §3.11), so the tap must be re-tested before it could ship. The cask template and `scripts/render-cask.sh` are ready. **Ship the tap? Owner decision, O-8** in the [owner checklist](owner-checklist.md); moves to Resolved then | M6 |
 | Q6 | Is the native tooltip enough for "hover = summary", or should the rich hover card (FR-6) move up? Decide at M1 exit | M1 |
 
 ### Resolved

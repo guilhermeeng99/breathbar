@@ -437,6 +437,14 @@ soft-merge rule of §3.6 (SPEC-0013 AC-15 re-run).
      (a real browser download, so a real `com.apple.quarantine`), drags
      `Breathbar.app` to `/Applications` in Finder, opens it, and approves it
      with "Open Anyway": the exact first-install state of SPEC-0023.
+     **Amended 2026-12-20 (SPEC-0023 §3.11):** on macOS 27 a quarantined,
+     un-notarized download is moved to the Trash on open and there is no
+     Open Anyway. The owner removes the quarantine with `xattr` from the DMG
+     before opening it and from `/Applications/Breathbar.app` before the
+     first open, which is SPEC-0023's manual install state (the installer's
+     state has no quarantine either). Safari's "Open safe files after
+     downloading" is turned off first (or Chrome is used), because Safari
+     would otherwise open the DMG itself and macOS 27 would trash it.
   3. The owner grants Full Disk Access to `/Applications/Breathbar.app`, checks
      SPEC-0019's probe, and quits it. The script relaunches it with `open -n
      --env BREATHBAR_UPDATER_ENDPOINT=… --env BREATHBAR_UPDATER_PUBKEY=…`
@@ -615,14 +623,16 @@ done; none of them blocks merging the implementation):
 - [ ] AC-15 (owner, pre-release, **satisfies M6 exit criteria 2 and 3 for
       v1.0.0**; run **before** v1.0.0 is published, per the release sequence
       of SPEC-0023 §3.9): `updater-e2e.sh --owner` (§3.8): an old bundle downloaded as a
-      DMG in Safari, installed in `/Applications`, approved once with "Open
-      Anyway" and granted Full Disk Access, updates to 0.0.1 from the local
+      DMG in Safari, installed in `/Applications` with the quarantine removed
+      by `xattr` before the first open (SPEC-0023 §3.11; was: approved once
+      with "Open Anyway") and granted Full Disk Access, updates to 0.0.1 from the local
       server; 0.0.1 opens with no Gatekeeper prompt (also reopened from
       Finder), FDA is still granted (SPEC-0019's probe reports no hidden
       places), and any App Management or password prompt during the swap is
       recorded. This is the check that answers the App Management risk (§6).
 - [ ] AC-16 (owner, after v1.0.1 is public): confirmation with real releases:
-      a v1.0.0 DMG install updates through the real endpoint and v1.0.1 opens
+      a v1.0.0 install (terminal installer or manual path, SPEC-0023 §3.11)
+      updates through the real endpoint and v1.0.1 opens
       with no Gatekeeper prompt and keeps FDA. Not needed for v1.0.0 (SPEC-0023
       O-5/O-6 cite it as the post-release confirmation).
 
@@ -836,3 +846,4 @@ in both locales and at Muito grande.
 | 2026-12-20 | Rebased after SPEC-0020/0021/0023; e2e and fixture scripts use SPEC-0021's archive recipe (`updater_tgz`) and `tauri signer sign --app-version` instead of `createUpdaterArtifacts` (§3.2, §3.8, §8) | SPEC-0021's amended job layout makes the release tar.gz with `tar` in `package.sh`; the tests must exercise the same archive |
 | 2026-12-20 | Owner's pubkey committed (SPEC-0021 AC-10); AC-1 pins `EXPECTED_KEYNUM` = `99FFF3C4B8AFBF6C`; §7 AC-1/AC-14 rows and the debug build row updated | SPEC-0021 owner step done; AC-1 asks the agent to pin the key number with the commit |
 | 2026-12-20 | AC-14 Pass: updater key backup complete (private Google Drive folder) | Owner added `breathbar-updater.key`; sizes checked; local folder in the Trash |
+| 2026-12-20 | §3.8 owner mode and AC-15/AC-16: the first install removes the quarantine with `xattr` instead of Open Anyway | SPEC-0023 §3.11: on macOS 27 a browser-downloaded, un-notarized app is moved to the Trash with no Open Anyway; `updater-e2e.sh --owner` prompt updated |

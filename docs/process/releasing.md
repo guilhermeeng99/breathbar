@@ -84,8 +84,13 @@ On the release page (or `gh release view v1.0.0`):
       `SHA256SUMS.txt`. The body is the CHANGELOG section, the install part,
       the certificate SHA-1 and the checksums.
 - [ ] Download them into an empty folder and run `shasum -a 256 -c SHA256SUMS.txt`.
-- [ ] Install from the DMG on your Mac, open it with **Open Anyway** (System
-      Settings › Privacy & Security). It runs: tray icon, panel, log lines.
+- [ ] Install it on your Mac with the terminal installer from the folder you
+      downloaded (`BREATHBAR_RELEASES_URL=file://<dir> bash scripts/install.sh
+      --version X.Y.Z`, the zip under `<dir>/download/vX.Y.Z/`), or by the
+      README's manual path (zip, checksum, `xattr -dr` before the first open).
+      Not with a browser-downloaded DMG and Open Anyway: on macOS 27 that copy
+      is moved to the Trash and there is no Open Anyway (SPEC-0023 §3.11). It
+      runs: tray icon, panel, log lines.
 - [ ] Full Disk Access granted to the previous version is still granted (NFR-9).
 
 Then:
