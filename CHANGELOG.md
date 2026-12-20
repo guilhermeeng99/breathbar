@@ -7,6 +7,11 @@ All notable user-facing changes. Format based on
 ## [Unreleased]
 
 ### Added
+- Process snapshot (SPEC-0005): Breathbar now knows which apps use the Mac's
+  memory and CPU, measured the way Activity Monitor does, with helper processes
+  grouped into the app you know. Commands started from a terminal or code editor
+  (`node`, `cargo`, …) get their own row instead of blaming the terminal. Nothing
+  new is shown yet; the menu bar tooltip uses it from SPEC-0006.
 - Sampler (SPEC-0004): Breathbar now reads memory pressure, the memory breakdown,
   swap, total CPU, thermal state, Low Power Mode, uptime and disk space in the
   background, cheaply and without admin rights. It pauses while the Mac sleeps.

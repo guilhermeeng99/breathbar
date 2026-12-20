@@ -49,6 +49,19 @@ Log times are UTC.
       with a click outside. While open, `sampler: ran` lines come every 2 s; after
       closing, every 5 s again (AC-6, the closing half).
 
+### SPEC-0005, about 10 minutes
+
+From `src-tauri/`, with Activity Monitor open on **Memory**, View › All Processes.
+
+- [ ] **Per-process memory:** run
+      `cargo test --release -- --ignored dump_footprints --nocapture` (prints
+      `FP <pid> <bytes>`). For the 5 largest processes you own, the "Memory" column
+      matches the dump within ± 10% (AC-8).
+- [ ] **One browser as a whole:** run
+      `cargo test --release -- --ignored dump_snapshot --nocapture` (prints `ROW`
+      lines: key, name, own row, bytes, CPU, pids). Add up the browser's processes in
+      Activity Monitor; the sum matches its `ROW` bytes within ± 10% (AC-8).
+
 ## Decisions
 
 - [ ] **Q2:** the app icon and the menu bar glyph. The current ones are

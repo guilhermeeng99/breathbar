@@ -44,13 +44,16 @@ breathbar/
 │   │   │   ├── mod.rs        # scheduler + Sample struct
 │   │   │   ├── memory.rs     # pressure, vm stats, swap
 │   │   │   ├── cpu.rs
-│   │   │   ├── processes.rs  # sysinfo + phys_footprint + app grouping
 │   │   │   ├── disk.rs
 │   │   │   └── system.rs     # thermal, low power, uptime, frontmost app
+│   │   ├── processes/        # process snapshot (SPEC-0005): sysinfo + phys_footprint,
+│   │   │                     #   app grouping (pure group.rs/paths.rs/hosts.rs),
+│   │   │                     #   Info.plist names (bundle.rs), FFI (ffi.rs)
 │   │   ├── health/           # PURE: engine, thresholds, reasons, forecast
 │   │   ├── notify/           # notification policy (pure) + delivery
 │   │   ├── storage_scan/     # category scanner (M5)
-│   │   ├── apps.rs           # icons, names, quit/force quit, deny-list
+│   │   ├── apps.rs           # icons (SPEC-0011, M3), quit/force quit and
+│   │   │                     #   deny-list (SPEC-0014, M4); names live in processes/
 │   │   ├── i18n.rs           # loads ../locales/*.json
 │   │   └── commands.rs       # #[tauri::command] surface
 │   ├── capabilities/main.json
@@ -140,7 +143,9 @@ Initial command surface:
   `NSProcessInfo.beginActivity` option for the sampler only — never the blanket
   opt-out Pacebar uses. Document the result in the devlog.
 - One long-lived `sysinfo::System`, refreshed with
-  `ProcessRefreshKind::nothing().with_cpu().with_memory()` — never `everything()`.
+  `ProcessRefreshKind::nothing().with_cpu()` — never `everything()`, and not
+  `.with_memory()` (that is RSS; memory is `phys_footprint`, ADR-0004). CPU % is
+  computed by Breathbar from `accumulated_cpu_time()` deltas (SPEC-0005 §3.3).
 
 ## Security and privacy
 

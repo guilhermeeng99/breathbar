@@ -1,6 +1,7 @@
 //! AC-11: `execute` with a fake publisher, a fake process runner and the real
 //! `Scheduler` and collectors (they read this Mac).
 
+use std::collections::VecDeque;
 use std::sync::{Arc, Mutex};
 
 use super::*;
@@ -13,6 +14,10 @@ struct Seen {
     /// What the state held when the publisher ran (locked by the publisher).
     stored_before_publish: Vec<Option<Sample>>,
     process_used: Vec<u64>,
+    /// `readable_count` of `AppState.processes` when the publisher ran.
+    processes_before_publish: Vec<Option<usize>>,
+    /// What `FakeProcs::refresh` returns next; `None` once empty.
+    queued: VecDeque<Option<ProcessSnapshot>>,
 }
 
 struct FakePublisher {
@@ -31,6 +36,8 @@ impl Publisher for FakePublisher {
             .expect("publish runs with no lock held");
         let mut seen = self.seen.lock().unwrap();
         seen.stored_before_publish.push(guard.latest.clone());
+        let stored = guard.processes.as_ref().map(|p| p.readable_count);
+        seen.processes_before_publish.push(stored);
         seen.published.push(snapshot.clone());
         self.elevate
     }
@@ -39,8 +46,10 @@ impl Publisher for FakePublisher {
 struct FakeProcs(Arc<Mutex<Seen>>);
 
 impl ProcessRunner for FakeProcs {
-    fn refresh(&mut self, used_bytes: u64) {
-        self.0.lock().unwrap().process_used.push(used_bytes);
+    fn refresh(&mut self, used_bytes: u64) -> Option<ProcessSnapshot> {
+        let mut seen = self.0.lock().unwrap();
+        seen.process_used.push(used_bytes);
+        seen.queued.pop_front().flatten()
     }
 }
 
@@ -98,6 +107,34 @@ fn processes_without_fast_uses_the_latest_sample() {
     let latest_used = state::lock(&state).latest.as_ref().unwrap().memory.used;
     w.execute(Event::Due, plan(&[Job::Processes]), Duration::ZERO, &state);
     assert_eq!(seen.lock().unwrap().process_used, vec![latest_used]);
+}
+
+fn marked_snapshot(readable_count: usize) -> ProcessSnapshot {
+    ProcessSnapshot {
+        at: Instant::now(),
+        apps: Vec::new(),
+        system_bucket_bytes: 0,
+        readable_count,
+        unreadable_count: 0,
+    }
+}
+
+#[test]
+fn a_refused_refresh_keeps_the_previous_snapshot() {
+    let (mut w, state, seen) = worker(false);
+    seen.lock().unwrap().queued = VecDeque::from([Some(marked_snapshot(7)), None]);
+    w.execute(Event::Due, plan(&Job::ALL), Duration::ZERO, &state);
+    w.execute(Event::Due, plan(&Job::ALL), Duration::ZERO, &state);
+    let seen = seen.lock().unwrap();
+    assert_eq!(seen.process_used.len(), 2);
+    // Stored under the sample's lock, before the publisher ran, both times.
+    assert_eq!(seen.processes_before_publish, vec![Some(7), Some(7)]);
+    let published: Vec<_> = seen
+        .published
+        .iter()
+        .map(|s| s.processes.as_ref().map(|p| p.readable_count))
+        .collect();
+    assert_eq!(published, vec![Some(7), Some(7)]);
 }
 
 #[test]

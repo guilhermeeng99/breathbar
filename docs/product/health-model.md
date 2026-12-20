@@ -115,7 +115,9 @@ alarm in the wording (the level is still computed normally):
 
 Some of these run as the user and can be measured; others run as root or a system
 user, so `proc_pid_rusage` returns `EPERM` and we can only detect that they are
-**present** (by name, via `proc_listallpids` + `proc_name` — confirm in SPEC-0005).
+**present** (by name — confirmed in SPEC-0005 §3.9: `proc_pidpath` succeeds for
+root processes too, and sysinfo's `name()` for them comes from that path; SPEC-0007
+adds the name to the snapshot).
 
 **Measurable (same user):**
 
@@ -135,7 +137,10 @@ user, so `proc_pid_rusage` returns `EPERM` and we can only detect that they are
 | `cloudd` (system) | Provavelmente: iCloud sincronizando (temporário) |
 
 Presence-only labels are shown as a *probable* cause, and only when the
-"macOS (sistema)" bucket is among the top consumers.
+"macOS (sistema)" bucket is among the top consumers. That bucket is a **lower
+bound** (SPEC-0005 §6): footprints count compressed pages at their uncompressed
+size, so under compression it shrinks and can read 0 exactly when memory is
+tight (measured: 2.5 GB at rest → 0 under `memory_pressure -l warn`).
 
 Processes owned by root/other users cannot be measured individually (EPERM). They
 are folded into one **"macOS (sistema)"** bucket computed as
