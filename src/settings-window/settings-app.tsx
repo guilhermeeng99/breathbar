@@ -1,7 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
-import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import { Fragment, type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { useT } from "@/lib/i18n-context";
-import { type Settings, type SettingsPatch, saveSettings } from "@/lib/settings";
+import { type Settings, type SettingsPatch, saveSettings, TRAY_METRICS } from "@/lib/settings";
 import { TEXT_SIZES } from "@/lib/text-size";
 import { selectDegraded, selectSettings, useSettingsStore } from "@/stores/settings-store";
 
@@ -19,7 +19,17 @@ function command(name: string) {
 
 type Field = keyof Settings;
 
-type Option = { value: string; label: string; disabled?: boolean };
+type Option = {
+  value: string;
+  label: string;
+  /** `aria-describedby` of the radio. */
+  describedBy?: string;
+  /** Shown right after the option (nested group, note). */
+  after?: ReactNode;
+};
+
+/** The id of the notch note under mode D (SPEC-0017 §3.6). */
+const D_NOTE_ID = "settings-d-note";
 
 type GroupProps = {
   field: Field;
@@ -30,27 +40,33 @@ type GroupProps = {
   onPick: (field: Field, value: string) => void;
   /** The checked radio of the first group, for initial focus. */
   checkedRef?: (el: HTMLInputElement | null) => void;
+  /** A group nested inside another option (the mode C metric). */
+  nested?: boolean;
 };
 
-function Group({ field, legend, options, checked, disabled, onPick, checkedRef }: GroupProps) {
+function Group({ field, legend, options, checked, disabled, onPick, checkedRef, nested }: GroupProps) {
   return (
-    <fieldset className="settings-group" data-field={field}>
-      <legend className="settings-legend">{legend}</legend>
+    <fieldset className={nested ? "settings-group settings-subgroup" : "settings-group"} data-field={field}>
+      <legend className={nested ? "settings-legend settings-sublegend" : "settings-legend"}>{legend}</legend>
       {options.map((o) => {
         const isChecked = o.value === checked;
         return (
-          <label key={o.value} className="settings-option bb-hit">
-            <input
-              type="radio"
-              name={field}
-              value={o.value}
-              checked={isChecked}
-              disabled={disabled || o.disabled}
-              onChange={() => onPick(field, o.value)}
-              ref={isChecked ? checkedRef : undefined}
-            />
-            <span>{o.label}</span>
-          </label>
+          <Fragment key={o.value}>
+            <label className="settings-option bb-hit">
+              <input
+                type="radio"
+                name={field}
+                value={o.value}
+                checked={isChecked}
+                disabled={disabled}
+                aria-describedby={o.describedBy}
+                onChange={() => onPick(field, o.value)}
+                ref={isChecked ? checkedRef : undefined}
+              />
+              <span>{o.label}</span>
+            </label>
+            {o.after}
+          </Fragment>
         );
       })}
     </fieldset>
@@ -58,7 +74,8 @@ function Group({ field, legend, options, checked, disabled, onPick, checkedRef }
 }
 
 /**
- * The Settings window (SPEC-0013 §3.10, UX §4): display, text size, language.
+ * The Settings window (SPEC-0013 §3.10, UX §4): display (with the mode C
+ * metric and the mode D notch note, SPEC-0017), text size, language.
  * A choice applies at once (no Save button); saves are serialised, one
  * `set_settings` in flight at a time, each with only its own field.
  */
@@ -136,7 +153,6 @@ export function SettingsApp() {
     return () => document.removeEventListener("keydown", onKey);
   }, []);
 
-  const soon = (key: string) => t("settings.display.soon", { option: t(key) });
   let alert: ReactNode = null;
   if (degraded) alert = t("settings.error.load");
   else if (saveFailures > 0) alert = t("settings.error.save");
@@ -156,8 +172,32 @@ export function SettingsApp() {
           options={[
             { value: "a", label: t("settings.display.a") },
             { value: "b", label: t("settings.display.b") },
-            { value: "c", label: soon("settings.display.c"), disabled: true },
-            { value: "d", label: soon("settings.display.d"), disabled: true },
+            {
+              value: "c",
+              label: t("settings.display.c"),
+              // Only while C is the shown mode; the stored metric applies.
+              after: shown.displayMode === "c" && (
+                <Group
+                  nested
+                  field="trayMetric"
+                  legend={t("settings.display.metric.legend")}
+                  checked={shown.trayMetric}
+                  disabled={degraded}
+                  onPick={pick}
+                  options={TRAY_METRICS.map((m) => ({ value: m, label: t(`settings.display.metric.${m}`) }))}
+                />
+              ),
+            },
+            {
+              value: "d",
+              label: t("settings.display.d"),
+              describedBy: D_NOTE_ID,
+              after: (
+                <p id={D_NOTE_ID} className="settings-note">
+                  {t("settings.display.dNote")}
+                </p>
+              ),
+            },
           ]}
         />
         <Group

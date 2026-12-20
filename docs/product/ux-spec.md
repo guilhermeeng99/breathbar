@@ -17,11 +17,22 @@ How Breathbar looks, reads and behaves. Requirements IDs refer to
 
 Rules:
 
-- Max **12 characters** of title in modes B and C; tabular numbers and a stable
-  width (no jitter) from mode C (SPEC-0017). Mode B in M1 uses plain digits: its
-  only number is the disk title, which changes at most once a minute (SPEC-0006
-  §3.6). Mode D is exempt and opt-in; settings warn that long titles may be
-  hidden behind the notch on MacBooks.
+- Max **12 characters** of title in modes B and C. From M4 (SPEC-0017) the
+  status button uses the system font with **tabular digits** in B, C and D, and
+  short numbers are padded with figure spaces (`  8%`, `  24 GB`), so
+  the item keeps its width from tick to tick (only `100%` is one digit wider).
+  Mode D is exempt from the limit and opt-in; Settings warns under D that long
+  titles may be hidden behind the notch on MacBooks.
+- Modes C and D keep the glyph (shape, colour, disk badge) and show their
+  numbers at every level, OK included. "Mem" is memory **pressure**.
+- **Colour per dimension:** a number is coloured only when **its own**
+  dimension is not OK (memory, CPU, or storage Low/Critical), following the
+  held level, not a threshold on the shown value; the verdict stays in the
+  glyph. In D each segment is coloured on its own; separators never are.
+  Text colours adapt to the bar (WCAG 4.5:1): Under strain `#8F4E00` on a
+  light bar / `#FFB340` on a dark bar; Critical `#B3261E` / `#FF8F8A`. Mode B's
+  word stays plain.
+- The tooltip and the VoiceOver label are the same in every mode.
 - A disk warning adds a small **disk badge** to the glyph in every mode.
 - Shapes differ per level so the icon is readable without color (NFR-5).
 - Colored glyphs must be tested on light, dark and transparent/"Liquid Glass" menu
@@ -179,8 +190,12 @@ A small separate window (gets a Dock icon only while open, like Pacebar). A
 choice applies at once, with no Save button; Cmd-W closes the window and Cmd-Q
 quits. In M3 (SPEC-0013) it has the first three rows; the others join in M4.
 
-- Exibição na barra de menus (modes A–D; metric for mode C). M3: A and B; C and D
-  are shown dimmed with "— em breve" until SPEC-0017
+- Exibição na barra de menus (modes A–D, SPEC-0013 and SPEC-0017). While C is
+  chosen, a nested "Número mostrado" group picks Memória (pressão) /
+  Processador / Espaço livre no disco (default Memória; kept when switching
+  modes). Under D a muted note: "Em MacBooks com notch, um texto longo pode
+  ficar escondido atrás dele. Se o ícone sumir, abra o Breathbar pelo Finder ou
+  Spotlight."
 - Tamanho do texto: Normal / Grande / Muito grande (root `rem` × 1.0 / 1.15 / 1.3)
 - Idioma: Sistema / Português (Brasil) / English
 - Notificações: on/off; muted apps list

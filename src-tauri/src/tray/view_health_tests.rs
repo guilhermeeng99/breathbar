@@ -20,7 +20,7 @@ fn forced_levels() {
     let forced = ok_report().forced(Level::Critical, Some(&p));
     let v = view(&ok_sample(), &forced, DisplayMode::B, PT);
     assert_eq!((v.level, v.glyph), (Level::Critical, Glyph::Critical));
-    assert_eq!(v.title.as_deref(), Some("Crítico"));
+    assert_eq!(v.title_text(), Some("Crítico"));
     assert_eq!(
         v.tooltip.lines().nth(1),
         Some("Pouca memória: Google Chrome usa 6,1 GB")
@@ -173,7 +173,7 @@ fn info_top_reason_falls_back() {
         "Breathbar — Pesado\nDisco: 210 GB livres\nClique para ver detalhes"
     );
     assert_eq!(
-        (v.title.as_deref(), v.a11y_label.as_str()),
+        (v.title_text(), v.a11y_label.as_str()),
         (Some("Pesado"), "Breathbar: Pesado")
     );
 }

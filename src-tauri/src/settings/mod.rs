@@ -1,5 +1,5 @@
-//! The user's settings (SPEC-0013 §3.1): language, text size and menu bar
-//! display mode. PURE: types, defaults and `effective_locale`. The file lives
+//! The user's settings (SPEC-0013 §3.1): language, text size, menu bar
+//! display mode and the mode C metric (SPEC-0017). PURE: types, defaults and `effective_locale`. The file lives
 //! in `file.rs`, the managed state and the apply chain in `apply.rs`.
 
 pub mod apply;
@@ -8,6 +8,8 @@ pub mod file;
 use serde::{Deserialize, Serialize};
 
 use crate::i18n::Locale;
+use crate::tray::metric::TrayDisplay;
+pub use crate::tray::metric::TrayMetric;
 pub use crate::tray::view::DisplayMode;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -43,6 +45,9 @@ pub struct Settings {
     pub text_size: TextSize,
     #[serde(default)]
     pub display_mode: DisplayMode,
+    /// The number of mode C (SPEC-0017), kept in every mode.
+    #[serde(default)]
+    pub tray_metric: TrayMetric,
 }
 
 /// The `set_settings` input: only the fields being changed. Strict: unknown
@@ -53,6 +58,7 @@ pub struct SettingsPatch {
     pub language: Option<LanguagePref>,
     pub text_size: Option<TextSize>,
     pub display_mode: Option<DisplayMode>,
+    pub tray_metric: Option<TrayMetric>,
 }
 
 impl Settings {
@@ -61,6 +67,15 @@ impl Settings {
             language: patch.language.unwrap_or(self.language),
             text_size: patch.text_size.unwrap_or(self.text_size),
             display_mode: patch.display_mode.unwrap_or(self.display_mode),
+            tray_metric: patch.tray_metric.unwrap_or(self.tray_metric),
+        }
+    }
+
+    /// What the status item title is built from.
+    pub fn tray_display(&self) -> TrayDisplay {
+        TrayDisplay {
+            mode: self.display_mode,
+            metric: self.tray_metric,
         }
     }
 }

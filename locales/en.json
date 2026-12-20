@@ -99,7 +99,13 @@
       "b": "Icon, plus a word when something is heavy",
       "c": "Icon and a number",
       "d": "Compact text",
-      "soon": "{option} — coming soon"
+      "metric": {
+        "legend": "Number shown",
+        "memory": "Memory (pressure)",
+        "cpu": "Processor",
+        "disk": "Free disk space"
+      },
+      "dNote": "On MacBooks with a notch, long text can hide behind it. If the icon disappears, open Breathbar from Finder or Spotlight."
     },
     "textSize": {
       "legend": "Text size",
@@ -177,6 +183,10 @@
     "a11y": {
       "ok": "Breathbar: {verdict}",
       "issue": "Breathbar: {verdict} — {reason}"
+    },
+    "compact": {
+      "cpu": "CPU {value}",
+      "memory": "Mem {value}"
     }
   },
   "cause": {

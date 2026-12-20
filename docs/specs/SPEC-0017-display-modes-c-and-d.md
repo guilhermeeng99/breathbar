@@ -2,13 +2,13 @@
 
 | Field | Value |
 | --- | --- |
-| Status | Approved (autonomous mode, 2026-12-20) |
+| Status | In progress (owner checks pending) |
 | Milestone | M4 |
 | Requirements | FR-3 (modes C and D), FR-2 (glyph in every mode), FR-4 (label unchanged), FR-66 (notch fallback named in the warning); supports NFR-1, NFR-5, NFR-6, NFR-10 |
 | Related ADRs | [ADR-0003](../architecture/decisions/0003-rust-owns-sampling.md), [ADR-0007](../architecture/decisions/0007-languages.md) |
 | Depends on | SPEC-0006 (`TrayView`, `tray_view`, `fit_title`, `diff`, `apply`, `glyph.rs` palette, `format_disk`, `format_percent`), SPEC-0007 (`HealthReport.dims`, `StorageLevel`, `tray_view(sample, report, …)`), SPEC-0009 (`tray::shown_report`), SPEC-0013 (`Settings`, `SettingsPatch`, `TrayInner`, `set_prefs`, Settings UI, `settings.display.*` keys). Implemented after all of them are merged. **Soft order with SPEC-0015 and SPEC-0016**: merge order is free; the last of 0015/0016/0017 to merge pins the full `to_json(default)` golden (canonical field order shared by the three specs: language, textSize, displayMode, trayMetric, notificationsEnabled, mutedApps, onboarded) and retunes `height_for` for the tallest state, which includes the C metric group, the notifications group, the launch-at-login row and "Sobre" (§3.5, §3.6). If SPEC-0015 is in, `trayMetric` is added to its hand-written `Settings::default()` and to its TS `PatchKey` list (§3.5, §3.6) |
 | Branch / PR | `spec/0017-display-modes-c-and-d` / #? |
-| Created / Done | 2026-12-20 / — |
+| Created / Done | 2026-12-20 / — (implemented 2026-12-20; owner checks AC-9 part, AC-10 part, AC-12) |
 
 ## 1. Summary
 
@@ -408,32 +408,32 @@ debug bundle stays in notification dry run with an in-memory ledger unless
 never posts a banner or touches the real `notify-state.json`. "**Owner check**" items go
 to the owner checklist and do not block the next spec.
 
-- [ ] AC-1: `tab_percent` 0 → `\u{2007}0%`, 9 → `\u{2007}9%`, 10 → `10%`,
+- [x] AC-1: `tab_percent` 0 → `\u{2007}0%`, 9 → `\u{2007}9%`, 10 → `10%`,
       99 → `99%`, 100 → `100%`; `tab_disk` in both locales: `0` →
       `\u{2007}\u{2007}0 MB`, `24_999_999_999` → `\u{2007}24 GB`,
       `210e9` → `210 GB`, `8_499_999_999` → `8,4 GB` / `8.4 GB`, `1.2e12` →
       `1,2 TB` / `1.2 TB`. Every C title is ≤ 12 chars and reaches no cut.
-- [ ] AC-2: `metric_title` table: each metric × each dimension level gives the
+- [x] AC-2: `metric_title` table: each metric × each dimension level gives the
       right text and zero or one full-length run with the right tone; the colour
       follows the metric's own dimension (CPU OK + storage Critical → no run);
       `Disk` with `disk: None` → `None`; real-free case shows `real_free`
       (same bytes as the tooltip disk line); memory Strained with
       `pressure_pct` 35 → text `35%` with one `Strained` run (colour follows
       the held level, not the value, §3.2).
-- [ ] AC-3: `compact_title` golden strings in pt-BR and en, including disk
+- [x] AC-3: `compact_title` golden strings in pt-BR and en, including disk
       missing (two segments, one separator) and memory + storage not OK (two
       runs, separators uncoloured). Run offsets equal
       `encode_utf16` positions of each segment; D titles are never cut.
-- [ ] AC-4: `palette.rs` tests: each title colour reaches ≥ 4.5:1 on its bar
+- [x] AC-4: `palette.rs` tests: each title colour reaches ≥ 4.5:1 on its bar
       (`#ECECEC` light, `#333333` dark); glyph colours keep their ≥ 3:1 test.
-- [ ] AC-5: `tray_view` for the same sample and report in A, B, C (each
+- [x] AC-5: `tray_view` for the same sample and report in A, B, C (each
       metric) and D: tooltip and `a11y_label` are byte-equal across all modes,
       in both locales; glyph and `disk_badge` are equal across modes; B's title
       is unchanged from SPEC-0006/0007 goldens; `starting_view` has no title.
-- [ ] AC-6: `diff`: same text with new runs → title diff; same `Title` → none;
+- [x] AC-6: `diff`: same text with new runs → title diff; same `Title` → none;
       `set_prefs` with a new metric resets `last` and bumps `epoch` (SPEC-0013
       AC-5's `accept_diff` rule still drops the old diff).
-- [ ] AC-7: Settings (Rust): `"displayMode":"c"`, `"d"` and `"trayMetric":"cpu"`
+- [x] AC-7: Settings (Rust): `"displayMode":"c"`, `"d"` and `"trayMetric":"cpu"`
       parse in the file and in a patch; `"e"`, `"gpu"` are errors; a file
       without `trayMetric` loads as `memory`; `to_json(default)` contains
       `"trayMetric":"memory"` right after `"displayMode":"a"`; patch
@@ -445,7 +445,7 @@ to the owner checklist and do not block the next spec.
       `from_json("{\"version\":1}")` (so its hand-written `Default` has
       `tray_metric`), and `PatchKey` includes `"trayMetric"` (typecheck of
       `saveSettings({ trayMetric: "cpu" })` in `settings.test.ts`).
-- [ ] AC-8: Settings UI (Vitest, both locales): C and D enabled, no "em breve";
+- [x] AC-8: Settings UI (Vitest, both locales): C and D enabled, no "em breve";
       the metric group exists only while C is shown; choosing C sends
       `{ displayMode: "c" }` only, a metric sends `{ trayMetric }` only; the D
       input's `aria-describedby` points at the notch note; parity test passes
@@ -453,7 +453,7 @@ to the owner checklist and do not block the next spec.
       cases, retargeted): `displayMode` `"c"` and `"d"` are now valid; `"e"` and
       `trayMetric: "gpu"` → false; a view without `trayMetric` → false.
       `DEFAULT_SETTINGS.trayMetric === "memory"`.
-- [ ] AC-9: Screen, `BREATHBAR_FORCE_LEVEL=strained`: C/Memory shows a coloured
+- [x] AC-9 (log evidence; screen and redraw-on-switch: owner): Screen, `BREATHBAR_FORCE_LEVEL=strained`: C/Memory shows a coloured
       number next to the amber glyph; C/CPU shows an uncoloured number; D shows
       `Mem` coloured and `CPU` and disk plain. Evidence is in the **current**
       system appearance only: a menu bar screenshot with `screencapture`, if
@@ -464,14 +464,14 @@ to the owner checklist and do not block the next spec.
       forced `Aqua` and `DarkAqua` `NSAppearance` (as in the §6 scratch
       experiment), counting pixels of each tone's colour. Switching modes in
       Settings redraws within 1 s.
-- [ ] AC-10: Screen: over 2 minutes in C/CPU with a load that moves CPU between
+- [x] AC-10 (width probe and preview height; click on the number: owner): Screen: over 2 minutes in C/CPU with a load that moves CPU between
       one and two digits (e.g. `yes > /dev/null` started and stopped), the
       status button's frame width, taken from the debug probe lines
       `tray: title width {w}` (§3.4, grep the log for that prefix), stays
       within one value except at 100%; clicking on the number toggles the panel (click overlay
       covers the title). The Settings window shows no scrollbar with C selected
       at every text size in pt-BR.
-- [ ] AC-11: VoiceOver label unchanged: with C and D, the debug probe line
+- [x] AC-11: VoiceOver label unchanged: with C and D, the debug probe line
       `tray: a11y label {label}` (§3.4, grep for that prefix) after apply
       equals the AC-5 string.
 - [ ] AC-12: **Owner check**: colours readable on light, dark, tinted and
@@ -536,11 +536,86 @@ to the owner checklist and do not block the next spec.
 
 ## 7. Verification
 
-Filled when implementation is complete.
+Run on 2026-12-20 from the worktree root on this Mac (macOS 27), rebased on
+main with SPEC-0018 merged and SPEC-0015/0016 not merged (so no `PatchKey` list or
+hand-written `Settings::default()` existed to extend; the golden has the
+fields of SPEC-0013 plus `trayMetric`).
+
+Checks: `bun install --frozen-lockfile`, `bun run typecheck`, `bun run test`
+(531 tests), `bun run build`; in `src-tauri`: `cargo fmt --check`,
+`cargo clippy --all-targets --locked -- -D warnings`, `cargo test --locked`
+(358 passed, 13 ignored); `bun tauri build --debug` bundled `Breathbar.app`.
+
+| AC | Result |
+| --- | --- |
+| AC-1 | `tray::metric::tests::{tab_percent_pads_to_two_digits, tab_disk_pads_the_number_to_three_characters, every_c_title_fits_without_a_cut}` pass |
+| AC-2 | `metric_title_table`, `colour_follows_the_metric_own_dimension`, `colour_follows_the_held_level_not_the_value` (35% Strained → one `Strained` run; 80% at OK → none), `disk_without_a_reading_is_no_title`, `real_free_case_shows_real_free` (`3,0 GB`, same bytes as the tooltip's "3,0 GB realmente livres") pass |
+| AC-3 | `compact_goldens` (pt-BR and en, figure-space padding), `compact_without_disk_has_two_segments`, `compact_runs_cover_each_segment_and_skip_separators` (offsets checked against `encode_utf16`), `compact_is_never_cut` pass |
+| AC-4 | `tray::palette::tests` pass: title colours ≥ 4.5:1 on their bar (Strained light 5.46, dark 7.08), glyph colours keep ≥ 3:1 |
+| AC-5 | `tray::view::tests::modes::tooltip_label_and_glyph_are_the_same_in_every_mode` (OK, memory Strained, disk Low, disk Critical real-free; both locales; A, B, C×3, D) and `c_and_d_show_numbers_at_every_level` pass; SPEC-0006/0007 B goldens and `starting_view_is_plain` unchanged and passing |
+| AC-6 | `diff_sees_a_colour_only_change` and `tray::state::tests::a_new_metric_resets_last_and_drops_the_old_diff` pass |
+| AC-7 | `settings::tests::{modes_c_and_d_and_the_metric_parse_in_file_and_patch, a_metric_patch_keeps_the_mode}` pass; SPEC-0013's rejection examples now use `"e"` (plus `"trayMetric":"gpu"`); `DEFAULT_JSON` is `{"version":1,"language":"system","textSize":"normal","displayMode":"a","trayMetric":"memory"}`. SPEC-0015 not in: its conditional checks do not apply yet |
+| AC-8 | `settings-app.test.tsx` "modes C and D" block (both locales: metric group only while C is shown, C sends `{displayMode:"c"}`, a metric sends `{trayMetric}`, stored metric comes back, D's `aria-describedby` → notch note), the updated AC-7 table (C and D enabled, no "em breve"), `settings.test.ts` (`"e"`, `"gpu"`, missing `trayMetric` → fallback; C/D × every metric valid; `DEFAULT_SETTINGS.trayMetric`; `saveSettings({ trayMetric: "cpu" })`; 21 `settings.*` keys, no `settings.display.soon` in catalogs or sources), `locales.test.ts` parity pass |
+| AC-9 | Debug bundle (`open -n --env BREATHBAR_SETTINGS=<scratch file> --env BREATHBAR_FORCE_LEVEL=strained`), log lines from the bundle's stdout: **C/Memory** `title=Title { text: "34%", runs: [start 0, len 3, Strained] }` with `icon=(Strained, true)`, field list `…,title-style`; **C/CPU** (en) `text: "45%", runs: []`; **D** (pt-BR) `text: "CPU 31% · Mem 34% · \u{2007}22 GB"` with runs `start 10 len 7 Strained` (`Mem 34%`) and `start 20 len 6 Strained` (the disk segment: this Mac's storage is Low at 22 GB, so its own dimension is coloured, as specified); CPU segment plain. A menu bar screenshot was not possible: this instance's status item window (layer 25) was not on screen (`CGWindowListCopyWindowInfo` by pid lists it only with `optionAll`), so the colours on screen and "redraws within 1 s after switching in Settings" (needs clicks) are owner checks (AC-12) |
+| AC-10 | C/CPU, no forced level, 2 min with six `yes > /dev/null` started and stopped three times: titles from `\u{2007}5%`, `\u{2007}7%`, `\u{2007}8%` to `74%` (22 distinct values); all 24 `tray: title width` probe lines read **73.0** (one value). C/Disk `\u{2007}20 GB` reads 91.0, D 233.0. Settings height measured in the dev preview at 440 pt with C selected, the metric group, the notch note and a two-line error line in pt-BR: 630 / 725 / 845 pt (en ≤ pt-BR) → `height_for` 640 / 735 / 855. Click on the number and the real window's scrollbar: owner |
+| Smoke after the rebase | D, `BREATHBAR_FORCE_LEVEL=critical`, en, scanner pointed at an empty scratch home with a 1 h delay: `Mem 35%` and the disk segment `Critical`/`Strained`-coloured as their dimensions, width 233.0; reopening the bundle showed the panel anchored under the 233 pt item (`panel: icon frame … w: 233.0`) |
+| AC-11 | Every `tray: a11y label` probe line equals the AC-5 string: "Breathbar: Pesado — pouca memória" (pt-BR) / "Breathbar: Under strain — low memory" (en) in C/Memory, C/CPU, C/Disk and D |
+| AC-12 | Owner checklist (SPEC-0017 section) |
 
 ## 8. Implementation log
 
-Filled during/after implementation.
+- `tray/metric.rs` (types, padding, `shown_free`, `metric_title`,
+  `compact_title`), `tray/metric_tests.rs`, `tray/palette.rs` (glyph colours
+  and contrast test moved from `glyph.rs`, title colours added),
+  `tray/title_style.rs` (font, dynamic colours, attributed title),
+  `tray/view_modes_tests.rs` (AC-5/AC-6, a child of `view_tests`).
+- `TrayView.title` is `Option<Title>`; C and D titles are built at every level,
+  OK included (UX §1's OK column), so `tray_view` computes them before the OK
+  early return. `shown_free(sample, report)` now feeds the B title, the
+  tooltip disk line and the C/D disk value.
+- `i18n::format::percent_value` factored out of `format_percent`, so the C/D
+  CPU number is rounded and clamped exactly like the tooltip's.
+- `apply`: plain `set_title` first, then the attributed title when runs exist;
+  `,title-style` appended to the `tray: apply` field list; debug probes after
+  the label step. The font is set in `tray::create` after the label.
+- Colours: `NSColor::colorWithName_dynamicProvider(None, …)`; the four sRGB
+  colours are leaked with `Retained::into_raw` (the provider returns them at
+  +0); the two dynamic colours live in main-thread `thread_local!`s, because
+  `NSColor` is not `Sync`.
+- `i18n::tests::tray_strings_avoid_technical_words` skips `tray.compact.*`:
+  "CPU" is technical on purpose in mode D (§3.7). A test change, not a
+  behaviour change.
+- Settings UI: options take an `after` node and `describedBy`; the metric
+  group is a nested `Group` (`settings-subgroup`), the notch note a `<p>` with
+  `--bb-muted` (an existing contrast pair on `--bb-card`). The disabled-option
+  support and `settings.display.soon` are gone.
+- Dev preview: `?mode=c` (any `a`–`d`) seeds the stored display mode, used to
+  measure the tallest Settings layout.
+- No new dependency, command, event, capability or CSP change.
+
+Deviations: none in behaviour. Small additions beyond §3.9's file list:
+`i18n/format.rs` (`percent_value`), `i18n/tests.rs` (exemption above),
+`src/dev/preview.ts` (`mode`), four TS test fixtures gained `trayMetric`, and
+`tray/view_modes_tests.rs` keeps `view_tests.rs` under 400 lines.
+
+Code review fixes (2026-12-20):
+
+- `title_style::attributed` sets `NSForegroundColorAttributeName =
+  controlTextColor` over the whole title before the tone runs. Without it the
+  uncoloured parts of a mixed D title (OK segments, ` · ` separators) drew in
+  NSAttributedString's default black, about 1.6:1 on a dark menu bar.
+  Regression tests `tray/title_style_tests.rs`: every UTF-16 unit of a mixed D
+  title has a colour (base outside the run, tone inside), and the uncoloured
+  characters resolve to >= 4.5:1 under both DarkAqua and Aqua (offscreen,
+  `performAsCurrentDrawingAppearance`). Both fail without the fix.
+- `settings_window::fitted_height` clamps `height_for` to the monitor's work
+  area minus a 28 pt title bar (floor 360 pt), at build (primary monitor,
+  where `center()` places it) and in `set_size` (current monitor), so on a
+  1440x900 screen with the Dock (about 800 pt) Muito grande opens at 772 pt
+  and the content's scroll container takes over instead of the window's
+  bottom going off-screen. Unit tests in `settings_window::tests`. New owner
+  check, run with AC-12: Muito grande on a 1440x900 display with the Dock shown,
+  Idioma and the error line reachable by scrolling.
 
 ## 9. Changes to this spec
 
@@ -549,3 +624,5 @@ Filled during/after implementation.
 | 2026-12-20 | Draft | M4 display modes C and D |
 | 2026-12-20 | Revised after independent review | AC-9 split: current appearance only (screenshot without TCC prompt, else log lines), agent never changes the appearance, other appearance in AC-12, optional offscreen render; debug probes `tray: title width {w}` (button frame) and `tray: a11y label {label}` defined in §3.4/§3.8 and grepped by AC-10/AC-11; §3.2 claim that number and glyph always agree replaced by "colour follows the held level", new AC-2 case and §6 entry; AC-7/AC-8 and §3.5/§3.6 retarget SPEC-0013's `"c"` rejection cases to `"e"`, `isSettingsView` requires `trayMetric`, `DEFAULT_SETTINGS` check; soft merge order with SPEC-0015/0016 for the `to_json` golden and `height_for` (header, §3.5, §3.6, §6); one module per type in §3.1 (`tray::view` / `tray::metric`) |
 | 2026-12-20 | Cross-spec consistency pass (M4) | Canonical field order shared with SPEC-0015/0016 stated in the header and §3.5 with the full golden string (`trayMetric` right after `displayMode`, `onboarded` last); `tray_metric` added to SPEC-0015's hand-written `Settings::default()` and `"trayMetric"` to its TS `PatchKey` when SPEC-0015 is in, with AC-7 checks; redacting `Debug` from SPEC-0015 noted for §3.8's step-9 log; `height_for` tallest state names the "Sobre" group too; §4 preamble notes debug bundles stay in notification dry run (AC-10's `yes` posts no banner); §6 note that SPEC-0015/0016 "do not yet say this" removed (they now do) | Verified cross-spec review findings (SPEC-0015/0016) |
+| 2026-12-20 | Implemented; §7/§8 filled | SPEC-0017 implementation |
+| 2026-12-20 | Code review fixes | Attributed title gets `controlTextColor` as its base colour (mixed D titles were black on a dark bar); Settings height clamped to the monitor work area (`fitted_height`); regression tests and an AC-12 owner check (§8) | Verified code review findings |

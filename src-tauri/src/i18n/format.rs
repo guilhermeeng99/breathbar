@@ -51,12 +51,18 @@ pub fn format_memory(bytes: u64, locale: Locale) -> String {
 
 /// CPU share, rounded and clamped to 0–100; NaN → 0%. Same in both locales.
 pub fn format_percent(pct: f32) -> String {
+    format!("{}%", percent_value(pct))
+}
+
+/// The number `format_percent` shows (also the mode C/D value, SPEC-0017).
+pub fn percent_value(pct: f32) -> u8 {
     let value = if pct.is_nan() {
         0.0
     } else {
         pct.clamp(0.0, 100.0).round()
     };
-    format!("{}%", value as u8)
+    // Clamped to 0..=100 first, so the cast cannot truncate.
+    value as u8
 }
 
 #[cfg(test)]
