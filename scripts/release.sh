@@ -35,11 +35,12 @@ bump() {
   [[ "$(ver_key "$new")" > "$(ver_key "$cur")" ]] || die "$new is not greater than the current version $cur"
   today="$(date -u +%Y-%m-%d)"
   # Which CHANGELOG case (§3.4)?
-  ccase=move
+  # An rc line left for another version (0.1.0-rc.1 → 1.0.0-rc.1, or → 1.0.0)
+  # was never published, so its sections fold into the new one too.
+  ccase=move base=""
   if [[ "$cur" == *-rc.* ]]; then
     base="${cur%%-rc.*}"
-    if [[ "$new" == "$base" ]]; then ccase=fold
-    elif [[ "$new" == "$base"-rc.* ]]; then ccase=nochange; fi
+    if [[ "$new" == "$base"-rc.* ]]; then ccase=nochange; else ccase=fold; fi
   fi
   if [[ "$ccase" == move ]] && perl "$release_root/scripts/release/changelog.pl" CHANGELOG.md - - unreleased-empty; then
     die "CHANGELOG.md: '## [Unreleased]' is empty; add the release's entries first"
@@ -51,7 +52,7 @@ bump() {
   if [[ "$ccase" == nochange ]]; then
     perl "$release_root/scripts/release/changelog.pl" "$newlog" "$new" "$today" nochange "$cur" || die "CHANGELOG.md not changed"
   else
-    perl "$release_root/scripts/release/changelog.pl" "$newlog" "$new" "$today" "$ccase" || die "CHANGELOG.md not changed"
+    perl "$release_root/scripts/release/changelog.pl" "$newlog" "$new" "$today" "$ccase" ${base:+"$base"} || die "CHANGELOG.md not changed"
   fi
 
   branch="$(git symbolic-ref --quiet --short HEAD || true)"
@@ -103,9 +104,16 @@ tag() {
   [[ "$(git rev-parse HEAD)" == "$(git rev-parse origin/main 2>/dev/null || true)" ]] \
     || { echo "HEAD is not origin/main (pull or reset first)" >&2; ok=0; }
   "$release_root/scripts/release/check-version-sync.sh" --tag "$t" || ok=0
-  ! git rev-parse -q --verify "refs/tags/$t" >/dev/null || { echo "tag $t already exists locally" >&2; ok=0; }
+  ! git rev-parse -q --verify "refs/tags/$t" >/dev/null \
+    || { echo "tag $t already exists locally (left by a deleted remote tag? 'git tag -d $t')" >&2; ok=0; }
   [[ -z "$(git ls-remote --tags origin "refs/tags/$t")" ]] || { echo "tag $t already exists on origin" >&2; ok=0; }
-  gh auth status >/dev/null 2>&1 || { echo "gh is not logged in (gh auth login)" >&2; ok=0; }
+  if gh auth status >/dev/null 2>&1; then
+    # Only admins may create or delete v* tags (release-tags ruleset, §3.10).
+    [[ "$(gh api 'repos/{owner}/{repo}' --jq .permissions.admin 2>/dev/null || true)" == true ]] \
+      || { echo "the active gh account is not a repository admin: switch to the owner account with 'gh auth switch'" >&2; ok=0; }
+  else
+    echo "gh is not logged in (gh auth login)" >&2; ok=0
+  fi
   (( ok )) || die "preflight failed; nothing done"
   echo "Preflight passed."
   cat <<EOF

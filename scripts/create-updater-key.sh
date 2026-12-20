@@ -20,8 +20,34 @@ for arg in "$@"; do
 done
 (( set_secrets == 0 )) || [[ "$mode" != selftest ]] || die "--set-github-secrets does not go with --self-test"
 
-work=""
-trap '[[ -z "$work" ]] || rm -rf "$work"' EXIT
+work="" stage=""
+on_exit() {
+  local rc=$?
+  [[ -z "$work" ]] || rm -rf "$work"
+  # Owner mode stopped after it began writing: say what is left and how to go on.
+  if (( rc != 0 )) && [[ -n "$stage" ]]; then
+    {
+      echo
+      echo "INTERRUPTED (stage: $stage). State left behind:"
+      echo "  - $outdir/ exists$( [[ -s "$outdir/breathbar-updater.key" ]] && echo " and holds a key" || echo " (no usable key)")"
+      if [[ -n "$(conf_pubkey 2>/dev/null || true)" ]]; then
+        echo "  - src-tauri/tauri.conf.json HAS the new pubkey"
+      else
+        echo "  - src-tauri/tauri.conf.json is unchanged"
+      fi
+      if [[ "$stage" == github ]]; then
+        echo "Key and pubkey are done; finish GitHub by hand (skip the POST if 'v*' is"
+        echo "already listed by: gh api '$env_api/deployment-branch-policies'):"
+        gh_commands
+        echo "Then back up the key and delete the folder (docs/process/releasing.md §6)."
+      else
+        echo "To start again: git checkout src-tauri/tauri.conf.json, delete $outdir/,"
+        echo "fix the error above, then re-run (docs/process/releasing.md §6)."
+      fi
+    } >&2
+  fi
+}
+trap on_exit EXIT
 
 # make_key <dir>: <dir>/breathbar-updater.key(.pub) and <dir>/password.txt.
 # The password is on tauri's argv for the moment of the call (SPEC-0021 §3.5-2).
@@ -84,7 +110,10 @@ github_preflight() {
 
 preflight() {
   local ok=1 root_p home_p
-  command -v bun >/dev/null || { echo "missing: bun" >&2; ok=0; }
+  if ! command -v bun >/dev/null; then echo "missing: bun" >&2; ok=0
+  elif ! (cd "$release_root" && bun tauri --version) >/dev/null 2>&1; then
+    echo "'bun tauri' does not run: run 'bun install' first" >&2; ok=0
+  fi
   command -v jq >/dev/null || { echo "missing: jq" >&2; ok=0; }
   root_p="$(cd "$release_root" && pwd -P)"
   if [[ "$(git -C "$release_root" rev-parse --show-toplevel 2>/dev/null)" != "$release_root" ]] \
@@ -134,6 +163,7 @@ EOF
   read -r -p "Continue? [y/N] " answer || answer=""
   [[ "$answer" == y || "$answer" == Y || "$answer" == yes ]] || { echo "Nothing changed."; exit 1; }
 
+  stage=key
   mkdir -m 700 "$outdir"
   make_key "$outdir"
   self_check "$outdir"
@@ -155,7 +185,7 @@ Make one password-manager entry "Breathbar updater key": attach the key and
 put the password in it. Then DELETE THIS FOLDER. Losing the key or the password
 means no installed copy can auto-update again. See docs/process/releasing.md.
 EOF
-  if (( set_secrets )); then set_github_secrets; else echo "GitHub not touched. When ready (after the release-tags ruleset exists), run:"; gh_commands; fi
+  if (( set_secrets )); then stage=github; set_github_secrets; else echo "GitHub not touched. When ready (after the release-tags ruleset exists), run:"; gh_commands; fi
   cat <<EOF
 
 Done.
@@ -167,6 +197,7 @@ To do now:
   3. Delete $outdir/ after the backup.
 Leave src-tauri/tauri.conf.json as it is and tell the agent; it commits the pubkey.
 EOF
+  stage=""
 }
 
 if [[ "$mode" == selftest ]]; then self_test; else owner_mode; fi

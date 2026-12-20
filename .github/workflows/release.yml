@@ -41,6 +41,7 @@ on:
       - "scripts/release/**"
       - "scripts/ci-import-signing-identity.sh"
       - "scripts/check-signature.sh"
+      - "scripts/lib/signing.sh"
       - "src-tauri/tauri.conf.json"
   workflow_dispatch: {} # dry run only
 

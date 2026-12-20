@@ -166,10 +166,10 @@ and SPEC-0021 §3.5 step 4 later adds, in the owner's run:
 - **Updater artifacts** stay off in the committed config
   (`createUpdaterArtifacts` unset, as SPEC-0021 fact 2 requires): contributors'
   `bun tauri build`, CI `App build` (`--no-bundle`) and SPEC-0024's
-  `sign-local.sh` keep working without the minisign key (§3.1-7). SPEC-0021's
-  `bundle.sh` turns them on with its own generated `release.conf.json`;
-  `updater-e2e.sh` writes its own temporary overlay. No overlay file is
-  committed.
+  `sign-local.sh` keep working without the minisign key (§3.1-7). Releases
+  do not use them either (SPEC-0021 §3.13): `package.sh` makes the tar.gz and
+  `updater-sign.sh` the `.sig`; `updater-e2e.sh` writes its own temporary
+  overlay. No overlay file is committed.
 
 ### 3.3 Availability (`updater/env.rs`, pure + one probe)
 
@@ -439,11 +439,16 @@ soft-merge rule of §3.6 (SPEC-0013 AC-15 re-run).
 ### 3.9 Contract with SPEC-0021 (release workflow)
 
 SPEC-0021 owns the release side; this spec only reads it. Cited, not restated:
-- Build (SPEC-0021 §3.6 steps 2–4, §3.7): `bun tauri build --no-bundle`, then
-  `scripts/release/bundle.sh`, which runs `bun tauri bundle --bundles app,dmg
-  --config "$tmp/release.conf.json"` (its own generated overlay with
-  `createUpdaterArtifacts`) with the two minisign secrets in that step's env
-  only, and fails on "does not match the public key".
+- Build (SPEC-0021 §3.13, which replaces §3.6 steps 2–4): `bun tauri build
+  --no-bundle`, then `scripts/release/bundle.sh` makes the **unsigned** `.app`
+  (`bun tauri bundle --bundles app`, no secret, no `--config` overlay,
+  `createUpdaterArtifacts` never set). After `codesign`,
+  `scripts/release/package.sh` makes `Breathbar_V_aarch64.app.tar.gz` with
+  `tar` (one top-level `Breathbar.app/`, no AppleDouble files or xattrs, as
+  §3.1-5 needs). The `.sig` comes from `scripts/release/updater-sign.sh` in a
+  separate `updater-sign` job (`tauri signer sign --app-version V`, the two
+  minisign secrets in that step only), which fails unless the signature's key
+  number equals the committed pubkey's.
 - Assets (SPEC-0021 §3.7): `Breathbar_V_aarch64.app.tar.gz` + `.sig`, and
   `latest.json` with `version`, `notes`, `pub_date` and `platforms` keys
   `darwin-aarch64-app` and `darwin-aarch64`, both pointing at
@@ -664,3 +669,4 @@ Filled during/after implementation.
 | 2026-12-20 | Draft | M6 planning. Decisions: Rust-only updater with no WebView plugin permissions; `request_restart` instead of `tauri-plugin-process`; `requireSignedVersion: true`; `createUpdaterArtifacts` only via an overlay config; check 60 s after start, every 24 h (4 h after failure), on panel open when stale; in-memory staging, install on click; `autoCheckUpdates` default on; debug-only endpoint/pubkey/apply hooks; mock-server Rust test and signed-bundle end-to-end test; owner creates the minisign key |
 | 2026-12-20 | Revised after independent review: key script, key layout and `plugins.updater.pubkey` owned by SPEC-0021 §3.5 alone, no committed `.pub` or overlay file (§2, §3.2, §3.12); §3.9 rewritten as a citation of SPEC-0021 §3.6/§3.7 (split build + `bun tauri bundle`, `Breathbar_V_aarch64.app.tar.gz`, `latest.json` with `darwin-aarch64-app` + `darwin-aarch64`); no `""` placeholder: pubkey absent until the owner run, AC-1 passes in both valid states, `Why::NoKey`, plugin registered only with a key via `env::prepare` (§3.1-9, §3.3); pubkey is the `.pub` content as is (§3.1-10, AC-1, fixtures); e2e builds pass version and throwaway pubkey after `--`, temp overlay, SPEC-0021 asset names, mismatch check, user-owned install dir, `NO_ESCALATION` hook, 90 s watchdog, no prompt answered (§3.4, §3.8, AC-12); owner pre-release `updater-e2e.sh --owner` (browser-downloaded DMG, `/Applications`, Open Anyway, FDA, App Management) as AC-15, satisfying M6 exit 2/3 for v1.0.0, AC-16 a later confirmation (§3.8, §4, §6); every `Why` maps to a string (§3.7, §3.11, AC-10); `Source::restart` and `exit_rule_tests.rs` make AC-6 testable (§3.4); AC-14 points at SPEC-0021 AC-10 (incl. `v*` tag policy) | Independent review findings; verified against tauri-cli 2.13.1 `bundle.rs`, `tauri-plugin-updater` 2.14.1 `config.rs`/`lib.rs`, tauri 2.13.1 `plugin.rs`, SPEC-0021, SPEC-0024 §3.5, process doc autonomous mode |
 | 2026-12-20 | Cross-spec consistency pass (M5/M6) | Settings: `autoCheckUpdates` last, after SPEC-0019's `scanDownloads`/`scanNodeModules`; fieldsets "Início de sessão" → "Armazenamento" → "Atualizações" → "Sobre"; soft merge with SPEC-0019 (second to merge pins the full golden, both goldens written out, and retunes `height_for`) (header, §3.6, §3.7, AC-7). Release gate wording matches SPEC-0021 (pubkey present, non-empty, decodes with the AC-1 decoder) (§3.2, §3.9). Release sequence: AC-15 runs before v1.0.0 is published and satisfies M6 exits 2/3; AC-16 is the post-release confirmation SPEC-0023 O-5/O-6 cite (header, AC-15, AC-16, §6 hand-offs marked done) | Verified cross-spec findings (settings slot collision with SPEC-0019, release gate wording, owner sequence) |
+| 2026-12-20 | §3.2 and §3.9 follow SPEC-0021 §3.13: release `bundle.sh` makes only the unsigned app (no overlay, no secrets), `package.sh` makes the tar.gz, `updater-sign.sh` the `.sig` with `--app-version` | SPEC-0021 code review: its job-layout amendment changed how the archive and signature this spec consumes are made |

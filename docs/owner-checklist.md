@@ -593,18 +593,24 @@ Runbook: [releasing](process/releasing.md). Needs the SPEC-0024 identity first
       `~/Breathbar-updater-YYYYMMDD/`. Losing either means installed copies can
       no longer auto-update.
 - [ ] Leave the `tauri.conf.json` change in the working tree and tell the agent;
-      it commits the pubkey. Switch `gh` back to the agent's account.
-- [ ] First tag, after the agent's `0.1.0-rc.1` bump PR is merged:
-      `scripts/release.sh --tag 0.1.0-rc.1`. **A pushed tag is public** even
-      though its release stays a draft (AC-11).
+      it commits the pubkey. If the script stopped midway, follow what it
+      printed (runbook §6, "Interrupted run").
+- [ ] First tag, after the agent's `0.1.0-rc.1` bump PR is merged, with your
+      **admin** account still active (only admins may create or delete `v*`
+      tags): `scripts/release.sh --tag 0.1.0-rc.1`. **A pushed tag is public**
+      even though its release stays a draft (AC-11).
 - [ ] Check the draft as the runbook says: six assets, `shasum -a 256 -c`,
       install from the DMG with **Open Anyway**, the app runs (AC-11, AC-12).
 - [ ] Then **do not publish**: delete the draft and its tag
-      (`gh release delete v0.1.0-rc.1 --cleanup-tag`) or keep the draft.
+      (`gh release delete v0.1.0-rc.1 --cleanup-tag`, then
+      `git tag -d v0.1.0-rc.1`) or keep the draft.
+- [ ] Switch `gh` back to the agent's account (`gh auth switch`).
 
 ### Each release from v1.0.0
 
-- [ ] After the bump PR is merged: `scripts/release.sh --tag X.Y.Z`.
+- [ ] After the bump PR is merged, with your admin account active
+      (`gh auth switch`): `scripts/release.sh --tag X.Y.Z`. Switch back to the
+      agent's account when the release is done.
 - [ ] Check the draft (runbook §4), then **Publish** it (not prerelease, set as
       Latest). For v1.0.0, first the release sequence of SPEC-0023 §3.9
       (SPEC-0021 AC-13).

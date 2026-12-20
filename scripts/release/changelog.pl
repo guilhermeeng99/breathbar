@@ -4,13 +4,15 @@
 # and (fold) the folded rc sections.
 # Usage: changelog.pl FILE NEW DATE move           Unreleased entries → ## [NEW] - DATE
 #        changelog.pl FILE NEW DATE nochange PREV  ## [NEW] holds "- No changes since PREV."
-#        changelog.pl FILE NEW DATE fold           Unreleased + every ## [NEW-rc.*] → ## [NEW]
+#        changelog.pl FILE NEW DATE fold [BASE]    Unreleased + every ## [NEW-rc.*] and
+#                                                  ## [BASE-rc.*] → ## [NEW] (BASE: the current
+#                                                  rc line, never published)
 #        changelog.pl FILE - - unreleased-empty    exit 0 if Unreleased has no entry
 use strict;
 use warnings;
 
 my ($file, $new, $date, $mode, $prev) = @ARGV;
-die "usage: changelog.pl FILE NEW DATE move|nochange PREV|fold|unreleased-empty\n" unless defined $mode;
+die "usage: changelog.pl FILE NEW DATE move|nochange PREV|fold [BASE]|unreleased-empty\n" unless defined $mode;
 open(my $in, '<', $file) or die "cannot read $file: $!\n";
 my @lines = <$in>;
 close($in);
@@ -47,9 +49,15 @@ if ($mode eq 'move') {
   die "nochange needs PREV\n" unless defined $prev;
   @newbody = has_entries(@ubody) ? @ubody : ("- No changes since $prev.");
 } elsif ($mode eq 'fold') {
-  # Newest first: Unreleased, then rc sections by descending N.
-  my @rc = grep { $sections[$_]{head} =~ /^## \[\Q$new\E-rc\.(\d+)\]/ } 0 .. $#sections;
-  @rc = sort { ($sections[$b]{head} =~ /-rc\.(\d+)\]/)[0] <=> ($sections[$a]{head} =~ /-rc\.(\d+)\]/)[0] } @rc;
+  # Newest first: Unreleased, then rc sections, newest version first.
+  my @bases = grep { defined && $_ ne '' } ($new, $prev);
+  my $rc_re = join('|', map { quotemeta } @bases);
+  my $rc_key = sub {
+    my ($a1, $b1, $c1, $n) = $_[0] =~ /^## \[(\d+)\.(\d+)\.(\d+)-rc\.(\d+)\]/;
+    return sprintf('%010d%010d%010d%010d', $a1, $b1, $c1, $n);
+  };
+  my @rc = grep { $sections[$_]{head} =~ /^## \[(?:$rc_re)-rc\.\d+\]/ } 0 .. $#sections;
+  @rc = sort { $rc_key->($sections[$b]{head}) cmp $rc_key->($sections[$a]{head}) } @rc;
   @drop = @rc;
   my (@order, %groups);
   for my $body ([@ubody], map { [ @{ $sections[$_]{body} } ] } @rc) {
@@ -68,7 +76,7 @@ if ($mode eq 'move') {
     push @newbody, "### $g" if $g ne '';
     push @newbody, @b;
   }
-  die "folding Unreleased and the $new-rc.* sections gives no entries\n" unless has_entries(@newbody);
+  die "folding Unreleased and the rc sections gives no entries\n" unless has_entries(@newbody);
 } else {
   die "unknown mode '$mode'\n";
 }

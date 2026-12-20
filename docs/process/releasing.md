@@ -37,20 +37,26 @@ commands. Release candidates:
 - `1.0.0-rc.N` → `1.0.0`: allowed with an empty Unreleased; every
   `## [1.0.0-rc.*]` section is folded into one `## [1.0.0]` section, so the
   final notes cover the whole version.
+- An rc to another version (`0.1.0-rc.1` → `1.0.0-rc.1` or `1.0.0`): the
+  unpublished `## [0.1.0-rc.*]` sections are folded into the new section too.
 
 CI's *Frontend* job runs `scripts/release/check-version-sync.sh` on every PR,
 so the five files can't drift apart.
 
 ## 2. Tag (owner)
 
-After the bump PR is merged, on `main`, up to date, with a clean tree:
+After the bump PR is merged, on `main`, up to date, with a clean tree, with
+your **admin** `gh` account active (only admins may create or delete `v*`
+tags; the agent's account can't):
 
 ```bash
+gh auth switch            # to your admin account
 scripts/release.sh --tag 1.0.0
 ```
 
 It checks: on `main`, `HEAD` = `origin/main`, versions and CHANGELOG section
-match the tag, the tag doesn't exist yet, `gh` is logged in. Then it asks
+match the tag, the tag doesn't exist yet (locally or on `origin`), the active
+`gh` account is a repository admin. Then it asks
 `Push tag v1.0.0? [y/N]`. **A pushed tag is public** (the repository is
 public), even while its release is still a draft.
 `BREATHBAR_RELEASE_DRY_RUN=1` stops it after the checks.
@@ -84,8 +90,10 @@ On the release page (or `gh release view v1.0.0`):
 
 Then:
 - **Before v1.0.0** (any rc, any `0.x`): do **not** publish. Delete the draft
-  and its tag with `gh release delete v1.0.0-rc.1 --cleanup-tag`, or keep the
+  and its tag with `gh release delete v1.0.0-rc.1 --cleanup-tag` (admin account
+  active), then `git tag -d v1.0.0-rc.1` for your local copy; or keep the
   draft.
+- When done, `gh auth switch` back to the agent's account.
 - **v1.0.0 and later**: **Publish** (not prerelease, *Set as the latest
   release*). The updater reads `releases/latest/download/latest.json`, which
   only resolves to a published, non-prerelease release.
@@ -93,9 +101,11 @@ Then:
 ## 5. When something fails
 
 - **A job failed before `release`**: fix it on `main` with a PR. A tag can't
-  move (the `release-tags` ruleset); delete the tag and draft (owner:
-  `gh release delete vX --cleanup-tag`, or `git push --delete origin vX` if no
-  draft exists), bump to the next patch or rc if the fix changed the app, tag again.
+  move (the `release-tags` ruleset); delete the tag and draft (owner, admin
+  account active: `gh release delete vX --cleanup-tag`, or
+  `git push --delete origin vX` if no draft exists), then the local tag
+  (`git tag -d vX`), bump to the next patch or rc if the fix changed the app,
+  tag again.
 - **Only a flaky step failed** (runner, network): re-run the failed jobs from
   the Actions page. A re-run with an existing **draft** replaces its assets
   (`--clobber`) and notes; a re-run against a **published** release fails on
@@ -119,6 +129,11 @@ agent commits it), adds the `v*` tag rule to `signing` and uploads
 environment secrets (stdin only). Without the flag it prints those `gh`
 commands.
 
+- **Interrupted run**: if the script stops after it began writing, it prints
+  what it left. Stopped at the GitHub step (key and pubkey done): run the `gh`
+  commands it prints, then back up. Stopped earlier: `git checkout
+  src-tauri/tauri.conf.json`, delete `~/Breathbar-updater-YYYYMMDD/`, fix the
+  error and run it again (the preflight refuses while either is left).
 - **Back up**: one password-manager entry "Breathbar updater key" with the key
   file and the password, then delete the folder.
 - **Lost key or password**: no installed copy can auto-update again. Users
@@ -135,7 +150,8 @@ commands.
   folder with the six assets and `release-notes.md`.
 - **CI**: the `dry-run` job runs on every PR that touches
   `release.yml`, `scripts/release.sh`, `scripts/release/**`, the signing
-  scripts or `tauri.conf.json`, and on `gh workflow run release.yml` (from
+  scripts (`ci-import-signing-identity.sh`, `check-signature.sh`,
+  `scripts/lib/signing.sh`) or `tauri.conf.json`, and on `gh workflow run release.yml` (from
   `main`). Its artifact `breathbar-release-dry-run` holds the output for 7 days.
 - After every `@tauri-apps/cli` bump (Dependabot touches `bun.lock` only, so
   the PR filter misses it): run `dry-run-local.sh` or dispatch the workflow.

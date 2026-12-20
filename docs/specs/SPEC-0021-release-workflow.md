@@ -148,10 +148,17 @@ rc cases (current version `X.Y.Z-rc.N`):
   merged per `### ` subheading, newest first, the rc headings and the
   "No changes since" lines removed), so the final notes cover the whole version.
   The fold result must be non-empty.
+- to any version with another base (`0.1.0-rc.1` → `1.0.0-rc.1` or `1.0.0`):
+  the current line was never published (§3.8), so its `## [X.Y.Z-rc.*]`
+  sections are folded the same way into the new section (and, for a final
+  version, its own rc sections too). No unpublished rc section is left behind.
 
 **`--tag X.Y.Z`** (owner): requires `main`, a clean tree, `HEAD` equal to
 `origin/main` after `git fetch`, §3.3 with `--tag vX.Y.Z`, no existing local or
-remote tag, and `gh auth status`. Prints what will happen ("pushes tag vX.Y.Z;
+remote tag (a local-only tag left by a deleted remote one: `git tag -d vX.Y.Z`),
+`gh auth status` and an **admin** active account (`gh api repos/{owner}/{repo}
+--jq .permissions.admin`, as §3.5; only admins may create or delete `v*`
+tags, §3.10). Prints what will happen ("pushes tag vX.Y.Z;
 CI builds a signed draft release; nothing is published"), asks
 `Push tag vX.Y.Z? [y/N]`, then `git tag -a vX.Y.Z -m "Breathbar X.Y.Z"` and
 `git push origin vX.Y.Z`. Guards, as SPEC-0024 §3.4: with
@@ -203,7 +210,7 @@ on:
   pull_request:
     paths: [".github/workflows/release.yml", "scripts/release.sh", "scripts/release/**",
             "scripts/ci-import-signing-identity.sh", "scripts/check-signature.sh",
-            "src-tauri/tauri.conf.json"]
+            "scripts/lib/signing.sh", "src-tauri/tauri.conf.json"]
   workflow_dispatch: {}          # dry run only (needs the file on main)
 permissions: { contents: read }
 concurrency: { group: "release-${{ github.ref }}", cancel-in-progress: false }
@@ -413,6 +420,7 @@ mistake.
   release; never edit a published release, ship a new patch version instead;
   the dry runs; an empty **"Install guide (SPEC-0023)"** section that SPEC-0023
   fills with its items.
+- SPEC-0022 §3.2, §3.9 and §9: the release build as amended in §3.13.
 - Owner checklist: "SPEC-0021, about 10 minutes" (key step, secrets and tag rule,
   first `-rc.1` tag, draft check, then delete or keep the draft; **a pushed rc
   tag is publicly visible** even though its release stays a draft) and "each
@@ -664,6 +672,35 @@ run compiled the release binary with `--locked`). `bash -n` on every script,
   is a local bare repo, which the tty guard refused; `create-updater-key.sh`
   without `--preflight-only`/dry-run except one stub-`HOME` run the tty guard
   refused), any `gh` write, the ruleset creation (after merge, AC-9).
+- **Code review fixes (2026-12-20):**
+  - `release.sh --tag` preflight requires an admin active `gh` account (the
+    `release-tags` ruleset lets only admins create or delete `v*` tags); the
+    "already exists locally" message names `git tag -d`. Runbook §2/§4/§5 and
+    the owner checklist keep the admin account active through the rc tag and
+    `gh release delete --cleanup-tag`, add `git tag -d`, and switch back after.
+  - CHANGELOG fold: a bump from an rc to a version with another base
+    (`0.1.0-rc.1` → `1.0.0-rc.1`) folds the old line's rc sections into the new
+    section (`changelog.pl fold [BASE]`), so no unpublished rc section survives
+    into the v1.0.0 notes (§3.4).
+  - `create-updater-key.sh`: preflight checks `bun tauri --version`; after the
+    output folder is made, an EXIT handler prints the state left and either the
+    `gh` commands still to run (GitHub stage) or how to start again; runbook §6
+    "Interrupted run".
+  - `release.yml` `pull_request.paths` adds `scripts/lib/signing.sh` (sourced by
+    `bundle.sh`, `package.sh`, `assemble.sh`); §3.6 and runbook §7 updated.
+  - SPEC-0022 §3.2/§3.9/§9 now cite §3.13 (unsigned app, `package.sh` tar.gz,
+    `updater-sign.sh` `.sig`).
+  - Checks (scratch clone with a local bare `origin`, stub `gh`, scratch
+    `HOME`; all deleted): synthetic `changelog.pl` folds (same base keeps
+    `0.1.0-rc.1`; cross base folds it, also with an empty Unreleased);
+    `release.sh` 0.0.0 → `0.1.0-rc.1` (move) → `1.0.0-rc.1` (fold) → `1.0.0`
+    (fold) leaves one `## [1.0.0]` with all 18 original entries plus the new
+    one and no rc heading; `--tag` with `BREATHBAR_RELEASE_DRY_RUN=1` refuses a
+    non-admin stub and names `git tag -d`; key script preflight refuses without
+    `node_modules`; owner mode run through `expect` with a stub `gh` whose
+    `secret set` fails printed the INTERRUPTED summary and the three `gh`
+    commands (throwaway key, scratch `HOME`, scratch clone only); `--self-test`
+    and `--preflight-only` pass.
 
 ## 9. Changes to this spec
 
@@ -673,3 +710,4 @@ run compiled the release binary with `--locked`). `bash -n` on every script,
 | 2026-12-20 | Revised after independent review: rc drafts never published before v1.0.0, AC-13 only at v1.0.0, rc tag public (§3.8, §3.11, AC-11, AC-13); `assemble.sh` sole notes generator including SPEC-0023's `packaging/release-notes-install.md`, `check-install-script.sh --release` in `verify`, `releasing.md` sole runbook with a SPEC-0023 section (§2, §3.6, §3.7, §3.11, §3.12); explicit `if:` event guards (§3.6, AC-7); `setup-bun` `no-cache: true` (§3.6, AC-7); dry-run notes fallback and signed-mode missing-section failure (§3.7, AC-5, AC-8); AC-11 checks `latest.json` 404 and `isDraft`; key script preflight requires admin and a live `release-tags` ruleset, owner credentials on agent's Mac noted (§3.2, §3.5, §3.10, §6); rc→final CHANGELOG fold (§3.4, AC-2); local dry run uses its own `CARGO_TARGET_DIR` (§3.7, §3.9, AC-5) | Independent review findings; roadmap release policy (no public release before v1.0.0); SPEC-0023 split of release responsibilities |
 | 2026-12-20 | Cross-spec consistency pass (M5/M6) | `verify` checks the pubkey is present, non-empty and decodes as a minisign public key (SPEC-0022 AC-1 rules), AC-7 case added, contract row (§3.6, §3.12); AC-13 reworded to the shared release sequence: SPEC-0022 AC-15 (exits 2–3), SPEC-0023 O-7 (exit 4), the v1.0.0 draft check and the draft-asset install before publishing, then publish, then SPEC-0023 O-4 (exit 1) on the published release with any fix in v1.0.1 (AC-13, §3.12, §6 "Long tail"); §6 coordination item marked aligned (SPEC-0023 no longer publishes an rc and runs the install-script guard in `verify`) | Verified cross-spec findings (prerelease contradiction, opposite owner order, release gate wording) |
 | 2026-12-20 | Implementation (agent part); status In progress (owner step pending). Job layout amended (§3.13, notes in §3.6/§3.7): `build` / `sign` / `updater-sign` / `release` jobs instead of one `release` job; `package.sh`, `updater-sign.sh`, `draft.sh`, `check-pubkey.sh`, `lib.sh`, `changelog.pl` added; `assemble.sh` gains `--in`, `--check`, `--pubkey`; tauri no longer makes the DMG or updater artifacts (`createUpdaterArtifacts` unused) | SPEC-0024's later security review (its §3.10 contract) forbids install, build and third-party code on a runner holding the identity; the single job of §3.6 would have broken it. §7, §8 filled; AC-1…AC-5, AC-7, AC-8 pass; AC-6 and AC-9 need the PR and the merge |
+| 2026-12-20 | Code review fixes: `--tag` needs an admin account and the runbook/checklist keep it active through tag and delete, with `git tag -d` (§3.4); rc fold across bases (§3.4); key script `bun tauri` preflight and interrupted-run report (§8, runbook §6); `scripts/lib/signing.sh` in the dry-run path filter (§3.6); SPEC-0022 updated for §3.13 (§3.11) | Verified code review findings |
