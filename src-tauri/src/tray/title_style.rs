@@ -34,17 +34,28 @@ pub fn set_font(button: &NSButton) {
 /// Applies the colour runs of `title` over the plain title already set by
 /// `tray.set_title` (same characters and font, so the same width).
 pub fn set_attributed_title(button: &NSButton, title: &Title) {
+    let text = attributed(title, button.font().as_deref());
+    button.setAttributedTitle(&text);
+}
+
+/// The attributed title: `font` and the normal text colour over the whole
+/// string, then each run's tone colour on top. Without the base colour the
+/// uncoloured characters (D's OK segments and separators) would draw in
+/// NSAttributedString's default black, unreadable on a dark menu bar.
+fn attributed(title: &Title, font: Option<&NSFont>) -> Retained<NSMutableAttributedString> {
     let text = NSMutableAttributedString::from_nsstring(&NSString::from_str(&title.text));
     let whole = NSRange::new(0, title.text.encode_utf16().count());
-    let font = button.font();
+    let base = NSColor::controlTextColor();
     // SAFETY: the keys are AppKit's `extern` constants; the values have the
     // types those keys expect (`NSFont`, `NSColor`), and every range lies
     // inside the string (offsets are UTF-16 units of `title.text`).
     unsafe {
-        if let Some(font) = &font {
+        if let Some(font) = font {
             let value: &AnyObject = font;
             text.addAttribute_value_range(NSFontAttributeName, value, whole);
         }
+        let value: &AnyObject = &base;
+        text.addAttribute_value_range(NSForegroundColorAttributeName, value, whole);
         for run in &title.runs {
             let colour = colour(run.tone);
             let value: &AnyObject = &colour;
@@ -52,7 +63,7 @@ pub fn set_attributed_title(button: &NSButton, title: &Title) {
             text.addAttribute_value_range(NSForegroundColorAttributeName, value, range);
         }
     }
-    button.setAttributedTitle(&text);
+    text
 }
 
 thread_local! {
@@ -98,3 +109,7 @@ fn dynamic(tone: Tone) -> Retained<NSColor> {
     // pointer to a colour that is never freed (leaked above).
     unsafe { NSColor::colorWithName_dynamicProvider(None, &provider) }
 }
+
+#[cfg(test)]
+#[path = "title_style_tests.rs"]
+mod tests;

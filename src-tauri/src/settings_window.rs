@@ -30,6 +30,30 @@ pub fn height_for(size: TextSize) -> f64 {
     }
 }
 
+/// The title bar's height in pt (macOS 26 standard window).
+const TITLEBAR: f64 = 28.0;
+/// The content never shrinks below this, even on a tiny work area.
+const MIN_HEIGHT: f64 = 360.0;
+
+/// `height_for(size)` clamped so the whole window (content plus title bar)
+/// fits in `work_area` (the monitor's visible height in pt, without the menu
+/// bar and the Dock). On a short screen the content's scroll container takes
+/// over; the window is not resizable, so AppKit would otherwise leave its
+/// bottom off-screen (code review fix, SPEC-0017 §8).
+pub fn fitted_height(size: TextSize, work_area: Option<f64>) -> f64 {
+    let wanted = height_for(size);
+    match work_area {
+        Some(h) if h.is_finite() && h > 0.0 => wanted.min(h - TITLEBAR).max(MIN_HEIGHT),
+        _ => wanted,
+    }
+}
+
+/// The visible height of `monitor` in logical pt.
+fn work_area_height(monitor: Option<tauri::Monitor>) -> Option<f64> {
+    let m = monitor?;
+    Some(f64::from(m.work_area().size.height) / m.scale_factor())
+}
+
 fn title(locale: Locale) -> String {
     Catalog::embedded().t(locale, "settings.window.title", &[])
 }
@@ -149,9 +173,11 @@ fn build(app: &AppHandle, locale: Locale, settings: Settings) -> tauri::Result<W
     if app.state::<Hooks>().fail_build {
         return Err(std::io::Error::other("BREATHBAR_SETTINGS_FAIL_BUILD test hook").into());
     }
+    // `center()` places the window on the main screen.
+    let work_area = work_area_height(app.primary_monitor().ok().flatten());
     WebviewWindowBuilder::new(app, LABEL, WebviewUrl::App("index.html".into()))
         .title(title(locale))
-        .inner_size(SETTINGS_WIDTH, height_for(settings.text_size))
+        .inner_size(SETTINGS_WIDTH, fitted_height(settings.text_size, work_area))
         .resizable(false)
         .maximizable(false)
         .minimizable(true)
@@ -206,10 +232,44 @@ pub fn on_settings_changed(app: &AppHandle, old: Settings, new: Settings, locale
             log::error!("settings window: set_title failed: {e}");
         }
         if size {
-            let target = LogicalSize::new(SETTINGS_WIDTH, height_for(new.text_size));
+            let work_area = work_area_height(w.current_monitor().ok().flatten());
+            let height = fitted_height(new.text_size, work_area);
+            let target = LogicalSize::new(SETTINGS_WIDTH, height);
             if let Err(e) = w.set_size(target) {
                 log::error!("settings window: set_size failed: {e}");
             }
         }
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn tall_screens_get_the_full_height() {
+        for size in [TextSize::Normal, TextSize::Large, TextSize::Xlarge] {
+            assert_eq!(fitted_height(size, Some(1_200.0)), height_for(size));
+            assert_eq!(fitted_height(size, None), height_for(size));
+        }
+    }
+
+    #[test]
+    fn the_window_fits_a_1440x900_screen_with_the_dock() {
+        // 900 pt minus the menu bar (~24) and a shown Dock (~76).
+        let work_area = 800.0;
+        for size in [TextSize::Normal, TextSize::Large, TextSize::Xlarge] {
+            let h = fitted_height(size, Some(work_area));
+            assert!(h + TITLEBAR <= work_area, "{size:?}: {h}");
+        }
+        assert_eq!(fitted_height(TextSize::Xlarge, Some(work_area)), 772.0);
+        assert_eq!(fitted_height(TextSize::Normal, Some(work_area)), 640.0);
+    }
+
+    #[test]
+    fn a_tiny_or_bogus_work_area_keeps_a_usable_height() {
+        assert_eq!(fitted_height(TextSize::Xlarge, Some(200.0)), MIN_HEIGHT);
+        assert_eq!(fitted_height(TextSize::Large, Some(0.0)), 735.0);
+        assert_eq!(fitted_height(TextSize::Large, Some(f64::NAN)), 735.0);
+    }
 }

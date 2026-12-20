@@ -598,6 +598,25 @@ Deviations: none in behaviour. Small additions beyond §3.9's file list:
 `src/dev/preview.ts` (`mode`), four TS test fixtures gained `trayMetric`, and
 `tray/view_modes_tests.rs` keeps `view_tests.rs` under 400 lines.
 
+Code review fixes (2026-12-20):
+
+- `title_style::attributed` sets `NSForegroundColorAttributeName =
+  controlTextColor` over the whole title before the tone runs. Without it the
+  uncoloured parts of a mixed D title (OK segments, ` · ` separators) drew in
+  NSAttributedString's default black, about 1.6:1 on a dark menu bar.
+  Regression tests `tray/title_style_tests.rs`: every UTF-16 unit of a mixed D
+  title has a colour (base outside the run, tone inside), and the uncoloured
+  characters resolve to >= 4.5:1 under both DarkAqua and Aqua (offscreen,
+  `performAsCurrentDrawingAppearance`). Both fail without the fix.
+- `settings_window::fitted_height` clamps `height_for` to the monitor's work
+  area minus a 28 pt title bar (floor 360 pt), at build (primary monitor,
+  where `center()` places it) and in `set_size` (current monitor), so on a
+  1440x900 screen with the Dock (about 800 pt) Muito grande opens at 772 pt
+  and the content's scroll container takes over instead of the window's
+  bottom going off-screen. Unit tests in `settings_window::tests`. New owner
+  check, run with AC-12: Muito grande on a 1440x900 display with the Dock shown,
+  Idioma and the error line reachable by scrolling.
+
 ## 9. Changes to this spec
 
 | Date | Change | Why |
@@ -606,3 +625,4 @@ Deviations: none in behaviour. Small additions beyond §3.9's file list:
 | 2026-12-20 | Revised after independent review | AC-9 split: current appearance only (screenshot without TCC prompt, else log lines), agent never changes the appearance, other appearance in AC-12, optional offscreen render; debug probes `tray: title width {w}` (button frame) and `tray: a11y label {label}` defined in §3.4/§3.8 and grepped by AC-10/AC-11; §3.2 claim that number and glyph always agree replaced by "colour follows the held level", new AC-2 case and §6 entry; AC-7/AC-8 and §3.5/§3.6 retarget SPEC-0013's `"c"` rejection cases to `"e"`, `isSettingsView` requires `trayMetric`, `DEFAULT_SETTINGS` check; soft merge order with SPEC-0015/0016 for the `to_json` golden and `height_for` (header, §3.5, §3.6, §6); one module per type in §3.1 (`tray::view` / `tray::metric`) |
 | 2026-12-20 | Cross-spec consistency pass (M4) | Canonical field order shared with SPEC-0015/0016 stated in the header and §3.5 with the full golden string (`trayMetric` right after `displayMode`, `onboarded` last); `tray_metric` added to SPEC-0015's hand-written `Settings::default()` and `"trayMetric"` to its TS `PatchKey` when SPEC-0015 is in, with AC-7 checks; redacting `Debug` from SPEC-0015 noted for §3.8's step-9 log; `height_for` tallest state names the "Sobre" group too; §4 preamble notes debug bundles stay in notification dry run (AC-10's `yes` posts no banner); §6 note that SPEC-0015/0016 "do not yet say this" removed (they now do) | Verified cross-spec review findings (SPEC-0015/0016) |
 | 2026-12-20 | Implemented; §7/§8 filled | SPEC-0017 implementation |
+| 2026-12-20 | Code review fixes | Attributed title gets `controlTextColor` as its base colour (mixed D titles were black on a dark bar); Settings height clamped to the monitor work area (`fitted_height`); regression tests and an AC-12 owner check (§8) | Verified code review findings |
