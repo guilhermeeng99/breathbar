@@ -190,6 +190,35 @@
     "allowDownloadsLabel": "Permitir que o Breathbar meça a pasta Downloads",
     "downloadsNote": "O macOS vai perguntar se o Breathbar pode acessar a pasta Downloads."
   },
+  "onboarding": {
+    "title": "Bem-vindo ao Breathbar",
+    "intro": "O Breathbar fica na barra de menus, no alto da tela, e diz em palavras simples por que o Mac está lento.",
+    "statesIntro": "O ícone muda conforme o Mac está:",
+    "state": {
+      "ok": "Está tudo bem. Nada pesando agora.",
+      "strained": "Algo está pesando: memória, processador ou disco. Clique no ícone para ver o quê.",
+      "critical": "O Mac está sobrecarregado ou o disco está quase cheio. O painel mostra o motivo e o que você pode fazer."
+    },
+    "privacy": "Tudo fica no seu Mac. O Breathbar não envia nada sobre você nem sobre o seu Mac para a internet.",
+    "later": "Você pode mudar isso depois em Ajustes.",
+    "start": "Começar"
+  },
+  "loginItem": {
+    "legend": "Início de sessão",
+    "label": "Abrir ao iniciar sessão",
+    "hint": "O Breathbar abre sozinho quando você entra no Mac.",
+    "needsApproval": "O macOS está impedindo que o Breathbar abra sozinho. Ative-o nos Ajustes do Sistema, em Itens de Início de Sessão.",
+    "openSettings": "Abrir Itens de Início de Sessão",
+    "unavailable": "Disponível só no app instalado.",
+    "error": "Não consegui mudar isso. Tente de novo ou ative nos Ajustes do Sistema, em Itens de Início de Sessão."
+  },
+  "about": {
+    "legend": "Sobre",
+    "version": "Versão {version}",
+    "license": "Código aberto, licença MIT.",
+    "source": "Ver o código no GitHub",
+    "error": "Não consegui abrir o link."
+  },
   "storage": {
     "title": "Armazenamento",
     "free": "{free} livres",

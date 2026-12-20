@@ -86,6 +86,10 @@ objc2-app-kit = { version = "0.3.2", features = [
   "NSWorkspace",
   "objc2-core-foundation",
 ] }
+# Launch at login (SPEC-0016, ADR-0009): SMAppService.mainAppService.
+objc2-service-management = { version = "0.3.2", default-features = false, features = [
+  "std", "SMAppService", "SMErrors", "objc2", "objc2-foundation",
+] }
 
 [lints.rust]
 unsafe_op_in_unsafe_fn = "deny"

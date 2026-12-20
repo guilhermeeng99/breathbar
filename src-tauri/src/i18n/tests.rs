@@ -24,6 +24,7 @@ fn every_tray_key_resolves_in_both_locales() {
             .iter()
             .chain(crate::settings::KEYS)
             .chain(crate::notify::KEYS)
+            .chain(crate::onboarding::KEYS)
         {
             let text = catalog.t(locale, key, &[]);
             assert_ne!(&text, key, "{key} missing in {locale:?}");

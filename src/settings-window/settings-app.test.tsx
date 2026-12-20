@@ -8,7 +8,7 @@ import type { Settings, SettingsView } from "@/lib/settings";
 import { resetSettingsStore, useSettingsStore } from "@/stores/settings-store";
 import { resetSettingsReady, SettingsApp } from "./settings-app";
 
-const BASE: Settings = { language: "system", textSize: "normal", displayMode: "a", trayMetric: "memory", notificationsEnabled: true, mutedApps: [], scanDownloads: false, scanNodeModules: false };
+const BASE: Settings = { language: "system", textSize: "normal", displayMode: "a", trayMetric: "memory", notificationsEnabled: true, mutedApps: [], onboarded: false, scanDownloads: false, scanNodeModules: false };
 
 function seed(revision = 0, settings: Settings = BASE, locale: Locale = "pt-BR") {
   useSettingsStore.getState().receive({ settings, locale, revision });
@@ -48,19 +48,19 @@ describe("SettingsApp (AC-7)", () => {
   it.each([
     [
       "pt-BR",
-      ["Exibição na barra de menus", "Tamanho do texto", "Idioma", "Notificações", "Armazenamento"],
+      ["Exibição na barra de menus", "Tamanho do texto", "Idioma", "Notificações", "Início de sessão", "Armazenamento", "Sobre"],
       ["Só o ícone", "Ícone e uma palavra quando algo pesa", "Ícone e um número", "Texto compacto"],
       ["Normal", "Grande", "Muito grande"],
       ["Sistema", "Português (Brasil)", "English"],
     ],
     [
       "en",
-      ["Menu bar display", "Text size", "Language", "Notifications", "Storage"],
+      ["Menu bar display", "Text size", "Language", "Notifications", "Login", "Storage", "About"],
       ["Icon only", "Icon, plus a word when something is heavy", "Icon and a number", "Compact text"],
       ["Normal", "Large", "Extra large"],
       ["System", "Português (Brasil)", "English"],
     ],
-  ] as const)("%s: five groups in UX order (Armazenamento last until Sobre exists), C and D enabled", (locale, legends, display, sizes, languages) => {
+  ] as const)("%s: groups in UX order (notifications, login, storage, About after language), C and D enabled", (locale, legends, display, sizes, languages) => {
     show(locale);
     const groups = screen.getAllByRole("group");
     expect(groups.map((g) => g.querySelector("legend")?.textContent)).toEqual(legends);
@@ -83,6 +83,19 @@ describe("SettingsApp (AC-7)", () => {
     await act(async () => saves[0]?.resolve({ settings: { ...BASE, displayMode: "b" }, locale: "pt-BR", revision: 1 }));
     expect(radio("Ícone e uma palavra quando algo pesa")).toBeChecked();
     expect(useSettingsStore.getState().view.revision).toBe(1);
+  });
+
+  it("the login group holds the switch; About shows the version (SPEC-0016 AC-9)", async () => {
+    vi.mocked(invoke).mockImplementation((cmd) => {
+      if (cmd === "get_login_item") return Promise.resolve("on");
+      if (cmd === "get_app_info") return Promise.resolve({ version: "1.2.3" });
+      return Promise.resolve();
+    });
+    show();
+    await act(async () => {});
+    const login = screen.getByRole("group", { name: "Início de sessão" });
+    expect(within(login).getByRole("switch", { name: "Abrir ao iniciar sessão" })).toBeChecked();
+    expect(within(screen.getByRole("group", { name: "Sobre" })).getByText("Versão 1.2.3")).toBeInTheDocument();
   });
 
   it("B then Grande: two calls, the second only after the first resolves", async () => {

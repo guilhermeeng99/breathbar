@@ -1,6 +1,7 @@
 //! Breathbar: Rust core. A menu bar–only app (SPEC-0002) whose panel is a
 //! non-activating NSPanel shown under the status item.
 
+mod app_windows;
 mod atomic_file;
 mod commands;
 mod dock;
@@ -8,7 +9,9 @@ mod forecast_io;
 mod health;
 mod i18n;
 mod icons;
+mod login_item;
 mod notify;
+mod onboarding;
 mod panel;
 mod panel_dto;
 mod panel_feed;
@@ -125,10 +128,27 @@ pub fn run() {
             icons::get_app_icons,
             system_links::open_activity_monitor,
             privacy::hooks::allow_downloads,
-            privacy::hooks::relaunch_breathbar
+            privacy::hooks::relaunch_breathbar,
+            commands::get_login_item,
+            commands::set_login_item,
+            commands::open_login_items_settings,
+            commands::get_app_info,
+            system_links::open_project_page,
+            commands::onboarding_ready,
+            commands::finish_onboarding
         ])
         .setup(|app| {
             log::info!("Breathbar {} started", env!("CARGO_PKG_VERSION"));
+            // SPEC-0016 §3.2: availability is read before anything (SPEC-0015's
+            // attribution included) can touch the main bundle. No register call.
+            let (login_service, forced_unavailable) = login_item::service::from_env();
+            app.manage(login_item::apply::LoginItemState::launch(
+                &login_item::service::MainBundle::current(),
+                &app.config().identifier,
+                login_service,
+                forced_unavailable,
+            ));
+            app.manage(onboarding::OnboardingState::default());
             // Order (SPEC-0006 §3.7, SPEC-0013 §3.4): system locale and
             // overrides, settings, managed state, panel, tray, then the
             // sampler last, so everything it and `tray::render` touch exists.
@@ -200,6 +220,9 @@ pub fn run() {
             storage_scan::spawn(app.handle(), scan_config)?;
             // SPEC-0019 §3.4: one silent probe in the background.
             privacy::refresh(app.handle(), privacy::Trigger::Launch);
+            // SPEC-0016 §3.8: last, once the tray and the panel exist.
+            // `settings` moved into the managed state (not `Copy` since SPEC-0015).
+            onboarding::open_if_first_launch(app.handle(), &settings::apply::get(app.handle()).settings);
             Ok(())
         });
 
@@ -211,8 +234,9 @@ pub fn run() {
     app.run(|handle, event| {
         if let tauri::RunEvent::Reopen { .. } = event {
             // Finder, Spotlight or the Dock icon opened the app again (FR-66).
-            // With Settings open, Settings comes forward (SPEC-0013 §3.7).
-            if !settings_window::focus_if_open(handle) {
+            // With onboarding or Settings open, that window comes forward
+            // (SPEC-0013 §3.7, SPEC-0016 §3.8).
+            if !app_windows::focus_first_open(handle) {
                 panel::reopen(handle);
             }
         }

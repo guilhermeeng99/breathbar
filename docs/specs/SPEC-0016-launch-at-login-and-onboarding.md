@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Status | Approved (autonomous mode, 2026-12-20) |
+| Status | In progress (owner checks pending) |
 | Milestone | M4 |
 | Requirements | FR-60, FR-64, FR-1 (Dock icon only while a window is open), FR-61 (language choice in onboarding), FR-66 (Reopen while onboarding is open), NFR-1, NFR-4, NFR-5, NFR-6, NFR-9 (launch at login with the release signature), NFR-10 |
 | Related ADRs | [ADR-0009](../architecture/decisions/0009-launch-at-login-smappservice.md), [ADR-0011](../architecture/decisions/0011-free-distribution-self-signed.md), [ADR-0005](../architecture/decisions/0005-no-telemetry.md), [ADR-0007](../architecture/decisions/0007-languages.md) |
@@ -591,11 +591,11 @@ ledger unless `BREATHBAR_NOTIFY_LIVE=1` and `BREATHBAR_NOTIFY_STATE` are set
 (SPEC-0015 §3.6); these checks set neither, so they post no banner and never
 touch the real `notify-state.json`.
 
-- [ ] AC-1: `map_status` (Rust): 0 and 3 → `Off`, 1 → `On`, 2 → `NeedsApproval`,
+- [x] AC-1: `map_status` (Rust): 0 and 3 → `Off`, 1 → `On`, 2 → `NeedsApproval`,
       7 → `Off`. `needs_call`: enable from `On` → false, from `Off`/
       `NeedsApproval` → true; disable from `Off` → false (regression for the
       code-1 error, §3.2), from `On`/`NeedsApproval` → true.
-- [ ] AC-2: `classify` covers every row of §3.2's table, including code 3 with
+- [x] AC-2: `classify` covers every row of §3.2's table, including code 3 with
       `sm_domain: false` → `Failed`, and enable with no error (and with
       `AlreadyRegistered`) but `after = Off` → `Err(Failed)`. `is_available`: `/x/Breathbar.app` + matching
       id → true; `/x/target/debug` → false; wrong id → false. The setup read
@@ -606,7 +606,7 @@ touch the real `notify-state.json`.
       the availability read is true; `rg 'bundleIdentifier\(' src-tauri/src`
       finds no call outside that seam's tests. `LoginState` and
       `LoginItemError` serialise as the camelCase strings of §3.2.
-- [ ] AC-3: `apply::set` with a counting fake service: enable from off → one
+- [x] AC-3: `apply::set` with a counting fake service: enable from off → one
       `register`, returns `On`, one `login-item:changed`; enable when on → no
       call, no event; disable from `NotFound` → no `unregister`, `Ok(Off)`; a
       failing register → `Err(Failed)` and an event with the re-read state;
@@ -618,13 +618,13 @@ touch the real `notify-state.json`.
       login-item part: availability + service construction) with a counting
       fake makes 0 `register`/`unregister` calls and logs no
       `login item: … → …` line (FR-60 "off by default").
-- [ ] AC-4: Settings (Rust): default `onboarded` is false; `to_json(default)`
+- [x] AC-4: Settings (Rust): default `onboarded` is false; `to_json(default)`
       ends with `,"onboarded":false}` (last field, §3.7 canonical order), and
       SPEC-0013 AC-1's exact golden is the one for the fields present (the full
       §3.7 string once 0015/0016/0017 are all in); a file without `onboarded` loads as false;
       `SettingsPatch` rejects `{"onboarded":true}`; `mark_onboarded` saves,
       bumps the revision and emits once, and a second call does nothing.
-- [ ] AC-5: `app_windows::policy_after_close`: closing `settings` with
+- [x] AC-5: `app_windows::policy_after_close`: closing `settings` with
       `onboarding` open → `Regular`; closing the last one → `Accessory`. The panel's
       "hide the app" predicate is false while either window is open (`panel::tests`).
       `dock::should_hide_app(active, panel_visible, panel_next)`: true only for
@@ -633,17 +633,17 @@ touch the real `notify-state.json`.
       `app_windows::LABELS`, and an onboarding `Focused(true)` makes
       `focus::app_active()` true (SPEC-0015 AC-5 has the policy side,
       `Drop(AppActive)`).
-- [ ] AC-6: `login-item.ts` / `useLoginItem` (Vitest): valid states pass, other
+- [x] AC-6: `login-item.ts` / `useLoginItem` (Vitest): valid states pass, other
       values → `console.error` and `unavailable`; the hook reads on mount, on a
       window `focus` event and on `login-item:changed`; `toggle` while busy is
       ignored.
-- [ ] AC-7: `LoginItemSwitch` (Vitest, both locales): `role="switch"` with the
+- [x] AC-7: `LoginItemSwitch` (Vitest, both locales): `role="switch"` with the
       label; checked only for `on`; clicking calls `set_login_item` with
       `{ enabled: true }` / `{ enabled: false }` and is disabled while pending;
       `needsApproval` shows the note (in `aria-describedby`) and a button calling
       `open_login_items_settings`; `unavailable` disables it with its hint; a
       rejection shows the `role="alert"` error with the button.
-- [ ] AC-8: `OnboardingApp` (Vitest, both locales): `h1` text; three list items
+- [x] AC-8: `OnboardingApp` (Vitest, both locales): `h1` text; three list items
       with `LevelShape` `data-shape` ok/strained/critical and the `tray.level.*`
       words; the privacy sentence; the switch unchecked when the state is `off`;
       choosing English calls `set_settings` with `{ patch: { language: "en" } }`
@@ -651,7 +651,7 @@ touch the real `notify-state.json`.
       `finish_onboarding` with `{ showPanel: true }`, Cmd-W with
       `{ showPanel: false }`, Cmd-Q `quit_breathbar`; the `h1` has focus before
       `onboarding_ready`, which is called once under StrictMode.
-- [ ] AC-9: Settings window (Vitest): the "Início de sessão" and "Sobre" groups
+- [x] AC-9: Settings window (Vitest): the "Início de sessão" and "Sobre" groups
       follow the language group; the version line shows `get_app_info`'s
       version; the source button calls `open_project_page`; its failure shows
       `about.error`. SPEC-0013 AC-7 still passes with the extracted editor hook.
@@ -660,16 +660,16 @@ touch the real `notify-state.json`.
       `https://github.com/guilhermeeng99/breathbar` (and equals
       `env!("CARGO_PKG_REPOSITORY")`); SPEC-0012's `acl_lists_commands` test
       includes `open_project_page`.
-- [ ] AC-10: `capabilities.test.ts`: `onboarding.json` has windows exactly
+- [x] AC-10: `capabilities.test.ts`: `onboarding.json` has windows exactly
       `["onboarding"]` and exactly the permissions of §3.5 (including
       `notification:allow-is-permission-granted` once SPEC-0015 is in); `settings.json` gains
       exactly the five of §3.5; `main.json` has none of the seven new commands;
       SPEC-0013 AC-11's invariants (every `allow-*` maps to a `build.rs`
       command, every command granted somewhere, no `core:default`/`core:window:*`)
       still hold.
-- [ ] AC-11: The parity test passes with the 21 keys of §3.13;
+- [x] AC-11: The parity test passes with the 21 keys of §3.13;
       `onboarding.title` is in `onboarding::KEYS`.
-- [ ] AC-12: First launch (screen): with no settings file, the onboarding window
+- [ ] AC-12 (part: window, title, `Foreground`, log seen; flash and centring: owner): First launch (screen): with no settings file, the onboarding window
       appears centred within 2 s of launch, titled "Bem-vindo ao Breathbar", no
       white flash; the Dock shows Breathbar and `lsappinfo` prints
       `type="Foreground"`; the log has `onboarding: shown (first launch)`.
@@ -719,7 +719,7 @@ touch the real `notify-state.json`.
 - [ ] AC-21: Memory (NFR-1): after closing onboarding and waiting 60 s, the
       WebContent process count is back to the panel-only baseline and the total
       footprint is within +10 MB of it (method of SPEC-0013 AC-21).
-- [ ] AC-22: `cargo clippy`, `cargo test`, `bun run typecheck`, `bun run test`
+- [x] AC-22: `cargo clippy`, `cargo test`, `bun run typecheck`, `bun run test`
       pass; the only new crate is `objc2-service-management` with the features of
       §3.1 and no new transitive crate in `Cargo.lock`; no new npm package; every
       file in §3.15 under 400 lines.
@@ -835,23 +835,139 @@ de Sessão e Extensões"), read with `plutil`, nothing changed. `sfltool`
 
 ## 7. Verification
 
-Filled when implementation is complete.
-
 ```bash
-(cd src-tauri && cargo test --locked login_item:: settings:: app_windows:: panel::)
-bun run test
-bun tauri build --debug
-APP=src-tauri/target/debug/bundle/macos/Breathbar.app/Contents/MacOS/breathbar
-BREATHBAR_SETTINGS=<scratchpad>/settings.json BREATHBAR_LOGIN_ITEM=off "$APP"
-lsappinfo info -only ApplicationType "$(lsappinfo find bundleid=io.github.guilhermeeng99.breathbar)"
-grep -E "login item|onboarding|dock:" ~/Library/Logs/io.github.guilhermeeng99.breathbar/*.log
+(cd src-tauri && cargo fmt --check && cargo clippy --all-targets --locked -- -D warnings && cargo test --locked)
+npx -y bun@1.4.5 install --frozen-lockfile && npx -y bun@1.4.5 run typecheck && npx -y bun@1.4.5 run test && npx -y bun@1.4.5 run build
+npx -y bun@1.4.5 tauri build --debug
+S=<scratchpad>/run0016; APP=src-tauri/target/debug/bundle/macos/Breathbar.app
+open -n --env BREATHBAR_SETTINGS=$S/settings.json --env BREATHBAR_LOGIN_ITEM=off \
+  --env BREATHBAR_DISK_HISTORY=$S/disk-history.json --env BREATHBAR_SCAN_HOME=$S/home \
+  --env BREATHBAR_SCAN_CACHE=$S/cache "$APP"
+lsappinfo info -only ApplicationType "$(lsappinfo find pid=<pid>)"
+grep -E "login item|onboarding|dock:" ~/Library/Logs/io.github.guilhermeeng99.breathbar/Breathbar.log
 ```
+
+Results (2026-12-20, macOS 27.0.1):
+- `cargo test`: 404 passed (16 ignored live tests), including
+  `login_item::tests` (AC-1–AC-3), `settings::tests` (AC-4),
+  `app_windows::tests`, `dock::tests`, `panel::tests` (AC-5),
+  `system_links::tests` (AC-9 Rust side), `i18n::tests` (AC-11 key test).
+  `clippy -D warnings` and `fmt --check` clean.
+- Vitest: 42 files, 667 tests (AC-6–AC-11). `typecheck` and `build` clean.
+- AC-22: `cargo tree -p objc2-service-management` builds only `objc2` 0.6.5 and
+  `objc2-foundation` 0.3.2 (both already locked). `Cargo.lock` gains the
+  crate and, as a lock-only entry, `objc2-security` 0.3.2: Cargo locks every
+  optional dependency regardless of features, so it is never compiled
+  (`cargo tree -i objc2-security` prints nothing). No npm package. Every file
+  of §3.15 is under 400 lines (largest new: `login_item/tests.rs` 330).
+- AC-12 (part): the debug bundle with a missing scratch settings file logged
+  `login item: fake service (off)` → `onboarding: shown (first launch)` →
+  `dock: Regular` within 20 ms of `started`; `lsappinfo` printed
+  `type="Foreground"`; the window "Welcome to Breathbar" (English: the system
+  language of this Mac) was 480 × 610 pt at (615, 220), content as §3.11
+  (screenshot of the agent's own window). The agent could not click into it
+  (another Space, behind a full-screen app; no full-screen control taken), so
+  AC-13–AC-19 and AC-21 are owner checks with exact steps in
+  `docs/owner-checklist.md`. The instance was killed before closing the window,
+  so the scratch file never got `onboarded`; the real `settings.json`, the
+  real disk history, the home folder and Login Items were never touched.
+- Heights (dev preview, `?window=onboarding|settings&login=…`, measured with
+  `scrollHeight`): onboarding at 480 pt, switch off: pt-BR 597 / 713 / 919,
+  en 597 / 687 / 835 → `height_for` 610 / 725 / 930. Settings at 440 pt with
+  mode C, a two-line error line, the login row and "Sobre": pt-BR 848 / 998 /
+  1154, en 829 / 976 / 1103 → 860 / 1010 / 1165.
+- Pane name for AC-16: not recorded (owner check).
 
 ## 8. Implementation log
 
-- **Done:** …
-- **Problems → solutions:** …
-- **Follow-ups:** …
+- **Done:** `login_item/{mod,service,apply,tests}.rs` (pure mapping,
+  `needs_call`, `classify`, `is_available` + `BundleInfo` seam; real
+  `SmAppService`, `MainBundle`, debug `FakeService`; `LoginItemState` with the
+  injected re-read delay and an `emit` callback so AC-3 runs without an
+  `AppHandle`); `app_windows.rs`; `dock::release`/`should_hide_app`;
+  `onboarding.rs`; `settings::apply::{update, UpdateError, mark_onboarded}`
+  and `SettingsState::change`; `Settings.onboarded`; seven commands, build.rs
+  manifest, `capabilities/onboarding.json`, five grants in `settings.json`;
+  frontend `login-item.ts`, `use-login-item.ts`, `LoginItemSwitch`,
+  `OnboardingApp`, `AboutSection`, extracted `use-settings-editor.ts`,
+  `language-fieldset.tsx`; 21 strings per locale; dev preview gains
+  `?window=onboarding` and `?login=<state>`.
+- **Deviations:**
+  - `src/settings-window/radio-group.tsx` (new, 54 lines): the `Group`
+    component moved out of `settings-app.tsx` so `LanguageFieldset` can reuse
+    it without importing the Settings app.
+  - The onboarding window also resizes on a text-size change made in Settings
+    while it is open (spec: retitle only); cheap and keeps AC-19 true.
+  - AC-2's `rg 'bundleIdentifier\(' src-tauri/src`: besides the seam
+    (`MainBundle::bundle_identifier`, used only to `warn!` when it differs from
+    the Info.plist id), it also finds `processes/bundle.rs` and `quit/os.rs`,
+    which read other apps' bundles (`NSBundle(path)` / `NSRunningApplication`),
+    not the main bundle. The test instead pins that `login_item/mod.rs`,
+    `apply.rs` and `lib.rs` never call it and `service.rs` calls it once.
+  - The `error!("login item: register returned no error but status is {raw}")`
+    line is logged by `LoginItemState::set` (it knows the raw status);
+    `classify` stays pure. AC-3 asserts the result and the event, not the log
+    line.
+  - `Cargo.lock` gains `objc2-security` as a lock-only entry (see §7).
+  - `height_for` (both windows) is clamped by the existing `fit` to the work
+    area; at Grande/Muito grande the Settings window is taller than most laptop
+    screens and scrolls there (owner decision listed in AC-19's checklist
+    line).
+- **Problems → solutions:**
+  - `system_links::acl_lists_commands` asserted that `settings.json` had no
+    `allow-open-*`; SPEC-0016 grants `allow-open-login-items-settings` and
+    `allow-open-project-page` there. The test now checks the panel-only
+    targets stay out of `settings.json` and that `open_project_page` is
+    granted only to Settings.
+  - `SettingsState::update(patch)` was SPEC-0013's chain entry point; it became
+    `change<E>(f)` (the shared fallible closure under the lock) with a
+    test-only `update(patch)` wrapper so SPEC-0013's tests keep their shape.
+  - The Browser pane's `preview_start` wanted a `launch.json` outside the
+    worktree; the agent ran Vite itself on port 14216 and attached to it.
+- **Follow-ups:** SPEC-0015 (merging in parallel) must add
+  `notification:allow-is-permission-granted` to `onboarding.json`, feed
+  onboarding window events to `notify::focus` (`TRACKED = app_windows::LABELS`),
+  add `onboarded: false` to its hand-written `Default`, keep `PatchKey`
+  without `"onboarded"`, reuse `apply::update`/`UpdateError` unchanged, call
+  `set_application` after the `LoginItemState::launch` read in `setup`, pin
+  the full `to_json(default)` golden and retune `height_for` with the
+  notifications group.
+- **Merge with SPEC-0015 and SPEC-0019** (rebased onto both, 2026-12-20; both
+  merged first, so the follow-ups above were done here):
+  - Field order: SPEC-0019 §3.7 (written after this spec) puts its opt-ins
+    right after `onboarded`, so `onboarded` is no longer last:
+    `… trayMetric, notificationsEnabled, mutedApps, onboarded, scanDownloads,
+    scanNodeModules`. Golden:
+    `{"version":1,"language":"system","textSize":"normal","displayMode":"a","trayMetric":"memory","notificationsEnabled":true,"mutedApps":[],"onboarded":false,"scanDownloads":false,"scanNodeModules":false}`.
+    AC-4's test now checks `"mutedApps":[],"onboarded":false,"scanDownloads"`
+    instead of "last"; hand-written `Default` and redacting `Debug` list
+    `onboarded`; `merged` keeps it; TS `PatchKey` still excludes it.
+  - Apply chain: SPEC-0015/0019 had merged `update<E>` with SPEC-0019's
+    testable `update_with` (step 8a); this spec's `SettingsState::change` is
+    that `SettingsState::apply` (same contract), its `onboarding::on_settings_changed`
+    joined steps 4–8 (`app_steps`) and takes `&Settings` (no longer `Copy`);
+    `mark_onboarded` maps errors through the shared `save_error`; one
+    `UpdateError<E>` (this spec's `Clone, Copy` derive kept).
+  - `notify::focus::TRACKED = &app_windows::LABELS`; `onboarding.rs` feeds its
+    window events to `notify::focus::on_window_event` (test
+    `onboarding_focus_counts`); `onboarding.json` grants
+    `notification:allow-is-permission-granted` (capabilities test: 11
+    permissions; settings.json 14). `LoginItemState::launch` (the
+    `is_available` read) stays first in `setup`, before
+    `notify::deliver::setup_live`. Setup reads `onboarded` from the managed
+    state (the loaded `Settings` moved into it).
+  - Settings: SPEC-0015's `is_open` replaced by `window(app).is_none()`
+    (moved to `app_windows`); `settings-app.tsx` keeps this spec's refactor
+    (`useSettingsEditor`, `RadioGroup`, `LanguageFieldset`) and adds
+    "Notificações" after "Idioma" and "Armazenamento" after "Início de
+    sessão", before "Sobre"; the save error line moves after
+    "Armazenamento" (the last group saved through `set_settings`);
+    `pick` takes `string | boolean`.
+  - `height_for` (Settings) re-measured with every group (dev preview, 440 pt,
+    pt-BR, mode C, 3 muted apps, `login=needsApproval`, one-line error):
+    1261 / 1563 / 1815 pt, plus one error line → 1290 / 1595 / 1850 (the
+    largest of the three specs' needs, now additive). Every size clamps on a
+    1440x900 screen with the Dock and scrolls.
 
 ## 9. Changes to this spec
 
@@ -860,3 +976,4 @@ grep -E "login item|onboarding|dock:" ~/Library/Logs/io.github.guilhermeeng99.br
 | 2026-12-20 | Draft | M4 planning. Decisions: macOS is the source of truth for launch at login (no stored flag); `NotFound` = off and no `unregister` when already off (observed behaviour); fake service for screen checks so the agent never touches Login Items except the reversible AC-20; LaunchAgent fallback specified, built only if the self-signed checks fail; `onboarded` in SPEC-0013's settings file, not settable through `set_settings`; closing onboarding in any way counts as seen; "Começar" opens the panel; language choice added to UX §5; "Sobre" group delivered here as SPEC-0013 planned |
 | 2026-12-20 | Revised after independent review | AC-20 moved to the owner checklist (owner present; agent may drive on the owner's go): a real registration posts a notification, leaves a Background Task Management record keyed to an ad-hoc signer and a LaunchServices entry for the production bundle id, which could skew AC-24–AC-26, so it is not a reversible autonomous step; AC-20 now lists the side effects, records `sfltool dumpbtm` before/after, cleans up with `lsregister -u` and deleting the copy, runs after AC-24–AC-26 when possible, and AC-24 records `sfltool dumpbtm` first (§3.3, §3.6, §4, §5, §6). Register with no error but status still off → re-read after 300 ms, then `Err(Failed)` with `error!` instead of a silent `Ok(Off)` (§3.2, §3.3, AC-2, AC-3). Strings no longer hard-code the pane path (renamed "Login Items & Extensions" in macOS 15; verified in `LoginItems.appex`); button "Abrir Itens de Início de Sessão" (§1, §3.10, §3.13, AC-16, AC-26). `dock::release(app, closing, panel_next)` skips `NSApp.hide` when the panel is about to show (uncertain finding, decided in §6; AC-5 predicate, AC-13 "stays open 3 s"). Soft merge order with SPEC-0015/0017 for the `to_json` golden, `height_for` and the refactored `settings-app.tsx` (header, §3.7, §3.9, §3.12). DR wording `certificate root` per SPEC-0024 (§3.6). Docs to update gains requirements.md FR-1, overview `dock.rs` comment, SPEC-0012. New checks: 0 register/unregister calls at launch (AC-3), `PROJECT_URL` pinned and `open_project_page` in `acl_lists_commands` (AC-9) |
 | 2026-12-20 | Cross-spec consistency pass (M4) | `is_available` reads the Info.plist id (`objectForInfoDictionaryKey("CFBundleIdentifier")`, objc2-foundation 0.3.2 `NSBundle.rs:376-378`, downcast via objc2 0.6.5 `retained.rs:325`) before SPEC-0015's `set_application`, not `bundleIdentifier()` which SPEC-0015's swizzle can turn into `com.apple.Terminal`; AC-2 fakes that case (§3.2, header). `update` now has SPEC-0015's shared fallible signature `update<E>(app, FnOnce(&Settings) -> Result<Settings, E>) -> Result<SettingsView, UpdateError<E>>`, `set`/`mark_onboarded` use `Infallible` (§3.7). Canonical field order shared with 0015/0017: `onboarded` declared last; AC-4 checks it is last instead of one exact string; full golden given; hand-written `Default` gains `onboarded` if SPEC-0015 is in; TS `SettingsPatch` is the shared `Pick<…, PatchKey>` without `onboarded`. `onboarding.json` grants `notification:allow-is-permission-granted` once SPEC-0015 is in (§3.5, AC-10). Onboarding window events feed SPEC-0015's `notify::focus` (§3.8, AC-5) so a notification during onboarding is `Drop(AppActive)`. §4 preamble notes debug bundles stay in notification dry run. Step 9 logs through SPEC-0015's redacting `Debug`. §6 lists the shared pieces | Verified cross-spec review findings (SPEC-0015/0017) |
+| 2026-12-20 | Implemented; status In progress (owner checks pending) | AC-1–AC-11 and AC-22 verified, AC-12 in part (§7); AC-13–AC-19 and AC-21 moved to the owner checklist (the agent could not interact with its window); AC-20, AC-23–AC-26 owner. Deviations in §8: `radio-group.tsx`, onboarding resize on text size, AC-2's `rg` scope, `error!` in `apply`, lock-only `objc2-security`, heights 610/725/930 and 860/1010/1165 |

@@ -39,11 +39,13 @@ describe("Armazenamento fieldset (AC-9)", () => {
   it.each([
     ["pt-BR", "Armazenamento", "Medir a pasta Downloads", "Procurar pastas node_modules nos projetos", "Arquivos e Pastas"],
     ["en", "Storage", "Measure the Downloads folder", "Look for node_modules folders in projects", "Files and Folders"],
-  ] as const)("%s: last group, two unchecked boxes with their notes", (locale, legend, downloads, nodeModules, path) => {
+  ] as const)("%s: after login, before Sobre, two unchecked boxes with their notes", (locale, legend, downloads, nodeModules, path) => {
     show(locale);
-    const groups = screen.getAllByRole("group");
-    const last = groups.at(-1);
-    expect(last?.querySelector("legend")?.textContent).toBe(legend);
+    // SPEC-0019 §3.7: "Armazenamento" after "Início de sessão", before "Sobre".
+    const legends = screen.getAllByRole("group").map((g) => g.querySelector("legend")?.textContent);
+    const at = legends.indexOf(legend);
+    expect(legends[at - 1]).toBe(locale === "en" ? "Login" : "Início de sessão");
+    expect(legends.at(-1)).toBe(locale === "en" ? "About" : "Sobre");
     const d = screen.getByRole("checkbox", { name: downloads });
     const n = screen.getByRole("checkbox", { name: nodeModules });
     expect(d).not.toBeChecked();

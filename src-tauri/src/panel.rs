@@ -14,7 +14,7 @@ use tauri_nspanel::{CollectionBehavior, ManagerExt, PanelLevel, StyleMask, Webvi
 
 use crate::panel_geometry::{self as geo, Placement, Rect, Screen};
 use crate::sampler::{self, Msg};
-use crate::{settings_window, tray};
+use crate::{app_windows, tray};
 
 /// Label of the window that becomes the panel (tauri.conf.json).
 pub const WINDOW_LABEL: &str = "main";
@@ -68,9 +68,10 @@ pub enum HideReason {
 
 impl HideReason {
     /// Whether hiding the panel also hands activation back (`NSApp.hide`).
-    /// Never while the Settings window exists: it would be hidden with the app.
-    pub fn hides_app(self, settings_open: bool) -> bool {
-        !matches!(self, Self::ResignedKey | Self::Handoff | Self::OpenSettings) && !settings_open
+    /// Never while the Settings or onboarding window exists (SPEC-0016 §3.8):
+    /// it would be hidden with the app.
+    pub fn hides_app(self, window_open: bool) -> bool {
+        !matches!(self, Self::ResignedKey | Self::Handoff | Self::OpenSettings) && !window_open
     }
 }
 
@@ -277,7 +278,7 @@ pub fn hide(app: &AppHandle, reason: HideReason) {
         // Reopen (Finder, Spotlight) activates the app; give activation back to
         // the previous app. A click outside already activated the clicked app.
         let ns_app = NSApplication::sharedApplication(mtm);
-        if reason.hides_app(settings_window::is_open(app)) && ns_app.isActive() {
+        if reason.hides_app(app_windows::any_open(app)) && ns_app.isActive() {
             ns_app.hide(None);
         }
         let _ = app.emit_to(WINDOW_LABEL, "panel:hidden", ());
@@ -363,8 +364,8 @@ mod tests {
         assert!(HideReason::Escape.hides_app(false) && HideReason::Toggle.hides_app(false));
     }
 
-    /// SPEC-0013 AC-17: never hide the app for these reasons, nor for any
-    /// reason while the Settings window is open.
+    /// SPEC-0013 AC-17, SPEC-0016 AC-5: never hide the app for these
+    /// reasons, nor for any reason while Settings or onboarding is open.
     #[test]
     fn hide_the_app_predicate() {
         use HideReason::*;
@@ -372,7 +373,7 @@ mod tests {
             assert!(!reason.hides_app(false), "{reason:?}");
         }
         for reason in [Toggle, Escape, ResignedKey, Handoff, OpenSettings] {
-            assert!(!reason.hides_app(true), "{reason:?} with Settings open");
+            assert!(!reason.hides_app(true), "{reason:?} with a window open");
         }
         assert!(Escape.hides_app(false) && Toggle.hides_app(false));
     }

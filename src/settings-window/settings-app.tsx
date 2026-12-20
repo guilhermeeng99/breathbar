@@ -1,10 +1,14 @@
 import { invoke } from "@tauri-apps/api/core";
-import { Fragment, type ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useRef } from "react";
+import { LoginItemSwitch } from "@/components/login-item-switch";
+import { useSettingsEditor } from "@/hooks/use-settings-editor";
 import { useT } from "@/lib/i18n-context";
-import { type PatchKey, type Settings, type SettingsPatch, saveSettings, TRAY_METRICS } from "@/lib/settings";
+import { TRAY_METRICS } from "@/lib/settings";
 import { TEXT_SIZES } from "@/lib/text-size";
-import { selectDegraded, selectSettings, useSettingsStore } from "@/stores/settings-store";
+import { AboutSection } from "./about-section";
+import { LanguageFieldset } from "./language-fieldset";
 import { NotificationsGroup } from "./notifications-group";
+import { RadioGroup as Group } from "./radio-group";
 import { StorageFieldset } from "./storage-fieldset";
 
 /** `settings_ready` is called once per WebView, also under StrictMode. */
@@ -19,109 +23,21 @@ function command(name: string) {
   invoke(name).catch((error: unknown) => console.error(`${name} failed`, error));
 }
 
-/** What a choice changes: one `set_settings` field. */
-type Field = PatchKey;
-
-type Option = {
-  value: string;
-  label: string;
-  /** `aria-describedby` of the radio. */
-  describedBy?: string;
-  /** Shown right after the option (nested group, note). */
-  after?: ReactNode;
-};
-
 /** The id of the notch note under mode D (SPEC-0017 §3.6). */
 const D_NOTE_ID = "settings-d-note";
-
-type GroupProps = {
-  field: Field;
-  legend: string;
-  options: Option[];
-  checked: string;
-  disabled: boolean;
-  onPick: (field: Field, value: string | boolean) => void;
-  /** The checked radio of the first group, for initial focus. */
-  checkedRef?: (el: HTMLInputElement | null) => void;
-  /** A group nested inside another option (the mode C metric). */
-  nested?: boolean;
-};
-
-function Group({ field, legend, options, checked, disabled, onPick, checkedRef, nested }: GroupProps) {
-  return (
-    <fieldset className={nested ? "settings-group settings-subgroup" : "settings-group"} data-field={field}>
-      <legend className={nested ? "settings-legend settings-sublegend" : "settings-legend"}>{legend}</legend>
-      {options.map((o) => {
-        const isChecked = o.value === checked;
-        return (
-          <Fragment key={o.value}>
-            <label className="settings-option bb-hit">
-              <input
-                type="radio"
-                name={field}
-                value={o.value}
-                checked={isChecked}
-                disabled={disabled}
-                aria-describedby={o.describedBy}
-                onChange={() => onPick(field, o.value)}
-                ref={isChecked ? checkedRef : undefined}
-              />
-              <span>{o.label}</span>
-            </label>
-            {o.after}
-          </Fragment>
-        );
-      })}
-    </fieldset>
-  );
-}
 
 /**
  * The Settings window (SPEC-0013 §3.10, UX §4): display (with the mode C
  * metric and the mode D notch note, SPEC-0017), text size, language,
- * notifications (SPEC-0015) and "Armazenamento" (SPEC-0019 §3.7; before
- * "Sobre" once that exists).
- * A choice applies at once (no Save button); saves are serialised, one
- * `set_settings` in flight at a time, each with only its own field.
+ * notifications (SPEC-0015), launch at login (SPEC-0016), "Armazenamento"
+ * (SPEC-0019 §3.7) and "Sobre" (SPEC-0016). A choice applies at once through
+ * the shared save queue (`useSettingsEditor`); the save error line follows
+ * the last group that saves through it ("Armazenamento").
  */
 export function SettingsApp() {
   const t = useT();
-  const settings = useSettingsStore(selectSettings);
-  const degraded = useSettingsStore(selectDegraded);
-  const [pending, setPending] = useState<SettingsPatch>({});
-  /** Failures since the last success; also the alert's `key`, so each failure remounts it and VoiceOver announces it again. */
-  const [saveFailures, setSaveFailures] = useState(0);
-  const queue = useRef<Promise<void>>(Promise.resolve());
-  const inFlight = useRef(0);
+  const { shown, degraded, saveFailures, pick } = useSettingsEditor();
   const firstChecked = useRef<HTMLInputElement | null>(null);
-
-  const pick = useCallback((field: Field, value: string | boolean) => {
-    const patch = { [field]: value } as SettingsPatch;
-    setPending((p) => ({ ...p, ...patch }));
-    inFlight.current += 1;
-    queue.current = queue.current
-      .then(() => saveSettings(patch))
-      .then(
-        (view) => {
-          useSettingsStore.getState().receive(view);
-          setSaveFailures(0);
-        },
-        (error: unknown) => {
-          console.error("set_settings failed", error);
-          setPending((p) => {
-            const { [field]: _dropped, ...rest } = p;
-            return rest;
-          });
-          setSaveFailures((n) => n + 1);
-        },
-      )
-      .finally(() => {
-        inFlight.current -= 1;
-        if (inFlight.current === 0) setPending({});
-      });
-  }, []);
-
-  const shown: Settings = { ...settings, ...pending };
 
   const focusFirst = useCallback(() => {
     firstChecked.current?.focus();
@@ -213,24 +129,17 @@ export function SettingsApp() {
           onPick={pick}
           options={TEXT_SIZES.map((size) => ({ value: size, label: t(`settings.textSize.${size}`) }))}
         />
-        <Group
-          field="language"
-          legend={t("settings.language.legend")}
-          checked={shown.language}
-          disabled={degraded}
-          onPick={pick}
-          options={[
-            { value: "system", label: t("settings.language.system") },
-            { value: "pt-BR", label: t("settings.language.ptBR") },
-            { value: "en", label: t("settings.language.en") },
-          ]}
-        />
+        <LanguageFieldset checked={shown.language} disabled={degraded} onPick={pick} />
         <NotificationsGroup
           enabled={shown.notificationsEnabled}
           muted={shown.mutedApps}
           disabled={degraded}
           onEnabled={(on) => pick("notificationsEnabled", on)}
         />
+        <fieldset className="settings-group" data-field="loginItem">
+          <legend className="settings-legend">{t("loginItem.legend")}</legend>
+          <LoginItemSwitch />
+        </fieldset>
         <StorageFieldset
           scanDownloads={shown.scanDownloads}
           scanNodeModules={shown.scanNodeModules}
@@ -242,6 +151,7 @@ export function SettingsApp() {
             {alert}
           </p>
         )}
+        <AboutSection />
       </div>
     </main>
   );

@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "settings",
-  "description": "Least privilege for the Settings window (SPEC-0013 §3.5): event listening plus the settings commands. No core:default and no core:window:*; show, focus, size and close happen in Rust.",
+  "description": "Least privilege for the Settings window (SPEC-0013 §3.5, SPEC-0016 §3.5): event listening, the settings commands, launch at login and the About group. No core:default and no core:window:*; show, focus, size and close happen in Rust.",
   "windows": [
     "settings"
   ],
@@ -14,6 +14,11 @@
     "allow-settings-ready",
     "allow-quit-breathbar",
     "allow-set-app-muted",
-    "notification:allow-is-permission-granted"
+    "notification:allow-is-permission-granted",
+    "allow-get-login-item",
+    "allow-set-login-item",
+    "allow-open-login-items-settings",
+    "allow-get-app-info",
+    "allow-open-project-page"
   ]
 }

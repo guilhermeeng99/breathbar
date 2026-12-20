@@ -3,7 +3,7 @@
 //!
 //! `{ "version": 1, "language": "system", "textSize": "normal", "displayMode": "a",
 //!   "trayMetric": "memory", "notificationsEnabled": true, "mutedApps": [],
-//!   "scanDownloads": false, "scanNodeModules": false }`
+//!   "onboarded": false, "scanDownloads": false, "scanNodeModules": false }`
 
 use std::fmt;
 use std::fs;
@@ -66,6 +66,7 @@ struct OnDisk<'a> {
     tray_metric: TrayMetric,
     notifications_enabled: bool,
     muted_apps: &'a [MutedApp],
+    onboarded: bool,
     scan_downloads: bool,
     scan_node_modules: bool,
 }
@@ -80,6 +81,7 @@ pub fn to_json(s: &Settings) -> String {
         tray_metric: s.tray_metric,
         notifications_enabled: s.notifications_enabled,
         muted_apps: &s.muted_apps,
+        onboarded: s.onboarded,
         scan_downloads: s.scan_downloads,
         scan_node_modules: s.scan_node_modules,
     };

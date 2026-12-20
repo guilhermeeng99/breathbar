@@ -1,6 +1,7 @@
 //! The user's settings (SPEC-0013 §3.1): language, text size, menu bar
 //! display mode, the mode C metric (SPEC-0017), notifications and muted apps
-//! (SPEC-0015) and the storage opt-ins (SPEC-0019 §3.7). PURE: types,
+//! (SPEC-0015), whether the first-launch onboarding was seen (SPEC-0016) and
+//! the storage opt-ins (SPEC-0019 §3.7). PURE: types,
 //! defaults and `effective_locale`. The file lives in `file.rs`, the managed
 //! state and the apply chain in `apply.rs`.
 
@@ -61,6 +62,11 @@ pub struct Settings {
     /// Apps the user asked not to be notified about (SPEC-0015 §3.7).
     #[serde(default)]
     pub muted_apps: Vec<MutedApp>,
+    /// The onboarding was closed once (SPEC-0016 §3.7). Declared after
+    /// `muted_apps` and before SPEC-0019's opt-ins (canonical order); set only
+    /// by `apply::mark_onboarded`, never by a `SettingsPatch`.
+    #[serde(default)]
+    pub onboarded: bool,
     /// The Downloads opt-in (SPEC-0019 §3.7, FR-40): the scanner may open
     /// `~/Downloads`. Turning it on runs one prompt-causing open at once.
     #[serde(default)]
@@ -87,6 +93,7 @@ impl Default for Settings {
             tray_metric: TrayMetric::default(),
             notifications_enabled: default_notifications_enabled(),
             muted_apps: vec![],
+            onboarded: false,
             scan_downloads: false,
             scan_node_modules: false,
         }
@@ -104,6 +111,7 @@ impl fmt::Debug for Settings {
             .field("tray_metric", &self.tray_metric)
             .field("notifications_enabled", &self.notifications_enabled)
             .field("muted_apps", &self.muted_apps.len())
+            .field("onboarded", &self.onboarded)
             .field("scan_downloads", &self.scan_downloads)
             .field("scan_node_modules", &self.scan_node_modules)
             .finish()
@@ -158,6 +166,7 @@ impl Settings {
                 .notifications_enabled
                 .unwrap_or(self.notifications_enabled),
             muted_apps: self.muted_apps.clone(),
+            onboarded: self.onboarded,
             scan_downloads: patch.scan_downloads.unwrap_or(self.scan_downloads),
             scan_node_modules: patch.scan_node_modules.unwrap_or(self.scan_node_modules),
         }

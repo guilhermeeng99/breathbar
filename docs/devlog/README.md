@@ -27,6 +27,7 @@ Entry template:
 
 | Date | Entry |
 | --- | --- |
+| 2026-12-20 | [SPEC-0016: launch at login and onboarding](2026-12-20-spec-0016.md) |
 | 2026-12-20 | [SPEC-0015: notifications](2026-12-20-spec-0015.md) |
 | 2026-12-20 | [SPEC-0019: Full Disk Access flow](2026-12-20-spec-0019.md) |
 | 2026-12-20 | [SPEC-0017: display modes C and D](2026-12-20-spec-0017.md) |

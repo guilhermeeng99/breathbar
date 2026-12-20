@@ -1,0 +1,116 @@
+import { invoke } from "@tauri-apps/api/core";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { StrictMode } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { Locale } from "@/lib/i18n";
+import { DEFAULT_SETTINGS, type SettingsView } from "@/lib/settings";
+import { Root } from "@/root";
+import { resetSettingsStore, useSettingsStore } from "@/stores/settings-store";
+import { resetOnboardingReady } from "./onboarding-app";
+
+const TEXT = {
+  "pt-BR": {
+    h1: "Bem-vindo ao Breathbar",
+    words: ["Tudo certo", "Pesado", "Crítico"],
+    privacy: "Tudo fica no seu Mac. O Breathbar não envia nada sobre você nem sobre o seu Mac para a internet.",
+    switch: "Abrir ao iniciar sessão",
+    start: "Começar",
+    english: "English",
+  },
+  en: {
+    h1: "Welcome to Breathbar",
+    words: ["All good", "Under strain", "Critical"],
+    privacy: "Everything stays on your Mac. Breathbar sends nothing about you or your Mac to the internet.",
+    switch: "Open at login",
+    start: "Get started",
+    english: "English",
+  },
+} as const;
+
+function seed(locale: Locale, revision = 0) {
+  useSettingsStore.getState().receive({ settings: DEFAULT_SETTINGS, locale, revision });
+}
+
+async function show(locale: Locale = "pt-BR", strict = false) {
+  seed(locale);
+  const tree = <Root label="onboarding" />;
+  render(strict ? <StrictMode>{tree}</StrictMode> : tree);
+  await act(async () => {});
+}
+
+const calls = (name: string) => vi.mocked(invoke).mock.calls.filter(([c]) => c === name);
+
+beforeEach(() => {
+  resetOnboardingReady();
+  vi.mocked(invoke).mockImplementation((cmd) => Promise.resolve(cmd === "get_login_item" ? "off" : undefined));
+});
+
+afterEach(() => {
+  resetSettingsStore();
+  vi.mocked(invoke).mockImplementation(() => Promise.resolve());
+});
+
+describe("OnboardingApp (SPEC-0016 AC-8)", () => {
+  it.each(["pt-BR", "en"] as const)("%s: heading, three states by shape and word, privacy, switch off", async (locale) => {
+    const text = TEXT[locale];
+    await show(locale);
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(text.h1);
+    const items = within(screen.getByRole("list")).getAllByRole("listitem");
+    expect(items).toHaveLength(3);
+    expect(items.map((li) => li.querySelector("svg")?.getAttribute("data-shape"))).toEqual(["check", "half", "alert"]);
+    expect(items.map((li) => li.querySelector("strong")?.textContent)).toEqual([...text.words]);
+    for (const li of items) expect(li.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
+    expect(screen.getByText(text.privacy)).toBeInTheDocument();
+    expect(screen.getByRole("switch", { name: text.switch })).not.toBeChecked();
+    expect(screen.getByRole("radio", { name: locale === "en" ? "System" : "Sistema" })).toBeChecked();
+  });
+
+  it("choosing English saves only the language and re-renders in English", async () => {
+    await show("pt-BR");
+    vi.mocked(invoke).mockClear();
+    fireEvent.click(screen.getByRole("radio", { name: "English" }));
+    await act(async () => {});
+    expect(calls("set_settings")).toEqual([["set_settings", { patch: { language: "en" } }]]);
+    const view: SettingsView = { settings: { ...DEFAULT_SETTINGS, language: "en" }, locale: "en", revision: 1 };
+    act(() => useSettingsStore.getState().receive(view));
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(TEXT.en.h1);
+    expect(screen.getByRole("button", { name: TEXT.en.start })).toBeInTheDocument();
+  });
+
+  it("Começar finishes with the panel, Cmd-W without, Cmd-Q quits, Esc nothing", async () => {
+    await show();
+    vi.mocked(invoke).mockClear();
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(invoke).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Começar" }));
+    fireEvent.keyDown(document, { key: "w", metaKey: true });
+    fireEvent.keyDown(document, { key: "q", metaKey: true });
+    expect(vi.mocked(invoke).mock.calls).toEqual([
+      ["finish_onboarding", { showPanel: true }],
+      ["finish_onboarding", { showPanel: false }],
+      ["quit_breathbar", undefined],
+    ]);
+  });
+
+  it("the heading has focus before onboarding_ready, sent once under StrictMode", async () => {
+    let focusedAtReady: Element | null = null;
+    vi.mocked(invoke).mockImplementation((cmd) => {
+      if (cmd === "onboarding_ready") focusedAtReady = document.activeElement;
+      return Promise.resolve(cmd === "get_login_item" ? "off" : undefined);
+    });
+    await show("pt-BR", true);
+    expect(calls("onboarding_ready")).toHaveLength(1);
+    expect(focusedAtReady).toBe(screen.getByRole("heading", { level: 1 }));
+  });
+
+  it("tab order: switch, language radios, Começar", async () => {
+    await show();
+    const order = [
+      screen.getByRole("switch"),
+      ...screen.getAllByRole("radio"),
+      screen.getByRole("button", { name: "Começar" }),
+    ];
+    const all = [...document.querySelectorAll("input, button")];
+    expect(all).toEqual(order);
+  });
+});

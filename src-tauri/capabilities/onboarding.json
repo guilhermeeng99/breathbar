@@ -1,0 +1,21 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "onboarding",
+  "description": "Least privilege for the first-launch onboarding window (SPEC-0016 §3.5): event listening, settings, launch at login, ready/finish and quit, plus SPEC-0015's notification:allow-is-permission-granted (the plugin's init script). No core:default and no core:window:*; show, focus and close happen in Rust.",
+  "windows": [
+    "onboarding"
+  ],
+  "permissions": [
+    "core:event:allow-listen",
+    "core:event:allow-unlisten",
+    "allow-get-settings",
+    "allow-set-settings",
+    "allow-get-login-item",
+    "allow-set-login-item",
+    "allow-open-login-items-settings",
+    "allow-onboarding-ready",
+    "allow-finish-onboarding",
+    "allow-quit-breathbar",
+    "notification:allow-is-permission-granted"
+  ]
+}
