@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { StrictMode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Locale } from "@/lib/i18n";
+import settingsCss from "@/styles/settings.css?raw";
 import { DEFAULT_SETTINGS, type SettingsView } from "@/lib/settings";
 import { Root } from "@/root";
 import { resetSettingsStore, useSettingsStore } from "@/stores/settings-store";
@@ -112,5 +113,31 @@ describe("OnboardingApp (SPEC-0016 AC-8)", () => {
     ];
     const all = [...document.querySelectorAll("input, button")];
     expect(all).toEqual(order);
+  });
+
+  // Regression (owner's Mac check, 2026-12-20): "Get started" was clipped by
+  // the window's bottom edge. It now sits in a footer outside the scrolling
+  // content, which keeps its own bottom padding (SPEC-0016 §8).
+  it.each(["pt-BR", "en"] as const)("%s: the start button is in a footer outside the scrolling content", async (locale) => {
+    await show(locale);
+    const button = screen.getByRole("button", { name: TEXT[locale].start });
+    const main = screen.getByRole("main");
+    const footer = button.closest(".onboarding-actions");
+    const scroll = main.querySelector(".settings-scroll");
+    expect(footer?.parentElement).toBe(main);
+    expect(scroll?.parentElement).toBe(main);
+    expect(scroll).not.toContainElement(button);
+    expect(scroll).toContainElement(screen.getByRole("heading", { level: 1 }));
+  });
+
+  it("the footer never shrinks and the content scrolls above it", () => {
+    const rule = (selector: string) => {
+      const start = settingsCss.indexOf(`${selector} {`);
+      return start < 0 ? "" : settingsCss.slice(start, settingsCss.indexOf("}", start));
+    };
+    expect(rule(".onboarding-window")).toMatch(/flex-direction: column/);
+    expect(rule(".onboarding-window > .settings-scroll")).toMatch(/min-height: 0/);
+    expect(rule(".onboarding-actions")).toMatch(/flex: none/);
+    expect(rule(".onboarding-actions")).toMatch(/padding: \S+ \S+ 1rem/);
   });
 });

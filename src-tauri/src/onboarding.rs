@@ -21,17 +21,32 @@ pub const ONBOARDING_WIDTH: f64 = 480.0;
 #[cfg(test)]
 pub const KEYS: &[&str] = &["onboarding.title"];
 
-/// The content height for a text size: pt-BR (the longer text) with the
-/// switch off fits with no scrollbar (AC-19). Measured in the browser preview
-/// at 480 pt: 597 / 713 / 919 pt (§8). `settings_window::fit` clamps it to the
-/// work area; the content scrolls beyond that.
+/// The content height for a text size: the scrolling content plus the
+/// "Get started" footer, measured in the dev preview at 480 pt with the
+/// switch off (max of pt-BR and English; Chromium and WKWebView agree):
+/// 613 / 731 / 940 pt (SPEC-0016 §8), plus `HEIGHT_MARGIN`. The margin covers
+/// the gap the owner's Mac check found (2026-12-20: at 610 pt the button was
+/// cut by ~10 pt and lost its bottom padding). `settings_window::fit` clamps it
+/// to the work area; the content scrolls beyond that and the footer stays.
 pub fn height_for(size: TextSize) -> f64 {
     match size {
-        TextSize::Normal => 610.0,
-        TextSize::Large => 725.0,
-        TextSize::Xlarge => 930.0,
+        TextSize::Normal => 665.0,
+        TextSize::Large => 780.0,
+        TextSize::Xlarge => 990.0,
     }
 }
+
+/// Room above the measured content, in pt (see `height_for`).
+#[cfg(test)]
+const HEIGHT_MARGIN: f64 = 48.0;
+
+/// The measured content heights (§8), per text size.
+#[cfg(test)]
+const MEASURED: [(TextSize, f64); 3] = [
+    (TextSize::Normal, 613.0),
+    (TextSize::Large, 731.0),
+    (TextSize::Xlarge, 940.0),
+];
 
 /// Whether the panel opens when the window is gone ("Começar").
 #[derive(Default)]
@@ -180,6 +195,19 @@ mod tests {
         );
         // A 1440×900 screen with the Dock: the window fits, the content scrolls.
         assert_eq!(fit(height_for(TextSize::Xlarge), Some(800.0)), 772.0);
-        assert_eq!(fit(height_for(TextSize::Normal), Some(800.0)), 610.0);
+        assert_eq!(fit(height_for(TextSize::Normal), Some(800.0)), 665.0);
+    }
+
+    /// Regression (owner's Mac check, 2026-12-20): at 610 pt "Get started"
+    /// was clipped. Every size leaves the margin above the measured content.
+    #[test]
+    fn heights_leave_a_margin_above_the_measured_content() {
+        for (size, measured) in MEASURED {
+            assert!(
+                height_for(size) >= measured + HEIGHT_MARGIN,
+                "{size:?}: {} < {measured} + {HEIGHT_MARGIN}",
+                height_for(size)
+            );
+        }
     }
 }

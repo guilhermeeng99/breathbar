@@ -67,37 +67,41 @@ export function OnboardingApp() {
   }, []);
 
   return (
-    <main className="settings-scroll">
-      <div className="settings-content onboarding">
-        <h1 ref={heading} tabIndex={-1} className="onboarding-title">
-          {t("onboarding.title")}
-        </h1>
-        <p>{t("onboarding.intro")}</p>
-        <p>{t("onboarding.statesIntro")}</p>
-        <ul className="onboarding-states">
-          {LEVELS.map((level) => (
-            <li key={level} className="onboarding-state">
-              <LevelShape level={level} />
-              <span>
-                <strong>{t(`tray.level.${level}`)}</strong> {t(`onboarding.state.${level}`)}
-              </span>
-            </li>
-          ))}
-        </ul>
-        <p>{t("onboarding.privacy")}</p>
-        <LoginItemSwitch />
-        <LanguageFieldset checked={shown.language} disabled={degraded} onPick={pick} />
-        {saveFailures > 0 && (
-          <p key={saveFailures} role="alert" className="settings-alert">
-            {t("settings.error.save")}
-          </p>
-        )}
-        <p className="settings-note onboarding-later">{t("onboarding.later")}</p>
-        <div className="onboarding-actions">
-          <Button variant="primary" onClick={() => command("finish_onboarding", { showPanel: true })}>
-            {t("onboarding.start")}
-          </Button>
+    // The content scrolls; "Get started" sits in a footer outside it, so it is
+    // never clipped, whatever the text size, language or screen (SPEC-0016 §8).
+    <main className="onboarding-window">
+      <div className="settings-scroll">
+        <div className="settings-content onboarding">
+          <h1 ref={heading} tabIndex={-1} className="onboarding-title">
+            {t("onboarding.title")}
+          </h1>
+          <p>{t("onboarding.intro")}</p>
+          <p>{t("onboarding.statesIntro")}</p>
+          <ul className="onboarding-states">
+            {LEVELS.map((level) => (
+              <li key={level} className="onboarding-state">
+                <LevelShape level={level} />
+                <span>
+                  <strong>{t(`tray.level.${level}`)}</strong> {t(`onboarding.state.${level}`)}
+                </span>
+              </li>
+            ))}
+          </ul>
+          <p>{t("onboarding.privacy")}</p>
+          <LoginItemSwitch />
+          <LanguageFieldset checked={shown.language} disabled={degraded} onPick={pick} />
+          {saveFailures > 0 && (
+            <p key={saveFailures} role="alert" className="settings-alert">
+              {t("settings.error.save")}
+            </p>
+          )}
+          <p className="settings-note onboarding-later">{t("onboarding.later")}</p>
         </div>
+      </div>
+      <div className="onboarding-actions">
+        <Button variant="primary" onClick={() => command("finish_onboarding", { showPanel: true })}>
+          {t("onboarding.start")}
+        </Button>
       </div>
     </main>
   );

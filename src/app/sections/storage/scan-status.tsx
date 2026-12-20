@@ -81,7 +81,9 @@ type Props = {
 
 /**
  * "Verificado há 3 h · Verificar de novo" and the always-present `sr-only`
- * status line (SPEC-0020 §3.3). The visible line is not live.
+ * status line (SPEC-0020 §3.3). The visible line is not live. While running,
+ * the button stays in the DOM, `aria-disabled` (focus kept), but is hidden
+ * unless it has keyboard focus, so the line never offers an action it ignores.
  */
 export function ScanStatus({ scan, atUnix, rescan }: Props) {
   const t = useT();
@@ -95,7 +97,9 @@ export function ScanStatus({ scan, atUnix, rescan }: Props) {
         : "storage.scan.rescan";
   let lead = null;
   if (running) {
-    lead = <span>{t("storage.scan.running")}</span>;
+    // Without a result the list already says "Verificando as pastas…" (§3.3):
+    // the text shows once (owner's Mac check, 2026-12-20).
+    if (scan.result !== null) lead = <span>{t("storage.scan.running")}</span>;
   } else if (scan.result !== null) {
     const seconds = elapsed(scan.result.finishedAtUnix, atUnix);
     lead = (
@@ -108,7 +112,8 @@ export function ScanStatus({ scan, atUnix, rescan }: Props) {
     <>
       <p className="scan-line text-secondary">
         {lead}
-        {lead && " · "}
+        {/* While running the button is only visible with keyboard focus (storage.css). */}
+        {lead && !running && " · "}
         <Button
           variant="link"
           className="scan-button"

@@ -27,6 +27,7 @@ Entry template:
 
 | Date | Entry |
 | --- | --- |
+| 2026-12-20 | [Owner's Mac check of the signed release build](2026-12-20-owner-mac-check.md) |
 | 2026-12-20 | [Updater key created, pubkey committed](2026-12-20-updater-key.md) |
 | 2026-12-20 | [Signing identity created, certificate committed](2026-12-20-signing-identity.md) |
 | 2026-12-20 | [M6 wrap-up: feature-complete for v1.0](2026-12-20-m6-wrap-up.md) |

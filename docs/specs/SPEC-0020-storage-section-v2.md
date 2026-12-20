@@ -197,7 +197,7 @@ Only an ack whose outcome is `started` or `alreadyRunning` is held (§3.5).
 
 | Phase | Condition | List | Scan line |
 | --- | --- | --- | --- |
-| `running` | `running`, or a held `ack` and (`lastAttemptUnix` null or `< ack.startedAtUnix`) | previous result if any, else `storage.scan.running` | `storage.scan.running`, button `aria-disabled` |
+| `running` | `running`, or a held `ack` and (`lastAttemptUnix` null or `< ack.startedAtUnix`) | previous result if any, else `storage.scan.running` | `storage.scan.running` only when the list shows a previous result (otherwise the list says it: one visible text, §8); no ` · `; button `aria-disabled`, kept in the DOM but visually hidden unless it has keyboard focus |
 | `failedNoResult` | `failed`, no result | `storage.scan.failed` | button `storage.scan.retry` |
 | `readyAfterFailure` | result and `failed` | rows + note `storage.scan.failedKeep` | as `ready` |
 | `ready` | result | rows | `storage.scan.lastChecked` + `storage.scan.rescan` |
@@ -337,7 +337,8 @@ pub struct RescanAck { pub started_at_unix: u64, pub outcome: RescanOutcome } //
 - **`tooSoon`** (the last scan finished < 60 s ago): the ack is dropped at
   once, the phase stays `ready`, and the `sr-only` status line gets
   `storage.scan.done` (the result shown is already fresh; no new key).
-- Clicks while `running` do nothing (`aria-disabled`, focus kept); plus the 1 s
+- Clicks while `running` do nothing (`aria-disabled`, focus kept; the button
+  is visually hidden while running unless keyboard-focused, §3.3); plus the 1 s
   guard of `useOpenTarget`'s pattern (here a local guard, the call is not an
   "open"). `info!("storage_scan: user request ({outcome:?})")`.
 
@@ -700,6 +701,37 @@ syntax (one filter only); the whole suite was run instead.
   SPEC-0021 keeps main's "In progress (owner step pending)"). No code
   conflict; all local checks re-run green (Vitest 800, cargo 515 + 16
   ignored).
+- **Owner's Mac check fix (2026-12-20):** during the first scan on the
+  signed release build (no result yet) the section showed "Checking
+  folders…" twice: as the list's note and again in the scan line, as
+  "Checking folders… · Check now".
+  - Cause: §3.3's `running` row gave both columns `storage.scan.running`;
+    with no previous result the list has nothing else to show, so both
+    texts rendered. The scan line also kept the disabled button visible.
+    It was `aria-disabled` and muted, the same colour as the text around
+    it, so "· Check now" read as an action that a click would ignore.
+  - Which one the spec intends: in the other no-result phases (`never`,
+    `failedNoResult`) the list's note carries the state and the scan line
+    only the action; with a result the list shows rows and the scan line is
+    the only place that can say a scan is running. So: no result → the list
+    says "Checking folders…" and the scan line shows no lead text; with a
+    result → the rows (`aria-busy`) and the scan line's "Checking folders…".
+    Exactly one visible text in both cases. The `sr-only` status still
+    announces it once, for a scan the user started (unchanged).
+  - The button: §3.5 wants it `aria-disabled` with focus kept (a keyboard
+    user who pressed it must not lose focus), so it is not removed. While
+    running it stays in the DOM and tab order but is visually hidden
+    (`.scan-button[aria-disabled="true"]:not(:focus-visible)`, the
+    `sr-only` pattern) and the ` · ` separator is dropped. With keyboard
+    focus it shows, muted, with its focus ring. VoiceOver still reads it as
+    dimmed.
+  - Regression tests (`scan-status.test.tsx`, pt-BR and en): `first scan,
+    no result: the list says it, the line offers nothing` (one visible
+    "Verificando as pastas…"/"Checking folders…", it is the list's
+    `.cat-note`, one `role="status"` with it, no `·`, no lead, button still
+    `aria-disabled`); `with a previous result: rows in the list, the line
+    says it`; `the disabled button is hidden only without keyboard focus`
+    (storage.css rule). The new tests failed on the old `scan-status.tsx`.
 
 ## 9. Changes to this spec
 
@@ -710,3 +742,4 @@ syntax (one filter only); the whole suite was run instead.
 | 2026-12-20 | Cross-spec consistency pass (M5/M6) | FDA contract is SPEC-0019's: `StorageScanDto.full_disk_access`/`FdaDto`/`"missing"` and `ScanResultDto.blocked_count` removed, UI reads `storage.access.fda`/`blockedCount`, `FdaCard` → `<AccessRow access={storage.access} />` (header, §1 sketch, §2, §3.1–§3.3, §3.8 fixtures `access.fda: "denied"`, AC-1, AC-12a, AC-14, §6); `rescan_storage` defined and registered here around SPEC-0018's `request_rescan(User)`, "SPEC-0018 change" item dropped (§2, §3.1, §3.5, §6); SPEC-0018 names used (`ScanState`, `ScanReport`, `scanned_at_unix` → `finishedAtUnix`, `complete` = `Measured` and `unreadable_dirs == 0`), the "if SPEC-0019 already…" hedge removed; reveal uses `privacy::fda::probe` + `access_context`; `gate` now blocks FDA-only places without FDA, so AC-2/AC-12b stand; `complete: false` from an `EPERM` Caches sub-folder asserted in AC-1 (moved from SPEC-0019 AC-3); `nodeModules` row depends on SPEC-0019's `scanNodeModules`; screenshot rule: agent only via an already-granted screen tool, else owner (AC-12a, AC-13a, AC-14, §5) | Verified cross-spec findings (duplicate FDA contract, rescan command owner, gate vs revealable, screenshot rule) |
 | 2026-12-20 | Implemented; status In progress (owner checks pending) | AC-1 to AC-11 and AC-16 pass, AC-14 sizes checked in the dev preview (§7); AC-12a, AC-13a and the keyboard part of AC-14 moved to the owner (no real-home scan and no granted screen tool in this run); decisions and deviations in §8 |
 | 2026-12-20 | Code review fixes | Category `<ul>` gets explicit `role="list"` so WebKit/VoiceOver keeps list semantics despite `list-style: none` (AC-15); regression test asserts the attribute | Confirmed code review finding (VoiceOver would not read the list with its count) |
+| 2026-12-20 | Owner Mac check: "Checking folders…" shown twice | §3.3 `running` row: the scan line says it only when the list shows a previous result; the disabled button is visually hidden while running unless keyboard-focused (still `aria-disabled`, focus kept), no ` · `. Regression tests in both locales (§8) |

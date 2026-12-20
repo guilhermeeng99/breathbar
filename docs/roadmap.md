@@ -167,7 +167,7 @@ Specs:
   identity: create the certificate, back it up, local signing script, CI secret
   (runbook: [code signing](process/code-signing.md))
   ([ADR-0011](architecture/decisions/0011-free-distribution-self-signed.md))
-  — tooling implemented; owner step pending (create the identity)
+  — done (identity created and backed up, AC-10 on the owner's Mac 2026-12-20)
 - `SPEC-0025` (conditional) UNUserNotificationCenter delivery; written only if
   SPEC-0015 AC-14 or AC-20 fails — not needed unless those owner checks fail
 

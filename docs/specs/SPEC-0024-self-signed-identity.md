@@ -2,13 +2,13 @@
 
 | Field | Value |
 | --- | --- |
-| Status | In progress: identity created, certificate committed (#38), CI signing check green (2026-12-20); AC-12 done (backup in the owner's private Google Drive folder); AC-10 owner pending. Approved (autonomous mode, 2026-12-20) |
+| Status | Done (2026-12-20): every AC passes; AC-10 on the owner's Mac (signed release bundle from `/Applications`). Approved (autonomous mode, 2026-12-20) |
 | Milestone | M4 |
 | Requirements | NFR-9 (the identity part: stable signature so TCC grants survive updates; checksums and the Gatekeeper guide are SPEC-0021/0023) |
 | Related ADRs | [ADR-0011](../architecture/decisions/0011-free-distribution-self-signed.md), [ADR-0009](../architecture/decisions/0009-launch-at-login-smappservice.md), [ADR-0002](../architecture/decisions/0002-distribution-outside-app-store.md) |
 | Depends on | SPEC-0001 (`tauri.conf.json`, bundle id `io.github.guilhermeeng99.breathbar`, `.gitignore`), SPEC-0003 (`ci.yml`, ruleset, action pinning rules). **Consumed by** SPEC-0014 (AC-14, hardened-runtime quit check), SPEC-0015 and SPEC-0016 (bundle checks on a signed app; SPEC-0015 uses `--debug` for its test hooks), SPEC-0019 (Full Disk Access survives an update), SPEC-0021 (release workflow) |
 | Branch / PR | `spec/0024-self-signed-identity` / #21; certificate: #38 |
-| Created / Done | 2026-12-20 / — |
+| Created / Done | 2026-12-20 / 2026-12-20 |
 
 ## 1. Summary
 
@@ -486,7 +486,7 @@ After the owner step (owner checklist; the spec stays *In progress* until done):
       release and one `--debug` (or two releases with a one-line code change),
       have different CDHash and **the same** DR, equal to `expected_dr`;
       `check-signature.sh` PASSes on both.
-- [ ] AC-10: the signed release bundle launches from `/Applications` after
+- [x] AC-10: the signed release bundle launches from `/Applications` after
       "Open Anyway" (or `xattr -dr com.apple.quarantine` for a local copy), shows
       the tray icon, opens the panel, and the log shows `sampler: sample` and a
       process snapshot with footprints, i.e. hardened runtime breaks nothing.
@@ -593,7 +593,7 @@ owner created the identity later on 2026-12-20; AC-7…AC-9 and AC-13 were then 
 | AC-7 | Pass | CI on #21: Frontend, Rust, App build all `SUCCESS` (merged) |
 | AC-8 | Pass | Owner ran `scripts/create-signing-identity.sh --set-github-secrets` on 2026-12-20. `security find-identity -p codesigning` lists `837AEBE81BC46485BE5924FCBF434DA4593345FA "Breathbar Self-Signed Code Signing"` (`CSSMERR_TP_NOT_TRUSTED`, expected: nothing is trusted). `shasum -a 1 packaging/macos/breathbar-codesign.cer` = `837aebe81bc46485be5924fcbf434da4593345fa`; DER public certificate only (`openssl x509 -inform der`: subject `CN=Breathbar Self-Signed Code Signing, O=Breathbar`, RSA 3072, Key Usage Digital Signature, EKU Code Signing), `notBefore` Dec 20 21:09:37 2026 GMT, `notAfter` Dec 17 21:09:37 2036 GMT (3650 days). Committed in `signing/commit-certificate`; `check-no-private-keys.sh` passes with it tracked. `CERT_SHA1` in `scripts/install.sh` and both READMEs set to it (SPEC-0023 AC-9, `check-install-script.sh --release` passes) |
 | AC-9 | Pass | Agent's Mac (macOS 27.0.1), `scripts/sign-local.sh --debug` then `scripts/sign-local.sh` (bun 1.4.5): keychain probe passed with no prompt; `check-signature.sh` 8/8 `PASS` on both (`flags=0x10000(runtime)`, authority only "Breathbar Self-Signed Code Signing", no TeamIdentifier, no entitlements, `spctl` rejected as expected). CDHash debug `3e683ee5…510ec`, release `d0a774af…99817`; both DR `identifier "io.github.guilhermeeng99.breathbar" and certificate root = H"837aebe81bc46485be5924fcbf434da4593345fa"` = `expected_dr`. `src-tauri/target` deleted afterwards |
-| AC-10 | Owner | Needs the signed release bundle launched from `/Applications` on the owner's data; the agent does not launch it there. Owner checklist |
+| AC-10 | Pass | Owner's Mac, 2026-12-20 (macOS 27): the release bundle from `scripts/sign-local.sh` (CDHash `e0db85387a916392e366f745f120d59ea6a81012`, DR `identifier "io.github.guilhermeeng99.breathbar" and certificate root = H"837aebe81bc46485be5924fcbf434da4593345fa"` = `expected_dr`) copied to `/Applications` and opened. No Gatekeeper prompt: a locally built copy carries no `com.apple.quarantine` (only `com.apple.provenance`), so "Open Anyway" was not needed; that flow stays with SPEC-0023 O-2 on a downloaded DMG. Log: `Breathbar 0.0.0 started`, `sampler: started`, `onboarding: shown (first launch)`, `privacy: fda=Denied`, process snapshots refreshed (the owner reported these lines; AC-10's `sampler: sample` wording is covered by `sampler: started` plus the live verdict and per-app numbers in the panel). Tray icon in the menu bar; the panel opened from it ("All good", top apps by memory and by processor, i.e. process footprints, storage "25 GB free of 494 GB"). A user-requested scan finished in 26.5 s (CPU 15.0 s): 7 categories, 4 blocked, 0 TCC `AUTHREQ_PROMPTING` lines (Xcode 35 GB, developer tool downloads 23 GB, temporary app files at least 17 GB, "Places I can't see (5)"). Settings opened from the panel; display modes A/B/C applied live; mode D hid the item behind the notch/overflow as the notch note warns. 91–112 MB RSS, 0.0 % CPU idle. The updater checked GitHub after onboarding and got `NotFound` (no release published yet; expected). Hardened runtime broke nothing. Two UI defects found in the same run (onboarding button clipped, "Checking folders…" twice) are fixed under SPEC-0016 and SPEC-0020 §8 |
 | AC-11 | Pass | `gh workflow run signing-check.yml --ref main` on `fe1854c` (#38 merged): run 50681008165 `success`; jobs "Build (unsigned)" and "Sign and check" both `success`. `check-signature.sh` 8/8 `PASS`, DR `identifier "io.github.guilhermeeng99.breathbar" and certificate root = H"837aebe81bc46485be5924fcbf434da4593345fa"` (same as AC-9), CDHash `206876c8…22ee96` |
 | AC-13 | Pass | Read-only: `gh api …/environments/signing` → `deployment_branch_policy` `{"custom_branch_policies":true,"protected_branches":false}`; `…/deployment-branch-policies` → exactly `[{"name":"main","type":"branch"}]`; `gh secret list --env signing` → `MACOS_CERTIFICATE_P12`, `MACOS_CERTIFICATE_PASSWORD`; `gh secret list` (repository) → neither |
 | AC-12 | Pass | 2026-12-20: the owner chose a private Google Drive folder ("Projetos/Breathbar", owner-only, inherited sharing off) instead of a password manager. The agent uploaded `p12-password.txt`, the `.cer` and `README.txt` by file reference (contents never shown to the agent); the owner added the `.p12` (the client refuses to send private-key files). All four sizes checked against the local copies, then `~/Breathbar-signing-20261220/` was moved to the Trash |
@@ -717,3 +717,4 @@ read-only `gh api` / `gh secret list` calls of AC-13.
 | 2026-12-20 | Owner created the identity; certificate committed | SHA-1 `837aebe8…45fa`, expires 2036-12-17. AC-7, AC-8, AC-9, AC-13 pass (§7); `CERT_SHA1` and README verify lines set (SPEC-0023). AC-11 runs on `main` after merge; AC-10, AC-12 owner |
 | 2026-12-20 | AC-12 recorded | Backup in the owner's private Google Drive folder; local output folder moved to the Trash. AC-10 remains (owner) |
 | 2026-12-20 | AC-11 recorded | `signing-check.yml` on `main` green, same DR as AC-9; AC-10 and AC-12 remain (owner) |
+| 2026-12-20 | AC-10 recorded; status Done | The owner opened the signed release bundle from `/Applications` (CDHash `e0db8538…1012`, DR = `expected_dr`): tray, panel, sampler, process snapshot, scan without TCC prompts, Settings and display modes all worked under the hardened runtime (§7). Every AC passes |
