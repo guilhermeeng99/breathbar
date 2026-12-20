@@ -74,8 +74,9 @@ make_release() {
   if [ "$kind" = adhoc ]; then
     codesign --force -s - "$app" 2>/dev/null
   else
-    run_with_watchdog 60 codesign --force --keychain "$kc" -s "$sha1" --options runtime "$app" 2>/dev/null \
-      || die "codesign failed or blocked on a prompt"
+    run_with_watchdog 60 codesign --force --keychain "$kc" -s "$sha1" --options runtime "$app" 2>"$work/codesign.err" \
+      || { cat "$work/codesign.err" >&2; security find-identity -p codesigning "$kc" >&2 || true
+           die "codesign failed or blocked on a prompt"; }
   fi
   [ "$kind" != quarantine ] || xattr -w com.apple.quarantine "0083;00000000;Safari;" "$app"
   ditto -c -k --sequesterRsrc --keepParent "$app" "$dl/Breathbar_${v}_aarch64.zip"
