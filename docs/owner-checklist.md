@@ -718,7 +718,7 @@ Needed for the M4 checks and the v1.0 release. Runbook:
 - [x] Leave `packaging/macos/breathbar-codesign.cer` in the working tree and tell
       the agent; it commits the public certificate, runs AC-8…AC-11 and AC-13,
       and sets `CERT_SHA1` in `scripts/install.sh` with the README "verify"
-      lines (SPEC-0023). Done 2026-12-20: AC-8, AC-9, AC-13 pass (SPEC-0024 §7).
+      lines (SPEC-0023). Done 2026-12-20: AC-8, AC-9, AC-11 (CI `signing-check.yml` green), AC-13 pass (SPEC-0024 §7).
 - [ ] **AC-10:** copy the signed release bundle from `scripts/sign-local.sh`
       to `/Applications`, open it (Open Anyway once), check the tray icon and
       panel, and that the log shows `sampler: sample` and a process snapshot
