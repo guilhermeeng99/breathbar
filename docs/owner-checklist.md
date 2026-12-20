@@ -13,8 +13,8 @@ links to its detailed section; the boxes live there, not here.
 1. **Signing identity** (SPEC-0024): **done 2026-12-20** (SHA-1
    `837aebe81bc46485be5924fcbf434da4593345fa`, expires 2036-12-17). The agent
    committed the certificate and set `CERT_SHA1` and the README "verify" lines.
-   Left for you: the password-manager backup, then delete
-   `~/Breathbar-signing-20261220/` (AC-12), and the AC-10 launch check.
+   Backup done (AC-12): p12 + password in the private Google Drive folder
+   Projetos/Breathbar; the local folder is in the Trash. Left: the AC-10 launch check.
    → [SPEC-0024](#spec-0024-about-5-minutes)
 2. **Updater key** (SPEC-0021): with your admin `gh` account,
    `scripts/create-updater-key.sh --set-github-secrets`, back it up, tell the
