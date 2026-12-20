@@ -17,7 +17,7 @@ agent prepares the table; the owner signs it off. Result:
    evidence SPEC-0023 AC-5 still waits for.
 
 ## Result
-- 45 P0/P1 rows: 3 Covered (FR-43, NFR-8, NFR-10), 42 Covered with owner
+- 45 P0/P1 rows: 2 Covered (FR-43, NFR-8), 43 Covered with owner
   checks pending, **0 gaps**. Nothing was implemented.
 - Done specs: SPEC-0001, SPEC-0003, SPEC-0008, SPEC-0024. The other 20 are
   "In progress" for owner checks, merged into 13 sessions in the sweep.

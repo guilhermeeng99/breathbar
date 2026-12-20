@@ -872,7 +872,7 @@ upgrade, not a first install, and the checks below do not test what they claim.
 - [ ] **O-7, requirements sweep:** every P0/P1 row of `requirements.md` maps to
       a Done spec; the agent prepares the table, you sign off. M6 exit 4.
       **Table ready (2026-12-20):** [requirements sweep](process/requirements-sweep-v1.0.md)
-      (45 P0/P1 rows: 3 Covered, 42 Covered with owner checks pending, 0 gaps).
+      (45 P0/P1 rows: 2 Covered, 43 Covered with owner checks pending, 0 gaps).
       Before ticking, decide its four "Gaps — decision needed" items
       (post-publish ACs inside this pre-publish gate; SPEC-0021 AC-12 wording;
       agent re-checks; status bookkeeping).
