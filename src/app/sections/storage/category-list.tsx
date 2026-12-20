@@ -96,6 +96,9 @@ export function CategoryList({ scan, phase, onRevealFailed }: Props) {
         <ul
           id={LIST_ID}
           className="cat-list"
+          // Explicit role: WebKit drops list semantics for `list-style: none`
+          // lists, so VoiceOver would not say "list, N items" (AC-15).
+          role="list"
           aria-labelledby={HEADING_ID}
           aria-busy={phase === "running" ? true : undefined}
         >

@@ -44,6 +44,9 @@ describe("category list (AC-6)", () => {
     const r = region(locale);
     expect(within(r).getByRole("heading", { level: 3 })).toHaveTextContent(heading);
     expect(list()).toHaveAttribute("aria-labelledby", "storage-categories");
+    // WebKit needs the explicit role on a `list-style: none` list (AC-15).
+    expect(list()).toHaveAttribute("role", "list");
+    expect(within(r).getByRole("list", { name: heading })).toBe(list());
     expect(list()).not.toHaveAttribute("aria-expanded");
     expect(items()).toHaveLength(3);
     const toggle = within(r).getByRole("button", { name: showAll });
