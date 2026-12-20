@@ -2,12 +2,12 @@
 
 | Field | Value |
 | --- | --- |
-| Status | Done |
+| Status | In progress (owner checks pending: AC-6, AC-7, one Web Inspector session on a `bun tauri build --debug` app, together with SPEC-0002 AC-19) |
 | Milestone | M0 |
 | Requirements | NFR-4 (CSP), NFR-6 (first slice), NFR-7 (test tooling), NFR-8, NFR-10 |
 | Related ADRs | [ADR-0001](../architecture/decisions/0001-tauri-rust-react-stack.md), [ADR-0003](../architecture/decisions/0003-rust-owns-sampling.md), [ADR-0005](../architecture/decisions/0005-no-telemetry.md), [ADR-0007](../architecture/decisions/0007-languages.md), [ADR-0008](../architecture/decisions/0008-platform-target.md) |
 | Branch / PR | `spec/0001-project-scaffold` / #2 |
-| Created / Done | 2026-12-20 / 2026-12-20 |
+| Created / Done | 2026-12-20 / — (was marked Done on 2026-12-20 with AC-6 and AC-7 open; reopened by the O-7 follow-up) |
 
 ## 1. Summary
 
@@ -444,8 +444,8 @@ Run on 2026-12-20 on the owner's Mac (macOS 27.0.1, Apple Silicon), with Bun 1.4
 | AC-3 | ✅ `cargo fmt --check`, `clippy --all-targets --locked -D warnings` and `test --locked` pass. |
 | AC-4 | ✅ `CFBundleIdentifier = io.github.guilhermeeng99.breathbar`, `LSMinimumSystemVersion = 14.0`, `CFBundleLocalizations = [pt-BR, en]`. `lipo -archs` gives `arm64`, binary `minos 14.0`. Signature is ad-hoc, as expected until SPEC-0024. |
 | AC-5 | ✅ English with the system in en-US. Portuguese with the app launched as `--args -AppleLanguages "(pt-BR)"`, which overrides the preferred languages for that app only. The system language itself was not changed. |
-| AC-6 | ◐ Partly. On a `--debug` bundle, a temporary in-page probe (not committed) showed: `window.__TAURI__` is `undefined`; `fetch("https://example.com/")` is blocked (`connect-src` violation); an injected inline script is blocked (`script-src-elem` violation). The literal header text was not read: Web Inspector could not be opened from automation. Re-checked by hand in SPEC-0002 AC-19. |
-| AC-7 | ◐ Partly. `Object.isFrozen(Object.prototype)` is `true`. The page rendered normally, and the probe saw no errors after load. The console itself was not inspected (same reason as AC-6). |
+| AC-6 | ◐ Partly. On a `--debug` bundle, a temporary in-page probe (not committed) showed: `window.__TAURI__` is `undefined`; `fetch("https://example.com/")` is blocked (`connect-src` violation); an injected inline script is blocked (`script-src-elem` violation). The literal header text was not read: Web Inspector could not be opened from automation. Re-checked by hand in SPEC-0002 AC-19. 2026-12-20, O-7 follow-up: still **open** (owner). Agent part re-run on `main` `5052245` with `tauri build --debug --no-bundle -- --locked` (not launched): the config embedded in the debug binary (`strings`) has exactly the ten §3.5 directives and values and nothing else; `withGlobalTauri` is `false`; the built `dist/` contains no `__TAURI__` reference and no remote origin (the only URL strings are XML namespace URIs, React's error-docs link and a Tailwind banner comment, none loaded). Missing: the **delivered** header read in Web Inspector (Network › document › Content-Security-Policy) and `window.__TAURI__` typed in its console. Needs the owner: Web Inspector is opened by right-click › Inspect, which automation cannot do here (§8); SPEC-0002 AC-19 has the same session in the owner checklist. |
+| AC-7 | ◐ Partly. `Object.isFrozen(Object.prototype)` is `true`. The page rendered normally, and the probe saw no errors after load. The console itself was not inspected (same reason as AC-6). 2026-12-20, O-7 follow-up: still **open** (owner, same Web Inspector session as AC-6 and SPEC-0002 AC-19). Missing: the Console at load showing no CSP violation and no uncaught `TypeError`. |
 | AC-8 | ✅ `__TAURI_INTERNALS__.invoke("plugin:window|close")` rejects with "window.close not allowed. Permissions associated with this command: core:window:allow-close…". |
 | AC-9 | ✅ `bun add typescript@7.1.2` fails with "blocked by minimum-release-age: 604800 seconds"; `typescript@7.0.2` installs. |
 | AC-10 | ✅ `i18n.test.ts`: `pickLocale` cases (pt-BR, pt-PT, pt, mixed case, en-US first, fr, "ptx", empty), translation, placeholders through `t` and through `interpolate`, missing keys, inherited keys (`__proto__`, `constructor`, …). |
@@ -490,3 +490,4 @@ Bundle sizes: release `Breathbar.app` 10.4 MB, debug 31.8 MB. Frontend bundle
 | 2026-12-20 | jsdom range `^31.2` instead of `^31.3`: 31.3.0 (published 2026-12-13T09:27Z) was under 7 days old at install (08:57Z). `t` is the function returned by `createTranslator(locale, catalog?)`; the catalog can be injected for tests | Found during implementation and review |
 | 2026-12-20 | Second review: `skipLibCheck` (verified with tsc), root-relative alias, `.cargo/config.toml` at the root, AC-8 command, app-ACL wording | Second review |
 | 2026-12-20 | Revised after an independent review: tauri.conf.json written out, minimum macOS version, TypeScript range and `types`, React types, log rotation API, CSP checked on `--debug` builds, PR ownership with SPEC-0002/0003, locale source | Review found these gaps before implementation |
+| 2026-12-20 | O-7 follow-up: status set from Done to "In progress (owner checks pending: AC-6, AC-7 …)". AC-6 and AC-7 re-examined: the embedded CSP and the built frontend were re-checked by the agent (§7), but both ACs need Web Inspector, so they stay open for the owner's Web Inspector session (with SPEC-0002 AC-19) | Requirements sweep v1.0: a spec with an open AC must not say Done |

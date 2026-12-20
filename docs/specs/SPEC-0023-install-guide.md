@@ -556,7 +556,7 @@ manual zip + `xattr` path following `README.md`; the one-liner follows
       with alt text.
 - [x] AC-4: `install.sh` is bash 3.2 compatible, < 200 lines, everything in
       `main()`, and passes `check-install-script.sh`.
-- [ ] AC-5: `test-install.sh` passes every case of §3.4 on macos-26 in the Rust
+- [x] AC-5: `test-install.sh` passes every case of §3.4 on macos-26 in the Rust
       job.
 - [x] AC-6: A checksum or signature failure leaves `--dir` exactly as before
       (listing and modification times compared in the test).
@@ -665,7 +665,7 @@ nothing written to `/Applications`, no quarantine removed from a real app.
 | AC-2 | **Pass** | The one-liner is byte-identical in both READMEs (`grep -c` = the same 1 line each), `main` branch URL, read-first variant right after it |
 | AC-3 | Owner (O-2) | Image lines in HTML comments with alt text; shot list `docs/images/readme/SHOTS.md`. en and pt-BR button names written before the shots; O-2 corrects them. 2026-12-20: Gatekeeper shots dropped (§3.11) |
 | AC-4 | **Pass** | `install.sh` 199 lines, run by `/bin/bash` 3.2 in every test, everything in `main()`; `check-install-script.sh` all PASS (negative run on a copy: a top-level `sudo` line fails three checks) |
-| AC-5 | **Pass locally** (23/23); CI run pending | `bash scripts/test-install.sh` on this Mac; added to the Rust job (macos-26). First CI run is this PR's |
+| AC-5 | **Pass** (23/23 locally and in CI) | `bash scripts/test-install.sh` on this Mac; it runs as the last step of the Rust job. 2026-12-20, CI on `main`: run [50695919052](https://github.com/guilhermeeng99/breathbar/actions/runs/50695919052) (head `5052245`, #50), Rust job 156433552418 on image `macos-26-arm64` 20261215.0569.1, step "Run bash scripts/test-install.sh" success with `23 passed, 0 failed` (every §3.4 case listed as PASS). Same result in run [50691533946](https://github.com/guilhermeeng99/breathbar/actions/runs/50691533946) (`6a6995c`, #46), job 156419713737. `install.sh` and `test-install.sh` have not changed since #38 |
 | AC-6 | **Pass** | Corrupt zip, missing zip line, ad-hoc signature, wrong bundle id, missing release, running app, read-only dir: `find … stat -f '%N %m %c %p'` of `--dir` identical before and after |
 | AC-7 | **Pass** | `check-install-script.sh` word check (`sudo eval kill pkill killall osascript`), `pgrep -x -U`; test: a process with the case's own name → "Breathbar is running", none → install passes |
 | AC-8 | **Pass** | Test sources the script with an `https://` base URL and all three hooks set: URL, `CERT_SHA1`, process name, `--proto` unchanged |
@@ -787,3 +787,4 @@ passed); `check-install-script.sh`, `check-readme.sh`, `test-install.sh`
 | 2026-12-20 | Certificate committed (SPEC-0024 owner step) | `CERT_SHA1` set, README "verify" lines shown in both languages; AC-9 re-verified in the configured state |
 | 2026-12-20 | Amendment §3.11: terminal installer leads (macOS 27 Gatekeeper) | Owner's test of `v0.1.0-rc.1`: browser-downloaded DMG and zip are moved to the Trash with no Open Anyway on macOS 27; the installer works. One-liner first, manual zip + `xattr` path, never disable Gatekeeper; new `manual-install` anchor; Gatekeeper shots dropped; AC-1, AC-3, AC-11 and O-2/O-4 amended; DMG kept as an asset (follow-up in §8) |
 | 2026-12-20 | Review fixes to §3.11 | The manual signature step and Verify use `codesign --verify --strict --deep -R='<DR>' … && echo 'signature OK'` (a real check, like `install.sh`), not `codesign -d -r-`, which only prints the stored requirement; `check-readme.sh` requires it. Manual download is `curl -fLO` first (Safari's default unzips and deletes the zip); owner AC-15/O-5 turn off Safari's "Open safe files after downloading" or use Chrome; O-4 confirms the Safari behaviour | Verified review findings |
+| 2026-12-20 | O-7 follow-up: AC-5 ticked from CI on `main` (run 50695919052, Rust job, `23 passed, 0 failed` on macos-26) | Requirements sweep v1.0, agent checks still open |
