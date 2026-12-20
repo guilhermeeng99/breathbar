@@ -236,6 +236,8 @@ pub fn show(app: &AppHandle) {
             },
         );
         apply_frame(app, layout.frame);
+        // SPEC-0022 §3.4: the updater's panel rule (unbounded send, never blocks).
+        crate::updater::notify(app, crate::updater::machine::Msg::PanelWillShow);
 
         let Ok(panel) = app.get_webview_panel(WINDOW_LABEL) else {
             log::error!("panel: not found when showing it");

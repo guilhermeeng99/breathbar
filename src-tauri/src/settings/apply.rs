@@ -12,7 +12,7 @@ use tauri::{AppHandle, Emitter, Manager};
 use super::{Settings, SettingsPatch, SettingsView, effective_locale, file};
 use crate::i18n::{I18n, Locale};
 use crate::notify::NotifyPrefs;
-use crate::{onboarding, settings_window, tray};
+use crate::{onboarding, settings_window, tray, updater};
 
 pub const CHANGED_EVENT: &str = "settings:changed";
 
@@ -193,6 +193,10 @@ fn app_steps(app: &AppHandle, old: &Settings, view: &SettingsView) {
     tray::set_prefs(app, new.tray_display(), view.locale);
     settings_window::on_settings_changed(app, old, new, view.locale);
     onboarding::on_settings_changed(app, old, new, view.locale);
+    // SPEC-0022 §3.4: turning automatic checks on runs the panel rule.
+    if old.auto_check_updates != new.auto_check_updates {
+        updater::notify(app, updater::machine::Msg::PrefsChanged);
+    }
     if let Err(e) = app.emit(CHANGED_EVENT, view) {
         log::error!("settings: could not emit {CHANGED_EVENT}: {e}");
     }

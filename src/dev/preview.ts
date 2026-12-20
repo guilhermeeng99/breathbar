@@ -7,6 +7,7 @@
  *   http://localhost:1420/?window=settings&muted=3   (that many muted apps, SPEC-0015)
  *   http://localhost:1420/?window=onboarding&login=needsApproval   (SPEC-0016)
  *   http://localhost:1420/?fixture=snapshot-scan-ready&lang=pt-BR   (SPEC-0020)
+ *   http://localhost:1420/?update=ready            (SPEC-0022: ready | installing | error | idle | devBuild …)
  * It seeds the settings store as `get_settings` would (SPEC-0013 §3.9).
  */
 import { mockIPC } from "@tauri-apps/api/mocks";
@@ -17,6 +18,7 @@ import type { PanelSnapshot } from "@/lib/ipc";
 import { isLoginState } from "@/lib/login-item";
 import { DEFAULT_SETTINGS, DISPLAY_MODES, type SettingsView } from "@/lib/settings";
 import { isTextSize } from "@/lib/text-size";
+import type { UpdateStatus } from "@/lib/update";
 import { Root } from "@/root";
 import { usePanelStore } from "@/stores/panel-store";
 import { applyDocumentPrefs, followDocumentPrefs, useSettingsStore } from "@/stores/settings-store";
@@ -36,6 +38,7 @@ export async function startPreview(root: HTMLElement) {
   const muted = Math.min(100, Math.max(0, Number(params.get("muted")) || 0));
   const label = ["settings", "onboarding"].find((w) => w === params.get("window")) ?? "main";
   const login = params.get("login");
+  const update = previewUpdate(params.get("update"));
   const view: SettingsView = {
     settings: {
       ...DEFAULT_SETTINGS,
@@ -55,6 +58,7 @@ export async function startPreview(root: HTMLElement) {
     get_app_info: { version: "0.0.0" },
     // SPEC-0020 §3.4: as in Rust's fixture mode, a rescan is `tooSoon`.
     rescan_storage: { startedAtUnix: (snapshot?.atUnix ?? 0) + 1, outcome: "tooSoon" },
+    get_update_status: update,
   };
   mockIPC((cmd) => replies[cmd] ?? null, { shouldMockEvents: true });
   usePanelStore.getState().accept(snapshot);
@@ -63,4 +67,30 @@ export async function startPreview(root: HTMLElement) {
   followDocumentPrefs();
 
   createRoot(root).render(createElement(StrictMode, null, createElement(Root, { label })));
+}
+
+/** The `?update=` status (SPEC-0022 §3.7); default: idle after a successful check. */
+function previewUpdate(name: string | null): UpdateStatus {
+  const version = "1.0.1";
+  switch (name) {
+    case "ready":
+      return { state: "ready", version, installError: false };
+    case "error":
+      return { state: "ready", version, installError: true };
+    case "installing":
+      return { state: "installing", version };
+    case "downloading":
+      return { state: "downloading", version };
+    case "checking":
+      return { state: "checking" };
+    case "failed":
+      return { state: "idle", last: "failed" };
+    case "notBundled":
+    case "translocated":
+    case "devBuild":
+    case "noKey":
+      return { state: "unavailable", why: name };
+    default:
+      return { state: "idle", last: "upToDate" };
+  }
 }

@@ -10,6 +10,7 @@ import { LanguageFieldset } from "./language-fieldset";
 import { NotificationsGroup } from "./notifications-group";
 import { RadioGroup as Group } from "./radio-group";
 import { StorageFieldset } from "./storage-fieldset";
+import { UpdatesGroup } from "./updates-group";
 
 /** `settings_ready` is called once per WebView, also under StrictMode. */
 let readySent = false;
@@ -30,9 +31,10 @@ const D_NOTE_ID = "settings-d-note";
  * The Settings window (SPEC-0013 §3.10, UX §4): display (with the mode C
  * metric and the mode D notch note, SPEC-0017), text size, language,
  * notifications (SPEC-0015), launch at login (SPEC-0016), "Armazenamento"
- * (SPEC-0019 §3.7) and "Sobre" (SPEC-0016). A choice applies at once through
- * the shared save queue (`useSettingsEditor`); the save error line follows
- * the last group that saves through it ("Armazenamento").
+ * (SPEC-0019 §3.7), "Atualizações" (SPEC-0022 §3.7) and "Sobre" (SPEC-0016).
+ * A choice applies at once through the shared save queue
+ * (`useSettingsEditor`); the save error line follows the last group that
+ * saves through it ("Atualizações").
  */
 export function SettingsApp() {
   const t = useT();
@@ -145,6 +147,11 @@ export function SettingsApp() {
           scanNodeModules={shown.scanNodeModules}
           disabled={degraded}
           onToggle={pick}
+        />
+        <UpdatesGroup
+          autoCheck={shown.autoCheckUpdates}
+          disabled={degraded}
+          onAutoCheck={(on) => pick("autoCheckUpdates", on)}
         />
         {alert !== null && (
           <p key={saveFailures} role="alert" className="settings-alert">

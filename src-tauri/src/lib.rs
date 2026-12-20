@@ -27,6 +27,7 @@ mod storage_actions;
 mod storage_scan;
 mod system_links;
 mod tray;
+mod updater;
 
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -103,7 +104,11 @@ fn log_plugin<R: tauri::Runtime>() -> tauri::plugin::TauriPlugin<R> {
 
 /// Entry point shared by the binary (and, in the future, tests).
 pub fn run() {
-    let builder = tauri::Builder::default()
+    // SPEC-0022 §3.3: decided before the builder, so the updater plugin is
+    // registered only with a pubkey (it fails app start without one).
+    let mut context = tauri::generate_context!();
+    let availability = updater::env::prepare(&mut context);
+    let mut builder = tauri::Builder::default()
         .plugin(log_plugin())
         // SPEC-0015 §3.6: notifications from Rust only (the JS API is not granted).
         .plugin(tauri_plugin_notification::init())
@@ -138,10 +143,19 @@ pub fn run() {
             commands::onboarding_ready,
             commands::finish_onboarding,
             storage_actions::reveal_in_finder,
-            storage_actions::rescan_storage
-        ])
-        .setup(|app| {
-            log::info!("Breathbar {} started", env!("CARGO_PKG_VERSION"));
+            storage_actions::rescan_storage,
+            updater::get_update_status,
+            updater::check_for_updates,
+            updater::apply_update
+        ]);
+    if matches!(availability, updater::env::Availability::Enabled { .. }) {
+        // Rust-only: no capability grants `updater:*` (SPEC-0022 §3.5).
+        builder = builder.plugin(tauri_plugin_updater::Builder::new().build());
+    }
+    let builder = builder.setup(move |app| {
+            // The bundle's version (tauri.conf.json, or a `--config` override such
+            // as SPEC-0022's updater-e2e.sh builds), not Cargo's.
+            log::info!("Breathbar {} started", app.package_info().version);
             // SPEC-0016 §3.2: availability is read before anything (SPEC-0015's
             // attribution included) can touch the main bundle. No register call.
             let (login_service, forced_unavailable) = login_item::service::from_env();
@@ -223,6 +237,8 @@ pub fn run() {
             storage_scan::spawn(app.handle(), scan_config)?;
             // SPEC-0019 §3.4: one silent probe in the background.
             privacy::refresh(app.handle(), privacy::Trigger::Launch);
+            // SPEC-0022 §3.3: `Unavailable` starts no thread and no timer.
+            updater::start(app.handle(), availability)?;
             // SPEC-0016 §3.8: last, once the tray and the panel exist.
             // `settings` moved into the managed state (not `Copy` since SPEC-0015).
             onboarding::open_if_first_launch(app.handle(), &settings::apply::get(app.handle()).settings);
@@ -230,7 +246,7 @@ pub fn run() {
         });
 
     let mut app = builder
-        .build(tauri::generate_context!())
+        .build(context)
         .expect("error while building Breathbar");
     // Before run(): tao would otherwise launch as Regular and flash a Dock icon.
     app.set_activation_policy(tauri::ActivationPolicy::Accessory);

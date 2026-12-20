@@ -15,7 +15,7 @@ Pacebar, whose polling lives in JavaScript (see
 | Native APIs | `objc2`, `objc2-foundation`, `objc2-app-kit`, `objc2-service-management`, `libc`, `mach2` | No Swift |
 | Metrics | `sysinfo` (process list, CPU) + direct `sysctl` / `host_statistics64` / `proc_pid_rusage` | see [metrics collection](metrics-collection.md) |
 | Storage scan | `getattrlistbulk`, background QoS ([SPEC-0018](../specs/SPEC-0018-category-scanner.md) §3.2) | see [storage scanning](storage-scanning.md) |
-| Plugins | `tauri-plugin-log`, `-notification`, `-updater`, `-process` | Autostart via `SMAppService`, not the plugin. No `-opener`: System Settings and Activity Monitor open through `system_links.rs` (`NSWorkspace`, a closed list of targets, SPEC-0012). No `-store`: settings are a typed `settings.json` written atomically with `std::fs` (SPEC-0013 §3.2), like the disk history (SPEC-0008) and the scan cache (SPEC-0018); all three use `atomic_file.rs` |
+| Plugins | `tauri-plugin-log`, `-notification`, `-updater` | No `-process`: the updater relaunches with `AppHandle::request_restart` (SPEC-0022 §3.1-6). `-updater` is registered only when the build has a minisign pubkey and runs from a bundle (SPEC-0022 §3.3); no WebView has an `updater:*` permission. Autostart via `SMAppService`, not the plugin. No `-opener`: System Settings and Activity Monitor open through `system_links.rs` (`NSWorkspace`, a closed list of targets, SPEC-0012). No `-store`: settings are a typed `settings.json` written atomically with `std::fs` (SPEC-0013 §3.2), like the disk history (SPEC-0008) and the scan cache (SPEC-0018); all three use `atomic_file.rs` |
 | Frontend | React 19, TypeScript (strict), Tailwind CSS 4, Zustand 5, Base UI / shadcn-style components, lucide icons | |
 | Tooling | Bun, Vite, Vitest + Testing Library, `cargo fmt` / `clippy` / `test` | `rust-toolchain.toml` pinned (sysinfo MSRV 1.95) |
 
@@ -85,6 +85,8 @@ breathbar/
 │   │   ├── quit/             # quit/force quit (SPEC-0014, M4): deny-list, planner and
 │   │   │                     #   state machine (pure), tracker, OS layer (os.rs: the
 │   │   │                     #   only proc_pidinfo/kill/NSRunningApplication caller)
+│   │   ├── updater/          # in-app updater (SPEC-0022, M6): availability (env.rs),
+│   │   │                     #   schedule + state machine (pure), plugin source, thread
 │   │   ├── i18n.rs           # loads ../locales/*.json
 │   │   └── commands.rs       # #[tauri::command] surface
 │   ├── capabilities/main.json
@@ -157,7 +159,7 @@ Thermal and power state changes are event-driven (`NSProcessInfo` notifications)
   `generate_handler!`. Arguments from JS are **camelCase** (Tauri converts them).
 - DTOs: `#[derive(Serialize)] #[serde(rename_all = "camelCase")]`, mirrored by
   TypeScript types in `src/lib/ipc.ts`.
-- Events: `health:update`, `panel:will-show`, `panel:shown`, `panel:hidden`, `settings:changed` (payload `SettingsView`, to every WebView; SPEC-0013).
+- Events: `health:update`, `panel:will-show`, `panel:shown`, `panel:hidden`, `settings:changed` (payload `SettingsView`, to every WebView; SPEC-0013), `update:changed` (payload `UpdateStatus`, to every WebView; SPEC-0022).
 - Capabilities: `capabilities/main.json` (window `main`) and `capabilities/settings.json` (window `settings`); the panel cannot call `set_settings`. Every WebView capability grants `notification:allow-is-permission-granted` only (the plugin's injected script asks it at load); no WebView can post a notification (SPEC-0015 §3.10). Events are unchanged by SPEC-0015.
 
 Initial command surface:
@@ -181,6 +183,8 @@ Initial command surface:
 | `get_login_item` / `set_login_item { enabled }` | `"on"`/`"off"`/`"needsApproval"`/`"unavailable"` read from `SMAppService.mainAppService` (macOS is the source of truth; nothing stored); set rejects with `"signature"`/`"failed"`/`"unavailable"`; event `login-item:changed`. Settings and onboarding windows — M4 (SPEC-0016) |
 | `open_login_items_settings` | System Settings › Login Items (`SMAppService.openSystemSettingsLoginItems`), from the approval note's button — M4 (SPEC-0016) |
 | `get_app_info` / `open_project_page` | The "Sobre" group: `{ version }`, and the repository page opened with `NSWorkspace` (constant URL in Rust). Settings window only — M4 (SPEC-0016) |
+| `get_update_status` | `UpdateStatus` (`{ state: "unavailable", why }`, `idle { last }`, `checking`, `downloading { version }`, `ready { version, installError }`, `installing { version }`); panel on bootstrap and `panel:will-show`, Settings — M6 (SPEC-0022) |
+| `check_for_updates` / `apply_update` | "Procurar agora" (Settings only) and "Reiniciar para atualizar" (panel and Settings; only in `ready`); both reject with `"notReady"` when there is nothing to do. The check, download, verification and install all run in Rust — M6 (SPEC-0022) |
 | `onboarding_ready` / `finish_onboarding { showPanel }` | Show the `onboarding` window after its first render; close it ("Começar" also opens the panel). Closing in any way sets `settings.onboarded` — M4 (SPEC-0016) |
 
 ## Threads and energy
@@ -201,7 +205,10 @@ Initial command surface:
 
 ## Security and privacy
 
-- Strict CSP (no remote origins except the updater endpoint, which Rust calls).
+- Strict CSP with no remote origin. The updater's request is made by Rust
+  (`tauri-plugin-updater`, SPEC-0022), so `connect-src` stays
+  `ipc: http://ipc.localhost`; the only network call is a `GET` of GitHub's
+  `releases/latest/download/latest.json` and the asset it names.
 - No telemetry, no local HTTP server, no analytics plugin
   ([ADR-0005](decisions/0005-no-telemetry.md)).
 - Capabilities file grants only what the windows use.

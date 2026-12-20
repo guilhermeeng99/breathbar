@@ -79,3 +79,20 @@ stands. The exact expected requirement is `expected_dr` in
 `packaging/macos/breathbar-codesign.cer` and checked by
 `scripts/check-signature.sh`. Runbook:
 [code signing](../../process/code-signing.md).
+
+## Note (2026-12-20, SPEC-0022)
+
+Appended after the decision; the decision is unchanged. Facts the in-app
+updater relies on for the third exit criterion ("an update installed by the
+updater opens without a Gatekeeper prompt"):
+- Files Breathbar writes itself carry no `com.apple.quarantine`: the plugin
+  writes with `std::fs`/`tar` and our `Info.plist` has no
+  `LSFileQuarantineEnabled` (only `com.apple.provenance` appears). The
+  swapped-in bundle keeps the same self-signed identity, so TCC grants such as
+  Full Disk Access stay.
+- `requireSignedVersion: true`: the minisign trusted comment must carry
+  `version:<v>` equal to the manifest's version, so a tampered `latest.json`
+  cannot pair a new version number with an older signed package.
+- Still to confirm on real bundles: SPEC-0022 AC-15 (owner, before v1.0.0;
+  includes whether macOS App Management asks to allow Breathbar to modify an
+  app, since a self-signed bundle has no Team ID) and AC-16 (after v1.0.1).

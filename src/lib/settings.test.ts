@@ -23,6 +23,7 @@ const VIEW: SettingsView = {
     onboarded: true,
     scanDownloads: false,
     scanNodeModules: false,
+    autoCheckUpdates: true,
   },
   locale: "en",
   revision: 3,

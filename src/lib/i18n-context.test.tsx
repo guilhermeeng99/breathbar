@@ -40,6 +40,7 @@ describe("LocaleProvider fed by the settings store (SPEC-0013 AC-8)", () => {
       onboarded: false,
       scanDownloads: false,
       scanNodeModules: false,
+      autoCheckUpdates: true,
     };
     receive({ settings: base, locale: "pt-BR", revision: 0 });
     render(<FromStore />);

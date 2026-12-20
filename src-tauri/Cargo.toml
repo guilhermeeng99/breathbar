@@ -27,6 +27,12 @@ log = "0.4"
 base64 = "0.23"
 # Notifications (SPEC-0015 §3.6): plain title + body through NSUserNotificationCenter.
 tauri-plugin-notification = "2.8"
+# In-app updater (SPEC-0022, FR-65): check, minisign-verified download, in-place install.
+tauri-plugin-updater = "2.14"
+
+[dev-dependencies]
+# SPEC-0022 §3.8: the mock runtime for the updater's local mock-server test.
+tauri = { version = "2.13", features = ["tray-icon", "image-png", "test"] }
 
 # AppKit: the non-activating panel and the status item (SPEC-0002).
 [target.'cfg(target_os = "macos")'.dependencies]

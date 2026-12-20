@@ -132,7 +132,8 @@ describe("storage suggestion (AC-12)", () => {
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name }));
     });
-    expect(error).toHaveBeenCalledTimes(1);
+    // The footer's update feed (SPEC-0022) logs the mock's empty reply too.
+    expect(error.mock.calls.filter(([m]) => !String(m).startsWith("get_update_status"))).toHaveLength(1);
     const status = screen
       .getAllByRole("status")
       .find((el) => el.textContent === "Não consegui abrir os Ajustes do Sistema.");

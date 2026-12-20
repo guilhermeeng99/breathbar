@@ -22,7 +22,7 @@ afterEach(() => vi.restoreAllMocks());
 const ready = () => vi.waitFor(() => expect(events.count("panel:hidden")).toBe(1));
 
 const settingsView = (revision: number, locale: SettingsView["locale"]): SettingsView => ({
-  settings: { language: locale, textSize: "normal", displayMode: "a", trayMetric: "memory", notificationsEnabled: true, mutedApps: [], onboarded: false, scanDownloads: false, scanNodeModules: false },
+  settings: { language: locale, textSize: "normal", displayMode: "a", trayMetric: "memory", notificationsEnabled: true, mutedApps: [], onboarded: false, scanDownloads: false, scanNodeModules: false, autoCheckUpdates: true },
   locale,
   revision,
 });

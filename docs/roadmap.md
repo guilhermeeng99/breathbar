@@ -186,7 +186,8 @@ Specs:
   tag-driven CI, aarch64 DMG + zip signed with the project certificate, SHA-256
   checksums, `latest.json`, version-sync check. No notarization (runbook:
   [releasing](process/releasing.md)) — implemented (owner step pending)
-- `SPEC-0022` In-app updater (minisign)
+- [`SPEC-0022`](specs/SPEC-0022-updater.md) In-app updater (minisign) — implemented; owner checks pending
+  (AC-15 answers exit criteria 2 and 3 before v1.0.0)
 - [`SPEC-0023`](specs/SPEC-0023-install-guide.md) Install guide (pt-BR + English) with screenshots of the "Open
   Anyway" step, one-line terminal install script, optional Homebrew tap (Q4)
 

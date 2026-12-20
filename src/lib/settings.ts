@@ -23,6 +23,8 @@ export type Settings = {
   scanDownloads: boolean;
   /** SPEC-0019 §3.7: the `node_modules` opt-in (FR-40). */
   scanNodeModules: boolean;
+  /** SPEC-0022 §3.6: check for and download updates automatically (FR-65). */
+  autoCheckUpdates: boolean;
 };
 /**
  * Mirrors Rust's strict `SettingsPatch` fields (SPEC-0015 §3.7): `mutedApps`
@@ -37,7 +39,8 @@ export type PatchKey =
   | "trayMetric"
   | "notificationsEnabled"
   | "scanDownloads"
-  | "scanNodeModules";
+  | "scanNodeModules"
+  | "autoCheckUpdates";
 export type SettingsPatch = Partial<Pick<Settings, PatchKey>>;
 /** `revision` −1 marks a degraded view (the load failed). */
 export type SettingsView = { settings: Settings; locale: Locale; revision: number };
@@ -52,6 +55,7 @@ export const DEFAULT_SETTINGS: Settings = {
   onboarded: false,
   scanDownloads: false,
   scanNodeModules: false,
+  autoCheckUpdates: true,
 };
 
 export const LANGUAGES: readonly LanguagePref[] = ["system", "pt-BR", "en"];
@@ -78,7 +82,8 @@ function isSettings(value: unknown): value is Settings {
     value.mutedApps.every(isMutedApp) &&
     typeof value.onboarded === "boolean" &&
     typeof value.scanDownloads === "boolean" &&
-    typeof value.scanNodeModules === "boolean"
+    typeof value.scanNodeModules === "boolean" &&
+    typeof value.autoCheckUpdates === "boolean"
   );
 }
 

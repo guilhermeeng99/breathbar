@@ -6,6 +6,57 @@ unblocks. Tick them off in a PR (or tell the agent and it will).
 
 ## Checks on your Mac
 
+### SPEC-0022 (M6 in-app updater), about 45 minutes
+
+The agent ran the unit, mock-server and Vitest tests, AC-9 on a debug bundle
+and a check → download → verify → `ready` run against a local server (spec
+§7). It could not run the signed end-to-end test: the signing identity
+(SPEC-0024) is not set up yet. Every step below uses a throwaway minisign key
+and a server on `127.0.0.1`; nothing reaches GitHub.
+
+- [ ] **AC-14 (after SPEC-0021 is merged):** SPEC-0021's owner step (its
+      AC-10): run `scripts/create-updater-key.sh`, back the key up in your
+      password manager, upload the two minisign secrets to the `signing`
+      environment, add the `v*` tag policy, and let the agent commit
+      `plugins.updater.pubkey` (it then pins the key number in
+      `src-tauri/src/updater/config_tests.rs`, `EXPECTED_KEYNUM`).
+- [ ] **AC-12 / AC-13 (needs the signing identity):** from the repository
+      root, `scripts/updater-e2e.sh`. About 5 minutes: two signed debug builds,
+      then the old 0.0.0 bundle (in a temp folder, never `/Applications`)
+      checks 60 s after launch, downloads, installs itself and relaunches as
+      0.0.1. The script ends with `PASS: AC-12/AC-13 (agent mode)`, the RSS
+      line and `check-signature.sh` output. Note: the relaunch goes through
+      LaunchServices, which does not pass the script's `--env` overrides, so
+      0.0.1 runs for a few seconds with your real settings and history files
+      (read, not rewritten unless they change); the script stops it before
+      the scanner's 120 s launch delay. If a system prompt (App Management,
+      password) appears, do not answer it in this mode: note it; it belongs to
+      AC-15.
+- [ ] **AC-15 (before v1.0.0 is published; M6 exit criteria 2 and 3):** move
+      any `/Applications/Breathbar.app` away, then run
+      `scripts/updater-e2e.sh --owner` and follow its prompts: download the
+      DMG in Safari from the `http://127.0.0.1:<port>/` page it prints, drag
+      Breathbar to Applications, open it and approve it once with **Open
+      Anyway**, grant Full Disk Access, check the storage section reports no
+      hidden places, quit. The script relaunches it; within about a minute
+      click **Reiniciar para atualizar** in the panel footer. Record: any App
+      Management or password prompt during the swap; that 0.0.1 opens with no
+      Gatekeeper prompt (also after quitting and reopening it from Finder);
+      that Full Disk Access is still granted. Then move
+      `/Applications/Breathbar.app` to the Trash and remove its Full Disk
+      Access entry (the script prints these steps; it does neither).
+- [ ] **On screen (any debug run of AC-12/AC-15):** the footer row reads
+      "Versão 0.0.1 pronta." with a blue **Reiniciar para atualizar** above
+      the links; Ajustes › Atualizações shows the switch (on), its hint,
+      **Procurar agora**, and the status line. In a plain
+      `bun tauri build --debug` app the status line reads "Atualizações
+      desligadas nesta versão de desenvolvimento.".
+- [ ] **AC-16 (after v1.0.1 is public):** a v1.0.0 installed from its DMG
+      updates through the real endpoint; v1.0.1 opens with no Gatekeeper
+      prompt and keeps Full Disk Access.
+- [ ] **Decision (non-blocking):** should the onboarding mention the daily
+      update check? Its current sentence stays true (SPEC-0022 §3.10).
+
 ### SPEC-0002, about 5 minutes
 
 - [ ] **Light mode** (and a tinted menu bar if you use one): the glyph is

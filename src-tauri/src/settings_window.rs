@@ -19,18 +19,20 @@ pub const SETTINGS_WIDTH: f64 = 440.0;
 /// its tallest state (mode C with its metric group, the mode D notch note,
 /// the notifications group with 3 muted apps, the "Início de sessão" approval
 /// note and button, SPEC-0019's "Armazenamento" fieldset with its one-line
-/// notes, "Sobre") plus a two-line error line fits with no scrollbar
-/// (SPEC-0013 AC-15, SPEC-0017 AC-10, SPEC-0015 §3.8, SPEC-0016 AC-19,
-/// SPEC-0019 AC-20). Measured in the browser preview at 440 pt with a
-/// one-line error: 1261 / 1563 / 1815 pt (SPEC-0016 §8, merge with SPEC-0015
-/// and SPEC-0019), plus one more line. Taller than most work areas:
+/// notes, SPEC-0022's "Atualizações" in `ready` with its install error,
+/// "Sobre") plus a two-line error line fits with no scrollbar (SPEC-0013
+/// AC-15, SPEC-0017 AC-10, SPEC-0015 §3.8, SPEC-0016 AC-19, SPEC-0019 AC-20,
+/// SPEC-0022 §3.7). Measured in the browser preview at 440 pt with a one-line
+/// error: 1261 / 1563 / 1815 pt (SPEC-0016 §8, merge with SPEC-0015 and
+/// SPEC-0019), plus one more line, plus the "Atualizações" group and its gap
+/// (207 / 261 / 317 pt, SPEC-0022 §8). Taller than most work areas:
 /// `fitted_height` clamps it and the content scrolls (on a 1440x900 screen
 /// with the Dock every size clamps to 772 pt).
 pub fn height_for(size: TextSize) -> f64 {
     match size {
-        TextSize::Normal => 1290.0,
-        TextSize::Large => 1595.0,
-        TextSize::Xlarge => 1850.0,
+        TextSize::Normal => 1500.0,
+        TextSize::Large => 1860.0,
+        TextSize::Xlarge => 2170.0,
     }
 }
 
@@ -221,7 +223,7 @@ mod tests {
     #[test]
     fn tall_screens_get_the_full_height() {
         for size in [TextSize::Normal, TextSize::Large, TextSize::Xlarge] {
-            assert_eq!(fitted_height(size, Some(2_000.0)), height_for(size));
+            assert_eq!(fitted_height(size, Some(3_000.0)), height_for(size));
             assert_eq!(fitted_height(size, None), height_for(size));
         }
     }
@@ -241,7 +243,7 @@ mod tests {
     #[test]
     fn a_tiny_or_bogus_work_area_keeps_a_usable_height() {
         assert_eq!(fitted_height(TextSize::Xlarge, Some(200.0)), MIN_HEIGHT);
-        assert_eq!(fitted_height(TextSize::Large, Some(0.0)), 1595.0);
-        assert_eq!(fitted_height(TextSize::Large, Some(f64::NAN)), 1595.0);
+        assert_eq!(fitted_height(TextSize::Large, Some(0.0)), 1860.0);
+        assert_eq!(fitted_height(TextSize::Large, Some(f64::NAN)), 1860.0);
     }
 }

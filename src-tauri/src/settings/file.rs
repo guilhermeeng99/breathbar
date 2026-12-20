@@ -69,6 +69,7 @@ struct OnDisk<'a> {
     onboarded: bool,
     scan_downloads: bool,
     scan_node_modules: bool,
+    auto_check_updates: bool,
 }
 
 /// PURE. Adds `"version": 1`; field order is fixed (SPEC-0015 §3.7).
@@ -84,6 +85,7 @@ pub fn to_json(s: &Settings) -> String {
         onboarded: s.onboarded,
         scan_downloads: s.scan_downloads,
         scan_node_modules: s.scan_node_modules,
+        auto_check_updates: s.auto_check_updates,
     };
     serde_json::to_string(&on_disk).expect("settings always serialise")
 }
