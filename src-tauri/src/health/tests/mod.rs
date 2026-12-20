@@ -15,7 +15,7 @@ use std::time::{Duration, Instant};
 
 use super::forecast::Forecast;
 use super::{HealthEngine, HealthReport, Level, ReasonKind};
-use crate::processes::{AppUsage, ProcessSnapshot};
+use crate::processes::{AppUsage, ProcUsage, ProcessSnapshot};
 use crate::sampler::{CpuSample, DiskSample, MemorySample, PressureLevel, Sample, ThermalState};
 
 pub const GB: u64 = 1_000 * 1_000 * 1_000;
@@ -71,6 +71,12 @@ pub fn app(key: &str, name: &str, pid: i32, memory_bytes: u64, cpu_pct: f32) -> 
         memory_bytes,
         cpu_pct,
         own_row: key.starts_with("own:"),
+        processes: vec![ProcUsage {
+            pid,
+            name: name.into(),
+            memory_bytes,
+            cpu_pct,
+        }],
     }
 }
 

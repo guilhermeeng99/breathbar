@@ -3,6 +3,45 @@
     "name": "Breathbar",
     "system": "macOS (system)"
   },
+  "apps": {
+    "title": "Using the most",
+    "switch": {
+      "label": "Show by",
+      "memory": "Memory",
+      "cpu": "Processor"
+    },
+    "cpu": {
+      "low": "Low",
+      "medium": "Medium",
+      "high": "High"
+    },
+    "value": {
+      "cpu": "{level} · {pct}",
+      "about": "about {value}"
+    },
+    "others": "Other apps",
+    "othersCount": {
+      "one": "1 other app",
+      "other": "{count} other apps"
+    },
+    "system": {
+      "unmeasured": "not measured right now"
+    },
+    "systemNote": "macOS processes Breathbar can't measure one by one. The value is approximate.",
+    "meter": {
+      "memory": "{size}, {pct} of memory",
+      "cpu": "{pct} of the processor"
+    },
+    "processes": {
+      "label": "{app} processes",
+      "more": {
+        "one": "and 1 more process",
+        "other": "and {count} more processes"
+      }
+    },
+    "pending": "Measuring apps…",
+    "unavailable": "Couldn't list the apps right now."
+  },
   "panel": {
     "loading": "Reading your Mac's data…",
     "error": "I couldn't read the data right now. I'll try again in a moment.",

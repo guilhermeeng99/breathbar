@@ -7,6 +7,13 @@ All notable user-facing changes. Format based on
 ## [Unreleased]
 
 ### Added
+- Top apps (SPEC-0011): the panel's "Quem mais usa" section lists the five apps
+  using the most memory or processor, each with its own icon, a bar and one
+  plain value ("6,1 GB", "Alto · 45%"), then "Outros apps" and "macOS
+  (sistema)". The Memória/Processador switch starts on whatever the verdict is
+  about, the list stays still while your pointer or keyboard is in it, and an
+  app with helper processes expands to show them (up to 10). Icons are read
+  only when the panel asks for them.
 - Verdict and reasons (SPEC-0010): the top of the panel now says why the Mac
   feels the way it does. Next to the big word comes one plain sentence ("Falta
   memória: o Mac está usando o disco como memória extra.") and how long it has

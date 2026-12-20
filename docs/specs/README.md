@@ -16,7 +16,7 @@ milestone are listed in the [roadmap](../roadmap.md).
 | [SPEC-0008](SPEC-0008-disk-forecast.md) | Disk forecast | M2 | Done |
 | [SPEC-0009](SPEC-0009-panel-shell-and-tokens.md) | Panel shell and design tokens | M3 | In progress (owner checks pending) |
 | [SPEC-0010](SPEC-0010-verdict-and-reasons.md) | Verdict card and reasons | M3 | In progress (owner checks pending) |
-| [SPEC-0011](SPEC-0011-top-apps.md) | Top apps | M3 | Approved |
+| [SPEC-0011](SPEC-0011-top-apps.md) | Top apps | M3 | In progress (owner checks pending) |
 | [SPEC-0012](SPEC-0012-storage-summary.md) | Storage summary | M3 | Approved |
 | [SPEC-0013](SPEC-0013-settings-window.md) | Settings window v1 | M3 | Approved |
 | [SPEC-0014](SPEC-0014-quit-and-force-quit.md) | Quit and force quit | M4 | Approved |

@@ -109,6 +109,24 @@ clicking the menu bar icon.
       then Accessibility › Display › Increase contrast and Reduce motion on.
       The card, its border, the heading and the Quit button read well in each.
 
+### SPEC-0011 (M3 top apps), about 15 minutes
+
+Same debug build as SPEC-0009. Open the panel; "Quem mais usa" is the third
+section.
+
+- [ ] **AC-15, accuracy:** expand two of the top memory rows and compare each
+      process's value with Activity Monitor › Memory (same names); within
+      ± 10%.
+- [ ] **AC-20, VoiceOver** (Cmd-F5): the heading "Quem mais usa"; the switch
+      ("Mostrar por, Memória, selected"); a row button read as the app name and
+      "collapsed"; its meter ("6,1 gigabytes, 38% da memória"); "expanded"
+      after Enter; the "macOS (sistema)" note.
+- [ ] **AC-21, look and feel:** bars, icons and the selected segment in light
+      and dark, with Increase contrast on (2 px border on the selected
+      segment) and with Reduce motion on (no bar or expand animation).
+- [ ] **AC-11, tooltip:** hover a truncated name ("Google Chro…") for 2 s; the
+      full name shows. If it does not, tell the agent (the §6 fallback puts the
+      full name in the expanded list).
 ### SPEC-0010 (M3 verdict and reasons), about 15 minutes
 
 Build once: `bun tauri build --debug`, then

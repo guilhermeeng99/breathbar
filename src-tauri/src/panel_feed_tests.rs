@@ -184,3 +184,20 @@ fn invalid_fixture_file_is_an_error() {
     assert!(read_fixture(&dir.join("missing.json")).is_err());
     std::fs::remove_dir_all(&dir).unwrap();
 }
+
+/// SPEC-0011 §3.3: a failed process sampler reaches both paths as `unavailable`.
+#[test]
+fn processes_unavailable_reaches_both_paths() {
+    use crate::panel_dto::apps::AppsDto;
+    let (mut state, report) = ok_state();
+    state.processes = None;
+    state.processes_unavailable = true;
+    let seq = rec(&mut state, &report);
+    assert_eq!(
+        snapshot_for(None, None, &state).unwrap().apps,
+        AppsDto::Unavailable
+    );
+    let sink = FakeSink::default();
+    emit_live(true, false, None, &state, &report, seq, &sink);
+    assert_eq!(sink.0.borrow()[0].apps, AppsDto::Unavailable);
+}

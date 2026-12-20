@@ -5,9 +5,9 @@
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
-use super::AppUsage;
 use super::hosts::is_dev_host;
 use super::paths::{file_name, in_xpc_bundle, is_inside, main_bundle, outermost_app};
+use super::{AppUsage, ProcUsage};
 
 /// Hops of the parent-chain fallback (§3.4 step 1).
 const MAX_PPID_HOPS: usize = 32;
@@ -204,12 +204,19 @@ pub fn group(
                 memory_bytes: 0,
                 cpu_pct: 0.0,
                 own_row: row.own_row,
+                processes: Vec::new(),
             };
             (usage, 0.0)
         });
         usage.pids.push(p.pid);
         usage.memory_bytes = usage.memory_bytes.saturating_add(bytes);
         *raw += p.cpu_raw.max(0.0);
+        usage.processes.push(ProcUsage {
+            pid: p.pid,
+            name: p.path.as_deref().map_or_else(|| p.name.clone(), file_name),
+            memory_bytes: bytes,
+            cpu_pct: p.cpu_raw.max(0.0),
+        });
     }
     let cpus = logical_cpus.max(1) as f32;
     let mut apps: Vec<AppUsage> = rows
@@ -217,6 +224,10 @@ pub fn group(
         .map(|(mut usage, raw)| {
             usage.cpu_pct = (raw / cpus).clamp(0.0, 100.0);
             usage.pids.sort_unstable();
+            for proc_ in &mut usage.processes {
+                proc_.cpu_pct = (proc_.cpu_pct / cpus).clamp(0.0, 100.0);
+            }
+            usage.processes.sort_by(proc_order);
             usage
         })
         .collect();
@@ -248,6 +259,14 @@ pub fn by_memory(a: &AppUsage, b: &AppUsage) -> std::cmp::Ordering {
         .cmp(&a.memory_bytes)
         .then(b.cpu_pct.total_cmp(&a.cpu_pct))
         .then_with(|| a.key.cmp(&b.key))
+}
+
+/// A row's processes (SPEC-0011 §3.2): memory desc, CPU desc, pid asc.
+pub fn proc_order(a: &ProcUsage, b: &ProcUsage) -> std::cmp::Ordering {
+    b.memory_bytes
+        .cmp(&a.memory_bytes)
+        .then(b.cpu_pct.total_cmp(&a.cpu_pct))
+        .then(a.pid.cmp(&b.pid))
 }
 
 /// CPU desc, then memory desc, then key asc.

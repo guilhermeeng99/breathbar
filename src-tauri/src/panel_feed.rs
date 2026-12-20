@@ -66,7 +66,7 @@ pub fn emit_live(
     };
     let procs = state.processes.as_ref();
     let shown = shown_report(forced, report, procs);
-    let snap = panel_dto::build(sample, procs, &shown, seq);
+    let snap = panel_dto::build(sample, procs, state.processes_unavailable, &shown, seq);
     match sink.send(&snap) {
         Ok(()) => {
             log::debug!("panel: health:update seq={seq} apps={}", snap.app_rows());
@@ -100,6 +100,7 @@ pub fn snapshot_for(
     Some(panel_dto::build(
         &source.sample,
         procs,
+        state.processes_unavailable,
         &shown,
         state.panel_seq,
     ))
@@ -119,6 +120,7 @@ pub fn get_snapshot(app: &AppHandle, shared: &SharedAppState) -> Option<PanelSna
             health: guard.health.clone(),
             panel_seq: guard.panel_seq,
             panel_source: guard.panel_source.clone(),
+            processes_unavailable: guard.processes_unavailable,
             ..AppState::default()
         }
     };

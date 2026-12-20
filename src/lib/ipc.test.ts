@@ -8,6 +8,12 @@ describe("isPanelSnapshot", () => {
     expect(isPanelSnapshot(value)).toBe(true);
   });
 
+  it("accepts an unavailable apps status (SPEC-0011)", () => {
+    expect(isPanelSnapshot({ ...fixtures["snapshot-ok"], apps: { status: "unavailable" } })).toBe(
+      true,
+    );
+  });
+
   it.each([
     ["null", null],
     ["no seq", { ...fixtures["snapshot-ok"], seq: "1" }],
@@ -15,6 +21,10 @@ describe("isPanelSnapshot", () => {
     ["no reasons", { ...fixtures["snapshot-ok"], health: { verdict: "ok", sinceUnix: 1 } }],
     ["unknown apps status", { ...fixtures["snapshot-ok"], apps: { status: "later" } }],
     ["ready without rows", { ...fixtures["snapshot-ok"], apps: { status: "ready" } }],
+    [
+      "ready without orders",
+      { ...fixtures["snapshot-ok"], apps: { status: "ready", rows: [], systemBucketBytes: 0 } },
+    ],
   ])("rejects %s", (_, value) => {
     expect(isPanelSnapshot(value)).toBe(false);
   });

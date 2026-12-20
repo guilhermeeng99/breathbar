@@ -289,3 +289,48 @@ fn top_helpers_with_fewer_than_five_apps() {
 
 #[path = "host_tests.rs"]
 mod host_cases;
+
+/// SPEC-0011 AC-1: per-process rows are sorted, match `pids` and sum to the row.
+#[test]
+fn process_rows_are_sorted_named_and_sum_to_the_row() {
+    let mut procs = chrome_like(|_| Responsible::Pid(100));
+    procs[0].footprint = Footprint::Read(5 * MB);
+    procs[1].footprint = Footprint::Read(40 * MB);
+    procs[2].footprint = Footprint::Read(5 * MB);
+    procs[2].cpu_raw = 50.0;
+    let mut nameless = proc_(103, "", Responsible::Unknown);
+    nameless.name = "worker".into();
+    nameless.footprint = Footprint::Read(5 * MB);
+    procs.push(nameless);
+    let (apps, _) = run(&procs);
+    for app in &apps {
+        let mut pids: Vec<i32> = app.processes.iter().map(|p| p.pid).collect();
+        pids.sort_unstable();
+        assert_eq!(pids, app.pids, "{}", app.key);
+        let sum: u64 = app.processes.iter().map(|p| p.memory_bytes).sum();
+        assert_eq!(sum, app.memory_bytes, "{}", app.key);
+        assert!(
+            app.processes
+                .windows(2)
+                .all(|w| super::group::proc_order(&w[0], &w[1]).is_lt())
+        );
+    }
+    let chrome = row_of(&apps, 101);
+    let order: Vec<(i32, &str)> = chrome
+        .processes
+        .iter()
+        .map(|p| (p.pid, p.name.as_str()))
+        .collect();
+    assert_eq!(
+        order,
+        vec![
+            (101, "Google Chrome Helper (Renderer)"),
+            (102, "Google Chrome Helper (GPU)"),
+            (100, "Google Chrome"),
+        ]
+    );
+    // 50% of one core on 10 logical CPUs.
+    assert!((chrome.processes[1].cpu_pct - 5.0).abs() < 1e-4);
+    let standalone = row_of(&apps, 103);
+    assert_eq!(standalone.processes[0].name, "worker");
+}

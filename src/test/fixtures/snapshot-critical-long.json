@@ -70,244 +70,705 @@
         "key": "exe:/usr/local/bin/google-chrome",
         "name": "Google Chrome",
         "memoryBytes": 4194304000,
-        "cpuPct": 0.0
+        "cpuPct": 0.0,
+        "hasIcon": false,
+        "processCount": 3,
+        "processes": [
+          {
+            "pid": 501,
+            "name": "Google Chrome Helper (Renderer)",
+            "memoryBytes": 2097152000,
+            "cpuPct": 0.0
+          },
+          {
+            "pid": 500,
+            "name": "Google Chrome",
+            "memoryBytes": 1048576000,
+            "cpuPct": 0.0
+          },
+          {
+            "pid": 502,
+            "name": "Google Chrome Helper (GPU)",
+            "memoryBytes": 1048576000,
+            "cpuPct": 0.0
+          }
+        ]
       },
       {
         "key": "com.example.visualstudiocode",
         "name": "Visual Studio Code",
         "memoryBytes": 4094689280,
-        "cpuPct": 1.5
+        "cpuPct": 1.5,
+        "hasIcon": true,
+        "processCount": 1,
+        "processes": [
+          {
+            "pid": 507,
+            "name": "Visual Studio Code",
+            "memoryBytes": 4094689280,
+            "cpuPct": 1.5
+          }
+        ]
       },
       {
         "key": "com.example.adobecreativecloudhelperservicewithaverylongname",
         "name": "Adobe Creative Cloud Helper Service With A Very Long Name",
         "memoryBytes": 3995074560,
-        "cpuPct": 3.25
+        "cpuPct": 3.25,
+        "hasIcon": true,
+        "processCount": 1,
+        "processes": [
+          {
+            "pid": 514,
+            "name": "Adobe Creative Cloud Helper Service With A Very Long Name",
+            "memoryBytes": 3995074560,
+            "cpuPct": 3.25
+          }
+        ]
       },
       {
         "key": "com.example.spotify",
         "name": "Spotify",
         "memoryBytes": 3895459840,
-        "cpuPct": 12.5
+        "cpuPct": 12.5,
+        "hasIcon": true,
+        "processCount": 1,
+        "processes": [
+          {
+            "pid": 521,
+            "name": "Spotify",
+            "memoryBytes": 3895459840,
+            "cpuPct": 12.5
+          }
+        ]
       },
       {
         "key": "com.example.xcode",
         "name": "Xcode",
         "memoryBytes": 3795845120,
-        "cpuPct": 0.5
+        "cpuPct": 0.5,
+        "hasIcon": true,
+        "processCount": 1,
+        "processes": [
+          {
+            "pid": 528,
+            "name": "Xcode",
+            "memoryBytes": 3795845120,
+            "cpuPct": 0.5
+          }
+        ]
       },
       {
         "key": "exe:/usr/local/bin/safari",
         "name": "Safari",
         "memoryBytes": 3696230400,
-        "cpuPct": 0.0
+        "cpuPct": 0.0,
+        "hasIcon": false,
+        "processCount": 1,
+        "processes": [
+          {
+            "pid": 535,
+            "name": "Safari",
+            "memoryBytes": 3696230400,
+            "cpuPct": 0.0
+          }
+        ]
       },
       {
         "key": "com.example.mail",
         "name": "Mail",
         "memoryBytes": 3596615680,
-        "cpuPct": 1.5
+        "cpuPct": 1.5,
+        "hasIcon": true,
+        "processCount": 1,
+        "processes": [
+          {
+            "pid": 542,
+            "name": "Mail",
+            "memoryBytes": 3596615680,
+            "cpuPct": 1.5
+          }
+        ]
       },
       {
         "key": "com.example.finder",
         "name": "Finder",
         "memoryBytes": 3497000960,
-        "cpuPct": 3.25
+        "cpuPct": 3.25,
+        "hasIcon": true,
+        "processCount": 1,
+        "processes": [
+          {
+            "pid": 549,
+            "name": "Finder",
+            "memoryBytes": 3497000960,
+            "cpuPct": 3.25
+          }
+        ]
       },
       {
         "key": "com.example.microsoftteams",
         "name": "Microsoft Teams",
         "memoryBytes": 3397386240,
-        "cpuPct": 12.5
+        "cpuPct": 12.5,
+        "hasIcon": true,
+        "processCount": 1,
+        "processes": [
+          {
+            "pid": 556,
+            "name": "Microsoft Teams",
+            "memoryBytes": 3397386240,
+            "cpuPct": 12.5
+          }
+        ]
       },
       {
         "key": "com.example.zoom",
         "name": "Zoom",
         "memoryBytes": 3297771520,
-        "cpuPct": 0.5
+        "cpuPct": 0.5,
+        "hasIcon": true,
+        "processCount": 1,
+        "processes": [
+          {
+            "pid": 563,
+            "name": "Zoom",
+            "memoryBytes": 3297771520,
+            "cpuPct": 0.5
+          }
+        ]
       },
       {
         "key": "exe:/usr/local/bin/notion",
         "name": "Notion",
         "memoryBytes": 3198156800,
-        "cpuPct": 0.0
+        "cpuPct": 0.0,
+        "hasIcon": false,
+        "processCount": 1,
+        "processes": [
+          {
+            "pid": 570,
+            "name": "Notion",
+            "memoryBytes": 3198156800,
+            "cpuPct": 0.0
+          }
+        ]
       },
       {
         "key": "com.example.figma",
         "name": "Figma",
         "memoryBytes": 3098542080,
-        "cpuPct": 1.5
+        "cpuPct": 1.5,
+        "hasIcon": true,
+        "processCount": 1,
+        "processes": [
+          {
+            "pid": 577,
+            "name": "Figma",
+            "memoryBytes": 3098542080,
+            "cpuPct": 1.5
+          }
+        ]
       },
       {
         "key": "com.example.dockerdesktop",
         "name": "Docker Desktop",
         "memoryBytes": 2998927360,
-        "cpuPct": 3.25
+        "cpuPct": 3.25,
+        "hasIcon": true,
+        "processCount": 1,
+        "processes": [
+          {
+            "pid": 584,
+            "name": "Docker Desktop",
+            "memoryBytes": 2998927360,
+            "cpuPct": 3.25
+          }
+        ]
       },
       {
         "key": "com.example.terminal",
         "name": "Terminal",
         "memoryBytes": 2899312640,
-        "cpuPct": 12.5
+        "cpuPct": 12.5,
+        "hasIcon": true,
+        "processCount": 1,
+        "processes": [
+          {
+            "pid": 591,
+            "name": "Terminal",
+            "memoryBytes": 2899312640,
+            "cpuPct": 12.5
+          }
+        ]
       },
       {
         "key": "com.example.messages",
         "name": "Messages",
         "memoryBytes": 2799697920,
-        "cpuPct": 0.5
+        "cpuPct": 0.5,
+        "hasIcon": true,
+        "processCount": 1,
+        "processes": [
+          {
+            "pid": 598,
+            "name": "Messages",
+            "memoryBytes": 2799697920,
+            "cpuPct": 0.5
+          }
+        ]
       },
       {
         "key": "exe:/usr/local/bin/photos",
         "name": "Photos",
         "memoryBytes": 2700083200,
-        "cpuPct": 0.0
+        "cpuPct": 0.0,
+        "hasIcon": false,
+        "processCount": 1,
+        "processes": [
+          {
+            "pid": 605,
+            "name": "Photos",
+            "memoryBytes": 2700083200,
+            "cpuPct": 0.0
+          }
+        ]
       },
       {
         "key": "com.example.music",
         "name": "Music",
         "memoryBytes": 2600468480,
-        "cpuPct": 1.5
+        "cpuPct": 1.5,
+        "hasIcon": true,
+        "processCount": 1,
+        "processes": [
+          {
+            "pid": 612,
+            "name": "Music",
+            "memoryBytes": 2600468480,
+            "cpuPct": 1.5
+          }
+        ]
       },
       {
         "key": "com.example.preview",
         "name": "Preview",
         "memoryBytes": 2500853760,
-        "cpuPct": 3.25
+        "cpuPct": 3.25,
+        "hasIcon": true,
+        "processCount": 1,
+        "processes": [
+          {
+            "pid": 619,
+            "name": "Preview",
+            "memoryBytes": 2500853760,
+            "cpuPct": 3.25
+          }
+        ]
       },
       {
         "key": "com.example.calendar",
         "name": "Calendar",
         "memoryBytes": 2401239040,
-        "cpuPct": 12.5
+        "cpuPct": 12.5,
+        "hasIcon": true,
+        "processCount": 1,
+        "processes": [
+          {
+            "pid": 626,
+            "name": "Calendar",
+            "memoryBytes": 2401239040,
+            "cpuPct": 12.5
+          }
+        ]
       },
       {
         "key": "com.example.notes",
         "name": "Notes",
         "memoryBytes": 2301624320,
-        "cpuPct": 0.5
+        "cpuPct": 0.5,
+        "hasIcon": true,
+        "processCount": 1,
+        "processes": [
+          {
+            "pid": 633,
+            "name": "Notes",
+            "memoryBytes": 2301624320,
+            "cpuPct": 0.5
+          }
+        ]
       },
       {
         "key": "exe:/usr/local/bin/discord",
         "name": "Discord",
         "memoryBytes": 2202009600,
-        "cpuPct": 25.5
+        "cpuPct": 25.5,
+        "hasIcon": false,
+        "processCount": 1,
+        "processes": [
+          {
+            "pid": 640,
+            "name": "Discord",
+            "memoryBytes": 2202009600,
+            "cpuPct": 25.5
+          }
+        ]
       },
       {
         "key": "com.example.obsidian",
         "name": "Obsidian",
         "memoryBytes": 2102394880,
-        "cpuPct": 40.0
+        "cpuPct": 40.0,
+        "hasIcon": true,
+        "processCount": 1,
+        "processes": [
+          {
+            "pid": 647,
+            "name": "Obsidian",
+            "memoryBytes": 2102394880,
+            "cpuPct": 40.0
+          }
+        ]
       },
       {
         "key": "com.example.postman",
         "name": "Postman",
         "memoryBytes": 2002780160,
-        "cpuPct": 8.75
+        "cpuPct": 8.75,
+        "hasIcon": true,
+        "processCount": 1,
+        "processes": [
+          {
+            "pid": 654,
+            "name": "Postman",
+            "memoryBytes": 2002780160,
+            "cpuPct": 8.75
+          }
+        ]
       },
       {
         "key": "com.example.telegram",
         "name": "Telegram",
         "memoryBytes": 1903165440,
-        "cpuPct": 15.0
+        "cpuPct": 15.0,
+        "hasIcon": true,
+        "processCount": 1,
+        "processes": [
+          {
+            "pid": 661,
+            "name": "Telegram",
+            "memoryBytes": 1903165440,
+            "cpuPct": 15.0
+          }
+        ]
       },
       {
         "key": "com.example.whatsapp",
         "name": "WhatsApp",
         "memoryBytes": 1803550720,
-        "cpuPct": 60.25
+        "cpuPct": 60.25,
+        "hasIcon": true,
+        "processCount": 1,
+        "processes": [
+          {
+            "pid": 668,
+            "name": "WhatsApp",
+            "memoryBytes": 1803550720,
+            "cpuPct": 60.25
+          }
+        ]
       },
       {
         "key": "exe:/usr/local/bin/signal",
         "name": "Signal",
         "memoryBytes": 1703936000,
-        "cpuPct": 5.5
+        "cpuPct": 5.5,
+        "hasIcon": false,
+        "processCount": 1,
+        "processes": [
+          {
+            "pid": 675,
+            "name": "Signal",
+            "memoryBytes": 1703936000,
+            "cpuPct": 5.5
+          }
+        ]
       },
       {
         "key": "com.example.firefox",
         "name": "Firefox",
         "memoryBytes": 1604321280,
-        "cpuPct": 7.25
+        "cpuPct": 7.25,
+        "hasIcon": true,
+        "processCount": 1,
+        "processes": [
+          {
+            "pid": 682,
+            "name": "Firefox",
+            "memoryBytes": 1604321280,
+            "cpuPct": 7.25
+          }
+        ]
       },
       {
         "key": "com.example.arc",
         "name": "Arc",
         "memoryBytes": 1504706560,
-        "cpuPct": 9.5
+        "cpuPct": 9.5,
+        "hasIcon": true,
+        "processCount": 1,
+        "processes": [
+          {
+            "pid": 689,
+            "name": "Arc",
+            "memoryBytes": 1504706560,
+            "cpuPct": 9.5
+          }
+        ]
       },
       {
         "key": "com.example.1password",
         "name": "1Password",
         "memoryBytes": 1405091840,
-        "cpuPct": 11.0
+        "cpuPct": 11.0,
+        "hasIcon": true,
+        "processCount": 1,
+        "processes": [
+          {
+            "pid": 696,
+            "name": "1Password",
+            "memoryBytes": 1405091840,
+            "cpuPct": 11.0
+          }
+        ]
       },
       {
         "key": "com.example.raycast",
         "name": "Raycast",
         "memoryBytes": 1305477120,
-        "cpuPct": 13.75
+        "cpuPct": 13.75,
+        "hasIcon": true,
+        "processCount": 1,
+        "processes": [
+          {
+            "pid": 703,
+            "name": "Raycast",
+            "memoryBytes": 1305477120,
+            "cpuPct": 13.75
+          }
+        ]
       },
       {
         "key": "exe:/usr/local/bin/iterm2",
         "name": "iTerm2",
         "memoryBytes": 1205862400,
-        "cpuPct": 6.0
+        "cpuPct": 6.0,
+        "hasIcon": false,
+        "processCount": 1,
+        "processes": [
+          {
+            "pid": 710,
+            "name": "iTerm2",
+            "memoryBytes": 1205862400,
+            "cpuPct": 6.0
+          }
+        ]
       },
       {
         "key": "com.example.tableplus",
         "name": "TablePlus",
         "memoryBytes": 1106247680,
-        "cpuPct": 4.5
+        "cpuPct": 4.5,
+        "hasIcon": true,
+        "processCount": 1,
+        "processes": [
+          {
+            "pid": 717,
+            "name": "TablePlus",
+            "memoryBytes": 1106247680,
+            "cpuPct": 4.5
+          }
+        ]
       },
       {
         "key": "com.example.sketch",
         "name": "Sketch",
         "memoryBytes": 1006632960,
-        "cpuPct": 2.25
+        "cpuPct": 2.25,
+        "hasIcon": true,
+        "processCount": 1,
+        "processes": [
+          {
+            "pid": 724,
+            "name": "Sketch",
+            "memoryBytes": 1006632960,
+            "cpuPct": 2.25
+          }
+        ]
       },
       {
         "key": "com.example.pages",
         "name": "Pages",
         "memoryBytes": 907018240,
-        "cpuPct": 18.0
+        "cpuPct": 18.0,
+        "hasIcon": true,
+        "processCount": 1,
+        "processes": [
+          {
+            "pid": 731,
+            "name": "Pages",
+            "memoryBytes": 907018240,
+            "cpuPct": 18.0
+          }
+        ]
       },
       {
         "key": "com.example.numbers",
         "name": "Numbers",
         "memoryBytes": 807403520,
-        "cpuPct": 22.5
+        "cpuPct": 22.5,
+        "hasIcon": true,
+        "processCount": 1,
+        "processes": [
+          {
+            "pid": 738,
+            "name": "Numbers",
+            "memoryBytes": 807403520,
+            "cpuPct": 22.5
+          }
+        ]
       },
       {
         "key": "exe:/usr/local/bin/keynote",
         "name": "Keynote",
         "memoryBytes": 707788800,
-        "cpuPct": 30.0
+        "cpuPct": 30.0,
+        "hasIcon": false,
+        "processCount": 1,
+        "processes": [
+          {
+            "pid": 745,
+            "name": "Keynote",
+            "memoryBytes": 707788800,
+            "cpuPct": 30.0
+          }
+        ]
       },
       {
         "key": "com.example.books",
         "name": "Books",
         "memoryBytes": 608174080,
-        "cpuPct": 35.5
+        "cpuPct": 35.5,
+        "hasIcon": true,
+        "processCount": 1,
+        "processes": [
+          {
+            "pid": 752,
+            "name": "Books",
+            "memoryBytes": 608174080,
+            "cpuPct": 35.5
+          }
+        ]
       },
       {
         "key": "com.example.maps",
         "name": "Maps",
         "memoryBytes": 508559360,
-        "cpuPct": 45.0
+        "cpuPct": 45.0,
+        "hasIcon": true,
+        "processCount": 1,
+        "processes": [
+          {
+            "pid": 759,
+            "name": "Maps",
+            "memoryBytes": 508559360,
+            "cpuPct": 45.0
+          }
+        ]
       },
       {
         "key": "com.example.podcasts",
         "name": "Podcasts",
         "memoryBytes": 408944640,
-        "cpuPct": 50.0
+        "cpuPct": 50.0,
+        "hasIcon": true,
+        "processCount": 1,
+        "processes": [
+          {
+            "pid": 766,
+            "name": "Podcasts",
+            "memoryBytes": 408944640,
+            "cpuPct": 50.0
+          }
+        ]
       },
       {
         "key": "com.example.reminders",
         "name": "Reminders",
         "memoryBytes": 309329920,
-        "cpuPct": 55.25
+        "cpuPct": 55.25,
+        "hasIcon": true,
+        "processCount": 1,
+        "processes": [
+          {
+            "pid": 773,
+            "name": "Reminders",
+            "memoryBytes": 309329920,
+            "cpuPct": 55.25
+          }
+        ]
       }
     ],
-    "systemBucketBytes": 5452595200
+    "systemBucketBytes": 5452595200,
+    "memoryOrder": [
+      "exe:/usr/local/bin/google-chrome",
+      "com.example.visualstudiocode",
+      "com.example.adobecreativecloudhelperservicewithaverylongname",
+      "com.example.spotify",
+      "com.example.xcode",
+      "exe:/usr/local/bin/safari",
+      "com.example.mail",
+      "com.example.finder",
+      "com.example.microsoftteams",
+      "com.example.zoom",
+      "exe:/usr/local/bin/notion",
+      "com.example.figma",
+      "com.example.dockerdesktop",
+      "com.example.terminal",
+      "com.example.messages",
+      "exe:/usr/local/bin/photos",
+      "com.example.music",
+      "com.example.preview",
+      "com.example.calendar",
+      "com.example.notes"
+    ],
+    "cpuOrder": [
+      "com.example.whatsapp",
+      "com.example.reminders",
+      "com.example.podcasts",
+      "com.example.maps",
+      "com.example.obsidian",
+      "com.example.books",
+      "exe:/usr/local/bin/keynote",
+      "exe:/usr/local/bin/discord",
+      "com.example.numbers",
+      "com.example.pages",
+      "com.example.telegram",
+      "com.example.raycast",
+      "com.example.spotify",
+      "com.example.microsoftteams",
+      "com.example.terminal",
+      "com.example.calendar",
+      "com.example.1password",
+      "com.example.arc",
+      "com.example.postman",
+      "com.example.firefox"
+    ],
+    "appCount": 52,
+    "totalMemoryBytes": 93293903872,
+    "totalCpuPct": 543.75,
+    "systemBucketCpuPct": 12.25,
+    "ramBytes": 17179869184
   },
   "storage": {
     "capacity": 494384795648,

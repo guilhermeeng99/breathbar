@@ -59,21 +59,48 @@ export type ReasonDto = {
   culprits: CulpritDto[];
 };
 
+/** One process of an app row (SPEC-0011 §3.3). */
+export type ProcessRowDto = {
+  pid: number;
+  name: string;
+  memoryBytes: number;
+  cpuPct: number;
+};
+
 /** `panel_dto/apps.rs`, owned by SPEC-0011. */
 export type AppRowDto = {
   key: string;
   name: string;
   memoryBytes: number;
   cpuPct: number;
+  /** A bundle app: `get_app_icons` can render its icon. */
+  hasIcon: boolean;
+  /** All processes of the app. */
+  processCount: number;
+  /** ≤ 20: the top 10 by memory ∪ the top 10 by CPU, memory order. */
+  processes: ProcessRowDto[];
 };
 
 export type TopAppsDto = {
-  /** Memory order; display order comes from SPEC-0011's order arrays. */
+  /** Memory order; the display order comes from `memoryOrder`/`cpuOrder`. */
   rows: AppRowDto[];
   systemBucketBytes: number;
+  /** Keys, top 20 by memory. */
+  memoryOrder: string[];
+  /** Keys, top 20 by CPU. */
+  cpuOrder: string[];
+  appCount: number;
+  totalMemoryBytes: number;
+  totalCpuPct: number;
+  /** `null` without a CPU reading. */
+  systemBucketCpuPct: number | null;
+  ramBytes: number;
 };
 
-export type AppsDto = { status: "pending" } | ({ status: "ready" } & TopAppsDto);
+export type AppsDto =
+  | { status: "pending" }
+  | { status: "unavailable" }
+  | ({ status: "ready" } & TopAppsDto);
 
 /** `panel_dto/storage.rs`, owned by SPEC-0012. */
 export type StorageDto = {
@@ -94,8 +121,7 @@ export type PanelSnapshot = {
 };
 
 const LEVELS: readonly string[] = ["ok", "strained", "critical"];
-/** SPEC-0011 adds "unavailable". */
-const APP_STATUSES: readonly string[] = ["pending", "ready"];
+const APP_STATUSES: readonly string[] = ["pending", "unavailable", "ready"];
 
 function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
@@ -103,7 +129,8 @@ function isObject(value: unknown): value is Record<string, unknown> {
 
 /**
  * A light guard for `health:update` payloads: `seq` is a number, the verdict
- * a known level, `health.reasons` an array, `apps.status` a known status and, when ready, `rows` an array.
+ * a known level, `health.reasons` an array, `apps.status` a known status and,
+ * when ready, `rows` and both orders arrays.
  */
 export function isPanelSnapshot(value: unknown): value is PanelSnapshot {
   if (!isObject(value) || typeof value.seq !== "number") return false;
@@ -115,7 +142,10 @@ export function isPanelSnapshot(value: unknown): value is PanelSnapshot {
   if (!isObject(apps) || typeof apps.status !== "string" || !APP_STATUSES.includes(apps.status)) {
     return false;
   }
-  return apps.status !== "ready" || Array.isArray(apps.rows);
+  return (
+    apps.status !== "ready" ||
+    (Array.isArray(apps.rows) && Array.isArray(apps.memoryOrder) && Array.isArray(apps.cpuOrder))
+  );
 }
 
 /** The latest snapshot, or `null` before the first health report (§3.2). */

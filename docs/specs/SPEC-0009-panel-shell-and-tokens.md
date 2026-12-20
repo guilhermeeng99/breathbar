@@ -70,8 +70,10 @@ pub struct PanelSnapshot {
 }
 
 /// Pure. `report` is the shown report (`tray::shown_report`, §3.2).
+/// `processes_unavailable` (SPEC-0011) is passed to `apps::build`.
 pub fn build(sample: &Sample, processes: Option<&ProcessSnapshot>,
-             report: &HealthReport, seq: u64) -> PanelSnapshot;
+             processes_unavailable: bool, report: &HealthReport,
+             seq: u64) -> PanelSnapshot;
 
 // panel_dto/health.rs — SPEC-0010 adds fields
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -877,3 +879,4 @@ appearance, storage Critical so the real verdict is Critical).
 | 2026-12-20 | Implementation (§8): publisher in `tray/publisher.rs`; emit from the publish clone; `pub mod` sub-DTOs; light more-contrast media query scoped to light; guarded `getSnapshot`; `sections`/`translate` test hooks; footer slots; AC-20/AC-21 partial until SPEC-0011 adds rows | Implementation |
 | 2026-12-20 | Cross-spec consistency pass (M3) | Row order stated once for 0009 and 0011 (all rows in memory order; display order from `memoryOrder`/`cpuOrder`); `footer.openFailed` and the footer status-line slot moved here from SPEC-0012 (all `footer.*` keys owned here); `Chip` tone set fixed (`neutral`/`strained`/`critical`) with `--bb-chip-critical-*` tokens and the more-contrast chip border, pairs in AC-14; more-contrast `--bb-level-*` values stated as the only ones; `spokenSize` and `units.*` keys added as the single spoken-unit helper (replacing SPEC-0011's `units.*` and SPEC-0012's `storage.unit.*`); section folder convention `src/app/sections/<section>/`; shared `use-open-target.ts` hook named in the contract table |
 | 2026-12-20 | Code review fixes | `AppState.panel_source`: `get_snapshot` builds from the report's own sample and processes, so one `seq` names one set of data; `usePanel` also observes `main.panel-scroll` (footer growth in a capped card); `panel.css` in `@layer components` so utilities override primitives (§3.13 row) |
+| 2026-12-20 | Changed by SPEC-0011 | `build` gains `processes_unavailable: bool` (from `AppState`, read in the same lock), passed to `apps::build(sample, processes, processes_unavailable)`; the `apps` slot renders `TopAppsSection` |

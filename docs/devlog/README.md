@@ -27,6 +27,7 @@ Entry template:
 
 | Date | Entry |
 | --- | --- |
+| 2026-12-20 | [SPEC-0011: top apps](2026-12-20-spec-0011.md) |
 | 2026-12-20 | [SPEC-0010: verdict card and reasons](2026-12-20-spec-0010.md) |
 | 2026-12-20 | [SPEC-0009: panel shell and design tokens](2026-12-20-spec-0009.md) |
 | 2026-12-20 | [SPEC-0024: self-signed signing identity tooling](2026-12-20-spec-0024.md) |
