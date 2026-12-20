@@ -2,6 +2,8 @@ import { type ReactNode, type RefObject, useEffect, useLayoutEffect } from "reac
 import { useT } from "@/lib/i18n-context";
 import { usePanelStore } from "@/stores/panel-store";
 import { PanelFooter } from "./panel-footer";
+import { VerdictCard } from "./sections/verdict/verdict-card";
+import { WhySection } from "./sections/verdict/why-section";
 
 /** Slot order is fixed (UX §3); a section spec replaces its slot's child. */
 export const SLOTS = ["verdict", "why", "apps", "storage"] as const;
@@ -14,14 +16,6 @@ type Props = {
   contentRef: RefObject<HTMLDivElement | null>;
   sections?: Sections;
 };
-
-/** Interim verdict heading until SPEC-0010: the level word as the `h1`. */
-function InterimVerdict() {
-  const t = useT();
-  const verdict = usePanelStore((s) => s.snapshot?.health.verdict);
-  if (!verdict) return null;
-  return <h1 className="panel-verdict text-verdict">{t(`tray.level.${verdict}`)}</h1>;
-}
 
 /**
  * The layout shell (SPEC-0009 §3.5): a scrolling body with fixed slots and a
@@ -48,8 +42,8 @@ export function PanelShell({ cardRef, scrollRef, contentRef, sections = {} }: Pr
   }, [snapshot, scrollRef]);
 
   const content: Record<SlotName, ReactNode> = {
-    verdict: <InterimVerdict />,
-    why: null,
+    verdict: <VerdictCard />,
+    why: <WhySection />,
     apps: null,
     storage: null,
     ...sections,

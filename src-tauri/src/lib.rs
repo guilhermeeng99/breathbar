@@ -12,6 +12,7 @@ mod panel_geometry;
 mod processes;
 mod sampler;
 mod state;
+mod system_links;
 mod tray;
 
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -101,7 +102,8 @@ pub fn run() {
             commands::set_panel_height,
             commands::quit_breathbar,
             commands::get_locale,
-            commands::get_snapshot
+            commands::get_snapshot,
+            system_links::open_system_settings
         ])
         .setup(|app| {
             log::info!("Breathbar {} started", env!("CARGO_PKG_VERSION"));

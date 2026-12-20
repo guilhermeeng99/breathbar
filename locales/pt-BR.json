@@ -70,5 +70,74 @@
     "gbOne": "gigabyte",
     "tb": "terabytes",
     "tbOne": "terabyte"
+  },
+  "verdict": {
+    "since": "há {duration}",
+    "announce": "Agora: {level}. {sentence}",
+    "sentence": {
+      "ok": "Memória, processador e disco estão folgados.",
+      "memory": "Falta memória: os apps abertos precisam de mais do que o Mac tem livre.",
+      "swap": "Falta memória: o Mac está usando o disco como memória extra.",
+      "cpuBusy": "O processador está muito ocupado, e tudo fica mais lento.",
+      "runaway": "{app} está usando o processador em segundo plano.",
+      "hot": "O Mac está quente e reduziu a velocidade para esfriar.",
+      "hotCritical": "O Mac está muito quente e reduziu bastante a velocidade para esfriar.",
+      "diskLow": "O disco está quase cheio: restam {free} livres.",
+      "diskFull": "O disco está cheio: restam só {free}. O Mac pode travar e não consegue se atualizar.",
+      "diskFullRealFree": "O disco está cheio: só {free} estão realmente livres."
+    },
+    "action": {
+      "storage": "Ver o que ocupa o disco"
+    }
+  },
+  "why": {
+    "title": "Por que está assim",
+    "nothing": "Nada pesando agora",
+    "temporary": "temporário",
+    "severity": {
+      "critical": "Crítico:",
+      "strained": "Pesado:",
+      "info": "Informação:"
+    }
+  },
+  "reason": {
+    "approx": "cerca de {size}",
+    "probable": "{label} (provavelmente)",
+    "memory": {
+      "low": "Pouca memória",
+      "lowOne": "Pouca memória: {app} usa {size}",
+      "lowTwo": "Pouca memória: {app} ({size}) e {app2} ({size2}) usam mais"
+    },
+    "cpu": {
+      "busy": "Processador muito ocupado há {duration}",
+      "busyTop": "Processador muito ocupado há {duration}: {app} usa mais",
+      "runaway": "{app} usa o processador em segundo plano há {duration}"
+    },
+    "thermal": {
+      "hot": "O Mac está quente e reduziu a velocidade",
+      "hotCritical": "O Mac está muito quente e reduziu bastante a velocidade",
+      "warm": "O Mac está esquentando",
+      "lowPower": "Modo de Pouca Energia ativo: o Mac fica mais lento de propósito"
+    },
+    "storage": {
+      "low": "Disco quase cheio: {free} livres",
+      "full": "Disco cheio: {free} livres",
+      "fullRealFree": "Disco cheio: só {free} realmente livres",
+      "forecast": "No ritmo atual, o disco enche em ~{days} dias",
+      "forecastOne": "No ritmo atual, o disco enche em ~1 dia"
+    },
+    "uptime": {
+      "long": "O Mac está ligado há {days} dias. Reiniciar costuma ajudar"
+    }
+  },
+  "time": {
+    "lessThanMinute": "menos de 1 min",
+    "minutes": "{n} min",
+    "hours": "{n} h",
+    "dayOne": "1 dia",
+    "days": "{n} dias"
+  },
+  "storage": {
+    "openFailed": "Não consegui abrir os Ajustes do Sistema."
   }
 }

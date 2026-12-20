@@ -1,0 +1,78 @@
+{
+  "seq": 102,
+  "atUnix": 1800000000,
+  "health": {
+    "verdict": "strained",
+    "sinceUnix": 1799999820,
+    "reasons": [
+      {
+        "kind": "cpuBusy",
+        "severity": "strained",
+        "dimension": "cpu",
+        "sinceUnix": 1799999820,
+        "temporary": true,
+        "value": null,
+        "byRealFree": false,
+        "appKey": null,
+        "culprits": [
+          {
+            "key": null,
+            "name": "",
+            "memoryBytes": 3650722202,
+            "cpuPct": 85.5,
+            "cause": {
+              "id": "spotlight",
+              "certainty": "probable"
+            }
+          }
+        ]
+      },
+      {
+        "kind": "warm",
+        "severity": "info",
+        "dimension": "thermal",
+        "sinceUnix": 1799999100,
+        "temporary": false,
+        "value": null,
+        "byRealFree": false,
+        "appKey": null,
+        "culprits": []
+      },
+      {
+        "kind": "lowPower",
+        "severity": "info",
+        "dimension": "thermal",
+        "sinceUnix": 1799999100,
+        "temporary": false,
+        "value": null,
+        "byRealFree": false,
+        "appKey": null,
+        "culprits": []
+      }
+    ]
+  },
+  "apps": {
+    "status": "ready",
+    "rows": [
+      {
+        "key": "com.google.Chrome",
+        "name": "Google Chrome",
+        "memoryBytes": 6550000000,
+        "cpuPct": 12.25
+      },
+      {
+        "key": "com.docker.docker",
+        "name": "Docker",
+        "memoryBytes": 4294967296,
+        "cpuPct": 35.5
+      }
+    ],
+    "systemBucketBytes": 3221225472
+  },
+  "storage": {
+    "capacity": 494384795648,
+    "available": 210000000000,
+    "realFree": 180000000000,
+    "forecastDays": null
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "seq": 103,
+  "atUnix": 1800000000,
+  "health": {
+    "verdict": "strained",
+    "sinceUnix": 1799989200,
+    "reasons": [
+      {
+        "kind": "diskLow",
+        "severity": "strained",
+        "dimension": "storage",
+        "sinceUnix": 1799989200,
+        "temporary": false,
+        "value": 14000000000,
+        "byRealFree": false,
+        "appKey": null,
+        "culprits": []
+      },
+      {
+        "kind": "diskForecast",
+        "severity": "info",
+        "dimension": "storage",
+        "sinceUnix": 1799989200,
+        "temporary": false,
+        "value": 8,
+        "byRealFree": false,
+        "appKey": null,
+        "culprits": []
+      }
+    ]
+  },
+  "apps": {
+    "status": "ready",
+    "rows": [
+      {
+        "key": "com.google.Chrome",
+        "name": "Google Chrome",
+        "memoryBytes": 6550000000,
+        "cpuPct": 12.25
+      },
+      {
+        "key": "com.docker.docker",
+        "name": "Docker",
+        "memoryBytes": 4294967296,
+        "cpuPct": 35.5
+      }
+    ],
+    "systemBucketBytes": 3221225472
+  },
+  "storage": {
+    "capacity": 494384795648,
+    "available": 14000000000,
+    "realFree": 12000000000,
+    "forecastDays": 8
+  }
+}

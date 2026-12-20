@@ -3,7 +3,8 @@
   "atUnix": 1797757200,
   "health": {
     "verdict": "ok",
-    "sinceUnix": 1797750000
+    "sinceUnix": 1797750000,
+    "reasons": []
   },
   "apps": {
     "status": "ready",

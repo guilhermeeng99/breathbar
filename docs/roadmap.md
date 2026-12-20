@@ -107,7 +107,8 @@ Specs:
 - [`SPEC-0009`](specs/SPEC-0009-panel-shell-and-tokens.md) Panel shell & design
   tokens (light/dark, text sizes, a11y baseline) — implemented; owner checks
   AC-25…AC-27 pending
-- `SPEC-0010` Verdict card + reasons
+- [`SPEC-0010`](specs/SPEC-0010-verdict-and-reasons.md) Verdict card + reasons —
+  implemented; owner checks AC-17, AC-18 pending
 - `SPEC-0011` Top apps (Memory/CPU switch, grouping, expand to processes; app
   icons and their cache, moved from SPEC-0005)
 - `SPEC-0012` Storage summary (bar, free, forecast line)

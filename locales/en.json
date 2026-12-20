@@ -70,5 +70,74 @@
     "gbOne": "gigabyte",
     "tb": "terabytes",
     "tbOne": "terabyte"
+  },
+  "verdict": {
+    "since": "for {duration}",
+    "announce": "Now: {level}. {sentence}",
+    "sentence": {
+      "ok": "Memory, processor and disk have room to spare.",
+      "memory": "Not enough memory: open apps need more than your Mac has free.",
+      "swap": "Not enough memory: your Mac is using the disk as extra memory.",
+      "cpuBusy": "The processor is very busy, so everything slows down.",
+      "runaway": "{app} is using the processor in the background.",
+      "hot": "Your Mac is hot and slowed itself down to cool off.",
+      "hotCritical": "Your Mac is very hot and slowed itself down a lot to cool off.",
+      "diskLow": "The disk is almost full: {free} left.",
+      "diskFull": "The disk is full: only {free} left. Your Mac may freeze and cannot update.",
+      "diskFullRealFree": "The disk is full: only {free} is actually free."
+    },
+    "action": {
+      "storage": "See what is using the disk"
+    }
+  },
+  "why": {
+    "title": "Why it's like this",
+    "nothing": "Nothing heavy right now",
+    "temporary": "temporary",
+    "severity": {
+      "critical": "Critical:",
+      "strained": "Strained:",
+      "info": "Info:"
+    }
+  },
+  "reason": {
+    "approx": "about {size}",
+    "probable": "{label} (probably)",
+    "memory": {
+      "low": "Low memory",
+      "lowOne": "Low memory: {app} uses {size}",
+      "lowTwo": "Low memory: {app} ({size}) and {app2} ({size2}) use the most"
+    },
+    "cpu": {
+      "busy": "Processor very busy for {duration}",
+      "busyTop": "Processor very busy for {duration}; {app} uses the most",
+      "runaway": "{app} has been using the processor in the background for {duration}"
+    },
+    "thermal": {
+      "hot": "Your Mac is hot and slowed down",
+      "hotCritical": "Your Mac is very hot and slowed down a lot",
+      "warm": "Your Mac is warming up",
+      "lowPower": "Low Power Mode is on: your Mac runs slower on purpose"
+    },
+    "storage": {
+      "low": "Disk almost full: {free} free",
+      "full": "Disk full: {free} free",
+      "fullRealFree": "Disk full: only {free} actually free",
+      "forecast": "At this pace, the disk will be full in ~{days} days",
+      "forecastOne": "At this pace, the disk will be full in ~1 day"
+    },
+    "uptime": {
+      "long": "Your Mac has been on for {days} days. Restarting usually helps"
+    }
+  },
+  "time": {
+    "lessThanMinute": "less than 1 min",
+    "minutes": "{n} min",
+    "hours": "{n} h",
+    "dayOne": "1 day",
+    "days": "{n} days"
+  },
+  "storage": {
+    "openFailed": "Couldn't open System Settings."
   }
 }

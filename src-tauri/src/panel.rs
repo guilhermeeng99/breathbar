@@ -57,6 +57,17 @@ pub enum HideReason {
     Escape,
     /// The panel lost key status: a click outside it.
     ResignedKey,
+    /// Another app was opened for the user (SPEC-0012 §3.8): it takes
+    /// activation itself, so the app is not hidden and the click guard is not
+    /// armed.
+    Handoff,
+}
+
+impl HideReason {
+    /// Whether hiding the panel also hands activation back (`NSApp.hide`).
+    pub fn hides_app(self) -> bool {
+        !matches!(self, Self::ResignedKey | Self::Handoff)
+    }
 }
 
 /// What Rust knows about the panel. Never held across an AppKit call: hiding
@@ -260,7 +271,7 @@ pub fn hide(app: &AppHandle, reason: HideReason) {
         // Reopen (Finder, Spotlight) activates the app; give activation back to
         // the previous app. A click outside already activated the clicked app.
         let ns_app = NSApplication::sharedApplication(mtm);
-        if reason != HideReason::ResignedKey && ns_app.isActive() {
+        if reason.hides_app() && ns_app.isActive() {
             ns_app.hide(None);
         }
         let _ = app.emit_to(WINDOW_LABEL, "panel:hidden", ());
@@ -333,6 +344,16 @@ mod tests {
         let now = Instant::now();
         assert!(s.begin_hide(HideReason::ResignedKey, now));
         assert_eq!(s.last_resign_hide, Some(now));
+    }
+
+    #[test]
+    fn handoff_neither_arms_the_guard_nor_hides_the_app() {
+        let mut s = shown();
+        assert!(s.begin_hide(HideReason::Handoff, Instant::now()));
+        assert_eq!(s.last_resign_hide, None);
+        assert!(!HideReason::Handoff.hides_app());
+        assert!(!HideReason::ResignedKey.hides_app());
+        assert!(HideReason::Escape.hides_app() && HideReason::Toggle.hides_app());
     }
 
     #[test]
