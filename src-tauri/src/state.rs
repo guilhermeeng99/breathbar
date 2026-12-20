@@ -17,6 +17,16 @@ pub struct AppState {
     /// +1 per published report, in the same lock that writes `health`; the
     /// panel keeps only a higher `seq` (SPEC-0009 §3.2).
     pub panel_seq: u64,
+    /// The sample and processes `health` was computed from, written in the
+    /// same lock: `get_snapshot` builds from these, never from `latest`, so
+    /// one `seq` always names one set of data (SPEC-0009 §3.2).
+    pub panel_source: Option<PanelSource>,
+}
+
+#[derive(Clone, Debug)]
+pub struct PanelSource {
+    pub sample: Sample,
+    pub processes: Option<ProcessSnapshot>,
 }
 
 pub type SharedAppState = Mutex<AppState>;

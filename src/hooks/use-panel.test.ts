@@ -58,10 +58,26 @@ describe("natural height (AC-8)", () => {
     expect(invoke).toHaveBeenLastCalledWith("set_panel_height", { height: 1000 });
   });
 
-  it("observes the card and the content", () => {
+  it("observes the card, the scroll area and the content", () => {
     const ro = mockResizeObserver();
     const { els } = renderPanelHook();
-    expect(ro.observed.has(els.card) && ro.observed.has(els.content)).toBe(true);
+    expect([els.card, els.scroll, els.content].every((el) => ro.observed.has(el))).toBe(true);
+  });
+
+  it("reports a taller natural height when the footer grows inside a capped card", () => {
+    const ro = mockResizeObserver();
+    const raf = mockAnimationFrame();
+    const { els } = renderPanelHook(elements(300));
+    ro.trigger(400, els.card);
+    ro.trigger(900, els.content);
+    raf.flush();
+    expect(invoke).toHaveBeenLastCalledWith("set_panel_height", { height: 1000 });
+
+    // The footer gains 40px: the card stays at its cap, the scroll area shrinks.
+    Object.defineProperty(els.scroll, "clientHeight", { configurable: true, value: 260 });
+    ro.trigger(260, els.scroll);
+    raf.flush();
+    expect(invoke).toHaveBeenLastCalledWith("set_panel_height", { height: 1040 });
   });
 
   it("main.panel-scroll has zero padding (the formula's precondition)", () => {

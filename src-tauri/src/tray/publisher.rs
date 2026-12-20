@@ -71,9 +71,15 @@ impl Publisher for TrayPublisher {
             .try_state::<PanelFixture>()
             .is_some_and(|f| f.0.is_some());
         let visible = report.is_some() && !fixture && panel::is_visible(&self.app);
-        let seq = report.as_ref().map(|r| {
-            // Brief lock; no AppKit while held.
-            panel_feed::record(&mut state::lock(&self.app.state::<SharedAppState>()), r)
+        let seq = report.as_ref().zip(state.latest.as_ref()).map(|(r, s)| {
+            // Brief lock; no AppKit while held. The report's own inputs go
+            // with it, so `get_snapshot` never pairs it with a newer sample.
+            panel_feed::record(
+                &mut state::lock(&self.app.state::<SharedAppState>()),
+                r,
+                s,
+                state.processes.as_ref(),
+            )
         });
         let elevate = render(&self.app, state, report.as_ref()).elevate_processes;
         if self.elevated != Some(elevate) {

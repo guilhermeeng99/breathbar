@@ -43,10 +43,16 @@ fn ok_state() -> (AppState, HealthReport) {
     (state, report)
 }
 
+/// `record` with the state's own `latest` and `processes`, as `publish` does.
+fn rec(state: &mut AppState, report: &HealthReport) -> u64 {
+    let (sample, procs) = (state.latest.clone().unwrap(), state.processes.clone());
+    record(state, report, &sample, procs.as_ref())
+}
+
 #[test]
 fn hidden_builds_and_emits_nothing() {
     let (mut state, report) = ok_state();
-    let seq = record(&mut state, &report);
+    let seq = rec(&mut state, &report);
     let sink = FakeSink::default();
     assert!(!emit_live(false, false, None, &state, &report, seq, &sink));
     assert!(sink.0.borrow().is_empty());
@@ -55,8 +61,8 @@ fn hidden_builds_and_emits_nothing() {
 #[test]
 fn visible_emits_once_with_the_published_seq() {
     let (mut state, report) = ok_state();
-    record(&mut state, &report);
-    let seq = record(&mut state, &report);
+    rec(&mut state, &report);
+    let seq = rec(&mut state, &report);
     let sink = FakeSink::default();
     assert!(emit_live(true, false, None, &state, &report, seq, &sink));
     let sent = sink.0.borrow();
@@ -68,7 +74,7 @@ fn visible_emits_once_with_the_published_seq() {
 #[test]
 fn seq_grows_by_one_per_publish() {
     let (mut state, report) = ok_state();
-    let seqs: Vec<u64> = (0..3).map(|_| record(&mut state, &report)).collect();
+    let seqs: Vec<u64> = (0..3).map(|_| rec(&mut state, &report)).collect();
     assert_eq!(seqs, [1, 2, 3]);
     assert_eq!(state.health.as_ref(), Some(&report));
 }
@@ -76,7 +82,7 @@ fn seq_grows_by_one_per_publish() {
 #[test]
 fn fixture_mode_never_emits_and_wins_over_the_forced_level() {
     let (mut state, report) = ok_state();
-    let seq = record(&mut state, &report);
+    let seq = rec(&mut state, &report);
     let sink = FakeSink::default();
     assert!(!emit_live(
         true,
@@ -129,7 +135,7 @@ fn shown_report_forces_with_the_given_processes() {
 #[test]
 fn snapshot_and_event_use_the_shown_report() {
     let (mut state, report) = ok_state();
-    let seq = record(&mut state, &report);
+    let seq = rec(&mut state, &report);
     let got = snapshot_for(None, Some(Level::Critical), &state).unwrap();
     assert_eq!(got.health.verdict, LevelDto::Critical);
     assert_eq!(got.seq, seq);
@@ -144,6 +150,28 @@ fn snapshot_and_event_use_the_shown_report() {
         &sink,
     );
     assert_eq!(sink.0.borrow()[0].health.verdict, LevelDto::Strained);
+}
+
+/// Code review: the sampler writes tick N+1's `latest` and `processes`
+/// before the report for it is recorded. `get_snapshot` in that gap must
+/// still return report N with sample N, as the event for seq N did.
+#[test]
+fn snapshot_pairs_the_report_with_its_own_sample() {
+    let (mut state, report) = ok_state();
+    let seq = rec(&mut state, &report);
+    let recorded_wall = state.latest.as_ref().unwrap().wall;
+    let sink = FakeSink::default();
+    emit_live(true, false, None, &state, &report, seq, &sink);
+
+    let mut newer = state.latest.clone().unwrap();
+    newer.wall = recorded_wall + 2;
+    state.latest = Some(newer);
+    state.processes = None;
+
+    let got = snapshot_for(None, None, &state).unwrap();
+    assert_eq!(got.seq, seq);
+    assert_eq!(got.at_unix, recorded_wall);
+    assert_eq!(got, sink.0.borrow()[0]);
 }
 
 #[test]

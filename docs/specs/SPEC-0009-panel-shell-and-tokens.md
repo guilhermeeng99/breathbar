@@ -614,6 +614,7 @@ adds.
 | Spoken units | `spokenSize` in `format.ts`, `units.*` keys here | §3.6, §3.11 |
 | Chip | `tone: "neutral" \| "strained" \| "critical"`, tokens here | §3.9, §3.10 |
 | Data text | components that render snapshot strings (app and process names) put them in elements marked `data-user-data` | AC-13 |
+| Styling layer | shell and primitive rules live in `panel.css`, imported into `@layer components`; a token utility passed in `className` overrides them; no `!important` | §3.9, §3.10 |
 | Permissions | every new command in `build.rs`'s `AppManifest` and granted only to the window that calls it; CSP unchanged (`img-src 'self' data:` already allows icons); no remote origin | §3.2, §3.9 |
 
 ## 4. Acceptance criteria
@@ -837,6 +838,21 @@ appearance, storage Critical so the real verdict is Critical).
   - `format-vectors.json` adds `[1000000, "1 MB"]` and `[0.4, "0%"]` to
     SPEC-0006's cases; `u64::MAX` stays a Rust-only test (not exact in JS).
   - `vite.config.ts`: `test.css.include` so `?raw` CSS imports are not empty.
+- **Code review fixes (2026-12-20):**
+  - One `seq`, one set of data: `panel_feed::record` also stores the sample
+    and processes the report was computed from (`AppState.panel_source`), and
+    `get_snapshot` builds from those instead of `latest`/`processes`, which the
+    sampler writes before the report for them exists. Test:
+    `snapshot_pairs_the_report_with_its_own_sample`.
+  - Height: `usePanel` also observes `main.panel-scroll`, so a footer that
+    grows inside a capped card (the scroll area shrinks, card and content do
+    not) reports the larger natural height. The test `ResizeObserver` now
+    delivers only to observed targets. Test: "reports a taller natural height
+    when the footer grows inside a capped card".
+  - Cascade: `panel.css` is imported with `layer(components)`, below Tailwind's
+    `utilities`, so a utility in a primitive's `className` overrides the
+    primitive's own rule (unlayered rules beat every layer). Test:
+    `src/styles/layers.test.ts`.
 - **Docs updated:** overview (layout, IPC, flow), SPEC-0002/0006/0007 §9, UX
   spec §3 footer mock, roadmap, specs README, owner checklist, CHANGELOG,
   devlog [2026-12-20-spec-0009](../devlog/2026-12-20-spec-0009.md).
@@ -860,3 +876,4 @@ appearance, storage Critical so the real verdict is Critical).
 | 2026-12-20 | Revised after independent review | `apps` becomes tagged `AppsDto` (`pending`/`ready`, `systemBucketBytes` inside; SPEC-0011 adds `unavailable`); rows = union of memory and CPU top 20 (`TOP_PER_ORDER`, replaces `MAX_APP_ROWS`); `panel_dto/{health,apps,storage}.rs` submodules; `health` non-null, no-report → `None` snapshot; `shown_report(forced, report, processes)` with `tray::ForcedLevel` as the only forced path; debug-override precedence; ResizeObserver target kept stable (`key` on inner `panel-view`); zero padding on `panel-scroll`; staleness of the will-show reply restated; `format.ts` signatures and vector file format fixed, owned here; text-size rules only in `tokens.css`; footer keys and gear icon binding; all colour tokens only in `tokens.css`, more-contrast values (levels ≥ 7:1), always-on `--bb-meter-border`; AC-13 `data-user-data` exemption; AC-19 tolerates `get_locale` removal; §3.13 contract table; merge order 0009 → 0010/0011/0012 → 0013 |
 | 2026-12-20 | Implementation (§8): publisher in `tray/publisher.rs`; emit from the publish clone; `pub mod` sub-DTOs; light more-contrast media query scoped to light; guarded `getSnapshot`; `sections`/`translate` test hooks; footer slots; AC-20/AC-21 partial until SPEC-0011 adds rows | Implementation |
 | 2026-12-20 | Cross-spec consistency pass (M3) | Row order stated once for 0009 and 0011 (all rows in memory order; display order from `memoryOrder`/`cpuOrder`); `footer.openFailed` and the footer status-line slot moved here from SPEC-0012 (all `footer.*` keys owned here); `Chip` tone set fixed (`neutral`/`strained`/`critical`) with `--bb-chip-critical-*` tokens and the more-contrast chip border, pairs in AC-14; more-contrast `--bb-level-*` values stated as the only ones; `spokenSize` and `units.*` keys added as the single spoken-unit helper (replacing SPEC-0011's `units.*` and SPEC-0012's `storage.unit.*`); section folder convention `src/app/sections/<section>/`; shared `use-open-target.ts` hook named in the contract table |
+| 2026-12-20 | Code review fixes | `AppState.panel_source`: `get_snapshot` builds from the report's own sample and processes, so one `seq` names one set of data; `usePanel` also observes `main.panel-scroll` (footer growth in a capped card); `panel.css` in `@layer components` so utilities override primitives (§3.13 row) |

@@ -96,6 +96,9 @@ export function usePanel({ card, scroll, content }: PanelRefs): number | null {
       });
     });
     observer.observe(cardEl, { box: "border-box" });
+    // A footer that grows inside a capped card changes neither the card nor
+    // the content; only the scroll area shrinks (code review fix).
+    observer.observe(scrollEl, { box: "border-box" });
     observer.observe(contentEl, { box: "border-box" });
     return () => {
       observer.disconnect();

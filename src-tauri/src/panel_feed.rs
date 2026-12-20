@@ -9,7 +9,9 @@ use tauri::{AppHandle, Emitter, Manager};
 use crate::health::{HealthReport, Level};
 use crate::panel::WINDOW_LABEL;
 use crate::panel_dto::{self, PanelSnapshot};
-use crate::state::{self, AppState, SharedAppState};
+use crate::processes::ProcessSnapshot;
+use crate::sampler::Sample;
+use crate::state::{self, AppState, PanelSource, SharedAppState};
 use crate::tray::{ForcedLevel, shown_report};
 
 /// Managed: `BREATHBAR_PANEL_FIXTURE` (debug builds), read once in `setup`.
@@ -28,10 +30,19 @@ impl SnapshotSink for AppHandle {
     }
 }
 
-/// Writes the report and bumps `panel_seq`, in the caller's (brief) lock.
-/// Returns the new `seq`.
-pub fn record(state: &mut AppState, report: &HealthReport) -> u64 {
+/// Writes the report, the sample and processes it was computed from, and
+/// bumps `panel_seq`, in the caller's (brief) lock. Returns the new `seq`.
+pub fn record(
+    state: &mut AppState,
+    report: &HealthReport,
+    sample: &Sample,
+    processes: Option<&ProcessSnapshot>,
+) -> u64 {
     state.health = Some(report.clone());
+    state.panel_source = Some(PanelSource {
+        sample: sample.clone(),
+        processes: processes.cloned(),
+    });
     state.panel_seq += 1;
     state.panel_seq
 }
@@ -81,10 +92,17 @@ pub fn snapshot_for(
             ..f.clone()
         });
     }
-    let (sample, report) = (state.latest.as_ref()?, state.health.as_ref()?);
-    let procs = state.processes.as_ref();
+    // Not `latest`/`processes`: the sampler writes those before the report
+    // for them exists, so they may be one tick ahead of `health`.
+    let (source, report) = (state.panel_source.as_ref()?, state.health.as_ref()?);
+    let procs = source.processes.as_ref();
     let shown = shown_report(forced, report, procs);
-    Some(panel_dto::build(sample, procs, &shown, state.panel_seq))
+    Some(panel_dto::build(
+        &source.sample,
+        procs,
+        &shown,
+        state.panel_seq,
+    ))
 }
 
 /// The command's body: one brief lock to clone, then build unlocked.
@@ -98,10 +116,10 @@ pub fn get_snapshot(app: &AppHandle, shared: &SharedAppState) -> Option<PanelSna
     let state = {
         let guard = state::lock(shared);
         AppState {
-            latest: guard.latest.clone(),
-            processes: guard.processes.clone(),
             health: guard.health.clone(),
             panel_seq: guard.panel_seq,
+            panel_source: guard.panel_source.clone(),
+            ..AppState::default()
         }
     };
     snapshot_for(None, forced, &state)
