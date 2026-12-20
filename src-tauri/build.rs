@@ -10,6 +10,7 @@ fn main() {
             "get_snapshot",
             "open_system_settings",
             "get_app_icons",
+            "open_activity_monitor",
         ]));
     tauri_build::try_build(attributes).expect("failed to run tauri-build");
 }

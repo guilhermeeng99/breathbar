@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { applyTextSize } from "@/lib/text-size";
+import storageCss from "./storage.css?raw";
 import tokensCss from "./tokens.css?raw";
 
 /** Every .tsx/.css source under src/, for the no-hex rule. */
@@ -69,6 +70,12 @@ const NON_TEXT: [string, string][] = [
   ["--bb-meter-fill", "--bb-meter-track"],
   ["--bb-meter-fill", "--bb-card"],
   ["--bb-meter-border", "--bb-card"],
+  // SPEC-0012 §3.5: used and stripe colour per level vs free and card; border vs card.
+  ...["--bb-storage-used", ...LEVELS.slice(1)].flatMap((l): [string, string][] => [
+    [l, "--bb-storage-free"],
+    [l, "--bb-card"],
+  ]),
+  ["--bb-storage-border", "--bb-card"],
 ];
 const SEVEN: [string, string][] = [...LEVELS, "--bb-link"].map((t) => [t, "--bb-card"]);
 
@@ -113,6 +120,32 @@ describe("contrast (AC-14)", () => {
       .filter(([, text]) => /#[0-9a-f]{3,8}\b/i.test(text))
       .map(([path]) => path);
     expect(offenders).toEqual([]);
+  });
+});
+
+describe("storage tokens and rules (SPEC-0012 AC-11)", () => {
+  it.each(Object.entries(modes))("%s has the storage tokens as hex", (_, tokens) => {
+    for (const name of ["--bb-storage-used", "--bb-storage-free", "--bb-storage-border"]) {
+      expect(tokens[name], name).toMatch(/^#[0-9a-f]{6}$/i);
+    }
+  });
+
+  it("more-contrast blocks declare the storage tokens themselves", () => {
+    for (const header of [
+      "@media (prefers-contrast: more) and (prefers-color-scheme: light)",
+      "@media (prefers-contrast: more) and (prefers-color-scheme: dark)",
+    ]) {
+      expect(Object.keys(block(header))).toEqual(
+        expect.arrayContaining(["--bb-storage-used", "--bb-storage-free", "--bb-storage-border"]),
+      );
+    }
+  });
+
+  it("storage.css: no hex, transitions on --bb-duration, more-contrast separators", () => {
+    expect(storageCss).not.toMatch(/#[0-9a-f]{3,8}\b/i);
+    expect(storageCss).toMatch(/transition:[^;]*var\(--bb-duration\)/);
+    const more = storageCss.slice(storageCss.indexOf("@media (prefers-contrast: more)"));
+    expect(more).toMatch(/\.storage-seg \+ \.storage-seg\s*\{[^}]*var\(--bb-fg\)/);
   });
 });
 

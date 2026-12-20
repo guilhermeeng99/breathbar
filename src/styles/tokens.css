@@ -28,6 +28,10 @@
   --bb-meter-track: #e5e5ea;
   --bb-meter-fill: #6e6e73;
   --bb-meter-border: #8e8e93;
+  /* Storage bar (SPEC-0012 §3.5); Low/Critical use the level tokens. */
+  --bb-storage-used: #6e6e73;
+  --bb-storage-free: #e5e5ea;
+  --bb-storage-border: #8e8e93;
 
   /* Geometry (px) and behaviour. */
   --bb-arrow-h: 8px;
@@ -59,6 +63,9 @@
     --bb-meter-track: #3a3a3c;
     --bb-meter-fill: #aeaeb2;
     --bb-meter-border: #8e8e93;
+    --bb-storage-used: #aeaeb2;
+    --bb-storage-free: #3a3a3c;
+    --bb-storage-border: #8e8e93;
   }
 }
 
@@ -74,6 +81,10 @@
     --bb-level-strained: #663d00;
     --bb-level-critical: #9b1015;
     --bb-meter-border: #6e6e73;
+    /* Storage tokens keep their values (SPEC-0012 §3.5). */
+    --bb-storage-used: #6e6e73;
+    --bb-storage-free: #e5e5ea;
+    --bb-storage-border: #8e8e93;
   }
 }
 
@@ -89,6 +100,10 @@
     --bb-level-strained: #ffc266;
     --bb-level-critical: #ff9c96;
     --bb-meter-border: #aeaeb2;
+    /* Storage tokens keep their values (SPEC-0012 §3.5). */
+    --bb-storage-used: #aeaeb2;
+    --bb-storage-free: #3a3a3c;
+    --bb-storage-border: #8e8e93;
   }
 }
 

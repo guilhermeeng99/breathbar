@@ -113,7 +113,9 @@ Specs:
   grouping, expand to processes; app icons and their cache, moved from
   SPEC-0005) — implemented; AC-13 after SPEC-0010, owner checks AC-15, AC-20,
   AC-21 pending
-- `SPEC-0012` Storage summary (bar, free, forecast line)
+- [`SPEC-0012`](specs/SPEC-0012-storage-summary.md) Storage summary (bar, free,
+  forecast line, footer links, `open_system_settings` / `open_activity_monitor`)
+  — implemented; owner checks AC-19, AC-20 pending
 - `SPEC-0013` Settings window v1 (language, text size, display mode)
 
 Covers: FR-12…FR-16, FR-18…FR-20, FR-61…FR-63, NFR-5.

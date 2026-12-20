@@ -2,13 +2,13 @@
 
 | Field | Value |
 | --- | --- |
-| Status | Approved (autonomous mode, 2026-12-20) |
+| Status | In progress (owner checks pending) |
 | Milestone | M3 |
 | Requirements | FR-16; FR-18 (the two "open" targets, System Settings › Storage and Activity Monitor, and the footer links that call them); supports FR-12 (SPEC-0010's storage suggestion), FR-20 (live refresh), FR-62 (layout at the three text sizes), FR-63, NFR-3 (panel "available" matches Finder), NFR-4, NFR-5, NFR-6, NFR-10 |
 | Related ADRs | [ADR-0003](../architecture/decisions/0003-rust-owns-sampling.md), [ADR-0005](../architecture/decisions/0005-no-telemetry.md), [ADR-0006](../architecture/decisions/0006-storage-thresholds.md) |
 | Depends on | SPEC-0004 (`DiskSample`), SPEC-0006 (catalog, `format_disk` rules, `tray.reason.diskLow/diskFull`, `BREATHBAR_TRAY_MODE` until SPEC-0013), SPEC-0007 (`HealthReport.dims.storage`, `DiskFull.by_real_free`), SPEC-0008 (`HealthReport.forecast`, `BREATHBAR_DISK_HISTORY`, `history_path`), SPEC-0009 (panel shell, `panel-store`, `PanelSnapshot` with `seq` and `storage: Option<StorageDto>`, `get_snapshot`/`health:update`, `tray::shown_report()`, `src/styles/tokens.css` and its contrast test, `Section`/`Button`/`Chip` primitives, `LocaleProvider`/`useT()`, `src/lib/format.ts`, footer layout and keys, home-view reset). **Merge order:** SPEC-0009 first; then SPEC-0010, 0011 and 0012 in any order (each adds only fields to its own sub-DTO and the fixtures; this spec's additions are listed in §3.2); then SPEC-0013 |
 | Branch / PR | `spec/0012-storage-summary` / #? |
-| Created / Done | 2026-12-20 / — |
+| Created / Done | 2026-12-20 / — (implemented 2026-12-20; owner checks AC-19, AC-20 pending) |
 
 ## 1. Summary
 
@@ -491,7 +491,7 @@ pub fn history_path_for(fake_disk_active: bool,
 
 Agent-checkable unless marked **owner**.
 
-- [ ] AC-1: `StorageDto::build` (Rust tests): `disk None` → `None`; a disk and a
+- [x] AC-1: `StorageDto::build` (Rust tests): `disk None` → `None`; a disk and a
       report with storage Ok and forecast 12 → all fields copied, `forecastDays
       Some(12)`, `level Ok`, `byRealFree false`; storage Critical with available
       400 GB / real free 3 GB → `byRealFree true`, `forecastDays None`; storage
@@ -501,18 +501,18 @@ Agent-checkable unless marked **owner**.
       realFree, forecastDays, level, byRealFree` with `level` as
       `"ok"|"low"|"critical"` and `forecastDays` `null` when absent. Every
       fixture in `src/test/fixtures/` still deserialises (SPEC-0009's test).
-- [ ] AC-2: `health::by_real_free` is used by the engine's `DiskFull`
+- [x] AC-2: `health::by_real_free` is used by the engine's `DiskFull`
       reason and by `StorageDto::build` (one definition; grep finds no second
       `STORAGE_CRITICAL_AVAILABLE` comparison outside `health/`), and SPEC-0007's
       `by_real_free` tests still pass.
-- [ ] AC-3: `storageSegments` (Vitest, table): (494, 38, 22 GB) → used 456,
+- [x] AC-3: `storageSegments` (Vitest, table): (494, 38, 22 GB) → used 456,
       purgeable 16, free 22; realFree > available → purgeable 0, free =
       available; available > capacity → used 0; capacity 0 → zeros; the three
       always sum to the clamped capacity. `storageHeadline`: `byRealFree` with
       realFree 3 GB / available 400 GB → `realFree` 3 GB; `byRealFree` with
       available 12 GB / realFree 12 GB (and 13 GB) → `available` 12 GB; not
       `byRealFree` → `available`.
-- [ ] AC-4: Section text (Vitest, pt-BR and en) for capacity 494 332 366 848,
+- [x] AC-4: Section text (Vitest, pt-BR and en) for capacity 494 332 366 848,
       available 38 400 000 000, forecast 12: heading "Armazenamento"/"Storage",
       headline "38 GB livres"/"38 GB free", line 2 "de 494 GB · enche em ~12 dias"
       / "of 494 GB · full in ~12 days"; forecast 1 → "enche em ~1 dia" / "full in
@@ -525,7 +525,7 @@ Agent-checkable unless marked **owner**.
       chip; `storage null` → "Lendo o disco…" and no meter, and with fake timers
       15 s after `panel:shown` → "Não consegui ler o disco." / "Couldn't read the
       disk." and one `console.error`.
-- [ ] AC-5: Meter (Vitest): one element with `role="meter"`, the label
+- [x] AC-5: Meter (Vitest): one element with `role="meter"`, the label
       `storage.meterLabel`, `aria-valuenow` = rounded used percent; segments are
       `aria-hidden`, in the order used, purgeable, free; `data-level` follows
       `level`; a 1-byte purgeable segment gets `.min-seg`. Exact value text for
@@ -536,11 +536,11 @@ Agent-checkable unless marked **owner**.
       gigabytes free right now, of 494 gigabytes"; the same with level Low ends
       with ". Disco quase cheio" / ". Disk almost full". (Spoken units, e.g.
       "1 megabyte", are covered by SPEC-0009 AC-16's `spokenSize` cases.)
-- [ ] AC-6: Detalhes (Vitest): collapsed by default (`aria-expanded="false"`, no
+- [x] AC-6: Detalhes (Vitest): collapsed by default (`aria-expanded="false"`, no
       `<dl>`); Enter and Space toggle it; the legend lists the three labels with
       the same values as AC-3; after SPEC-0009's home-view reset (simulated
       `panel:hidden`, `viewEpoch` bumped, content remounted) it is collapsed again.
-- [ ] AC-7: Manage button (Vitest, mocked `invoke`): the `role="status"` element
+- [x] AC-7: Manage button (Vitest, mocked `invoke`): the `role="status"` element
       exists and is empty before any click; click → exactly one
       `invoke("open_system_settings", { pane: "storage" })`, also for a double
       click within 1 s; a rejection logs `console.error` and puts
@@ -551,22 +551,22 @@ Agent-checkable unless marked **owner**.
       naming the button. Neither component contains an `a[href]`. If this PR
       lands before SPEC-0010, `use-open-target.test.ts` covers the hook as
       SPEC-0010 AC-19 lists.
-- [ ] AC-8: `system_links` (Rust tests): `"storage"` deserialises to
+- [x] AC-8: `system_links` (Rust tests): `"storage"` deserialises to
       `SettingsPane::Storage`; `"Storage"`, `"x-apple.systempreferences:…"`,
       `"../x"` and `""` are rejected; `settings_url(Storage)` is exactly
       `x-apple.systempreferences:com.apple.settings.Storage`; `OpenError`
       serialises as `"notOpened"` / `"mainThreadUnavailable"`.
       `panel::tests`: `begin_hide(Handoff)` does not set `last_resign_hide`; the
       "hide the app" predicate is false for `Handoff` and `ResignedKey`.
-- [ ] AC-9: ACL: `build.rs`'s manifest and `capabilities/main.json` list both new
+- [x] AC-9: ACL: `build.rs`'s manifest and `capabilities/main.json` list both new
       commands (`system_links::tests::acl_lists_commands` reads both files with
       `include_str!` and checks the names; `tauri-build` already fails on a
       permission without a command); `capabilities/settings.json` (if present)
       does not; no `opener:` permission and no new plugin in
       `Cargo.toml`/`package.json`; the CSP in `tauri.conf.json` is unchanged.
-- [ ] AC-10: Catalog: every key in §3.9 exists in both locales with the texts in
+- [x] AC-10: Catalog: every key in §3.9 exists in both locales with the texts in
       §3.9 (the parity test, plus a Vitest table for the exact strings).
-- [ ] AC-11: Tokens (SPEC-0009's `tokens.test.ts`, AC-14 table): the storage
+- [x] AC-11: Tokens (SPEC-0009's `tokens.test.ts`, AC-14 table): the storage
       tokens exist in the light, dark and more-contrast blocks as hex; every pair
       in §3.5 is ≥ 3:1 in all four blocks, computed with each block's own
       `--bb-level-*` and `--bb-card` values (SPEC-0009's more-contrast values in
@@ -583,7 +583,7 @@ Agent-checkable unless marked **owner**.
       bar is hidden, compare instead with SPEC-0006 §7's `osascript` read of the
       important-usage key in bytes. Screenshots in light and dark appearance saved
       in §7.
-- [ ] AC-13: `BREATHBAR_FAKE_DISK` (agent): unit tests for `parse_fake_disk`
+- [x] AC-13: `BREATHBAR_FAKE_DISK` (agent): unit tests for `parse_fake_disk`
       (valid, missing part, non-number, available > capacity) and
       `history_path_for` (active, no env → `None`; active with env → env; not
       active, including an invalid value → default). On a debug bundle with
@@ -597,7 +597,7 @@ Agent-checkable unless marked **owner**.
       restored after). Release
       builds: the only calls of `parse_fake_disk` and `history_path_for` sit in
       the `#[cfg(debug_assertions)]` block of `lib.rs` (grep, §7).
-- [ ] AC-14: Forecast on screen (agent): with SPEC-0008 AC-14's fixture
+- [x] AC-14: Forecast on screen (agent): with SPEC-0008 AC-14's fixture
       (`BREATHBAR_DISK_HISTORY`) the panel's line 2 shows "· enche em ~N dias"
       with the same N as the tooltip.
 - [ ] AC-15: Open targets (agent, debug bundle): opened from the icon, clicking
@@ -610,13 +610,13 @@ Agent-checkable unless marked **owner**.
 - [ ] AC-16: Keyboard (agent, debug bundle): Tab reaches Gerenciar
       armazenamento, Detalhes and the two footer links in reading order with a
       visible focus ring; Enter activates each; Esc still closes the panel.
-- [ ] AC-17: Size (agent, debug bundle or SPEC-0009's browser preview with
+- [x] AC-17: Size (agent, debug bundle or SPEC-0009's browser preview with
       `?text=large` and `?text=xlarge`, or root font 17.25 px / 19.5 px in the
       Web Inspector): at Large and Muito grande no clipped or overlapping text in
       the section or the footer links; the header's manage button wraps under the
       heading when it does not fit; "1,2 TB livres"-length headlines with a chip
       wrap below the bar.
-- [ ] AC-18: Files: none of §3.1's files passes 400 lines; `bun run typecheck`,
+- [x] AC-18: Files: none of §3.1's files passes 400 lines; `bun run typecheck`,
       `bun run test`, `cargo clippy -D warnings` and `cargo test` pass.
 - [ ] AC-19 (**owner**): VoiceOver reads the section heading, the headline, the
       chip, the meter as "Uso do disco" with its value text (units as
@@ -713,31 +713,106 @@ AC-20, macOS 14/15 URL check); roadmap M3 SPEC-0012 checkbox.
 
 ## 7. Verification
 
-Filled when implementation is complete.
-
-Commands (agent, from the repo root):
+Run 2026-12-20 on macOS 27.0.1 (this worktree, debug bundle started with
+`open -n --stdout … --env …`; three agents' bundles ran at once, so logs were
+read from each run's own stdout file, not the shared log folder).
 
 ```bash
-(cd src-tauri && cargo test --locked panel_dto; cargo test --locked system_links; cargo test --locked panel::; cargo test --locked health; cargo test --locked sampler::disk)
-bun run test -- src/lib/storage src/app/sections/storage src/app/footer-links src/styles/tokens
-grep -rn "STORAGE_CRITICAL_AVAILABLE" src-tauri/src --include=*.rs | grep -v "health/"   # AC-2: no output
-grep -rn "parse_fake_disk\|history_path_for" src-tauri/src                          # AC-13: definitions/tests + the cfg(debug_assertions) block in lib.rs only
+(cd src-tauri && cargo fmt --check && cargo clippy --all-targets --locked -- -D warnings && cargo test --locked)
+bun install --frozen-lockfile && bun run typecheck && bun run test && bun run build
+grep -rn "STORAGE_CRITICAL_AVAILABLE" src-tauri/src | grep -v "src/health/"   # AC-2
+grep -rn "parse_fake_disk\|history_path_for" src-tauri/src                    # AC-13
 bun tauri build --debug
-APP=src-tauri/target/debug/bundle/macos/Breathbar.app/Contents/MacOS/breathbar
-"$APP" &                                                      # AC-12, AC-15–AC-17
-open src-tauri/target/debug/bundle/macos/Breathbar.app; lsappinfo front   # AC-15 Reopen path
-BREATHBAR_TRAY_MODE=B BREATHBAR_FAKE_DISK=494:20:15 "$APP" &  # AC-13 (repeat with 494:8:6 and 494:400:3)
-grep "sampler: sample" ~/Library/Logs/io.github.guilhermeeng99.breathbar/*.log | tail -1
-grep "system_links:" ~/Library/Logs/io.github.guilhermeeng99.breathbar/*.log
+B=src-tauri/target/debug/bundle/macos/Breathbar.app
+open -n --stdout run.log --env BREATHBAR_TRAY_MODE=B --env BREATHBAR_LOCALE=pt-BR --env BREATHBAR_FAKE_DISK=494:400:3 "$B"; open "$B"
 ```
+
+| AC | Result |
+| --- | --- |
+| AC-1 | Pass. `panel_dto::storage::tests` (none, Ok + forecast 12, Critical 400/3 → `byRealFree`, Critical 9/9 → not, Low, forced Critical over Ok disk → `level Ok`, exact JSON keys and words); `fixtures_round_trip` covers the five fixtures, including `snapshot-storage-realfree.json` |
+| AC-2 | Pass. `panel_dto/storage.rs` calls `health::by_real_free` (re-export of `rules::by_real_free`, also used by `engine_parts.rs` and `tray/view.rs`); the grep finds only `tray/view_tests.rs` building a test disk from the constant (no comparison); SPEC-0007's `by_real_free` tests pass |
+| AC-3 | Pass. `src/lib/storage.test.ts` (four segment cases with the sum check; headline 400/3, 12/12, 12/13, not `byRealFree`) |
+| AC-4 | Pass. `storage-section.test.tsx`, pt-BR and en: heading, "38 GB livres" / "38 GB free", "de 494 GB · enche em ~12 dias" / "of 494 GB · full in ~12 days", forecast 1, no forecast, real-free headline + note "400 GB" + chip + no forecast with `forecastDays` set, 12/12 plain headline without note, Low chip, Ok no chip, reading → unavailable 15 s after `panel:shown` with one `console.error` (fake timers), capacity 0 → no bar and one `console.error` |
+| AC-5 | Pass. Meter role/label/`aria-valuenow` 92, segment order and `aria-hidden`, `data-level`, `.min-seg` for 1 byte; exact value text in `storage.test.ts` (pt-BR/en, Ok and Low) and in the section test (en) |
+| AC-6 | Pass with a note: collapsed by default (no `<dl>`), toggles, legend values 456 / 16 / 22 GB, collapsed again after `panel:hidden`. Vitest toggles with click on the native `<button>` (no `user-event` package, none added); Enter and Space were checked in the dev-server preview (`aria-expanded` true after Return, false after Space, focus ring `solid`) |
+| AC-7 | Pass. Manage: status empty before, one `open_system_settings { pane: "storage" }` for a double click, rejection → `console.error` + "Couldn't open System Settings.", empty after reset. `footer-links.test.tsx`: each link one command per burst, rejection names the link ("Não consegui abrir Monitor de Atividade."), cleared on reset; no `a[href]`. `use-open-target.test.ts` covers SPEC-0010 AC-19's three cases |
+| AC-8 | Pass. `system_links::tests` (pane names, URL, error words); `panel::tests::handoff_does_not_arm_the_guard_or_hide_the_app` |
+| AC-9 | Pass. `system_links::tests::acl_lists_commands`; no `capabilities/settings.json` yet; no `opener` in `Cargo.toml`/`package.json`/`main.json`; `git diff src-tauri/tauri.conf.json` empty. `tauri-build` generated `permissions/autogenerated/open_{system_settings,activity_monitor}.toml` (committed like the others) |
+| AC-10 | Pass. Parity test + the exact-string table in `storage-section.test.tsx` |
+| AC-11 | Pass. `tokens.test.ts`: storage tokens as hex in all four blocks (declared in both more-contrast blocks), every §3.5 pair ≥ 3:1 per block with that block's level and card values; `storage.css` has no hex, its transition uses `var(--bb-duration)`, and a `prefers-contrast: more` separator rule |
+| AC-12 | Partly (light on device pending). Real disk, pt-BR: headline "16 GB livres", latest `sampler: sample … available=16.5GB` (`formatDisk` → 16 GB). NFR-3: Finder's important-usage value read through Foundation (`osascript -l JavaScript`, the same key) = 16 539 553 792 B → Finder "16,54 GB"; 16 ≤ 16.54 < 17. Dark-mode screenshots of the bundle taken; light mode checked only in the dev-server preview (the agent does not change the Appearance setting; owner checklist) |
+| AC-13 | Pass with a note. Unit tests for `parse_fake_disk` and `history_path_for`. Mode B: `494:20:15` → "20 GB free" (en run), amber bar, chip "Disk almost full", title "Disk 20 GB"; `494:8:6` (pt-BR) → "8,0 GB livres", red bar, "Disco cheio", title "Disco 8,0 GB"; `494:400:3` (pt-BR) → "3,0 GB realmente livres", the note, title "Disco 3,0 GB". Persistence: the real `disk-history.json` was **not** moved aside (other agents' bundles were using the same data folder); instead its SHA-1 was identical before and after the override runs and the run logged `forecast: points=0` (empty history, nothing loaded). Grep: the only calls sit in the `cfg(debug_assertions)` block of `lib.rs` |
+| AC-14 | Pass. 9-point fixture via `BREATHBAR_DISK_HISTORY` (17 GB + 2 GB/day down): panel "de 494 GB · enche em ~3 dias", tooltip "Disco: 16 GB livres — enche em ~3 dias", log `forecast=Some(Forecast { days: 3, … })` |
+| AC-15 | Partly. Reopen path (`open` on the running bundle): manage button → `system_links: opened storage`, `panel: hide requested (Handoff)`, `lsappinfo front` = System Settings; footer "Monitor de Atividade" → `opened activityMonitor`, front = Activity Monitor. Not run: the icon-click path and the footer "Ajustes de Armazenamento" click (clicks were synthesised with a scratch CGEvent tool while the owner's screen was in use; kept to two). The Storage page itself was not seen (System Settings opened on another Space) |
+| AC-16 | Partly. Dev-server preview: Tab order Gerenciar armazenamento → Detalhes → Monitor de Atividade → Ajustes de Armazenamento → Sair; visible focus ring; Return/Space toggle Detalhes. Not repeated on the bundle (synthetic key events could reach the owner's frontmost app); Esc is SPEC-0009's handler, unchanged |
+| AC-17 | Pass (dev-server preview, pt-BR, real-free fixture): at Large and Muito grande the manage button wraps under the heading, the headline wraps below the bar, no element overflows the card (script check over `.storage *` and the footer); at Normal the button stays on the heading line |
+| AC-18 | Pass. Largest new file `storage-section.test.tsx` 251 lines; `panel.rs` 367, `worker.rs` 359 (both < 400); all checks green |
+| AC-19, AC-20 | Owner (checklist) |
+
+Test totals: Vitest 306 (18 files), `cargo test` 239 passed + 11 ignored live tests.
 
 ## 8. Implementation log
 
-Filled during and after implementation.
-
-- **Done:** …
-- **Problems → solutions:** …
-- **Follow-ups:** …
+- **Done:** everything in §3.1. `useOpenTarget` added here (this PR may land
+  before SPEC-0010), exactly per SPEC-0010 §3.6.
+- **Deviations:**
+  - `health::by_real_free` keeps SPEC-0007's shipped signature
+    `by_real_free(level, &DiskSample)` (it also checks `real_free < 7 GB`, the
+    SPEC-0007 review fix) instead of `(level, available)`; re-exported, not
+    redefined, so there is still one definition.
+  - `snapshot-storage-realfree.json`'s `health` block is verdict `critical` only:
+    SPEC-0010's `reasons` field does not exist on this base, and an unknown key
+    would break the round-trip test. **When SPEC-0010 merges**, add its single
+    `diskFull` reason (§3.2) to this fixture.
+  - The bar animates `flex-basis` (segments are flex items with 2 px gaps), not
+    `width`; still `var(--bb-duration)`.
+  - The legend's level colour comes from `.storage[data-level]` on the section
+    wrapper, so the swatches match the bar.
+  - SPEC-0009 code touched: `use-panel.ts` (bug fix below), `panel-shell.tsx`
+    (storage slot → `<StorageSection/>`), `panel-footer.tsx` (links slot →
+    `<FooterLinks/>`), `panel.css` (status line `flex-basis: 100%`),
+    `render-panel.tsx` (new fixture).
+- **Problems → solutions:** (details in the devlog)
+  - Endless panel resize in the real-free state: SPEC-0009's natural height
+    used the rounded `scroll.clientHeight`; up to 0.5 px short → legacy scroll
+    bar → narrower content → re-wrap → loop. Fixed in `use-panel.ts` with the
+    fractional ResizeObserver height; regression test added.
+  - Legend swatches empty: the fill variable lived on the bar only; moved to the
+    section wrapper.
+- **Code review fixes (2026-12-20):**
+  - The 15 s Unavailable timer missed the first open: the section mounts only
+    once status is `ready`, which on the first open happens after
+    `panel:shown`, so a section listening for the event itself never started
+    the timer and stayed on "Lendo o disco…". `panel-store` now keeps
+    `shownAt` (set by `usePanelFeed` on `panel:shown`, cleared on
+    `panel:hidden`); `useUnavailable` reads it and fires 15 s after the open,
+    whenever the section mounted. Regression test: `panel:shown` while
+    `loading`, snapshot with `storage: null` 2 s later, Unavailable at 15 s.
+    SPEC-0009 code touched: `panel-store.ts`, `use-panel-feed.ts` (and the
+    listener count in `panel-shell.test.tsx`).
+- **Follow-ups:** add the `diskFull` reason to `snapshot-storage-realfree.json`
+  when SPEC-0010 lands; AC-15's icon-click path and the footer storage link,
+  and AC-16 on the bundle, on the next on-screen pass; SPEC-0013 must add
+  `OpenSettings` to `HideReason::hides_app()`'s skip set.
+- **Rebase onto SPEC-0010 and SPEC-0011 (2026-12-20):** both landed (or
+  stacked) first. One implementation of each shared piece: `system_links.rs`
+  is this spec's version (it holds both `open_system_settings` and
+  `open_activity_monitor`; SPEC-0010's file had only the first);
+  `use-open-target.ts` and its test are SPEC-0010's (same contract, plus a
+  synchronous throw counted as a rejection); `HideReason::Handoff` /
+  `hides_app()` are SPEC-0010's, and this spec's duplicate panel test was
+  dropped (the kept one is labelled AC-8); `ipc.ts` keeps one `SettingsPane` /
+  `openSystemSettings` and adds `openActivityMonitor`; the locales' second
+  top-level `storage` object (SPEC-0010's `storage.openFailed`, same text) was
+  folded into this spec's `storage` block. Fixtures: the `diskFull` follow-up
+  above is done (`snapshot-storage-realfree.json` gains §3.2's reason), and the
+  SPEC-0010/0011 fixtures gain `level`/`byRealFree`. In
+  `snapshot-health-diskfull.json` and `snapshot-critical-long.json`,
+  `storage.byRealFree` copies the `diskFull` reason's `byRealFree` (`true`) so
+  the panel tells one story, although with `available` 4 GB the engine's
+  `by_real_free` would say `false`; making those two fixtures fully
+  engine-consistent (available ≥ 10 GB, or the reason's `byRealFree: false`
+  with value 4 GB) is a follow-up for SPEC-0010's fixtures.
 
 ## 9. Changes to this spec
 
@@ -746,3 +821,5 @@ Filled during and after implementation.
 | 2026-12-20 | Draft | M3 planning. Decisions: `NSWorkspace` command with a closed pane enum instead of `tauri-plugin-opener` (least privilege, no dependency, no CSP change); `open_activity_monitor` lives here too; `StorageDto` gains `level` and `byRealFree`, `storage` nullable; headline follows SPEC-0006's "shown free" rule; segments used / purgeable estimate / free; technical words only in Detalhes; debug-only `BREATHBAR_FAKE_DISK` with forecast persistence off |
 | 2026-12-20 | Revised after independent review | `HideReason::Handoff` skips `NSApp.hide` and the click guard; AC-15 adds the Reopen path (#0). Meter value text with spoken units, percent and level words; level chip from the tray's words, NFR-5 (#1, #2). Stripe and gap colours per level with contrast pairs; tokens moved to `tokens.css` and SPEC-0009's contrast test (#3, B1). `history_path_for` pure and debug-only, invalid override = inactive, mtime check replaced (#4). Mode B set in §7/AC-13 with expected titles (#5). Header `flex-wrap`, mock fixed to 40 columns, AC-17 at Large and Muito grande (#6, #7). en `storage.freeReal` without "only" (#8). Headline uses real free only when below available; no false note (#9). Always-present status line, Detalhes ≥ 28 px, announcement in AC-19 (#10). NFR-3 check with a one-step tolerance at `/` (#11). Docs list extended (#12). `storage.unavailable` after 15 s (#13). Binding M3 decisions: merge order in the header; builds on SPEC-0009's minimal `StorageDto`, shown report, `seq` store, `format.ts`, `LocaleProvider`/`useT`, primitives and remount reset; footer links wired here (`FooterLinks`; its failure key is now SPEC-0009's, see the cross-spec pass); paths `src/app/sections/storage/` and `src/styles/storage.css`; three text sizes; least-privilege ACL unchanged | Independent review findings #0–#13 (all confirmed) and binding decisions B1–B5 |
 | 2026-12-20 | Cross-spec consistency pass (M3) | `footer.openFailed` and the footer status-line slot moved to SPEC-0009 (this spec renders the line, adds no `footer.*` key); manage button and footer links use the shared `src/hooks/use-open-target.ts`, owned by whichever of 0010/0012 lands first (file table, §3.4, §3.7, AC-7); `storage.unit.*` and `spokenDisk` replaced by SPEC-0009's `spokenSize`/`units.*`; critical chip tokens moved to SPEC-0009 (tone set fixed there); more-contrast pairs recomputed with SPEC-0009's more-contrast level values and card; `snapshot-storage-realfree.json`'s `health` block specified to satisfy SPEC-0010 AC-4; folder convention stated |
+| 2026-12-20 | Implemented | Deviations in §8: `by_real_free` keeps SPEC-0007's `(level, &DiskSample)` signature; real-free fixture without SPEC-0010's reason until it merges; `flex-basis` transition; SPEC-0009 natural-height rounding fix found here |
+| 2026-12-20 | Code review fixes | Unavailable timer counts from `panel-store.shownAt` (set on `panel:shown`) instead of a listener in the section, so the first open, where the section mounts after the event, still shows Unavailable at 15 s; regression test added (§8) | Code review finding #0 (confirmed) |

@@ -1,7 +1,7 @@
-//! Opening System Settings for the user (SPEC-0012 §3.8, added by SPEC-0010
-//! §3.6 because it landed first). A closed list of targets: the WebView sends
-//! an enum, the URL is built here, and `NSWorkspace` opens it. SPEC-0012 adds
-//! `open_activity_monitor` next to it.
+//! The FR-18 open targets (SPEC-0012 §3.8): System Settings on a fixed pane
+//! and Activity Monitor. The WebView passes an enum, never a URL; the URL is
+//! built here and opened with `NSWorkspace` on the main thread. After a
+//! successful open the panel hides with `HideReason::Handoff`.
 
 use std::sync::mpsc;
 use std::time::Duration;
@@ -14,77 +14,108 @@ use tauri::AppHandle;
 
 use crate::panel::{self, HideReason};
 
+/// The panes the panel may open. SPEC-0019 adds `FullDiskAccess`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum SettingsPane {
     Storage,
 }
 
+impl SettingsPane {
+    /// The name used in logs (no user data).
+    fn name(self) -> &'static str {
+        match self {
+            SettingsPane::Storage => "storage",
+        }
+    }
+}
+
+/// The System Settings URL of `pane` (the extension's bundle identifier).
 pub fn settings_url(pane: SettingsPane) -> &'static str {
     match pane {
         SettingsPane::Storage => "x-apple.systempreferences:com.apple.settings.Storage",
     }
 }
 
-#[derive(Debug, PartialEq, Eq, Serialize)]
+const ACTIVITY_MONITOR_ID: &str = "com.apple.ActivityMonitor";
+
+/// Why an open failed; serialised as a string for the WebView.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub enum OpenError {
+    /// `NSWorkspace` refused, or the app or URL was not found.
     NotOpened,
+    /// The main thread did not run the call within 2 s.
     MainThreadUnavailable,
 }
 
-/// Runs `f` on the main thread and waits for its answer: inline when already
-/// there; otherwise queued, with a 2 s timeout. The queued path is never
-/// taken from the main thread, so it cannot deadlock.
-fn on_main_sync(
+/// Runs `f` on the main thread and waits for its result: inline when already
+/// there, else queued with a 2 s timeout. The caller is then not the main
+/// thread, so waiting cannot deadlock.
+fn on_main_sync<T: Send + 'static>(
     app: &AppHandle,
-    f: impl FnOnce(MainThreadMarker) -> bool + Send + 'static,
-) -> Result<bool, OpenError> {
-    if let Some(mtm) = MainThreadMarker::new() {
+    f: impl FnOnce() -> T + Send + 'static,
+) -> Result<T, OpenError> {
+    if MainThreadMarker::new().is_some() {
         log::debug!("system_links: inline");
-        return Ok(f(mtm));
+        return Ok(f());
     }
     log::debug!("system_links: queued");
     let (tx, rx) = mpsc::channel();
     app.run_on_main_thread(move || {
-        if let Some(mtm) = MainThreadMarker::new() {
-            let _ = tx.send(f(mtm));
-        }
+        // The receiver may have timed out; nothing to do then.
+        let _ = tx.send(f());
     })
     .map_err(|_| OpenError::MainThreadUnavailable)?;
     rx.recv_timeout(Duration::from_secs(2))
         .map_err(|_| OpenError::MainThreadUnavailable)
 }
 
-fn open_url(app: &AppHandle, url: &'static str) -> Result<(), OpenError> {
-    let opened = on_main_sync(app, move |_mtm| {
-        NSURL::URLWithString(&NSString::from_str(url))
-            .is_some_and(|url| NSWorkspace::sharedWorkspace().openURL(&url))
-    })?;
-    if opened {
-        Ok(())
-    } else {
-        Err(OpenError::NotOpened)
+/// `NSWorkspace.openURL` on a URL string. Main thread only.
+fn open_url(url: &str) -> bool {
+    match NSURL::URLWithString(&NSString::from_str(url)) {
+        Some(url) => NSWorkspace::sharedWorkspace().openURL(&url),
+        None => false,
     }
 }
 
-/// Opens one System Settings pane; on success the panel hides (`Handoff`).
-#[tauri::command]
-pub fn open_system_settings(app: AppHandle, pane: SettingsPane) -> Result<(), OpenError> {
-    let target = match pane {
-        SettingsPane::Storage => "storage",
-    };
-    match open_url(&app, settings_url(pane)) {
+/// Launches or brings forward Activity Monitor. Main thread only.
+fn open_activity_monitor_app() -> bool {
+    let workspace = NSWorkspace::sharedWorkspace();
+    match workspace.URLForApplicationWithBundleIdentifier(&NSString::from_str(ACTIVITY_MONITOR_ID))
+    {
+        Some(url) => workspace.openURL(&url),
+        None => false,
+    }
+}
+
+/// Logs the outcome and hides the panel after a success.
+fn finish(app: &AppHandle, target: &str, result: Result<bool, OpenError>) -> Result<(), OpenError> {
+    let result = result.and_then(|opened| opened.then_some(()).ok_or(OpenError::NotOpened));
+    match result {
         Ok(()) => {
             log::info!("system_links: opened {target}");
-            panel::hide(&app, HideReason::Handoff);
-            Ok(())
+            panel::hide(app, HideReason::Handoff);
         }
-        Err(err) => {
-            log::error!("system_links: could not open {target} ({err:?})");
-            Err(err)
-        }
+        Err(err) => log::error!("system_links: could not open {target} ({err:?})"),
     }
+    result
+}
+
+/// Opens System Settings on `pane` (the manage button, the footer link and
+/// SPEC-0010's storage suggestion).
+#[tauri::command]
+pub fn open_system_settings(app: AppHandle, pane: SettingsPane) -> Result<(), OpenError> {
+    let url = settings_url(pane);
+    let result = on_main_sync(&app, move || open_url(url));
+    finish(&app, pane.name(), result)
+}
+
+/// Opens Activity Monitor (the footer link).
+#[tauri::command]
+pub fn open_activity_monitor(app: AppHandle) -> Result<(), OpenError> {
+    let result = on_main_sync(&app, open_activity_monitor_app);
+    finish(&app, "activityMonitor", result)
 }
 
 #[cfg(test)]
@@ -93,15 +124,20 @@ mod tests {
 
     #[test]
     fn pane_accepts_only_known_names() {
-        let ok: SettingsPane = serde_json::from_str("\"storage\"").unwrap();
-        assert_eq!(ok, SettingsPane::Storage);
+        assert_eq!(
+            serde_json::from_str::<SettingsPane>("\"storage\"").unwrap(),
+            SettingsPane::Storage
+        );
         for bad in [
             "\"Storage\"",
             "\"x-apple.systempreferences:com.apple.settings.Storage\"",
             "\"../x\"",
             "\"\"",
         ] {
-            assert!(serde_json::from_str::<SettingsPane>(bad).is_err(), "{bad}");
+            assert!(
+                serde_json::from_str::<SettingsPane>(bad).is_err(),
+                "{bad} must be rejected"
+            );
         }
     }
 
@@ -114,22 +150,41 @@ mod tests {
     }
 
     #[test]
-    fn errors_serialise_as_strings() {
+    fn errors_serialise_as_words() {
         assert_eq!(
-            serde_json::to_string(&OpenError::NotOpened).unwrap(),
-            "\"notOpened\""
+            serde_json::to_value(OpenError::NotOpened).unwrap(),
+            "notOpened"
         );
         assert_eq!(
-            serde_json::to_string(&OpenError::MainThreadUnavailable).unwrap(),
-            "\"mainThreadUnavailable\""
+            serde_json::to_value(OpenError::MainThreadUnavailable).unwrap(),
+            "mainThreadUnavailable"
         );
     }
 
+    /// AC-9: both commands are in the app manifest and the panel capability;
+    /// no other capability and no opener plugin.
     #[test]
     fn acl_lists_commands() {
-        let manifest = include_str!("../build.rs");
-        let capability = include_str!("../capabilities/main.json");
-        assert!(manifest.contains("\"open_system_settings\""));
-        assert!(capability.contains("\"allow-open-system-settings\""));
+        let build = include_str!("../build.rs");
+        let main = include_str!("../capabilities/main.json");
+        for (command, permission) in [
+            ("open_system_settings", "allow-open-system-settings"),
+            ("open_activity_monitor", "allow-open-activity-monitor"),
+        ] {
+            assert!(build.contains(&format!("\"{command}\"")), "{command}");
+            assert!(main.contains(&format!("\"{permission}\"")), "{permission}");
+        }
+        let settings = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("capabilities")
+            .join("settings.json");
+        if let Ok(text) = std::fs::read_to_string(settings) {
+            assert!(
+                !text.contains("allow-open-"),
+                "settings window must not open targets"
+            );
+        }
+        assert!(!main.contains("opener:"));
+        assert!(!include_str!("../Cargo.toml").contains("opener"));
+        assert!(!include_str!("../../package.json").contains("opener"));
     }
 }

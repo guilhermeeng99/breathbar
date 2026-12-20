@@ -420,6 +420,9 @@ pub fn save_logged(path: &Path, history: &DiskHistory);          // save + error
   no retry loop; the next change tries again. Losing one day's point is harmless.
 - `app_data_dir()` failing (no home directory) logs `error!` and runs without
   persistence (`history_path = None`), like the case above.
+- Debug builds only (SPEC-0012 §3.10): with `BREATHBAR_FAKE_DISK` active and no
+  `BREATHBAR_DISK_HISTORY`, `history_path = None` too (empty history, nothing
+  loaded or saved), so fake points never reach the real file.
 - **Thread.** Saving runs on the sampler thread at utility QoS. The file is under
   2 KB; one write a day does not affect NFR-1.
 
@@ -766,3 +769,4 @@ Agent run, 2026-12-20, on the owner's Mac (time zone GMT, so local midnight is
 | 2026-12-20 | Cross-spec alignment (SPEC-0007/0008) | Binding cross-spec decisions. `step(&mut self, sample, processes, forecast: Option<&Forecast>, now: Instant, wall: u64)` (argument order and borrow; the gate uses `.copied()`). `Option<WallTime>` wherever the local date may be unknown (§3.2 decision text, §6 resolution 10, health-model doc edit). Purity: `clock.rs` and `file.rs` leave `health/forecast/` for one impure `src-tauri/src/forecast_io.rs` (split into `forecast_io/{clock.rs,file.rs}` past ~400 lines); AC-2/AC-10/AC-15 and §5/§7 paths follow. Order: pure types and history/forecaster first or with SPEC-0007; one PR for both recommended (header, §6). Publisher order observe → save → step → render, history loaded before `sampler::spawn`; Info reason-line fallback defined in SPEC-0007 §3.10. Q7 wording matches SPEC-0007 §2. `reason.*` prefix owned by SPEC-0010; `reason.storage.forecast` / `reason.storage.forecastOne` named here and adopted there (§3.7, §6) |
 | 2026-12-20 | Implementation deviations (§8): `forecast_io::{open, history_path}` helpers, tests in `forecast_io_tests.rs`; capacity set silently on first record; debug save line | Implementation (one PR with SPEC-0007) |
 | 2026-12-20 | Code review fixes | A non-UTF-8 history file is corrupt content (moved aside, saving on), not an I/O error (§3.6). AC-13 expectation follows SPEC-0007 §3.5's new `by_real_free` rule (real free < 7 GB): Critical at 12 GB with real free 8 GB shows "Disco: 12 GB livres". See §8 |
+| 2026-12-20 | Changed by SPEC-0012 | §3.6: a third reason for `history_path = None` in debug builds: the `BREATHBAR_FAKE_DISK` override without an explicit `BREATHBAR_DISK_HISTORY` (`sampler::disk::history_path_for`, called only in the `cfg(debug_assertions)` block of `lib.rs`) |

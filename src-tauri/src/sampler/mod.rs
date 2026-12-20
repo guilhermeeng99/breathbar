@@ -134,7 +134,13 @@ pub trait Publisher: Send + 'static {
 
 /// Starts the thread, registers the observers and manages `SamplerHandle`.
 /// `setup()` calls it last. Must run on the main thread (observers, §3.8).
-pub fn spawn(app: &AppHandle, publisher: impl Publisher) -> std::io::Result<()> {
+/// `fake_disk` is SPEC-0012's debug-only override: every built sample carries
+/// it instead of the real disk.
+pub fn spawn(
+    app: &AppHandle,
+    publisher: impl Publisher,
+    fake_disk: Option<DiskSample>,
+) -> std::io::Result<()> {
     let (tx, rx) = mpsc::channel();
     let front = Arc::new(frontmost::FrontSource::default());
     frontmost::seed(&front);
@@ -142,7 +148,7 @@ pub fn spawn(app: &AppHandle, publisher: impl Publisher) -> std::io::Result<()> 
     let thread_front = Arc::clone(&front);
     std::thread::Builder::new()
         .name("breathbar-sampler".into())
-        .spawn(move || worker::run(thread_app, rx, publisher, thread_front))?;
+        .spawn(move || worker::run(thread_app, rx, publisher, thread_front, fake_disk))?;
     observers::register(&tx, &front);
     app.manage(SamplerHandle { tx });
     Ok(())

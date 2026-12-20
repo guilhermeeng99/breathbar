@@ -5,6 +5,7 @@ import { PanelFooter } from "./panel-footer";
 import { VerdictCard } from "./sections/verdict/verdict-card";
 import { WhySection } from "./sections/verdict/why-section";
 import { TopAppsSection } from "./sections/top-apps/top-apps-section";
+import { StorageSection } from "./sections/storage/storage-section";
 
 /** Slot order is fixed (UX §3); a section spec replaces its slot's child. */
 export const SLOTS = ["verdict", "why", "apps", "storage"] as const;
@@ -46,7 +47,7 @@ export function PanelShell({ cardRef, scrollRef, contentRef, sections = {} }: Pr
     verdict: <VerdictCard />,
     why: <WhySection />,
     apps: <TopAppsSection />,
-    storage: null,
+    storage: <StorageSection />,
     ...sections,
   };
 

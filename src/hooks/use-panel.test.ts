@@ -80,6 +80,19 @@ describe("natural height (AC-8)", () => {
     expect(invoke).toHaveBeenLastCalledWith("set_panel_height", { height: 1040 });
   });
 
+  it("uses the scroll area's fractional height, not the rounded clientHeight (regression)", () => {
+    const ro = mockResizeObserver();
+    const raf = mockAnimationFrame();
+    const { els } = renderPanelHook(elements(300));
+    // clientHeight rounds 299.6 up to 300: the old formula gave ceil(999.9) = 1000,
+    // 0.3 px short of the 1000.3 needed.
+    ro.trigger(400, els.card);
+    ro.trigger(299.6, els.scroll);
+    ro.trigger(899.9, els.content);
+    raf.flush();
+    expect(invoke).toHaveBeenLastCalledWith("set_panel_height", { height: 1001 });
+  });
+
   it("main.panel-scroll has zero padding (the formula's precondition)", () => {
     const rule = /\.panel-scroll\s*\{([^}]*)\}/.exec(panelCss)?.[1] ?? "";
     expect(rule).toMatch(/padding:\s*0;/);

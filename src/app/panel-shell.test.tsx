@@ -80,7 +80,8 @@ describe("focus (AC-10)", () => {
   it("panel:shown focuses the scroll area", async () => {
     mockResizeObserver();
     const { container } = renderPanel();
-    await vi.waitFor(() => expect(events.count("panel:shown")).toBe(1));
+    // usePanel (focus) and usePanelFeed (shownAt) both listen.
+    await vi.waitFor(() => expect(events.count("panel:shown")).toBe(2));
     (document.activeElement as HTMLElement | null)?.blur();
     events.emit("panel:shown", null);
     expect(document.activeElement).toBe(container.querySelector("main.panel-scroll"));

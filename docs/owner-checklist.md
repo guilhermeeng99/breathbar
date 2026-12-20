@@ -148,6 +148,31 @@ section.
       full name shows. If it does not, tell the agent (the §6 fallback puts the
       full name in the expanded list).
 
+### SPEC-0012 (M3 storage summary), about 10 minutes
+
+Build once: `bun tauri build --debug`. Low/Critical states without filling the
+disk: `open -n --env BREATHBAR_FAKE_DISK=494:20:15 src-tauri/target/debug/bundle/macos/Breathbar.app`
+(or `494:8:6`, `494:400:3`; decimal GB).
+
+- [ ] **AC-19, VoiceOver** (Cmd-F5): the "Armazenamento" heading, the headline,
+      the chip, the meter as "Uso do disco" with its value ("455 gigabytes
+      usados (92%), …"), Detalhes expanded/collapsed, "Gerenciar armazenamento"
+      and the two footer links are read; a failed open is announced ("Não
+      consegui abrir os Ajustes do Sistema."). If WebKit does not expose
+      `role="meter"`, tell the agent (fallback `role="img"`, SPEC-0009 §6).
+- [ ] **AC-20, look:** in light and dark, the stripes read as "space macOS
+      frees"; the Low/Critical colours and the chip look right next to the
+      verdict card. **Decide:** keep the section's "Gerenciar armazenamento"
+      next to the footer's "Ajustes de Armazenamento" (both open the same page),
+      or drop one.
+- [ ] **Older macOS (§6):** on a macOS 14 or 15 Mac, if one is available,
+      "Gerenciar armazenamento" opens System Settings on the Storage page
+      (`x-apple.systempreferences:com.apple.settings.Storage`; verified on
+      macOS 27 only).
+- [ ] **Light appearance on the device (AC-12):** the agent saved dark-mode
+      screenshots of the bundle and light mode only from the browser preview
+      (it does not change your Appearance setting).
+
 ### SPEC-0007 / SPEC-0008 (M2), about 15 minutes
 
 - [ ] **Accept the disk-low substitution (D13), or run AC-24 with storage Ok.**

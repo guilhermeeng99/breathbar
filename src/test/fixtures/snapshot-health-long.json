@@ -91,6 +91,8 @@
     "capacity": 494384795648,
     "available": 210000000000,
     "realFree": 180000000000,
-    "forecastDays": null
+    "forecastDays": null,
+    "level": "ok",
+    "byRealFree": false
   }
 }

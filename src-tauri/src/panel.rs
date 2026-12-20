@@ -346,6 +346,7 @@ mod tests {
         assert_eq!(s.last_resign_hide, Some(now));
     }
 
+    /// SPEC-0012 AC-8.
     #[test]
     fn handoff_neither_arms_the_guard_nor_hides_the_app() {
         let mut s = shown();

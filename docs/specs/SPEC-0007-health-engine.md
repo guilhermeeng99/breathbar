@@ -346,6 +346,9 @@ are.
   `real_free ≥ 7 GB` the available wording is used. The tray then shows the real-free wording
   (SPEC-0006 §3.6, "shown free"). This replaces SPEC-0006's `real_free <
   available` test, which can no longer decide it under the band hysteresis.
+  The predicate is one `pub fn by_real_free(storage, disk)` in `rules.rs`,
+  re-exported as `health::by_real_free` and shared by the engine's `DiskFull`
+  reason, the tray view and the panel's `StorageDto` (SPEC-0012).
 - **Uptime (R11).** It is decided after the verdict, because it needs it. It never
   changes a level.
 - **Forecast (R12, SPEC-0008 §3.5).** When the gated `forecast` is `Some(f)`, the
@@ -1233,3 +1236,4 @@ are numbered D1–D13 and referenced above.
 | 2026-12-20 | Cross-spec alignment (SPEC-0007/0008) | Binding cross-spec decisions. `step(&mut self, sample, processes, forecast: Option<&Forecast>, now: Instant, wall: u64)`; `new()` takes no history; `disk_history()` and `HealthReport.disk_history_changed` removed; `HealthReport.forecast` is the gated value, copied unchanged by `forced`. `ReasonKind::DiskForecast` is a unit variant (`value = Some(days)`, `since_wall` per SPEC-0008 §3.5) and joins the §3.5 and §3.8 lists. D12 changes accordingly: display times come from the (`now`, `wall`) pair, not `sample.wall`. Purity: SPEC-0008's clock and file I/O move to `src-tauri/src/forecast_io.rs`; the AC-19 `clock.rs` / `file.rs` exclusions are removed (`std::fs` added to the grep). Order: SPEC-0008's pure parts first or in the same PR; one PR for both recommended (header, §6). `TrayPublisher { app, engine, forecaster, history_path }`, observe → save → step → render, history loaded before `sampler::spawn`; reason-line fallback arm for Info kinds. Q7 answered by SPEC-0008. `reason.*` keys owned by SPEC-0010 (§6) |
 | 2026-12-20 | Implementation deviations (§8): `runaway.rs` and `engine_parts.rs` added; R6 evaluations carried between snapshots; `is_dev_host` for `is_host`; `RuleState` field layout; `forced` culprit source; first verdict log line; explicit `NSRunningApplication` feature | Implementation (one PR with SPEC-0008) |
 | 2026-12-20 | Code review fixes | §3.5 `by_real_free` also needs `real_free < STORAGE_CRITICAL_EXIT_REAL_FREE`, so the 10–15 GB exit zone with real free ≥ 7 GB uses the available wording (orchestrator decision; AC-8 case added). R7–R9/R11 display times stored on entry instead of recomputed each step (§3.4 "written only when its state changes"; 1 s jitter and post-sleep drift). See §8 |
+| 2026-12-20 | Changed by SPEC-0012 | §3.5: `rules::by_real_free` is re-exported as `health::by_real_free`, the one predicate also used by `panel_dto/storage.rs` (`StorageDto.byRealFree`); behaviour unchanged |

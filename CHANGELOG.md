@@ -7,6 +7,14 @@ All notable user-facing changes. Format based on
 ## [Unreleased]
 
 ### Added
+- Storage summary (SPEC-0012): the panel's Armazenamento section shows a bar of
+  used space, space macOS frees on its own and free space, Finder's free number
+  ("38 GB livres de 494 GB") with the disk-full forecast when there is one, the
+  real free space when that is what makes the disk full ("3,0 GB realmente
+  livres" with a short explanation), a "Disco quase cheio" / "Disco cheio" chip,
+  and a Detalhes legend. "Gerenciar armazenamento" and the footer's "Ajustes de
+  Armazenamento" open System Settings › Storage; "Monitor de Atividade" opens
+  Activity Monitor.
 - Top apps (SPEC-0011): the panel's "Quem mais usa" section lists the five apps
   using the most memory or processor, each with its own icon, a bar and one
   plain value ("6,1 GB", "Alto · 45%"), then "Outros apps" and "macOS

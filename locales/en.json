@@ -53,6 +53,27 @@
     "settings": "Settings",
     "openFailed": "Couldn't open {target}."
   },
+  "storage": {
+    "title": "Storage",
+    "free": "{free} free",
+    "freeReal": "{free} actually free",
+    "of": "of {capacity}",
+    "forecast": "full in ~{days} days",
+    "forecastOne": "full in ~1 day",
+    "realFreeNote": "Finder counts {available} free, but macOS still has to clear part of it.",
+    "reading": "Reading the disk…",
+    "unavailable": "Couldn't read the disk.",
+    "manage": "Manage storage",
+    "openFailed": "Couldn't open System Settings.",
+    "details": "Details",
+    "legend": {
+      "used": "Used",
+      "purgeable": "macOS frees this on its own if needed (purgeable)",
+      "free": "Free right now"
+    },
+    "meterLabel": "Disk usage",
+    "meterText": "{used} used ({percent}), {purgeable} that macOS frees on its own, {free} free right now, of {capacity}"
+  },
   "tray": {
     "level": {
       "ok": "All good",
@@ -175,8 +196,5 @@
     "hours": "{n} h",
     "dayOne": "1 day",
     "days": "{n} days"
-  },
-  "storage": {
-    "openFailed": "Couldn't open System Settings."
   }
 }
