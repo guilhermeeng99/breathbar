@@ -640,7 +640,7 @@ done; none of them blocks merging the implementation):
       is committed (AC-1 then pins its key number), the two minisign secrets
       are in the `signing` environment, and its deployment policies list
       `main` and the `v*` tag.
-- [ ] AC-15 (owner, pre-release, **satisfies M6 exit criteria 2 and 3 for
+- [x] AC-15 (owner, pre-release, **satisfies M6 exit criteria 2 and 3 for
       v1.0.0**; run **before** v1.0.0 is published, per the release sequence
       of SPEC-0023 §3.9): `updater-e2e.sh --owner` (§3.8): an old bundle
       installed in `/Applications` by the script as the terminal installer
@@ -733,7 +733,8 @@ Run on 2026-12-20 from the worktree root (macOS 27, Apple silicon).
 | AC-12 | Pass | 2026-12-20, agent on the owner's Mac with the project identity (SPEC-0024 done): `scripts/updater-e2e.sh` → two signed debug bundles (DR `certificate root = H"837aebe8…45fa"`), 0.0.0 in a `mktemp -d` install dir checked the local endpoint, downloaded, verified, installed and relaunched as 0.0.1, which sampled within 30 s; installed bundle 0.0.1, no quarantine, `check-signature.sh` 8/8, DR unchanged; `PASS: AC-12/AC-13 (agent mode)`. The first attempt died with "is not running": the script's temp path kept macOS TMPDIR's trailing "/" ("T//…"), so `pgrep -f` never matched; fixed with `pwd -P` and a regression test (§8) |
 | AC-13 | Pass | Same run: RSS idle 91,312 KB, Ready 108,976 KB (+17,664 KB) with a 13,215 KB package: growth ≤ package + 5 MB (18,335 KB). File limits as before |
 | AC-14 | Pass | 2026-12-20: key `99FFF3C4B8AFBF6C` created, pubkey committed and pinned (AC-1), the two minisign secrets in `signing`, policies `main` + `v*` (SPEC-0021 AC-10, verified with read-only `gh api`). Backup complete: the private Google Drive folder "Projetos/Breathbar/Chave de atualização (updater)" holds the key (owner upload, 348 bytes), password, `.pub` and README; the local output folder is in the Trash |
-| AC-15, AC-16 | owner | Owner checklist, "SPEC-0022" section |
+| AC-15 | Pass | 2026-12-20 on the owner's Mac (macOS 27.0.1), `scripts/updater-e2e.sh --owner` driven by the agent with the owner present: signed 0.0.0 installed into /Applications with `ditto` (no quarantine, as `scripts/install.sh`), the owner turned on Full Disk Access (log `fda=Granted`), relaunched against the local endpoint; `update: found 0.0.1` → `ready` → the owner clicked Reiniciar para atualizar → `update: installed 0.0.1, restarting` → `Breathbar 0.0.1 started` → `fda=Granted`; reopened from Finder. Script verdicts: PASS installed 0.0.1, PASS no com.apple.quarantine, PASS check-signature.sh, PASS designated requirement unchanged, PASS Full Disk Access kept, PASS no Gatekeeper prompt (owner: none, also no App Management or password prompt). Two script fixes found on the way (§8): toggling Full Disk Access makes System Settings relaunch the app, and an unanchored `pgrep -f` also matched a monitoring shell whose command line contained the path; matching is now anchored to the binary path. |
+| AC-16 | owner | After v1.0.1 is public (owner checklist, "SPEC-0022" section) |
 
 Extra (not an AC): the same debug bundle with `BREATHBAR_UPDATER_ENDPOINT` →
 `serve-static.ts` on 127.0.0.1 (fixture manifest 1.2.3, `test.pub` via
@@ -746,6 +747,7 @@ in both locales and at Muito grande.
 
 ## 8. Implementation log
 
+- **2026-12-20, owner run (AC-15):** two more `updater-e2e.sh --owner` fixes. (1) Turning on Full Disk Access makes System Settings quit and reopen Breathbar, so the owner's "quit" can be undone; the agent quits it before continuing (documented in the prompt flow). (2) `pgrep -f "$apps/Contents/MacOS/"` also matched any process whose command line merely contained that path (the agent's monitoring shell), so `quit_seen` never became true; every `pgrep -f`/`pkill -f` in the script is now anchored with `^`. Rerun: all six checks PASS.
 - **2026-12-20, first run on the owner's Mac:** `scripts/updater-e2e.sh` died at AC-13 with "is not running" although 0.0.0 had started: macOS's `TMPDIR` ends with "/", so the temp path was "…/T//breathbar-updater-e2e…" and `pgrep -f` never matched the running binary ("…/T/breathbar-updater-e2e…"). The temp path is now made canonical with `pwd -P`; a regression test in `src/test/updater-e2e-checks.test.ts` fails on the old line. The rerun passed AC-12 and AC-13.
 - **Modules** as §3.12: `updater/{mod,env,schedule,machine,source,status}.rs`
   and their tests; `config_tests.rs`, `exit_rule_tests.rs`,
@@ -886,3 +888,4 @@ in both locales and at Muito grande.
 | 2026-12-20 | §3.8 owner mode and AC-15/AC-16: the first install removes the quarantine with `xattr` instead of Open Anyway | SPEC-0023 §3.11: on macOS 27 a browser-downloaded, un-notarized app is moved to the Trash with no Open Anyway; `updater-e2e.sh --owner` prompt updated |
 | 2026-12-20 | §3.8 owner mode, AC-15, §6: the script installs 0.0.0 into `/Applications` with `ditto` (no quarantine, as `scripts/install.sh`) instead of a browser-downloaded DMG + `xattr`; FDA kept is checked automatically from the `privacy: fda=` log line after the relaunch; `PASS`/`FAIL` lines; prompts accept `BREATHBAR_E2E_AUTOCONTINUE_FILE` (atomic write, stale file removed); the agent may drive owner mode only when the owner is present and asks; log reads survive a 5 MB rotation | SPEC-0023 amendment (#46): the terminal installer is the primary install path on macOS 27; an agent can relay the owner's answers while the owner clicks |
 | 2026-12-20 | AC-12, AC-13 Pass on the owner's Mac; `updater-e2e.sh` temp path made canonical (`pwd -P`) | The trailing "/" of macOS TMPDIR broke `pgrep -f`; regression test in `src/test/updater-e2e-checks.test.ts` |
+| 2026-12-20 | AC-15 Pass (owner run); `pgrep -f`/`pkill -f` anchored in `updater-e2e.sh` | M6 exit criteria 2 and 3 met on the owner's Mac |
