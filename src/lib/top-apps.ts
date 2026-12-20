@@ -15,18 +15,9 @@ export const VISIBLE_ROWS = 5;
 /** Processes listed in an expanded row. */
 export const VISIBLE_PROCESSES = 10;
 
-/**
- * The top reason's dimension (`reasons` arrives with SPEC-0010; read
- * defensively so this compiles with or without it).
- */
-function topReasonDimension(health: HealthReportDto): unknown {
-  const reasons = (health as { reasons?: ReadonlyArray<{ dimension?: unknown }> }).reasons;
-  return Array.isArray(reasons) ? reasons[0]?.dimension : undefined;
-}
-
 /** Rule 1: `cpu` when the top reason is about the processor, else `memory`. */
 export function defaultDimension(health: HealthReportDto): Dimension {
-  return topReasonDimension(health) === "cpu" ? "cpu" : "memory";
+  return health.reasons[0]?.dimension === "cpu" ? "cpu" : "memory";
 }
 
 /** Rule 5, on the rounded % so word and number agree: < 10, < 40, ≥ 40. */

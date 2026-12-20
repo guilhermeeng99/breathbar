@@ -3,7 +3,28 @@
   "atUnix": 1797757200,
   "health": {
     "verdict": "strained",
-    "sinceUnix": 1797757000
+    "sinceUnix": 1797757000,
+    "reasons": [
+      {
+        "kind": "cpuBusy",
+        "severity": "strained",
+        "dimension": "cpu",
+        "sinceUnix": 1797757000,
+        "temporary": false,
+        "value": null,
+        "byRealFree": false,
+        "appKey": null,
+        "culprits": [
+          {
+            "key": "exe:/usr/bin/yes",
+            "name": "yes",
+            "memoryBytes": 1048576,
+            "cpuPct": 50.0,
+            "cause": null
+          }
+        ]
+      }
+    ]
   },
   "apps": {
     "status": "ready",

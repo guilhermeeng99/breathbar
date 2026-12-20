@@ -743,6 +743,16 @@ Checks: `bun install --frozen-lockfile`, `bun run typecheck`, `bun run test`
   freeze's start. (4) AC-4's payload test now builds disjoint top 20s (memory
   falls, CPU rises with the app index) and asserts 40 rows × 20 processes
   before the < 96 KB check.
+- Rebase onto SPEC-0010 (merged first): deviations (1) and (2) are closed.
+  `snapshot-apps-cpu.json` gains §3.3's single `cpuBusy` reason (culprit `yes`,
+  the fixture's top CPU app, no cause); SPEC-0010's six `snapshot-health-*.json`
+  gain this spec's `apps` fields (one process per row, both orders,
+  `appCount`, totals, `systemBucketCpuPct` = the System culprit's CPU or 2.0,
+  16 GiB `ramBytes`); `defaultDimension` reads `health.reasons[0]` directly.
+  Both sections share the panel: the `apps` slot is `TopAppsSection` next to
+  SPEC-0010's `VerdictCard`/`WhySection`; `verdict-card.test.tsx` answers
+  `get_app_icons` with `{}` and counts `.why-list > li` instead of every list
+  item; `health_tests.rs` passes `processes_unavailable: false` to `build`.
 
 ## 9. Changes to this spec
 

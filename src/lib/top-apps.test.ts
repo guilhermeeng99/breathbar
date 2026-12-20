@@ -57,8 +57,8 @@ describe("defaultDimension (AC-8)", () => {
     expect(defaultDimension(health([...dims]))).toBe(want);
   });
 
-  it("is memory without SPEC-0010's reasons", () => {
-    expect(defaultDimension({ verdict: "ok", sinceUnix: 1 })).toBe("memory");
+  it("is memory with no reasons", () => {
+    expect(defaultDimension({ verdict: "ok", sinceUnix: 1, reasons: [] })).toBe("memory");
   });
 });
 

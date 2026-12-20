@@ -43,16 +43,49 @@
         "key": "exe:/System/Library/Frameworks/CoreServices.framework/Frameworks/Metadata.framework/Support/mdworker_shared",
         "name": "mdworker_shared",
         "memoryBytes": 2254857830,
-        "cpuPct": 20.5
+        "cpuPct": 20.5,
+        "hasIcon": false,
+        "processCount": 1,
+        "processes": [
+          {
+            "pid": 6009,
+            "name": "mdworker_shared",
+            "memoryBytes": 2254857830,
+            "cpuPct": 20.5
+          }
+        ]
       },
       {
         "key": "com.example.longname",
         "name": "Adobe Creative Cloud Helper Service For Background Synchronisation Of LibrariesX",
         "memoryBytes": 1610612736,
-        "cpuPct": 0.0
+        "cpuPct": 0.0,
+        "hasIcon": true,
+        "processCount": 1,
+        "processes": [
+          {
+            "pid": 6010,
+            "name": "Adobe Creative Cloud Helper Service For Background Synchronisation Of LibrariesX",
+            "memoryBytes": 1610612736,
+            "cpuPct": 0.0
+          }
+        ]
       }
     ],
-    "systemBucketBytes": 3221225472
+    "systemBucketBytes": 3221225472,
+    "memoryOrder": [
+      "exe:/System/Library/Frameworks/CoreServices.framework/Frameworks/Metadata.framework/Support/mdworker_shared",
+      "com.example.longname"
+    ],
+    "cpuOrder": [
+      "exe:/System/Library/Frameworks/CoreServices.framework/Frameworks/Metadata.framework/Support/mdworker_shared",
+      "com.example.longname"
+    ],
+    "appCount": 2,
+    "totalMemoryBytes": 3865470566,
+    "totalCpuPct": 22.5,
+    "systemBucketCpuPct": 2.0,
+    "ramBytes": 17179869184
   },
   "storage": {
     "capacity": 494384795648,
