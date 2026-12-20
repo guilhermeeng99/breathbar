@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Status | Approved (autonomous mode, 2026-12-20) |
+| Status | In progress (owner step pending). Approved (autonomous mode, 2026-12-20) |
 | Milestone | M6 |
 | Requirements | NFR-9 (signed release, SHA-256 checksums), FR-65 (the release side only: signed updater artifacts and `latest.json`; the in-app updater is SPEC-0022) |
 | Related ADRs | [ADR-0011](../architecture/decisions/0011-free-distribution-self-signed.md), [ADR-0005](../architecture/decisions/0005-no-telemetry.md), [ADR-0002](../architecture/decisions/0002-distribution-outside-app-store.md) |
@@ -148,10 +148,17 @@ rc cases (current version `X.Y.Z-rc.N`):
   merged per `### ` subheading, newest first, the rc headings and the
   "No changes since" lines removed), so the final notes cover the whole version.
   The fold result must be non-empty.
+- to any version with another base (`0.1.0-rc.1` → `1.0.0-rc.1` or `1.0.0`):
+  the current line was never published (§3.8), so its `## [X.Y.Z-rc.*]`
+  sections are folded the same way into the new section (and, for a final
+  version, its own rc sections too). No unpublished rc section is left behind.
 
 **`--tag X.Y.Z`** (owner): requires `main`, a clean tree, `HEAD` equal to
 `origin/main` after `git fetch`, §3.3 with `--tag vX.Y.Z`, no existing local or
-remote tag, and `gh auth status`. Prints what will happen ("pushes tag vX.Y.Z;
+remote tag (a local-only tag left by a deleted remote one: `git tag -d vX.Y.Z`),
+`gh auth status` and an **admin** active account (`gh api repos/{owner}/{repo}
+--jq .permissions.admin`, as §3.5; only admins may create or delete `v*`
+tags, §3.10). Prints what will happen ("pushes tag vX.Y.Z;
 CI builds a signed draft release; nothing is published"), asks
 `Push tag vX.Y.Z? [y/N]`, then `git tag -a vX.Y.Z -m "Breathbar X.Y.Z"` and
 `git push origin vX.Y.Z`. Guards, as SPEC-0024 §3.4: with
@@ -191,13 +198,19 @@ deletes it; never touches the repo, `$HOME` or GitHub.
 
 ### 3.6 `.github/workflows/release.yml`
 
+> **Amended at implementation (§3.13, §9):** the `release` job below is split
+> into `build`, `sign`, `updater-sign` and `release` jobs so that no install,
+> build or tauri-cli run shares a runner with the code-signing identity
+> (SPEC-0024 §3.10 as revised by its security review). Triggers, permissions,
+> event guards, pins and the no-cache rule are as written here.
+
 ```yaml
 on:
   push: { tags: ["v*"] }
   pull_request:
     paths: [".github/workflows/release.yml", "scripts/release.sh", "scripts/release/**",
             "scripts/ci-import-signing-identity.sh", "scripts/check-signature.sh",
-            "src-tauri/tauri.conf.json"]
+            "scripts/lib/signing.sh", "src-tauri/tauri.conf.json"]
   workflow_dispatch: {}          # dry run only (needs the file on main)
 permissions: { contents: read }
 concurrency: { group: "release-${{ github.ref }}", cancel-in-progress: false }
@@ -258,6 +271,12 @@ exists (SPEC-0023), `bash scripts/check-install-script.sh --release` passes
 (retention 7 days). No environment, no `secrets.*`, no release.
 
 ### 3.7 `bundle.sh` and `assemble.sh`
+
+> **Amended at implementation (§3.13, §9):** tauri bundles only the unsigned
+> `.app`; `package.sh` signs it and makes the DMG, zip and tar.gz with Apple
+> tools; `updater-sign.sh` writes the `.sig` with `tauri signer sign
+> --app-version`. Asset names, `latest.json`, `SHA256SUMS.txt`, notes and the
+> six checks are as written here.
 
 **Bundle dir.** Both scripts read `BUNDLE_DIR =
 ${CARGO_TARGET_DIR:-src-tauri/target}/release/bundle` (a relative
@@ -401,6 +420,7 @@ mistake.
   release; never edit a published release, ship a new patch version instead;
   the dry runs; an empty **"Install guide (SPEC-0023)"** section that SPEC-0023
   fills with its items.
+- SPEC-0022 §3.2, §3.9 and §9: the release build as amended in §3.13.
 - Owner checklist: "SPEC-0021, about 10 minutes" (key step, secrets and tag rule,
   first `-rc.1` tag, draft check, then delete or keep the draft; **a pushed rc
   tag is publicly visible** even though its release stays a draft) and "each
@@ -428,39 +448,73 @@ mistake.
 | `docs/process/releasing.md` is the only release runbook; SPEC-0023 adds its items to its "Install guide (SPEC-0023)" section | SPEC-0023 |
 | Jobs guarded by event: `verify`/`release` only on `push` of `refs/tags/v*`; `dry-run` never on `push` | SPEC-0024 (who gets `signing`) |
 
+### 3.13 Amendment: job layout and scripts as implemented (2026-12-20)
+
+Why: SPEC-0024's security review (its §3.8, §3.10, §9) made "no install,
+build, `bun`, `cargo` or third-party code ever runs on a runner that holds the
+identity" a contract, because a process started by an install or build step
+can outlive its step. §3.6's single `release` job (build, then import, then
+`bun tauri bundle`) predates that and would break it. The same reasoning
+applies to the updater key.
+
+| Job | Runner | Environment | Does |
+| --- | --- | --- | --- |
+| `verify` | ubuntu | none | §3.6 checks; pubkey via `scripts/release/check-pubkey.sh` |
+| `build` | macOS | none | install, `bun tauri build --no-bundle -- --locked`, `scripts/release/bundle.sh` (arm64 check, `bun tauri bundle --bundles app` with no `APPLE_SIGNING_IDENTITY`, `ditto` zip), upload |
+| `sign` | macOS | `signing` | download, `ci-import-signing-identity.sh import`, `scripts/release/package.sh signed` (`codesign --force --options runtime`, `check-signature.sh`, DMG with `hdiutil` + `codesign`, zip with `ditto`, tar.gz with `tar`), cleanup (`if: always()`), upload. Only pinned GitHub actions, repository scripts and Apple tools |
+| `updater-sign` | ubuntu | `signing` | `bun install --frozen-lockfile --ignore-scripts`, `scripts/release/updater-sign.sh signed` (`tauri signer sign --app-version V`, key number = committed pubkey); updater secrets in that step only; never the p12 |
+| `release` | macOS | none, `contents: write` | `scripts/release/assemble.sh` (§3.7 checks), `scripts/release/draft.sh` (§3.8) |
+| `dry-run` | macOS | none | same scripts in one job: `package.sh adhoc`, `updater-sign.sh dry-run`, `assemble.sh --dry-run` |
+
+Consequences:
+- `bundle.createUpdaterArtifacts` and `--config` overrides are not used at all
+  (facts 2, 6, 7 no longer matter): tauri never makes the DMG or the
+  tar.gz. No Finder automation can happen anywhere (no `bundle_dmg.sh`).
+- The tar.gz has one top-level `Breathbar.app/` (no AppleDouble files, no
+  xattrs, owner root), as the updater expects (SPEC-0022 §3.1-5). The DMG is a
+  compressed UDZO with the app and an `Applications` link.
+- `assemble.sh` takes `--in DIR --out DIR` (the packaged assets) and gains
+  `--check DIR` (re-run the checks on an assembled folder, used for AC-8);
+  `--dry-run` takes `--pubkey FILE` (the throwaway key). Check 1 compares the
+  app in the zip, the tar.gz and the DMG (the bundle-dir app lives on the
+  `build` runner and is unsigned).
+- New helpers: `scripts/release/lib.sh` (shared functions),
+  `scripts/release/changelog.pl` (§3.4 CHANGELOG edits),
+  `scripts/release/check-pubkey.sh` (§3.6 decoder, testable on scratch copies).
+
 ## 4. Acceptance criteria
 
 Agent, before the owner step:
-- [ ] AC-1: `check-version-sync.sh` passes on the repo; fails (non-zero, names
+- [x] AC-1: `check-version-sync.sh` passes on the repo; fails (non-zero, names
       the file) when any one of the four versions differs, on a bad format
       (`1.0`, `v1.0.0`), and with `--tag` on a wrong tag or a missing CHANGELOG
       section (scratch copies). `ci.yml` Frontend runs it; job names unchanged.
-- [ ] AC-2: `release.sh 0.1.0` in a temp clone changes exactly the five files,
+- [x] AC-2: `release.sh 0.1.0` in a temp clone changes exactly the five files,
       Cargo.lock by one line, moves Unreleased under `## [0.1.0] - <date>`, and
       then `cargo metadata --locked` and §3.3 pass; it refuses an equal or lower
       version, a dirty tree and an empty Unreleased. rc case: `0.1.0-rc.1`, then
       `0.1.0-rc.2` with an empty Unreleased (section has the "No changes since"
       line), then `0.1.0` with an empty Unreleased folds both rc sections into
       one non-empty `## [0.1.0] - <date>` with no rc headings left.
-- [ ] AC-3: `release.sh --tag` with `BREATHBAR_RELEASE_DRY_RUN=1` and
+- [x] AC-3: `release.sh --tag` with `BREATHBAR_RELEASE_DRY_RUN=1` and
       `</dev/null` in a temp clone stops after the preflight: no tag created
       (`git tag -l 'v*'` empty), nothing pushed; it refuses a tree not equal to
       `origin/main`.
-- [ ] AC-4: `create-updater-key.sh --self-test` passes (key numbers match, temp
+- [x] AC-4: `create-updater-key.sh --self-test` passes (key numbers match, temp
       dir gone); `--preflight-only` with a scratch `HOME` writes nothing and
       exits before step 2; `--preflight-only --set-github-secrets` fails before
       any write when the active `gh` account is not admin, or (scratch, with a
       stubbed `gh`) when no matching `release-tags` ruleset is returned.
-- [ ] AC-5: `dry-run-local.sh` at version 0.0.0 (no `## [0.0.0]` section)
+- [x] AC-5: `dry-run-local.sh` at version 0.0.0 (no `## [0.0.0]` section)
       produces the six assets, with notes from `[Unreleased]` or the fixed
       placeholder and a `NOTE` line saying which; every §3.7 check PASSes;
       `shasum -a 256 -c` passes; the build went to
       `src-tauri/target/release-dry-run` and `src-tauri/target/release/bundle/macos/Breathbar.app`
       (if present) is unchanged (same CDHash before and after); no Finder
       automation prompt appeared and `tccutil`/System Settings were not touched.
-- [ ] AC-6: the `dry-run` job is green on this spec's PR and its artifact holds
+- [x] AC-6: the `dry-run` job is green on this spec's PR and its artifact holds
       the six assets; the run log shows no `secrets.` use and no environment.
-- [ ] AC-7: `release.yml` review: triggers and permissions of §3.6; the three
+- [x] AC-7: `release.yml` review: triggers and permissions of §3.6; the three
       `if:` event guards of §3.6 present verbatim on `verify`, `release` and
       `dry-run`, and `release` has `needs: verify`; the
       `release` job's step order (no install or build step between import and
@@ -473,7 +527,7 @@ Agent, before the owner step:
       SPEC-0022 fixture `test.pub` content, which passes); `rg APPLE_CERTIFICATE .github` finds only
       the unset list; `rg 'secrets\.' .github` finds only `release` and
       `signing-check.yml`; `tauri.conf.json` has no `createUpdaterArtifacts`.
-- [ ] AC-8: a deliberate mismatch fails `assemble.sh`: wrong pubkey (key number),
+- [x] AC-8: a deliberate mismatch fails `assemble.sh`: wrong pubkey (key number),
       `latest.json` version ≠ signed version, tampered asset (`shasum -c`);
       and signed mode fails when the `## [V]` CHANGELOG section is missing or
       empty (while `--dry-run` falls back, AC-5).
@@ -553,11 +607,100 @@ After the owner step (owner checklist; spec stays *In progress* until done):
 
 ## 7. Verification
 
-Filled when implementation is complete.
+Agent part run on 2026-12-20 on the agent's Mac (macOS 27, Apple silicon,
+`/bin/bash` 3.2.57, bun 1.4.3 on `PATH`, tauri-cli 2.13.1). No signing identity
+and no updater key exist yet; every run used temp folders under the session
+scratchpad. No tag, release, environment, secret or ruleset was created; no
+`gh` write was made.
+
+| AC | Result | Evidence |
+| --- | --- | --- |
+| AC-1 | Pass | Repo: `PASS  version sync: 0.0.0`. Scratch copies (`--root`): one file at `0.0.1` → `FAIL  <that file>: '0.0.1' differs from the other files ('0.0.0')`, exit 1, for each of `package.json`, `tauri.conf.json`, `Cargo.toml`, `Cargo.lock`; `1.0`, `v1.0.0`, `1.0.0-beta.1` → "is not X.Y.Z or X.Y.Z-rc.N", exit 1; `--tag v0.0.0` without a section → "CHANGELOG.md: no '## [0.0.0] - YYYY-MM-DD' section", exit 1; with the section → PASS; `--tag v0.0.1` and `--tag 0.0.0` → FAIL. `ci.yml` Frontend runs it right after `check-no-private-keys.sh`; job names unchanged |
+| AC-2 | Pass | Temp clone with a local bare `origin`: dirty tree, `0.0.0` (equal), `v1.0.0`, `1.0.0-beta.1`, an empty Unreleased → refused, exit 1, nothing changed, no branch made. `0.1.0` on `main` → branch `release/v0.1.0`, `git diff --numstat` = CHANGELOG `2 0`, the other four `1 1`; `cargo metadata --locked` ok; §3.3 PASS; `## [0.1.0] - 2026-12-20` under an empty Unreleased; then `0.0.9` → refused. rc: `0.1.0-rc.1` (move), `0.1.0-rc.2` with an empty Unreleased → section `- No changes since 0.1.0-rc.1.`, `0.1.0` with an empty Unreleased → one `## [0.1.0] - 2026-12-20`, no `rc.` left in the file, 18 entries (19 before minus the "No changes" line), five files changed. A synthetic file with entries under `Added`/`Changed`/`Fixed` in Unreleased, rc.2 and rc.1 folded per subheading, newest first |
+| AC-3 | Pass | Same temp clone after merging the bump into its `main` and pushing to the local bare `origin`: `BREATHBAR_RELEASE_DRY_RUN=1 scripts/release.sh --tag 0.1.0 </dev/null` → "Preflight passed.", the plan, "stopping after the preflight; no tag created, nothing pushed", exit 0; `git tag -l 'v*'` and `git ls-remote --tags origin 'v*'` empty. One commit ahead of `origin/main` → "HEAD is not origin/main", exit 1. Also refused: `--tag 0.2.0` (tag ≠ version) and a non-`main` branch |
+| AC-4 | Pass | `--self-test` (TMPDIR in the scratchpad): key `205C59F016E534D9`, "signature key number = public key number", `SELF-TEST PASSED`, temp folder gone, repo untouched (`git status` unchanged). `--preflight-only` with a scratch `HOME` → "Preflight passed.", plan, stop, exit 0; the scratch `HOME` gained no file. `--preflight-only --set-github-secrets` with the real `gh` (active account non-admin; read-only `GET`s) → "the active gh account is not a repository admin: switch to the owner account with `gh auth switch`", exit 1. With a stubbed `gh` (admin `true`, writes refused): no `release-tags` ruleset → exit 1; a ruleset whose rules differ → "does not match", exit 1; the file's own ruleset → passes, exit 0. The stub log shows only `auth status` and `GET`s |
+| AC-5 | Pass | `TMPDIR=<scratchpad>/dry scripts/release/dry-run-local.sh` (twice; second run after the last script change): six assets plus `release-notes.md`; `NOTE  release notes from CHANGELOG.md [Unreleased]`; `NOTE  install part: minimal fallback`; 14 `PASS` lines (one top-level `Breathbar.app` in the tar.gz; same CDHash `45e4c6a6…` in zip, tar.gz and DMG; `flags=0x10002(adhoc,runtime)` on all three; DMG layout; DMG unsigned; version, bundle id, `arm64`; `.sig` key = throwaway key; `version:0.0.0` in the trusted comment; `latest.json`; `shasum -c`), exit 0; `shasum -a 256 -c SHA256SUMS.txt` by hand: 5 × OK. Build in `src-tauri/target/release-dry-run`. A stand-in bundle placed at `src-tauri/target/release/bundle/macos/Breathbar.app` before the run kept its CDHash and its mtime (19:56:34, run's own bundle 19:56:51). `log show --predicate 'subsystem == "com.apple.TCC"'` since the run's start: 0 `AUTHREQ_PROMPTING`; no keychain, `tccutil` or System Settings use (the DMG is made by `hdiutil`, no Finder) |
+| AC-6 | Pass | PR #33 (rebased on `main` with SPEC-0019/0015/0016), Release run 50674560102: job "Release dry run" success on the hosted macOS runner; `verify`, `build`, `sign`, `updater-sign`, `release` skipped (event guards). Artifact `breathbar-release-dry-run` (`gh run download`) holds the six assets plus `release-notes.md`; `shasum -a 256 -c SHA256SUMS.txt` → 5 × OK. Log: `all release checks passed (dry run)`, `NOTE  install part: minimal fallback` (SPEC-0023 not merged yet); no `secrets.` use, no environment, no `MACOS_CERTIFICATE*`/`TAURI_SIGNING_PRIVATE_KEY` value. CI (Frontend, Rust, App build) green on the same head |
+| AC-7 | Pass (by reading) | Triggers, `permissions: contents: read`, concurrency as §3.6. The same `if:` guard verbatim on `verify`, `build`, `sign`, `updater-sign` and `release`; `dry-run` has `if: github.event_name != 'push'`; `release` has `needs: [verify, build, sign, updater-sign]`. `sign`: download → import (only step with the p12) → `package.sh signed` (Apple tools and repo scripts) → cleanup `if: always()` → upload; updater secrets only in `updater-sign`'s signing step. No tauri-action, no `actions/cache`; `no-cache: true`, `cache: false` and `package-manager-cache: false` in `build` and `dry-run` (`updater-sign` has `no-cache: true`); every `uses:` pinned by a 40-hex SHA with a version comment (tags re-resolved with `gh api`). `check-install-script.sh --release` guarded by `-f`. `check-pubkey.sh` on scratch copies: absent and `""` → "missing or empty", `"abc"` and a base64 of a 3-byte key line → "does not decode", a `tauri signer generate` `.pub` (as SPEC-0022's `test.pub` will be) → PASS. `rg APPLE_CERTIFICATE .github` → two header comments; `rg 'secrets\.' .github` → `release.yml` (`sign`, `updater-sign`) and `signing-check.yml`; no `createUpdaterArtifacts`. YAML parses (`ruby -ryaml`); no actionlint on this Mac |
+| AC-8 | Pass | `assemble.sh --check` on doctored copies of the AC-5 output: other throwaway pubkey → `FAIL  .sig key number 'B215…' vs public key 'BF8E…'`; assets renamed to 0.0.1 with a consistent `latest.json` 0.0.1 and fresh sums → `FAIL CFBundleShortVersionString` and `FAIL trusted comment … lacks version:0.0.1`; `latest.json` version changed → `FAIL latest.json does not match`; a byte appended to the zip → `Breathbar_0.0.0_aarch64.zip: FAILED`, `FAIL shasum`; to the DMG → attach, CDHash, layout and `shasum` FAIL; to the `.sig` → `latest.json` and `shasum` FAIL. Each exit 1. Signed mode: no `## [0.0.0]` section → "CHANGELOG.md has no non-empty '## [0.0.0]' section", exit 1, no output folder; an empty `## [0.0.0] - …` section (temp clone) → same; `--dry-run` with that empty section falls back (NOTE line) |
+| AC-9 | Pending (after merge) | Ruleset to be created with `gh api --method POST repos/{owner}/{repo}/rulesets --input .github/rulesets/release-tags.json` after merge. Line counts: `release.sh` 127, `create-updater-key.sh` 172, `release/assemble.sh` 175, `release/package.sh` 91, `release/updater-sign.sh` 68, `release/lib.sh` 81, `release/changelog.pl` 90, `release/draft.sh` 57, `release/check-version-sync.sh` 53, `release/bundle.sh` 54, `release/dry-run-local.sh` 48, `release/check-pubkey.sh` 20, runbook 147. §3.11 docs updated |
+| AC-10…AC-13 | Waiting for the owner | Owner checklist "SPEC-0021, about 10 minutes" and "Each release from v1.0.0" |
+
+`draft.sh` (step 8) with a stubbed `gh` and a fake `GITHUB_ACTIONS`/`GITHUB_REF`:
+no release → `gh release create v0.0.0 --draft --verify-tag --title "Breathbar 0.0.0" --notes-file … <6 assets>`;
+an rc → `--prerelease` added; an existing draft → `upload --clobber` + `edit --notes-file`;
+a published release → "already published", exit 1; any other `gh` error → exit 1;
+outside Actions → refused.
+
+Local checks: `bun install --frozen-lockfile`, `bun run typecheck`,
+`bun run test` (37 files, 632 tests), `bun run build`: pass. No Rust source
+and no `tauri.conf.json` change, so the cargo steps were not needed (the dry
+run compiled the release binary with `--locked`). `bash -n` on every script,
+`perl -c` on `changelog.pl`; `scripts/check-no-private-keys.sh` passes.
 
 ## 8. Implementation log
 
-Filled during/after implementation.
+- **Done (agent part):** `.github/workflows/release.yml`,
+  `.github/rulesets/release-tags.json`, `scripts/release.sh`,
+  `scripts/create-updater-key.sh`, `scripts/release/{lib.sh,check-version-sync.sh,check-pubkey.sh,bundle.sh,package.sh,updater-sign.sh,assemble.sh,draft.sh,dry-run-local.sh,changelog.pl}`,
+  the version-sync step in `ci.yml` *Frontend*, `.gitignore`
+  (`Breathbar-updater-*/`), `docs/process/releasing.md`, owner checklist (the
+  old Release section rewritten, no duplicates), `AGENTS.md` (commands and the
+  release rule), roadmap, docs index, SPEC-0003 and SPEC-0024 §9 rows.
+- **Deviation (job layout), see §3.13:** SPEC-0024's security review came after
+  this spec's §3.6 and forbids any install, build or third-party code on a
+  runner that holds the identity. So tauri bundles only the unsigned app in a
+  secret-free job; the DMG, zip and tar.gz are made after `codesign` with Apple
+  tools; the updater signature is a separate job on a fresh runner whose
+  install runs no lifecycle script. `createUpdaterArtifacts` is never used.
+- **Choices inside the spec:**
+  - `check-version-sync.sh` takes the most common value as the reference, so
+    the odd file out is the one named; `--root` lets it run on scratch copies.
+  - `release.sh` computes the new CHANGELOG in a temp file before it switches
+    branch or edits anything, so a refused fold or an empty Unreleased leaves
+    no branch and no change. `perl` per file (a shared `$d` across files
+    skipped `tauri.conf.json` in the first test run).
+  - `create-updater-key.sh` compares the live ruleset and the file on target,
+    enforcement, include/exclude, rule types and bypass actors (the API adds
+    ids and other fields). Owner mode refuses a non-tty stdin, like `--tag`.
+  - `assemble.sh` has `--check DIR`; `draft.sh` treats only gh's "release not
+    found" as "no release" and refuses to run outside Actions on the tag.
+  - `codesign` output in `assemble.sh` is read with `|| true` so a failed
+    mount is a FAIL line and not a silent `set -e` exit (found in AC-8).
+- **Not run by the agent (by design):** owner modes (`release.sh --tag`
+  without the dry-run guard except one run in the temp clone whose `origin`
+  is a local bare repo, which the tty guard refused; `create-updater-key.sh`
+  without `--preflight-only`/dry-run except one stub-`HOME` run the tty guard
+  refused), any `gh` write, the ruleset creation (after merge, AC-9).
+- **Code review fixes (2026-12-20):**
+  - `release.sh --tag` preflight requires an admin active `gh` account (the
+    `release-tags` ruleset lets only admins create or delete `v*` tags); the
+    "already exists locally" message names `git tag -d`. Runbook §2/§4/§5 and
+    the owner checklist keep the admin account active through the rc tag and
+    `gh release delete --cleanup-tag`, add `git tag -d`, and switch back after.
+  - CHANGELOG fold: a bump from an rc to a version with another base
+    (`0.1.0-rc.1` → `1.0.0-rc.1`) folds the old line's rc sections into the new
+    section (`changelog.pl fold [BASE]`), so no unpublished rc section survives
+    into the v1.0.0 notes (§3.4).
+  - `create-updater-key.sh`: preflight checks `bun tauri --version`; after the
+    output folder is made, an EXIT handler prints the state left and either the
+    `gh` commands still to run (GitHub stage) or how to start again; runbook §6
+    "Interrupted run".
+  - `release.yml` `pull_request.paths` adds `scripts/lib/signing.sh` (sourced by
+    `bundle.sh`, `package.sh`, `assemble.sh`); §3.6 and runbook §7 updated.
+  - SPEC-0022 §3.2/§3.9/§9 now cite §3.13 (unsigned app, `package.sh` tar.gz,
+    `updater-sign.sh` `.sig`).
+  - Checks (scratch clone with a local bare `origin`, stub `gh`, scratch
+    `HOME`; all deleted): synthetic `changelog.pl` folds (same base keeps
+    `0.1.0-rc.1`; cross base folds it, also with an empty Unreleased);
+    `release.sh` 0.0.0 → `0.1.0-rc.1` (move) → `1.0.0-rc.1` (fold) → `1.0.0`
+    (fold) leaves one `## [1.0.0]` with all 18 original entries plus the new
+    one and no rc heading; `--tag` with `BREATHBAR_RELEASE_DRY_RUN=1` refuses a
+    non-admin stub and names `git tag -d`; key script preflight refuses without
+    `node_modules`; owner mode run through `expect` with a stub `gh` whose
+    `secret set` fails printed the INTERRUPTED summary and the three `gh`
+    commands (throwaway key, scratch `HOME`, scratch clone only); `--self-test`
+    and `--preflight-only` pass.
 
 ## 9. Changes to this spec
 
@@ -566,3 +709,5 @@ Filled during/after implementation.
 | 2026-12-20 | Draft | M6 release workflow (roadmap, ADR-0011, NFR-9) |
 | 2026-12-20 | Revised after independent review: rc drafts never published before v1.0.0, AC-13 only at v1.0.0, rc tag public (§3.8, §3.11, AC-11, AC-13); `assemble.sh` sole notes generator including SPEC-0023's `packaging/release-notes-install.md`, `check-install-script.sh --release` in `verify`, `releasing.md` sole runbook with a SPEC-0023 section (§2, §3.6, §3.7, §3.11, §3.12); explicit `if:` event guards (§3.6, AC-7); `setup-bun` `no-cache: true` (§3.6, AC-7); dry-run notes fallback and signed-mode missing-section failure (§3.7, AC-5, AC-8); AC-11 checks `latest.json` 404 and `isDraft`; key script preflight requires admin and a live `release-tags` ruleset, owner credentials on agent's Mac noted (§3.2, §3.5, §3.10, §6); rc→final CHANGELOG fold (§3.4, AC-2); local dry run uses its own `CARGO_TARGET_DIR` (§3.7, §3.9, AC-5) | Independent review findings; roadmap release policy (no public release before v1.0.0); SPEC-0023 split of release responsibilities |
 | 2026-12-20 | Cross-spec consistency pass (M5/M6) | `verify` checks the pubkey is present, non-empty and decodes as a minisign public key (SPEC-0022 AC-1 rules), AC-7 case added, contract row (§3.6, §3.12); AC-13 reworded to the shared release sequence: SPEC-0022 AC-15 (exits 2–3), SPEC-0023 O-7 (exit 4), the v1.0.0 draft check and the draft-asset install before publishing, then publish, then SPEC-0023 O-4 (exit 1) on the published release with any fix in v1.0.1 (AC-13, §3.12, §6 "Long tail"); §6 coordination item marked aligned (SPEC-0023 no longer publishes an rc and runs the install-script guard in `verify`) | Verified cross-spec findings (prerelease contradiction, opposite owner order, release gate wording) |
+| 2026-12-20 | Implementation (agent part); status In progress (owner step pending). Job layout amended (§3.13, notes in §3.6/§3.7): `build` / `sign` / `updater-sign` / `release` jobs instead of one `release` job; `package.sh`, `updater-sign.sh`, `draft.sh`, `check-pubkey.sh`, `lib.sh`, `changelog.pl` added; `assemble.sh` gains `--in`, `--check`, `--pubkey`; tauri no longer makes the DMG or updater artifacts (`createUpdaterArtifacts` unused) | SPEC-0024's later security review (its §3.10 contract) forbids install, build and third-party code on a runner holding the identity; the single job of §3.6 would have broken it. §7, §8 filled; AC-1…AC-5, AC-7, AC-8 pass; AC-6 and AC-9 need the PR and the merge |
+| 2026-12-20 | Code review fixes: `--tag` needs an admin account and the runbook/checklist keep it active through tag and delete, with `git tag -d` (§3.4); rc fold across bases (§3.4); key script `bun tauri` preflight and interrupted-run report (§8, runbook §6); `scripts/lib/signing.sh` in the dry-run path filter (§3.6); SPEC-0022 updated for §3.13 (§3.11) | Verified code review findings |

@@ -1,0 +1,163 @@
+# Releasing Breathbar
+
+The only release runbook ([SPEC-0021](../specs/SPEC-0021-release-workflow.md);
+NFR-9's release checklist lives here). Releases are free: signed with the
+project's self-signed certificate ([code signing](code-signing.md)), not
+notarized ([ADR-0011](../architecture/decisions/0011-free-distribution-self-signed.md)),
+Apple silicon only, on GitHub Releases.
+
+**Rules**
+- A tag `vX.Y.Z` (or `vX.Y.Z-rc.N`) only ever produces a **draft** release.
+  Nothing becomes public by itself.
+- **Only the owner** pushes `v*` tags, publishes releases and handles secrets.
+  Agents never do, even though the owner's admin `gh` account is in the
+  keyring of the agent's Mac (SPEC-0021 §3.2, §3.10).
+- **No public release before v1.0.0** (roadmap release policy): rc and `0.x`
+  drafts are deleted or kept as drafts, never published, not even as a prerelease.
+- A published release is never edited or re-uploaded: ship a new patch version.
+
+## 1. Bump the version (agent or owner)
+
+On a clean tree, with the release's entries under `## [Unreleased]` in
+`CHANGELOG.md`:
+
+```bash
+scripts/release.sh 1.0.0          # or 1.0.0-rc.1
+```
+
+It creates `release/v1.0.0` when run on `main`, rewrites the version in
+`package.json`, `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml` and
+`src-tauri/Cargo.lock` (one line), and moves the Unreleased entries under
+`## [1.0.0] - <today, UTC>`. It refuses an equal or lower version and an empty
+Unreleased, and it does not commit: it prints the `git` and `gh pr create`
+commands. Release candidates:
+
+- `1.0.0-rc.1` → `1.0.0-rc.2` with nothing new: allowed; the section says
+  "No changes since 1.0.0-rc.1."
+- `1.0.0-rc.N` → `1.0.0`: allowed with an empty Unreleased; every
+  `## [1.0.0-rc.*]` section is folded into one `## [1.0.0]` section, so the
+  final notes cover the whole version.
+- An rc to another version (`0.1.0-rc.1` → `1.0.0-rc.1` or `1.0.0`): the
+  unpublished `## [0.1.0-rc.*]` sections are folded into the new section too.
+
+CI's *Frontend* job runs `scripts/release/check-version-sync.sh` on every PR,
+so the five files can't drift apart.
+
+## 2. Tag (owner)
+
+After the bump PR is merged, on `main`, up to date, with a clean tree, with
+your **admin** `gh` account active (only admins may create or delete `v*`
+tags; the agent's account can't):
+
+```bash
+gh auth switch            # to your admin account
+scripts/release.sh --tag 1.0.0
+```
+
+It checks: on `main`, `HEAD` = `origin/main`, versions and CHANGELOG section
+match the tag, the tag doesn't exist yet (locally or on `origin`), the active
+`gh` account is a repository admin. Then it asks
+`Push tag v1.0.0? [y/N]`. **A pushed tag is public** (the repository is
+public), even while its release is still a draft.
+`BREATHBAR_RELEASE_DRY_RUN=1` stops it after the checks.
+
+## 3. What CI does (`.github/workflows/release.yml`)
+
+| Job | Runner | Secrets | Does |
+| --- | --- | --- | --- |
+| `verify` | ubuntu | none | version sync + tag + CHANGELOG; tagged commit is on `main`; `Cargo.toml` `repository`; `plugins.updater.pubkey` decodes; `scripts/check-install-script.sh --release` when present |
+| `build` | macOS | none | `bun install`, `bun tauri build --no-bundle`, `arm64` check, unsigned `.app` (`scripts/release/bundle.sh`) |
+| `sign` | macOS, `signing` | p12 | import identity → `scripts/release/package.sh signed` (codesign, `check-signature.sh`, DMG, zip, tar.gz) → cleanup |
+| `updater-sign` | ubuntu, `signing` | updater key | `bun install --ignore-scripts`, `scripts/release/updater-sign.sh signed` |
+| `release` | macOS | `github.token` (write) | `scripts/release/assemble.sh` (all checks), `scripts/release/draft.sh` |
+
+No install, build or third-party code runs on the runner that holds the
+code-signing identity (SPEC-0024 §3.10). The job layout is a contract; read
+the header of `release.yml` before changing it.
+
+## 4. Check the draft (owner)
+
+On the release page (or `gh release view v1.0.0`):
+
+- [ ] Six assets: `Breathbar_1.0.0_aarch64.dmg`, `…_aarch64.zip`,
+      `…_aarch64.app.tar.gz`, `…_aarch64.app.tar.gz.sig`, `latest.json`,
+      `SHA256SUMS.txt`. The body is the CHANGELOG section, the install part,
+      the certificate SHA-1 and the checksums.
+- [ ] Download them into an empty folder and run `shasum -a 256 -c SHA256SUMS.txt`.
+- [ ] Install from the DMG on your Mac, open it with **Open Anyway** (System
+      Settings › Privacy & Security). It runs: tray icon, panel, log lines.
+- [ ] Full Disk Access granted to the previous version is still granted (NFR-9).
+
+Then:
+- **Before v1.0.0** (any rc, any `0.x`): do **not** publish. Delete the draft
+  and its tag with `gh release delete v1.0.0-rc.1 --cleanup-tag` (admin account
+  active), then `git tag -d v1.0.0-rc.1` for your local copy; or keep the
+  draft.
+- When done, `gh auth switch` back to the agent's account.
+- **v1.0.0 and later**: **Publish** (not prerelease, *Set as the latest
+  release*). The updater reads `releases/latest/download/latest.json`, which
+  only resolves to a published, non-prerelease release.
+
+## 5. When something fails
+
+- **A job failed before `release`**: fix it on `main` with a PR. A tag can't
+  move (the `release-tags` ruleset); delete the tag and draft (owner, admin
+  account active: `gh release delete vX --cleanup-tag`, or
+  `git push --delete origin vX` if no draft exists), then the local tag
+  (`git tag -d vX`), bump to the next patch or rc if the fix changed the app,
+  tag again.
+- **Only a flaky step failed** (runner, network): re-run the failed jobs from
+  the Actions page. A re-run with an existing **draft** replaces its assets
+  (`--clobber`) and notes; a re-run against a **published** release fails on
+  purpose.
+- **A published release is wrong**: never edit it or its assets. Ship
+  `X.Y.(Z+1)`.
+
+## 6. The updater key
+
+Created once by the owner: `scripts/create-updater-key.sh --set-github-secrets`
+(about 2 minutes; `--preflight-only` checks first). Before it, an agent creates
+the `release-tags` ruleset from `.github/rulesets/release-tags.json` after the
+SPEC-0021 merge; the `--set-github-secrets` preflight refuses to widen the
+`signing` environment to `v*` tags until that ruleset is live and matches the
+file, and it needs the owner's admin account (`gh auth switch`).
+
+It writes `~/Breathbar-updater-YYYYMMDD/` (key, `.pub`, password), puts the
+public key into `plugins.updater.pubkey` in `src-tauri/tauri.conf.json` (the
+agent commits it), adds the `v*` tag rule to `signing` and uploads
+`TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` as
+environment secrets (stdin only). Without the flag it prints those `gh`
+commands.
+
+- **Interrupted run**: if the script stops after it began writing, it prints
+  what it left. Stopped at the GitHub step (key and pubkey done): run the `gh`
+  commands it prints, then back up. Stopped earlier: `git checkout
+  src-tauri/tauri.conf.json`, delete `~/Breathbar-updater-YYYYMMDD/`, fix the
+  error and run it again (the preflight refuses while either is left).
+- **Back up**: one password-manager entry "Breathbar updater key" with the key
+  file and the password, then delete the folder.
+- **Lost key or password**: no installed copy can auto-update again. Users
+  reinstall by hand once from the README; say so in the next release notes.
+  Rotation is SPEC-0022's.
+
+## 7. Dry runs
+
+- **Local** (agent, before a PR that touches the release path):
+  `scripts/release/dry-run-local.sh`. No secret, ad-hoc signature, unsigned
+  DMG, throwaway updater key; builds into `src-tauri/target/release-dry-run`
+  so the signed bundle from `scripts/sign-local.sh` stays untouched; no
+  keychain, no TCC prompt (no Finder automation), no GitHub. Prints the output
+  folder with the six assets and `release-notes.md`.
+- **CI**: the `dry-run` job runs on every PR that touches
+  `release.yml`, `scripts/release.sh`, `scripts/release/**`, the signing
+  scripts (`ci-import-signing-identity.sh`, `check-signature.sh`,
+  `scripts/lib/signing.sh`) or `tauri.conf.json`, and on `gh workflow run release.yml` (from
+  `main`). Its artifact `breathbar-release-dry-run` holds the output for 7 days.
+- After every `@tauri-apps/cli` bump (Dependabot touches `bun.lock` only, so
+  the PR filter misses it): run `dry-run-local.sh` or dispatch the workflow.
+- `scripts/release/assemble.sh --check DIR` re-runs every check on an
+  assembled folder.
+
+## 8. Install guide (SPEC-0023)
+
+<!-- SPEC-0023 adds its release items here. -->

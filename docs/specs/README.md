@@ -26,7 +26,7 @@ milestone are listed in the [roadmap](../roadmap.md).
 | [SPEC-0018](SPEC-0018-category-scanner.md) | Category scanner | M5 | In progress (owner checks pending) |
 | [SPEC-0019](SPEC-0019-full-disk-access.md) | Full Disk Access flow | M5 | In progress (owner checks pending) |
 | [SPEC-0020](SPEC-0020-storage-section-v2.md) | Storage section v2 | M5 | Approved |
-| [SPEC-0021](SPEC-0021-release-workflow.md) | Release workflow | M6 | Approved |
+| [SPEC-0021](SPEC-0021-release-workflow.md) | Release workflow | M6 | In progress (owner step pending) |
 | [SPEC-0022](SPEC-0022-updater.md) | In-app updater | M6 | Approved |
 | [SPEC-0023](SPEC-0023-install-guide.md) | Install guide | M6 | Approved |
 | [SPEC-0024](SPEC-0024-self-signed-identity.md) | Self-signed code-signing identity | M4 | In progress (owner step pending) |

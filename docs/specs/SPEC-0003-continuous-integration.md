@@ -351,6 +351,7 @@ message from the PR body, head branches deleted automatically.
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-20 | SPEC-0021: the *Frontend* job gains a `scripts/release/check-version-sync.sh` step (job name unchanged, so the `main` ruleset is untouched); a second ruleset file, `.github/rulesets/release-tags.json` (tag ruleset for `refs/tags/v*`, admin bypass), applied by `gh api` after merge as in §3.6; new workflow `release.yml`, actions pinned by SHA as in §3.3 | Release workflow (SPEC-0021 §3.3, §3.10) |
 | 2026-12-20 | Ruleset file gained the two default fields GitHub adds; TypeScript errors also fail App build (it runs `bun run build`) | Found during verification |
 | 2026-12-20 | Second review: Node pin on App build, Dependabot does not read bunfig, SPEC-0001 lands by PR, follow-up PR for results | Second review |
 | 2026-12-20 | Revised after an independent review: owns `ci.yml`, Dependabot and the locale test; order of work; exact cache and warning inputs; `--locked` on the app build; `persist-credentials: false`; realistic App build failure examples; ruleset file path and update command; AC for the docs | Review found these gaps before implementation |

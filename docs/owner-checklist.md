@@ -573,16 +573,47 @@ Needed for the M4 checks and the v1.0 release. Runbook:
 - [ ] Leave `packaging/macos/breathbar-codesign.cer` in the working tree and tell
       the agent; it commits the public certificate and runs AC-8…AC-11 and AC-13.
 
-## Release (SPEC-0021..0023, M6) — only you publish
+## Release (SPEC-0021..0023, M6) — only you tag and publish
 
-- [ ] Once SPEC-0021 is merged, run `scripts/create-updater-key.sh` once.
-- [ ] Store the updater key and its password in your password manager, then
-      delete the output folder.
-- [ ] Add the `v*` tag rule to the `signing` environment and upload the two
-      updater secrets. Use the script's `--set-github-secrets`, or run the `gh`
-      commands it prints.
-- [ ] To release: `scripts/release.sh --tag X.Y.Z` creates and pushes the tag;
-      then check the draft release, install it, and **Publish** it (v1.0.0).
+Runbook: [releasing](process/releasing.md). Needs the SPEC-0024 identity first
+(section above).
+
+### SPEC-0021, about 10 minutes
+
+- [ ] After SPEC-0021 is merged, wait until the agent says the `release-tags`
+      ruleset is live (only admins can create, move or delete `v*` tags).
+- [ ] From the repository root, with your **admin** account active
+      (`gh auth switch` to it), run
+      `scripts/create-updater-key.sh --set-github-secrets` once. It creates the
+      updater key, writes its public key into `src-tauri/tauri.conf.json`, adds
+      the `v*` tag rule to the `signing` environment and uploads the two updater
+      secrets. Without the flag it prints the `gh` commands instead (AC-10).
+- [ ] Store `breathbar-updater.key` and `password.txt` in your password manager
+      (one entry, "Breathbar updater key"), then delete the output folder
+      `~/Breathbar-updater-YYYYMMDD/`. Losing either means installed copies can
+      no longer auto-update.
+- [ ] Leave the `tauri.conf.json` change in the working tree and tell the agent;
+      it commits the pubkey. If the script stopped midway, follow what it
+      printed (runbook §6, "Interrupted run").
+- [ ] First tag, after the agent's `0.1.0-rc.1` bump PR is merged, with your
+      **admin** account still active (only admins may create or delete `v*`
+      tags): `scripts/release.sh --tag 0.1.0-rc.1`. **A pushed tag is public**
+      even though its release stays a draft (AC-11).
+- [ ] Check the draft as the runbook says: six assets, `shasum -a 256 -c`,
+      install from the DMG with **Open Anyway**, the app runs (AC-11, AC-12).
+- [ ] Then **do not publish**: delete the draft and its tag
+      (`gh release delete v0.1.0-rc.1 --cleanup-tag`, then
+      `git tag -d v0.1.0-rc.1`) or keep the draft.
+- [ ] Switch `gh` back to the agent's account (`gh auth switch`).
+
+### Each release from v1.0.0
+
+- [ ] After the bump PR is merged, with your admin account active
+      (`gh auth switch`): `scripts/release.sh --tag X.Y.Z`. Switch back to the
+      agent's account when the release is done.
+- [ ] Check the draft (runbook §4), then **Publish** it (not prerelease, set as
+      Latest). For v1.0.0, first the release sequence of SPEC-0023 §3.9
+      (SPEC-0021 AC-13).
 - [ ] Homebrew tap (Q4): create the tap repo yourself, only if SPEC-0023 finds it
       is still allowed.
 

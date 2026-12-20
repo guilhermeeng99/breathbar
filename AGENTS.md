@@ -24,6 +24,10 @@ Guidance for AI coding agents (and humans) working on Breathbar.
   ones. No silent fallbacks (except documented graceful degradation, e.g. private
   API via `dlsym`).
 - Never delete user data or kill processes without explicit confirmation flows.
+- Releases are the owner's: agents never push a `v*` tag, publish or edit a
+  GitHub release, or upload or read a secret, even with the owner's `gh`
+  account in the keyring ([SPEC-0021](docs/specs/SPEC-0021-release-workflow.md) §3.2,
+  [releasing](docs/process/releasing.md)).
 - No telemetry, no new network calls ([ADR-0005](docs/architecture/decisions/0005-no-telemetry.md)).
 - No new dependency without a one-line justification in the PR.
 - Language: code, comments, commits and docs in English; user-facing strings in
@@ -48,6 +52,8 @@ installs it), Xcode command line tools.
 bun install            # first time; CI uses: bun install --frozen-lockfile
 bun tauri dev          # run the app (no CSP in dev; check CSP on `bun tauri build --debug`)
 scripts/sign-local.sh  # build signed with the project identity (needs it in your keychain; docs/process/code-signing.md)
+scripts/release/dry-run-local.sh  # whole release path, no secret, output in a temp dir (docs/process/releasing.md)
+scripts/release.sh X.Y.Z          # version bump on a branch; never `--tag` (owner only, SPEC-0021 §3.2)
 ```
 
 The same checks CI runs (`.github/workflows/ci.yml`), job by job, in order:
