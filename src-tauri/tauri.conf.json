@@ -5,7 +5,7 @@
   "identifier": "io.github.guilhermeeng99.breathbar",
   "build": {
     "devUrl": "http://localhost:1420",
-    "frontendDist": "../dist",
+    "frontendDist": "../dist-missing",
     "beforeDevCommand": "bun run dev",
     "beforeBuildCommand": "bun run build"
   },
