@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Status | Draft |
+| Status | Approved (2026-12-20) |
 | Milestone | M0 |
 | Requirements | NFR-6 (locale check), NFR-7 |
 | Related ADRs | [ADR-0010](../architecture/decisions/0010-spec-driven-development.md) |

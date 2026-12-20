@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Status | Draft |
+| Status | Approved (2026-12-20) |
 | Milestone | M0 |
 | Requirements | FR-1, FR-10, FR-11, FR-66, NFR-2 (no keep-alive hacks), NFR-5 (baseline) |
 | Related ADRs | [ADR-0001](../architecture/decisions/0001-tauri-rust-react-stack.md), [ADR-0003](../architecture/decisions/0003-rust-owns-sampling.md) |

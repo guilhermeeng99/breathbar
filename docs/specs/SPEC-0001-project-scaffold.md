@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Status | Draft |
+| Status | Approved (2026-12-20) |
 | Milestone | M0 |
 | Requirements | NFR-4 (CSP), NFR-6 (first slice), NFR-7 (test tooling), NFR-8, NFR-10 |
 | Related ADRs | [ADR-0001](../architecture/decisions/0001-tauri-rust-react-stack.md), [ADR-0003](../architecture/decisions/0003-rust-owns-sampling.md), [ADR-0005](../architecture/decisions/0005-no-telemetry.md), [ADR-0007](../architecture/decisions/0007-languages.md), [ADR-0008](../architecture/decisions/0008-platform-target.md) |

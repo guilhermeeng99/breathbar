@@ -181,7 +181,6 @@ Exit criteria:
 | # | Question | Needed by |
 | --- | --- | --- |
 | Q2 | App icon and menu bar glyph design (who draws them?) | M1 |
-| Q3 | Bundle identifier? Proposed: `io.github.guilhermeeng99.breathbar` ([SPEC-0001](specs/SPEC-0001-project-scaffold.md) §3.2); settled when that spec is approved | M0 |
 | Q4 | Homebrew: does Homebrew still accept un-notarized casks in a third-party tap? If yes, ship `guilhermeeng99/tap`; if not, skip Homebrew | M6 |
 | Q6 | Is the native tooltip enough for "hover = summary", or should the rich hover card (FR-6) move up? Decide at M1 exit | M1 |
 | Q7 | Add a short-window storage rule (e.g. available dropped > 10 GB in 60 min) to catch sudden fills like Docker pulls or Xcode builds? | M2 |
@@ -192,4 +191,5 @@ Exit criteria:
 | --- | --- | --- |
 | Q1 | Will we get an Apple Developer Program membership (US$ 99/yr)? | **No.** Free distribution, self-signed, not notarized ([ADR-0011](architecture/decisions/0011-free-distribution-self-signed.md)) |
 | Q5 | Bring a basic disk view, launch at login and storage notifications forward to M3? | **No.** Nothing is used before v1.0, so storage insights stay in M5 |
+| Q3 | Bundle identifier? | `io.github.guilhermeeng99.breathbar` (approved with [SPEC-0001](specs/SPEC-0001-project-scaffold.md), 2026-12-20) |
 | Q8 | Should signing arrive by M5, so Full Disk Access can be verified? | **Yes, for free:** the self-signed identity is SPEC-0024 in M4 |
