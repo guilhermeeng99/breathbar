@@ -232,7 +232,8 @@ Exit criteria:
       **owner step** (SPEC-0022 AC-15, O-5)
 - [ ] Full Disk Access survives an update — **owner step** (SPEC-0022 AC-15, O-6)
 - [ ] Every P0 and P1 requirement is done (this is the first version the owner
-      uses) — **owner step** (O-7 sign-off; the agent prepares the table)
+      uses) — **owner step** (O-7 sign-off; table ready:
+      [requirements sweep](process/requirements-sweep-v1.0.md))
 
 ## Later (P2 backlog)
 
