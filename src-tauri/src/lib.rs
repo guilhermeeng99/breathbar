@@ -28,6 +28,8 @@ fn log_plugin<R: tauri::Runtime>() -> tauri::plugin::TauriPlugin<R> {
 
 /// Entry point shared by the binary (and, in the future, tests).
 pub fn run() {
+    let unused_vec = vec![1];
+    let _len = unused_vec.len() == 0;
     tauri::Builder::default()
         .plugin(log_plugin())
         .setup(|_app| {
