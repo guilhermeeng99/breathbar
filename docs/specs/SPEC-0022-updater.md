@@ -427,9 +427,12 @@ soft-merge rule of §3.6 (SPEC-0013 AC-15 re-run).
      password, TCC) and never changes System Settings or TCC; if one appears it
      records it in §7 and the observation moves to the owner's AC-15.
   8. Cleans up the key, server and processes on exit (`trap`).
-- **Owner pre-release mode** (`updater-e2e.sh --owner`, run by the owner only;
-  the agent never runs it, because it runs the app on the owner's real data
-  and needs Full Disk Access granted by hand). Same builds as steps 1–4, then:
+- **Owner pre-release mode** (`updater-e2e.sh --owner`). It runs the app on
+  the owner's real data and needs Full Disk Access granted by hand, so the
+  owner runs it; an agent may start and drive it only when the owner is
+  present and asks for it. Either way the owner does every TCC/System Settings
+  click and authentication and gives the Gatekeeper y/n answer (relayed
+  through the agent when it drives). Same builds as steps 1–4, then:
   1. Refuses to start if `/Applications/Breathbar.app` exists (asks the owner
      to move their copy away; never overwrites it).
   2. **Amended 2026-12-20 (SPEC-0023 §3.11, terminal installer primary):**
@@ -446,7 +449,9 @@ soft-merge rule of §3.6 (SPEC-0013 AC-15 re-run).
      › Full Disk Access, Breathbar on; the owner authenticates), checks that
      the storage section shows no hidden places (SPEC-0019's probe), and
      quits it. The script waits for the process to end, records the size of
-     the app log (`~/Library/Logs/<bundle id>/Breathbar.log`) and relaunches
+     the app log (`~/Library/Logs/<bundle id>/Breathbar.log`) with its inode
+     (`log_mark`; the log rotates at 5 MB by renaming, so the check reads the
+     rest of the renamed file plus the new one, `log_since`) and relaunches
      it with `open -n --env BREATHBAR_UPDATER_ENDPOINT=… --env
      BREATHBAR_UPDATER_PUBKEY=…` (no auto-apply, no `NO_ESCALATION`); the
      owner clicks "Reiniciar para atualizar" in the panel, then quits 0.0.1
@@ -462,8 +467,12 @@ soft-merge rule of §3.6 (SPEC-0013 AC-15 re-run).
   5. Prompts: each waits for a line on stdin, or, with
      `BREATHBAR_E2E_AUTOCONTINUE_FILE=<path>`, for that file to exist (1 s
      polls, 15 min limit; its first line is the reply; it is deleted), so an
-     agent can drive the script from another process while the owner does the
-     clicks (`owner_reply`; Vitest cases in
+     agent the owner asked to drive the run (see above) can pass on the
+     owner's answers from another process; it never answers on its own. The
+     reply must be written atomically (write `<path>.tmp`, then `mv` it to
+     `<path>`): the file counts as soon as it exists. The script removes a
+     stale `<path>` before it installs, so a leftover from an aborted run
+     cannot skip the first prompt (`owner_reply`; Vitest cases in
      `src/test/updater-e2e-checks.test.ts`).
   6. Cleanup is printed, not done: move `/Applications/Breathbar.app` to the
      Trash and remove its Full Disk Access entry in System Settings (the owner
@@ -852,7 +861,10 @@ in both locales and at Muito grande.
   the real log past a recorded offset (`log_fda_after_update`). Prompts go
   through `owner_reply` (stdin, or `BREATHBAR_E2E_AUTOCONTINUE_FILE`).
   Vitest: canned-log cases for the FDA check, the prompt modes and the owner
-  block's shape. Not run by the agent (real data, `/Applications`, TCC).
+  block's shape. Real data, `/Applications`, TCC: the agent runs it only when
+  the owner is present and asks, and never does the TCC clicks,
+  authentication or the Gatekeeper answer itself. The offset is rotation-safe
+  (`log_mark`/`log_since`, inode + size).
 - Dependencies: `tauri-plugin-updater = "2.14"` (2.14.1, FR-65; pulls
   `reqwest`/`rustls`, `minisign-verify`, `tar`, `flate2`, `zip`); dev-dependency
   `tauri` with feature `test` (same 2.13.1). No npm package.
@@ -871,4 +883,4 @@ in both locales and at Muito grande.
 | 2026-12-20 | Owner's pubkey committed (SPEC-0021 AC-10); AC-1 pins `EXPECTED_KEYNUM` = `99FFF3C4B8AFBF6C`; §7 AC-1/AC-14 rows and the debug build row updated | SPEC-0021 owner step done; AC-1 asks the agent to pin the key number with the commit |
 | 2026-12-20 | AC-14 Pass: updater key backup complete (private Google Drive folder) | Owner added `breathbar-updater.key`; sizes checked; local folder in the Trash |
 | 2026-12-20 | §3.8 owner mode and AC-15/AC-16: the first install removes the quarantine with `xattr` instead of Open Anyway | SPEC-0023 §3.11: on macOS 27 a browser-downloaded, un-notarized app is moved to the Trash with no Open Anyway; `updater-e2e.sh --owner` prompt updated |
-| 2026-12-20 | §3.8 owner mode, AC-15, §6: the script installs 0.0.0 into `/Applications` with `ditto` (no quarantine, as `scripts/install.sh`) instead of a browser-downloaded DMG + `xattr`; FDA kept is checked automatically from the `privacy: fda=` log line after the relaunch; `PASS`/`FAIL` lines; prompts accept `BREATHBAR_E2E_AUTOCONTINUE_FILE` | SPEC-0023 amendment (#46): the terminal installer is the primary install path on macOS 27; an agent can drive the prompts while the owner clicks |
+| 2026-12-20 | §3.8 owner mode, AC-15, §6: the script installs 0.0.0 into `/Applications` with `ditto` (no quarantine, as `scripts/install.sh`) instead of a browser-downloaded DMG + `xattr`; FDA kept is checked automatically from the `privacy: fda=` log line after the relaunch; `PASS`/`FAIL` lines; prompts accept `BREATHBAR_E2E_AUTOCONTINUE_FILE` (atomic write, stale file removed); the agent may drive owner mode only when the owner is present and asks; log reads survive a 5 MB rotation | SPEC-0023 amendment (#46): the terminal installer is the primary install path on macOS 27; an agent can relay the owner's answers while the owner clicks |

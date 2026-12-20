@@ -100,8 +100,10 @@ and a server on `127.0.0.1`; nothing reaches GitHub.
       no Gatekeeper prompt. Note any App Management or password prompt during
       the swap. Then move `/Applications/Breathbar.app` to the Trash and
       remove its Full Disk Access entry (the script prints these steps; it
-      does neither). If the agent drives the script for you, it sets
-      `BREATHBAR_E2E_AUTOCONTINUE_FILE` and you tell it when each step is done.
+      does neither). The agent runs this only if you are present and ask it
+      to; then it sets `BREATHBAR_E2E_AUTOCONTINUE_FILE` and you tell it when
+      each step is done and the Gatekeeper y/n. You still do every System
+      Settings click and authentication yourself.
 - [ ] **On screen (any debug run of AC-12/AC-15):** the footer row reads
       "Versão 0.0.1 pronta." with a blue **Reiniciar para atualizar** above
       the links; Ajustes › Atualizações shows the switch (on), its hint,

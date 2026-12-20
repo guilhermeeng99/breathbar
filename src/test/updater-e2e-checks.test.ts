@@ -135,6 +135,36 @@ describe("owner_reply", () => {
   });
 });
 
+describe("log_mark / log_since (rotation-safe log reads)", () => {
+  const setup = `d="$(mktemp -d)"; trap 'rm -rf "$d"' EXIT; l="$d/Breathbar.log"\n`;
+
+  it("no rotation: prints only what was written after the mark", () => {
+    const r = bash(
+      `${setup}printf 'old\\n' >"$l"; read -r i o < <(log_mark "$l"); printf 'new\\n' >>"$l"; log_since "$l" "$i" "$o"`,
+    );
+    expect(r.status).toBe(0);
+    expect(r.stdout).toBe("new\n");
+  });
+
+  it("rotated after the mark: the rest of the renamed file, then the new one", () => {
+    const r = bash(
+      `${setup}printf 'old\\n' >"$l"; read -r i o < <(log_mark "$l")
+printf 'mid\\n' >>"$l"; mv "$l" "$d/Breathbar_2026-12-20_10-00-00.log"; printf 'new\\n' >"$l"
+log_since "$l" "$i" "$o"`,
+    );
+    expect(r.status).toBe(0);
+    expect(r.stdout).toBe("mid\nnew\n");
+  });
+
+  it("missing log at the mark: prints the whole file written later", () => {
+    const r = bash(
+      `${setup}read -r i o < <(log_mark "$l"); printf 'new\\n' >"$l"; log_since "$l" "$i" "$o"`,
+    );
+    expect(r.status).toBe(0);
+    expect(r.stdout).toBe("new\n");
+  });
+});
+
 describe("updater-e2e.sh owner mode", () => {
   it("installs with ditto (no DMG, no browser) and checks FDA from the log after the relaunch", () => {
     const owner = script.slice(
@@ -144,10 +174,15 @@ describe("updater-e2e.sh owner mode", () => {
     expect(owner).not.toContain("hdiutil");
     expect(owner).not.toContain("read -r");
     expect(owner).toContain('ditto "$tmp/old/Breathbar.app" "$apps"');
-    const offset = owner.indexOf("log_offset=");
+    const offset = owner.indexOf('log_mark "$log_file"');
     expect(offset).toBeGreaterThan(owner.indexOf("quit_seen"));
     expect(offset).toBeLessThan(owner.indexOf("BREATHBAR_UPDATER_ENDPOINT"));
     expect(owner).toContain("log_fda_after_update");
+    expect(owner).toContain('log_since "$log_file" "$log_inode" "$log_offset"');
+    // A stale reply file is removed before anything is installed.
+    const stale = owner.indexOf('rm -f "$BREATHBAR_E2E_AUTOCONTINUE_FILE"');
+    expect(stale).toBeGreaterThan(-1);
+    expect(stale).toBeLessThan(owner.indexOf('ditto "$tmp/old/Breathbar.app" "$apps"'));
     for (const label of [
       "installed 0.0.1",
       "no com.apple.quarantine",

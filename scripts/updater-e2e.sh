@@ -8,10 +8,13 @@
 #   scripts/updater-e2e.sh --owner   owner pre-release mode (AC-15): installs
 #                                    0.0.0 into /Applications like the terminal
 #                                    installer (ditto, no quarantine), Full Disk
-#                                    Access, update, PASS/FAIL lines. Owner only:
-#                                    it runs on real data and needs TCC clicks.
+#                                    Access, update, PASS/FAIL lines. Runs on real
+#                                    data: the owner starts it, or an agent does
+#                                    only when the owner is present and asks; the
+#                                    owner does every TCC click and authentication.
 #   BREATHBAR_E2E_AUTOCONTINUE_FILE=<path>: owner prompts wait for that file
-#   (first line = reply) instead of stdin; see owner_reply.
+#   (first line = reply, written atomically via <path>.tmp + mv) instead of
+#   stdin; see owner_reply.
 # Needs the signing identity (SPEC-0024, scripts/sign-local.sh) and Bun.
 set -euo pipefail
 # shellcheck source=lib/signing.sh
@@ -99,6 +102,8 @@ if [[ "$mode" == owner ]]; then
   # AC-15 (§3.8 owner mode). The script installs as scripts/install.sh does
   # (ditto, no quarantine); the owner does every click and authentication.
   apps=/Applications/Breathbar.app
+  # A reply file left by an earlier or aborted run would skip the first prompt.
+  if [[ -n "${BREATHBAR_E2E_AUTOCONTINUE_FILE:-}" ]]; then rm -f "$BREATHBAR_E2E_AUTOCONTINUE_FILE"; fi
   if [[ -e "$apps" ]]; then die "$apps appeared during the build: move it away and run again"; fi
   running() { pgrep -f "$apps/Contents/MacOS/" >/dev/null; }
   quit_seen() { ! running; }
@@ -121,7 +126,7 @@ if [[ "$mode" == owner ]]; then
 TXT
   owner_reply "Press Enter when Full Disk Access is granted and Breathbar is quit… " >/dev/null
   wait_until 30 "Breathbar 0.0.0 is still running: quit it, move $apps away, run again" quit_seen
-  log_offset="$(stat -f %z "$log_file" 2>/dev/null || echo 0)"
+  mark="$(log_mark "$log_file")" && log_inode="${mark% *}" log_offset="${mark#* }"
   open -n --env "BREATHBAR_UPDATER_ENDPOINT=$endpoint" --env "BREATHBAR_UPDATER_PUBKEY=$PUB" "$apps"
   cat <<TXT
 
@@ -134,7 +139,7 @@ TXT
   gk="$(owner_reply "No Gatekeeper prompt at any point? (y/n) ")"
   fda=""
   for _ in $(seq 30); do
-    fda="$(tail -c +"$((log_offset + 1))" "$log_file" 2>/dev/null | log_fda_after_update)" && break
+    fda="$(log_since "$log_file" "$log_inode" "$log_offset" | log_fda_after_update)" && break
     sleep 1
   done
   failed=0
@@ -207,8 +212,8 @@ wait_until 10 "0.0.0 did not quit" stopped
 
 # 7. AC-12: relaunch with the auto-apply hook; the watchdog covers the check
 # at 60 s plus 90 s.
-log_offset="$(stat -f %z "$log_file" 2>/dev/null || echo 0)"
-new_log() { tail -c +"$((log_offset + 1))" "$log_file" 2>/dev/null; }
+mark="$(log_mark "$log_file")" && log_inode="${mark% *}" log_offset="${mark#* }"
+new_log() { log_since "$log_file" "$log_inode" "$log_offset"; }
 relaunched() { new_log | log_relaunched; }
 # Only ticks of the relaunched 0.0.1, within AC-12's 30 s of its start.
 sampled() { new_log | log_sampled_after_start; }
