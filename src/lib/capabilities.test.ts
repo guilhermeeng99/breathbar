@@ -58,9 +58,13 @@ describe("capabilities (AC-11)", () => {
         "allow-open-login-items-settings",
         "allow-get-app-info",
         "allow-open-project-page",
+        // SPEC-0022 §3.5.
+        "allow-get-update-status",
+        "allow-check-for-updates",
+        "allow-apply-update",
       ]),
     );
-    expect(settings.permissions).toHaveLength(14);
+    expect(settings.permissions).toHaveLength(17);
   });
 
   it("onboarding.json: the onboarding window and exactly its permissions (SPEC-0016)", () => {
@@ -103,6 +107,20 @@ describe("capabilities (AC-11)", () => {
     for (const p of ["allow-set-settings", "allow-close-settings", "allow-settings-ready", "allow-get-locale", ...SPEC_0016]) {
       expect(main.permissions).not.toContain(p);
     }
+  });
+
+  it("updater commands: exactly the windows of SPEC-0022 §3.5", () => {
+    const has = (cap: Capability, p: string) => cap.permissions.includes(p);
+    expect(has(main, "allow-get-update-status") && has(main, "allow-apply-update")).toBe(true);
+    expect(has(main, "allow-check-for-updates")).toBe(false);
+    for (const p of ["allow-get-update-status", "allow-check-for-updates", "allow-apply-update"]) {
+      expect(has(settings, p), p).toBe(true);
+      expect(has(onboarding, p), p).toBe(false);
+    }
+  });
+
+  it.each(Object.entries(files))("%s grants no updater:* or process:* permission (SPEC-0022 AC-8)", (_name, cap) => {
+    expect(cap.permissions.filter((p) => p.startsWith("updater:") || p.startsWith("process:"))).toEqual([]);
   });
 
   it.each(Object.entries(files))("%s has no core:default and no core:window:*", (_name, cap) => {

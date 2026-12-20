@@ -195,6 +195,13 @@ Sair do Breathbar. The two links call Rust's `open_activity_monitor` and
 `open_system_settings { pane: "storage" }` (SPEC-0012); a failure shows "Não
 consegui abrir {link}." under them.
 
+Update row (SPEC-0022, FR-65): only when an update is downloaded and verified,
+a row above the links: "Versão {version} pronta." and a primary **Reiniciar
+para atualizar** button (first in Tab order; while installing it is disabled,
+busy and reads "Atualizando…"). If the install fails, "Não consegui instalar a
+atualização. O Breathbar continua na versão atual." under it. No notification
+and no live announcement: calm by design.
+
 ## 4. Settings window
 
 A small separate window (gets a Dock icon only while open, like Pacebar). A
@@ -219,6 +226,16 @@ quits. In M3 (SPEC-0013) it has the first three rows; the others join in M4.
   app it is disabled with "Disponível só no app instalado."
 - Armazenamento: medir a pasta Downloads; procurar pastas node_modules (both
   off by default, each with a short note; SPEC-0019)
+- Atualizações (SPEC-0022): "Procurar e baixar atualizações automaticamente"
+  (on by default) with the hint "Uma vez por dia, o Breathbar pergunta ao
+  GitHub se há uma versão nova. Nada sobre você ou o seu Mac é enviado.", a
+  **Procurar agora** button (disabled while busy or unavailable), a status line
+  (Procurando… / Você está na versão mais recente. / Baixando a versão {version}… /
+  Não consegui verificar agora… / Versão {version} pronta.), and in that last
+  state the footer's **Reiniciar para atualizar**. Outside an installed release
+  build: "Atualizações desligadas nesta versão de desenvolvimento." (or, when
+  run in place from Downloads, "Mova o Breathbar para a pasta Aplicativos para
+  receber atualizações.")
 - Sobre: "Breathbar", "Versão {version}", "Código aberto, licença MIT." and a
   "Ver o código no GitHub" link (SPEC-0016)
 

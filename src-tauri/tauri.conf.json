@@ -63,5 +63,13 @@
         "Resources/pt-BR.lproj/InfoPlist.strings": "macos/pt-BR.lproj/InfoPlist.strings"
       }
     }
+  },
+  "plugins": {
+    "updater": {
+      "endpoints": [
+        "https://github.com/guilhermeeng99/breathbar/releases/latest/download/latest.json"
+      ],
+      "requireSignedVersion": true
+    }
   }
 }

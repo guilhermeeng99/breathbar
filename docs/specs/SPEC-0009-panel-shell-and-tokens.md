@@ -465,6 +465,11 @@ node would leave it watching a detached element after the first hide.
   `src/hooks/use-open-target.ts`, SPEC-0010/0012).
 - The gear is the `Settings` icon from `src/components/ui/icons.ts` (§3.10), not
   an inline SVG; the button text `footer.settings` names the action.
+- **Update slot** (added by [SPEC-0022](SPEC-0022-updater.md) §3.7): a row
+  above the links, `src/app/footer-update.tsx` (`data-footer-slot="update"`),
+  rendered only in `ready`/`installing` ("Versão {version} pronta." +
+  "Reiniciar para atualizar"), first in Tab order. Its keys are `update.*`,
+  owned by SPEC-0022.
 
 ### 3.9 Tokens (`src/styles/tokens.css`) and theme
 
@@ -892,3 +897,4 @@ appearance, storage Critical so the real verdict is Critical).
 | 2026-12-20 | Changed by SPEC-0011 | `build` gains `processes_unavailable: bool` (from `AppState`, read in the same lock), passed to `apps::build(sample, processes, processes_unavailable)`; the `apps` slot renders `TopAppsSection` |
 | 2026-12-20 | Changed by SPEC-0012 (bug fix) | §3.5 natural height: `usePanel` uses the scroll area's fractional ResizeObserver height instead of the rounded `scroll.clientHeight`; the rounding could leave the window up to 0.5 px short, show a legacy scroll bar, narrow the content and resize in a loop (SPEC-0012 §8, regression test in `use-panel.test.ts`). The footer status line gets `flex-basis: 100%` so it sits under the links row |
 | 2026-12-20 | Changed by SPEC-0014 | §3.1: `build` gains a last argument `quit: &QuitInputs` (tracker phases and the deny context), passed to `apps::build`; `get_snapshot` and the visible `health:update` path build it outside the `AppState` lock, never while hidden or in fixture mode. §3.10: `Button` gains `variant: "danger"` (`--bb-chip-critical-bg`/`-fg`, 1 px `--bb-fg` border under more contrast), a dimmed `:disabled` look, and takes `ref` (React 19 `ComponentPropsWithRef`). `panel-store.resetView()` also resets `quit-store` | Quit and force quit (SPEC-0014 §3.2, §3.7) |
+| 2026-12-20 | Changed by SPEC-0022 | §3.8 gains the update slot above the links (`footer-update.tsx`, `update.*` keys owned by SPEC-0022); `PanelFooter` mounts `useUpdateFeed` | In-app updater (SPEC-0022 §3.7) |

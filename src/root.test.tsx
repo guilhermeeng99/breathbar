@@ -21,7 +21,7 @@ describe("Root (AC-8)", () => {
   it("re-renders in the other language without remounting", () => {
     const { receive } = useSettingsStore.getState();
     receive({
-      settings: { language: "pt-BR", textSize: "normal", displayMode: "a", trayMetric: "memory", notificationsEnabled: true, mutedApps: [], onboarded: false, scanDownloads: false, scanNodeModules: false },
+      settings: { language: "pt-BR", textSize: "normal", displayMode: "a", trayMetric: "memory", notificationsEnabled: true, mutedApps: [], onboarded: false, scanDownloads: false, scanNodeModules: false, autoCheckUpdates: true },
       locale: "pt-BR",
       revision: 0,
     });
@@ -29,7 +29,7 @@ describe("Root (AC-8)", () => {
     const legend = screen.getByText("Exibição na barra de menus");
     act(() =>
       receive({
-        settings: { language: "en", textSize: "normal", displayMode: "a", trayMetric: "memory", notificationsEnabled: true, mutedApps: [], onboarded: false, scanDownloads: false, scanNodeModules: false },
+        settings: { language: "en", textSize: "normal", displayMode: "a", trayMetric: "memory", notificationsEnabled: true, mutedApps: [], onboarded: false, scanDownloads: false, scanNodeModules: false, autoCheckUpdates: true },
         locale: "en",
         revision: 1,
       }),

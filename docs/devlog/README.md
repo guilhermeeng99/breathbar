@@ -27,6 +27,7 @@ Entry template:
 
 | Date | Entry |
 | --- | --- |
+| 2026-12-20 | [SPEC-0022: in-app updater](2026-12-20-spec-0022.md) |
 | 2026-12-20 | [SPEC-0020: storage section v2](2026-12-20-spec-0020.md) |
 | 2026-12-20 | [SPEC-0023: install guide, install script, release checklist](2026-12-20-spec-0023.md) |
 | 2026-12-20 | [SPEC-0021: release workflow (agent part)](2026-12-20-spec-0021.md) |

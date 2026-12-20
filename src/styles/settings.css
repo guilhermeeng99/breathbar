@@ -188,3 +188,20 @@
   display: flex;
   justify-content: flex-end;
 }
+
+/* "Atualizações" (SPEC-0022 §3.7): the buttons under the hint, the status line. */
+.updates-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0.5rem 0 0 1.75rem;
+}
+
+.updates-status {
+  margin-top: 0.25rem;
+}
+
+.updates .footer-update-error {
+  margin: 0.25rem 0 0 1.75rem;
+  font-size: 0.875rem;
+}

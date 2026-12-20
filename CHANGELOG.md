@@ -7,6 +7,11 @@ All notable user-facing changes. Format based on
 ## [Unreleased]
 
 ### Added
+- In-app updates (SPEC-0022): once a day Breathbar asks GitHub whether there
+  is a new version, downloads it in the background and checks its signature;
+  the panel then shows "Versão X pronta." with **Reiniciar para atualizar**.
+  Nothing about you or your Mac is sent. Ajustes gains "Atualizações" with an
+  on/off switch (on by default), **Procurar agora** and the current status.
 - What takes up the most space (SPEC-0020): the storage section lists the
   biggest places (Downloads, Xcode, temporary app files, developer tool
   downloads, Time Machine copies, …) with their size and one plain sentence

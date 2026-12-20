@@ -2,12 +2,12 @@
 
 | Field | Value |
 | --- | --- |
-| Status | Approved (autonomous mode, 2026-12-20) |
+| Status | In progress (owner checks pending) |
 | Milestone | M6 |
 | Requirements | FR-65, NFR-9 (the update part: same identity and no Gatekeeper step after the first install), NFR-4 (CSP unchanged), NFR-1, NFR-2 (no extra wake-ups worth measuring), NFR-5, NFR-6, NFR-10 |
 | Related ADRs | [ADR-0005](../architecture/decisions/0005-no-telemetry.md), [ADR-0011](../architecture/decisions/0011-free-distribution-self-signed.md), [ADR-0002](../architecture/decisions/0002-distribution-outside-app-store.md), [ADR-0003](../architecture/decisions/0003-rust-owns-sampling.md) |
 | Depends on | SPEC-0002 (`panel::show`, `panel:will-show`), SPEC-0009 (footer §3.8, `Button`, Zustand, `useT`), SPEC-0013 (settings file, `SettingsState`, `settings:changed`, Settings window, `capabilities.test.ts`, `height_for`), SPEC-0015/0016/0017 (`settings::apply::update<E>`, canonical field order, hand-written `Default`, TS `PatchKey`, the "Sobre" group), SPEC-0024 (`sign-local.sh`, `check-signature.sh`, the `signing` environment), SPEC-0021 (owns the minisign key, `scripts/create-updater-key.sh`, `plugins.updater.pubkey`, the release build, asset names and `latest.json`; §3.2, §3.9). **Merge order**: after SPEC-0013, 0015, 0016, 0017 and 0024; independent of SPEC-0021's merge (works with no pubkey, §3.3). **Soft order with SPEC-0019** (shared settings field order and fieldset order, §3.6, §3.7): either may merge first; the second pins the full `to_json(default)` golden and retunes `height_for`. **Consumed by** SPEC-0021 (the endpoint and the `latest.json` keys this spec reads, §3.9) and SPEC-0023 (install guide; its O-5/O-6 cite AC-15 for v1.0.0 and AC-16 as the post-release confirmation) |
-| Branch / PR | `spec/0022-updater` / #? |
+| Branch / PR | `spec/0022-updater` / #36 |
 | Created / Done | 2026-12-20 / — |
 
 ## 1. Summary
@@ -168,8 +168,9 @@ and SPEC-0021 §3.5 step 4 later adds, in the owner's run:
   `bun tauri build`, CI `App build` (`--no-bundle`) and SPEC-0024's
   `sign-local.sh` keep working without the minisign key (§3.1-7). Releases
   do not use them either (SPEC-0021 §3.13): `package.sh` makes the tar.gz and
-  `updater-sign.sh` the `.sig`; `updater-e2e.sh` writes its own temporary
-  overlay. No overlay file is committed.
+  `updater-sign.sh` the `.sig`; `updater-e2e.sh` and the fixtures do the
+  same (`updater_tgz` from `scripts/release/lib.sh`, then `tauri signer sign
+  --app-version`). No overlay file exists.
 
 ### 3.3 Availability (`updater/env.rs`, pure + one probe)
 
@@ -299,12 +300,16 @@ pub enum UpdateStatus {
 
 | Command | Args | Returns | Granted to |
 | --- | --- | --- | --- |
-| `get_update_status` | — | `UpdateStatus` | `main`, `settings` |
+| `get_update_status` | — | `Stamped` (`UpdateStatus` + `seq`) | `main`, `settings` |
 | `check_for_updates` | — | `()` (sends `CheckNow`) | `settings` |
 | `apply_update` | — | `()` or error `"notReady"` (sends `Apply`) | `main`, `settings` |
 
 All `#[tauri::command(async)]`, added to `build.rs`'s `AppManifest`. Event
-`update:changed` (`UpdateStatus`) to every WebView on each transition.
+`update:changed` (`Stamped`) to every WebView on each transition. `Stamped`
+is `UpdateStatus` flattened with a `seq: u64` that `publish` bumps on every
+transition (`{"seq":3,"state":"ready",…}`); the store drops a payload whose
+`seq` is at or below the one it holds, so a command reply that lost the race
+with a newer event cannot overwrite it.
 **No `updater:*` or `process:*` permission in any capability file**: the
 plugin's own JS commands exist but no window may call them (AC-8). CSP is
 unchanged: the request is made by Rust, so no remote origin appears in
@@ -343,10 +348,12 @@ Versão 1.0.1 pronta.                 [Reiniciar para atualizar]
   `aria-busy="true"`, text `update.installing`. No live region (no
   announcement while the panel updates); the row is in Tab order before the
   links.
-- `src/stores/update-store.ts` holds the status: bootstrap `get_update_status`,
-  `update:changed` listener, and a re-read on `panel:will-show` (the hidden
-  panel may miss events, as SPEC-0013 §3.9). `src/lib/update.ts` has the types,
-  `isUpdateStatus` guard and the invoke wrappers.
+- `src/stores/update-store.ts` holds the status and its `seq`: bootstrap
+  `get_update_status` once both listeners are registered, `update:changed`
+  listener, and a re-read on `panel:will-show` (the hidden panel may miss
+  events, as SPEC-0013 §3.9); older or equal `seq` values are dropped.
+  `src/lib/update.ts` has the types, `isUpdateStatus`/`parseStamped` guards
+  and the invoke wrappers.
 
 **Settings window** (`src/settings-window/updates-group.tsx`, < 140 lines), a
 `<fieldset>` "Atualizações" right before "Sobre": after SPEC-0019's
@@ -369,7 +376,10 @@ soft-merge rule of §3.6 (SPEC-0013 AC-15 re-run).
   output committed in `src-tauri/tests/fixtures/updater/`): a throwaway key
   made in `mktemp -d` and deleted at the end; committed are only `test.pub`
   (as written by `tauri signer generate`, already base64, §3.1-10),
-  `payload.tar.gz` (a dummy `Breathbar.app/Contents/Info.plist`),
+  `payload.tar.gz` (a dummy `Breathbar.app/Contents/Info.plist`, archived by
+  `updater_tgz` in `scripts/release/lib.sh`, the `tar` recipe SPEC-0021's
+  `package.sh` uses; the mock server serves it as
+  `Breathbar_1.2.3_aarch64.app.tar.gz`),
   `payload-1.2.3.sig` (`--app-version 1.2.3`), `payload-unversioned.sig`
   (signed without `--app-version`), `payload-otherkey.sig`. No private key is
   committed (SPEC-0024's `check-no-private-keys.sh` stays green).
@@ -382,14 +392,17 @@ soft-merge rule of §3.6 (SPEC-0013 AC-15 re-run).
   dev-dependency `tauri` with feature `test` (mock runtime; same version).
 - **End to end, agent mode** (`scripts/updater-e2e.sh`, < 250 lines, local):
   1. Throwaway key in `mktemp -d` (`tauri signer generate --ci -p ""`); `$PUB`
-     = its `.pub` content. A temp overlay `$tmp/updater.conf.json` =
-     `{"bundle":{"createUpdaterArtifacts":true}}` (no committed overlay).
+     = its `.pub` content. No `createUpdaterArtifacts` (as in a release,
+     SPEC-0021 §3.13).
   2. Old bundle: `sign-local.sh --debug -- --config '{"version":"0.0.0","plugins":{"updater":{"pubkey":"'$PUB'"}}}'`
      (version set explicitly; extra tauri args only after `--`, SPEC-0024
      §3.5); copy the `.app` aside.
-  3. New bundle: `TAURI_SIGNING_PRIVATE_KEY=<throwaway key> TAURI_SIGNING_PRIVATE_KEY_PASSWORD= sign-local.sh --debug -- --config $tmp/updater.conf.json --config '{"version":"0.0.1","plugins":{"updater":{"pubkey":"'$PUB'"}}}'`.
-     Fails if the build log contains "does not match the public key" or
-     "failed to decode pubkey" (§3.1-7).
+  3. New bundle: the same build with `"version":"0.0.1"`, then the archive
+     as SPEC-0021 makes it: `updater_tgz` (`scripts/release/lib.sh`, shared
+     with `package.sh`) and `tauri signer sign -f <throwaway key> -p ""
+     --app-version 0.0.1` (as `updater-sign.sh`). Fails unless the `.sig`'s
+     key number equals `$PUB`'s and its trusted comment ends in
+     `version:0.0.1`.
   4. Assets named as SPEC-0021 §3.7 names them: `Breathbar_0.0.1_aarch64.app.tar.gz`
      (+ `.sig`) and a `latest.json` with both `darwin-aarch64-app` and
      `darwin-aarch64` pointing at `http://127.0.0.1:<port>/Breathbar_0.0.1_aarch64.app.tar.gz`;
@@ -397,10 +410,16 @@ soft-merge rule of §3.6 (SPEC-0013 AC-15 re-run).
   5. Install dir: a user-owned `mktemp -d` (never `/Applications` in agent
      mode), so `PermissionDenied` and the admin `osascript` path cannot
      happen; `BREATHBAR_UPDATER_NO_ESCALATION=1` makes sure of it (§3.4).
-  6. Launch the old app with `open -n --env BREATHBAR_UPDATER_ENDPOINT=… --env
-     BREATHBAR_UPDATER_PUBKEY=$PUB --env BREATHBAR_UPDATER_APPLY_WHEN_READY=1
-     --env BREATHBAR_UPDATER_NO_ESCALATION=1` (debug-only hooks; the pubkey is
-     also baked in by step 2), then check AC-12.
+  6. AC-13 run: launch the old app with `open -n --env BREATHBAR_UPDATER_ENDPOINT=… --env
+     BREATHBAR_UPDATER_PUBKEY=$PUB --env BREATHBAR_UPDATER_NO_ESCALATION=1`
+     (debug-only hooks; the pubkey is also baked in by step 2) and no
+     auto-apply; RSS at 55 s (`Idle`) and 2 s after `update: ready 0.0.1`
+     (`Ready`), then quit it. AC-12 run: launch it again with
+     `BREATHBAR_UPDATER_APPLY_WHEN_READY=1` added, wait for "Breathbar 0.0.1
+     started" in the log, then for a `sampler: sample` line after that line
+     within 30 s, then check AC-12. Log checks and the wait loop live in
+     `scripts/lib/updater-e2e-checks.sh` (Vitest:
+     `src/test/updater-e2e-checks.test.ts`).
   7. **Watchdog**: if no process logs version 0.0.1 within 90 s, the script
      kills the app and the server and exits non-zero with `update did not
      complete: possible App Management/TCC prompt, owner check AC-15`. The
@@ -504,7 +523,7 @@ asked and when.
 | `src-tauri/src/updater/{mod,env,schedule,machine,source,status}.rs` | < 200 each (mod: thread + commands) |
 | `src-tauri/src/updater/{schedule,machine,env}_tests.rs`, `mock_server_tests.rs`, `exit_rule_tests.rs`, `config_tests.rs` | < 300 each |
 | `src/lib/update.ts`, `src/stores/update-store.ts`, `src/app/footer-update.tsx`, `src/settings-window/updates-group.tsx` + tests | < 140 each |
-| `scripts/make-updater-fixtures.sh`, `scripts/lib/serve-static.ts` | < 200 each |
+| `scripts/make-updater-fixtures.sh`, `scripts/lib/serve-static.ts`, `scripts/lib/updater-e2e-checks.sh` | < 200 each |
 | `scripts/updater-e2e.sh` (agent + `--owner` modes) | < 250 |
 
 Dependency: `tauri-plugin-updater = "2.14"` (default features: `rustls-tls`,
@@ -515,7 +534,7 @@ signature and install failures.
 
 ## 4. Acceptance criteria
 
-- [ ] AC-1 (`updater/config_tests.rs`): `tauri.conf.json` has exactly the
+- [x] AC-1 (`updater/config_tests.rs`): `tauri.conf.json` has exactly the
       endpoint of §3.2, `requireSignedVersion: true`, and no
       `createUpdaterArtifacts`; `plugins.updater.pubkey` is in one of two valid
       states: **absent** (before SPEC-0021's owner run), or a non-empty string
@@ -526,51 +545,51 @@ signature and install failures.
       pubkey (SPEC-0021 §3.2 table), it also pins its key number in the test's
       `EXPECTED_KEYNUM`, so the key cannot change unnoticed. A fixture case
       checks `test.pub`'s content passes the same decoder.
-- [ ] AC-2: `schedule` tests: startup delay, 24 h after success, 4 h after
+- [x] AC-2: `schedule` tests: startup delay, 24 h after success, 4 h after
       failure, `auto` off → `None`, clock going back → due, `MAX_WAIT` cap,
       panel rule (stale + 15 min gap) on boundaries.
-- [ ] AC-3: `machine` tests with a fake `Source`: none → `Idle(upToDate)`;
+- [x] AC-3: `machine` tests with a fake `Source`: none → `Idle(upToDate)`;
       found → `Downloading` → `Ready`; check/download errors → `Idle(failed)`;
       `Tick`/`PanelWillShow` ignored with `auto` off, `CheckNow` honoured;
       checks skipped in `Ready`; `Apply` outside `Ready` → `notReady`; install
       error → `Ready { installError: true }`; every transition emits once.
-- [ ] AC-4: Mock-server test: newer version with a valid versioned signature →
+- [x] AC-4: Mock-server test: newer version with a valid versioned signature →
       `Some`, download verifies; equal/older version → `None`; `204` → `None`;
       `404` → `NotFound`; tampered payload, other-key signature,
       `SignedVersionMismatch` (manifest 9.9.9, signed 1.2.3) and unversioned
       signature → `Signature`; no `darwin-aarch64` entry → `Target`; the
       manifest uses SPEC-0021's shape (both platform keys, §3.9).
-- [ ] AC-5: `env::decide` table test: dev path, translocated path, debug with
+- [x] AC-5: `env::decide` table test: dev path, translocated path, debug with
       and without the endpoint variable, release ignores the variables, no or
       empty pubkey → `NoKey` (release; debug with endpoint and no
       `BREATHBAR_UPDATER_PUBKEY`). `prepare` test: `Enabled` writes the pubkey
       into the context config; `Unavailable` leaves the config alone and the
       plugin is not registered; an app built from a context with no pubkey
       starts (mock runtime).
-- [ ] AC-6: machine test with a fake `Source`: `restart` is called exactly once
+- [x] AC-6: machine test with a fake `Source`: `restart` is called exactly once
       after `install` returns `Ok`, the published state is `Installing` when it
       is called, and it is never called after `install` returns `Err`.
       `exit_rule_tests.rs` (§3.4) passes on the tree and fails on a doctored
       copy with a bare `prevent_exit`.
-- [ ] AC-7: Settings: `autoCheckUpdates` is the last field (after
+- [x] AC-7: Settings: `autoCheckUpdates` is the last field (after
       `scanDownloads` and `scanNodeModules` when SPEC-0019 is in), the golden
       of §3.6 for the merge order that happened is pinned, default `true` for
       a missing file and an old file, patch accepted; the "Atualizações"
       fieldset renders right before "Sobre" (after "Armazenamento" when
       present); TS types and guard tests.
-- [ ] AC-8: `capabilities.test.ts`: exact command sets of §3.5; no `updater:`
+- [x] AC-8: `capabilities.test.ts`: exact command sets of §3.5; no `updater:`
       or `process:` permission anywhere; CSP test unchanged (no remote origin).
-- [ ] AC-9: A debug bundle without `BREATHBAR_UPDATER_ENDPOINT` shows
+- [x] AC-9: A debug bundle without `BREATHBAR_UPDATER_ENDPOINT` shows
       `unavailable/devBuild`, starts no `updater` thread and opens no socket
       (`lsof -i -a -p <pid>` empty after 2 min).
-- [ ] AC-10: Vitest: footer row hidden in `idle`/`checking`/`downloading`,
+- [x] AC-10: Vitest: footer row hidden in `idle`/`checking`/`downloading`,
       shown in `ready`, disabled + `aria-busy` in `installing`, error line on
       `installError`; store re-reads on `panel:will-show`; Settings group
       states, switch saves only `autoCheckUpdates`, "Procurar agora" disabled
       while busy; for every `Why` variant (`notBundled`, `translocated`,
       `devBuild`, `noKey`) the status line renders a defined, non-empty string
       in both locales; both catalogs have every key.
-- [ ] AC-11: `make-updater-fixtures.sh` leaves no private key anywhere
+- [x] AC-11: `make-updater-fixtures.sh` leaves no private key anywhere
       (`check-no-private-keys.sh` green, temp dir gone), and a second run
       produces fixtures that pass AC-4 too (the key script itself is SPEC-0021
       AC-4).
@@ -583,7 +602,8 @@ signature and install failures.
       system prompt is answered and no setting is changed; a prompt or a
       watchdog stop is recorded in §7 and handed to AC-15 instead.
 - [ ] AC-13: Resident memory in `Ready` grows by no more than the package size
-      + 5 MB over `Idle` (measured in AC-12's run); files < 400 lines; docs of
+      + 5 MB over `Idle` (measured by `updater-e2e.sh` in a run without
+      auto-apply, before AC-12's); files < 400 lines; docs of
       §5 updated.
 After the owner steps (owner checklist; the spec stays *In progress* until
 done; none of them blocks merging the implementation):
@@ -656,11 +676,151 @@ M6, specs README, devlog, CHANGELOG.
 
 ## 7. Verification
 
-Filled when implementation is complete.
+Run on 2026-12-20 from the worktree root (macOS 27, Apple silicon).
+
+| Check | Result |
+| --- | --- |
+| `bun install --frozen-lockfile`, `typecheck`, `test`, `build` | pass; Vitest 52 files / 784 tests |
+| `cargo fmt --check`, `cargo clippy --all-targets --locked -- -D warnings` | clean |
+| `cargo test --locked` | 523 passed, 16 ignored (31 `updater::*` + `settings::tests_updater`) |
+| `bun tauri build --debug` | builds with no pubkey and no `createUpdaterArtifacts` (§3.1-7: the committed config changes no build) |
+
+| AC | Result | How |
+| --- | --- | --- |
+| AC-1 | pass | `updater::config_tests`: exact endpoint, `requireSignedVersion`, no `createUpdaterArtifacts`, no other key; pubkey absent (valid state) and `EXPECTED_KEYNUM = None`; the decoder accepts `test.pub` and rejects `""`, a double encoding, the raw box and junk; plus a CSP test (AC-8) |
+| AC-2 | pass | `updater::schedule::tests` (7): startup delay from thread start, 24 h / 4 h, `auto` off, clock back, `MAX_WAIT`, panel rule on its boundaries, at most 4 offline panel checks an hour |
+| AC-3 | pass | `updater::machine::tests` (9) with a fake `Source`; every transition published once |
+| AC-4 | pass | `updater::source::mock_server_tests`: `TcpListener` on 127.0.0.1:0, mock runtime with the plugin and `test.pub` as is; newer → `Some` + download equals the payload; equal, older, `204` → `None`; `404` → `NotFound`; tampered payload, other key, 9.9.9 vs signed 1.2.3, unversioned → `Signature`; only `linux-x86_64` → `Target`; manifests with both SPEC-0021 platform keys |
+| AC-5 | pass | `updater::env::tests`: 15-row `decide` table; `prepare_with` writes pubkey + endpoint; `Unavailable` leaves the config alone and the mock app builds without the plugin; registering the plugin with no pubkey fails (§3.1-9 documented by a test) |
+| AC-6 | pass | `install_ok_restarts_exactly_once_while_installing` (state `Installing` recorded inside `restart`), `install_error_goes_back_to_ready_and_never_restarts`; `exit_rule_tests` pass on the tree and fail on a doctored `lib.rs` with a bare `prevent_exit` |
+| AC-7 | pass | Rust: full golden pinned (this spec merged after SPEC-0019), `settings::tests_updater` (default true for a missing and an old file, last field, strict patch). Vitest: fieldset order "Armazenamento" → "Atualizações" → "Sobre" in both locales; `settings.test.ts`, guard fixtures |
+| AC-8 | pass | `capabilities.test.ts`: settings set (17), main has status + apply only, onboarding none, no `updater:`/`process:` anywhere; Rust `csp_has_no_remote_origin` |
+| AC-9 | pass | Debug bundle (ad-hoc, every data override in a temp folder, `BREATHBAR_FAKE_FDA=granted`, no endpoint): log `updater: unavailable (DevBuild)`; `lsof -nP -i -a -p <pid>` empty after 2 min; `sample` lists no `updater` thread (sampler, scanner, log, tokio workers only) |
+| AC-10 | pass | `footer-update.test.tsx`, `update-store.test.ts`, `updates-group.test.tsx`, `update.test.ts` (every `Why` non-empty in both locales, every key in both catalogs), `locales.test.ts` parity |
+| AC-11 | pass | Ran `make-updater-fixtures.sh` twice (`TMPDIR` in the scratch folder): its temp folder is gone after each run, no `secret key` in the output, `check-no-private-keys.sh` green; the second run's fixtures (committed) pass AC-4 |
+| AC-12 | **not run (owner)** | `updater-e2e.sh` stops at `sign-local.sh`: "no packaging/macos/breathbar-codesign.cer" (SPEC-0024's owner step is pending). Its key step ran and its temp folder was removed. Moved to the owner checklist |
+| AC-13 | partly | Files: every new file under its §3.12 limit; docs of §5 updated. RSS: needs AC-12's real package; in the local-server run below RSS was 97.7 MB at launch and 94.2 MB in `Ready` (611-byte fixture package), so staging adds nothing visible. Owner's AC-12 run prints the real line |
+| AC-14–AC-16 | owner | Owner checklist, "SPEC-0022" section |
+
+Extra (not an AC): the same debug bundle with `BREATHBAR_UPDATER_ENDPOINT` →
+`serve-static.ts` on 127.0.0.1 (fixture manifest 1.2.3, `test.pub` via
+`BREATHBAR_UPDATER_PUBKEY`, `NO_ESCALATION=1`, no auto-apply): `update:
+checking` exactly 60 s after start, plugin chose `darwin-aarch64-app`, `update:
+found 1.2.3`, `update: ready 1.2.3`; the server saw one `GET /latest.json` and
+one asset `GET`. Nothing was installed (no click). Visual: the footer row and
+the "Atualizações" group checked in the Vite preview (`?update=ready|error|…`)
+in both locales and at Muito grande.
 
 ## 8. Implementation log
 
-Filled during/after implementation.
+- **Modules** as §3.12: `updater/{mod,env,schedule,machine,source,status}.rs`
+  and their tests; `config_tests.rs`, `exit_rule_tests.rs`,
+  `mock_server_tests.rs` (child of `source.rs`, it drives `PluginSource`).
+- **Deviations (small, in the spirit of the spec):**
+  - `Source::download` returns the verified bytes and the machine builds
+    `Staged { found, bytes }`; `Found<U>`/`Staged<U>` are generic over the
+    plugin's `Update` so the fake needs no plugin types.
+  - `env::prepare` is generic over `Runtime` (tests run it on the mock
+    runtime) and delegates to `prepare_with(ctx, exe, debug, endpoint,
+    pubkey)`; the release endpoint is `env::ENDPOINT`, which AC-1 checks
+    against `tauri.conf.json`. `prepare` runs before the log plugin exists, so
+    `updater::start` logs the availability.
+  - The thread computes `schedule::remaining(now, started, last, auto)`
+    (`due_in` with the startup delay counted from the thread start) and waits
+    `schedule::wait(..)` = `min(.., MAX_WAIT)`; with `auto` off or a package
+    staged it blocks on `recv()` with no timeout (no wake-ups at all).
+  - `Attempt` keeps the last attempt only: a failure right after a success
+    makes the panel rule "stale" (it can check again after 15 min). A check
+    whose download fails counts as a failed attempt (retry in 4 h).
+  - Loopback endpoints (debug only) call `no_proxy()`, so a system proxy
+    cannot capture the local test server.
+  - `PrefsChanged` is sent from `settings::apply`'s steps 4–8 when
+    `autoCheckUpdates` changed; `panel::show` sends `PanelWillShow` before
+    `apply_frame`. `Installing` hides the panel with `HideReason::Escape`.
+  - The status line uses `settings-note` styling and is always present (empty
+    before the first answer and in a fresh `idle`); the restart button and
+    the install-error line are shared with the footer (`RestartButton`,
+    `InstallError` in `footer-update.tsx`).
+  - The save error line now follows "Atualizações" (the last group that saves
+    through the queue).
+  - The launch line `Breathbar {v} started` now prints the bundle's version
+    (`package_info().version`, i.e. `tauri.conf.json` or a `--config`
+    override) instead of Cargo's: the e2e builds set 0.0.0 / 0.0.1 through
+    `--config` while `Cargo.toml` stays 0.0.0, and AC-12 looks for
+    "Breathbar 0.0.1 started". Releases keep both equal (SPEC-0021 version
+    sync).
+- **Settings height:** "Atualizações" in `ready` with the install error,
+  measured in the Vite preview at 440 pt (pt-BR, mode C, 3 muted apps,
+  approval note): group + gap 207 / 261 / 317 pt, so `height_for` 1500 / 1860
+  / 2170 (was 1290 / 1595 / 1850). Every size clamps and scrolls on a 900 pt
+  screen.
+- **Problem found:** a debug relaunch loses the `--env` overrides
+  (`request_restart` → `/usr/bin/open -n -g`, LaunchServices does not pass the
+  caller's environment). `updater-e2e.sh` therefore stops the relaunched 0.0.1
+  as soon as it has logged its start and a sampler sample (before the
+  scanner's 120 s launch delay); the owner checklist says it runs briefly with
+  the real settings. Not an issue for real updates.
+- **Vitest:** the footer now reads `get_update_status` at mount, so one
+  verdict-card test that counted every `console.error` filters the update
+  feed's message.
+- **Code review fixes (2026-12-20):**
+  - `updater-e2e.sh`: the AC-12 sampler check matched 0.0.0's own debug
+    `sampler: sample` lines (same log file, offset taken before 0.0.0
+    launched), so it passed as soon as 0.0.1 logged its start; it now only
+    counts a sample after the "Breathbar 0.0.1 started" line, and fails if
+    none comes within 30 s of seeing that line (AC-12's bound, which was not
+    timed before).
+  - `updater-e2e.sh`: with `APPLY_WHEN_READY`, `Ready` lasts one channel
+    round trip, so the 1 s RSS loop never sampled it and AC-13 compared
+    Checking/Downloading/Installing samples instead. AC-13 now has its own
+    run without the hook (Idle at 55 s, Ready 2 s after `update: ready`), then
+    the app is quit and relaunched with the hook for AC-12. Adds a second
+    60 s startup delay to the agent run.
+  - Both checks moved to `scripts/lib/updater-e2e-checks.sh`
+    (`log_relaunched`, `log_sampled_after_start`, `wait_until`; `grep
+    >/dev/null` instead of `grep -q` so a large log cannot SIGPIPE `tail`
+    under `pipefail`), tested by `src/test/updater-e2e-checks.test.ts`
+    (canned logs, plus the script's run order).
+  - Status race: `get_update_status` (async command, pool thread) and
+    `update:changed` had no order, and the bootstrap read started before the
+    listeners resolved, so a stale `Downloading` reply could overwrite a
+    sticky `Ready` (Settings has no `panel:will-show` re-read). The payload
+    is now `Stamped { seq, ..status }` (`seq` bumped in `publish`); the
+    store's `receive(status, seq)` drops `seq` at or below the held one, and
+    the bootstrap read waits for both `listen` promises. Regression tests in
+    `update-store.test.ts` (stale reply, bootstrap order),
+    `update.test.ts` (`parseStamped`) and `status.rs` (serialisation).
+- **Rebase on SPEC-0020/0021/0023 (2026-12-20):** rebased after SPEC-0021
+  (#33), SPEC-0023 (#34) and SPEC-0020 (#35). Conflicts: CHANGELOG, devlog
+  and specs indexes, roadmap, this spec's §9 (SPEC-0021's review row kept),
+  `build.rs`, `capabilities/main.json`, `lib.rs` (`storage_actions` and
+  `updater` commands both registered, 0022's builder/plugin/setup shape kept)
+  and `src/dev/preview.ts` (both mocks). Settings: SPEC-0020 changes no
+  setting, so the golden and field order (`autoCheckUpdates` last) stand.
+  `height_for` re-measured on the rebased tree (Vite preview, 440 pt, mode C,
+  3 muted apps, approval note, `update=error`; `main.settings-scroll`
+  scrollHeight): pt-BR 1437 / 1789 / 2091, en 1418 / 1721 / 2015 pt, so
+  1500 / 1860 / 2170 keep 63–79 pt of margin; unchanged.
+- **Reconciled with SPEC-0021's release scripts:** the review of SPEC-0021
+  rewrote §3.2/§3.9 (release `bundle.sh` → `package.sh` `tar` →
+  `updater-sign.sh --app-version`), but `updater-e2e.sh` still made its
+  archive with `createUpdaterArtifacts` (tauri's own tar, which SPEC-0021 no
+  longer uses and says must not be set) and the fixtures used a plain `tar`
+  without `--no-xattrs`/`--no-mac-metadata`/root ownership. Fixed: the recipe
+  moved to `updater_tgz` in `scripts/release/lib.sh` (`package.sh` calls it),
+  `make-updater-fixtures.sh` and `updater-e2e.sh` use it and sign with
+  `tauri signer sign --app-version`; the e2e checks the `.sig` key number and
+  `version:` comment with `lib.sh`'s decoders. Fixtures regenerated (new
+  throwaway `test.pub`; no pinned key number depends on it); the mock server
+  serves the archive at SPEC-0021's asset name
+  `Breathbar_1.2.3_aarch64.app.tar.gz`. `scripts/release/dry-run-local.sh`
+  passes with the shared recipe (one top-level `Breathbar.app`, no
+  AppleDouble files, same CDHash in zip/tar.gz/DMG, `.sig` key = pubkey,
+  `version:0.0.0`). `updater-e2e.sh` itself still needs the SPEC-0024
+  identity (owner, AC-12/AC-13 unchanged).
+- Dependencies: `tauri-plugin-updater = "2.14"` (2.14.1, FR-65; pulls
+  `reqwest`/`rustls`, `minisign-verify`, `tar`, `flate2`, `zip`); dev-dependency
+  `tauri` with feature `test` (same 2.13.1). No npm package.
 
 ## 9. Changes to this spec
 
@@ -670,3 +830,6 @@ Filled during/after implementation.
 | 2026-12-20 | Revised after independent review: key script, key layout and `plugins.updater.pubkey` owned by SPEC-0021 §3.5 alone, no committed `.pub` or overlay file (§2, §3.2, §3.12); §3.9 rewritten as a citation of SPEC-0021 §3.6/§3.7 (split build + `bun tauri bundle`, `Breathbar_V_aarch64.app.tar.gz`, `latest.json` with `darwin-aarch64-app` + `darwin-aarch64`); no `""` placeholder: pubkey absent until the owner run, AC-1 passes in both valid states, `Why::NoKey`, plugin registered only with a key via `env::prepare` (§3.1-9, §3.3); pubkey is the `.pub` content as is (§3.1-10, AC-1, fixtures); e2e builds pass version and throwaway pubkey after `--`, temp overlay, SPEC-0021 asset names, mismatch check, user-owned install dir, `NO_ESCALATION` hook, 90 s watchdog, no prompt answered (§3.4, §3.8, AC-12); owner pre-release `updater-e2e.sh --owner` (browser-downloaded DMG, `/Applications`, Open Anyway, FDA, App Management) as AC-15, satisfying M6 exit 2/3 for v1.0.0, AC-16 a later confirmation (§3.8, §4, §6); every `Why` maps to a string (§3.7, §3.11, AC-10); `Source::restart` and `exit_rule_tests.rs` make AC-6 testable (§3.4); AC-14 points at SPEC-0021 AC-10 (incl. `v*` tag policy) | Independent review findings; verified against tauri-cli 2.13.1 `bundle.rs`, `tauri-plugin-updater` 2.14.1 `config.rs`/`lib.rs`, tauri 2.13.1 `plugin.rs`, SPEC-0021, SPEC-0024 §3.5, process doc autonomous mode |
 | 2026-12-20 | Cross-spec consistency pass (M5/M6) | Settings: `autoCheckUpdates` last, after SPEC-0019's `scanDownloads`/`scanNodeModules`; fieldsets "Início de sessão" → "Armazenamento" → "Atualizações" → "Sobre"; soft merge with SPEC-0019 (second to merge pins the full golden, both goldens written out, and retunes `height_for`) (header, §3.6, §3.7, AC-7). Release gate wording matches SPEC-0021 (pubkey present, non-empty, decodes with the AC-1 decoder) (§3.2, §3.9). Release sequence: AC-15 runs before v1.0.0 is published and satisfies M6 exits 2/3; AC-16 is the post-release confirmation SPEC-0023 O-5/O-6 cite (header, AC-15, AC-16, §6 hand-offs marked done) | Verified cross-spec findings (settings slot collision with SPEC-0019, release gate wording, owner sequence) |
 | 2026-12-20 | §3.2 and §3.9 follow SPEC-0021 §3.13: release `bundle.sh` makes only the unsigned app (no overlay, no secrets), `package.sh` makes the tar.gz, `updater-sign.sh` the `.sig` with `--app-version` | SPEC-0021 code review: its job-layout amendment changed how the archive and signature this spec consumes are made |
+| 2026-12-20 | Implemented; status In progress (owner checks pending) | AC-1–AC-11 pass, AC-13 in part, AC-12 blocked by the missing signing identity (owner); deviations in §8 (`Source::download` returns bytes, generic `prepare_with`, `remaining`/`wait` helpers, last-attempt-only panel rule, loopback `no_proxy`, relaunch loses debug env overrides); merged after SPEC-0019: full golden pinned, `height_for` 1500 / 1860 / 2170 |
+| 2026-12-20 | Code review fixes | `updater-e2e.sh`: AC-12 counts only sampler ticks after the 0.0.1 start line, within 30 s; AC-13 measures `Ready` in its own run without `APPLY_WHEN_READY`; checks in `scripts/lib/updater-e2e-checks.sh` with Vitest tests (§3.8, AC-13). `get_update_status`/`update:changed` carry a `seq` (`Stamped`), the store drops older values and bootstraps after its listeners (§3.5, §3.7). Details in §8 |
+| 2026-12-20 | Rebased after SPEC-0020/0021/0023; e2e and fixture scripts use SPEC-0021's archive recipe (`updater_tgz`) and `tauri signer sign --app-version` instead of `createUpdaterArtifacts` (§3.2, §3.8, §8) | SPEC-0021's amended job layout makes the release tar.gz with `tar` in `package.sh`; the tests must exercise the same archive |

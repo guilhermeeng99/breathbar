@@ -1,0 +1,107 @@
+//! SPEC-0022 AC-1: the committed updater config (§3.2) and the pubkey
+//! decoder SPEC-0021's release gate shares.
+
+use base64::Engine as _;
+use base64::engine::general_purpose::STANDARD;
+use serde_json::Value;
+
+use super::env::ENDPOINT;
+
+/// The key number of the owner's key, pinned when SPEC-0021's owner run
+/// commits `plugins.updater.pubkey` (AC-1, AC-14). `None` until then.
+const EXPECTED_KEYNUM: Option<[u8; 8]> = None;
+
+const CONF: &str = include_str!("../../tauri.conf.json");
+const TEST_PUB: &str = include_str!("../../tests/fixtures/updater/test.pub");
+
+/// A `plugins.updater.pubkey` value: base64 of a minisign public key box
+/// (`untrusted comment:` line, then base64 of `Ed` + 8-byte key number +
+/// 32-byte key), used as is. Returns the key number.
+pub fn decode_pubkey(value: &str) -> Result<[u8; 8], String> {
+    if value.trim().is_empty() {
+        return Err("empty".into());
+    }
+    let outer = STANDARD
+        .decode(value)
+        .map_err(|e| format!("outer base64: {e}"))?;
+    let text = String::from_utf8(outer).map_err(|_| "not UTF-8".to_owned())?;
+    let mut lines = text.lines();
+    let comment = lines.next().unwrap_or_default();
+    if !comment.starts_with("untrusted comment:") {
+        return Err("no untrusted comment line".into());
+    }
+    let key = lines.next().ok_or("no key line")?;
+    let bytes = STANDARD
+        .decode(key.trim())
+        .map_err(|e| format!("key base64: {e}"))?;
+    if bytes.len() != 42 || &bytes[..2] != b"Ed" {
+        return Err(format!("not an Ed25519 key box ({} bytes)", bytes.len()));
+    }
+    let mut keynum = [0; 8];
+    keynum.copy_from_slice(&bytes[2..10]);
+    Ok(keynum)
+}
+
+fn updater() -> Value {
+    let conf: Value = serde_json::from_str(CONF).unwrap();
+    conf["plugins"]["updater"].clone()
+}
+
+#[test]
+fn endpoint_and_signed_version_and_no_updater_artifacts() {
+    let u = updater();
+    assert_eq!(u["endpoints"], serde_json::json!([ENDPOINT]));
+    assert_eq!(u["requireSignedVersion"], Value::Bool(true));
+    let conf: Value = serde_json::from_str(CONF).unwrap();
+    assert!(conf["bundle"].get("createUpdaterArtifacts").is_none());
+    let allowed = ["endpoints", "requireSignedVersion", "pubkey"];
+    for key in u.as_object().unwrap().keys() {
+        assert!(
+            allowed.contains(&key.as_str()),
+            "unexpected plugins.updater.{key}"
+        );
+    }
+}
+
+#[test]
+fn pubkey_is_absent_or_decodes() {
+    match updater().get("pubkey") {
+        None => assert_eq!(EXPECTED_KEYNUM, None, "pinned key number but no pubkey"),
+        Some(v) => {
+            let s = v.as_str().expect("pubkey is a string");
+            let keynum = decode_pubkey(s).unwrap_or_else(|e| panic!("pubkey: {e}"));
+            assert_eq!(Some(keynum), EXPECTED_KEYNUM, "pin the key number (AC-1)");
+        }
+    }
+}
+
+#[test]
+fn the_decoder_accepts_the_fixture_and_rejects_the_rest() {
+    assert!(decode_pubkey(TEST_PUB.trim()).is_ok());
+    // A second encoding (base64 of the already-encoded value) fails.
+    let twice = STANDARD.encode(TEST_PUB.trim());
+    assert!(decode_pubkey(&twice).is_err());
+    // The decoded box itself (not base64) fails.
+    let inner = String::from_utf8(STANDARD.decode(TEST_PUB.trim()).unwrap()).unwrap();
+    assert!(decode_pubkey(&inner).is_err());
+    for bad in ["", "  ", "not base64!", "dW50cnVzdGVkIGNvbW1lbnQ6IHgKYWJj"] {
+        assert!(decode_pubkey(bad).is_err(), "{bad:?}");
+    }
+}
+
+/// AC-8: the request is made by Rust, so the WebView CSP names no remote origin.
+#[test]
+fn csp_has_no_remote_origin() {
+    let conf: Value = serde_json::from_str(CONF).unwrap();
+    let csp = conf["app"]["security"]["csp"]
+        .as_object()
+        .expect("csp object");
+    assert_eq!(csp["connect-src"], "ipc: http://ipc.localhost");
+    for (directive, value) in csp {
+        for source in value.as_str().unwrap().split_whitespace() {
+            let remote = source.starts_with("http") && source != "http://ipc.localhost";
+            assert!(!remote, "{directive}: {source}");
+            assert!(!source.contains("github"), "{directive}: {source}");
+        }
+    }
+}

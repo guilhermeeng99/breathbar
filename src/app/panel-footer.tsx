@@ -2,7 +2,9 @@ import { invoke } from "@tauri-apps/api/core";
 import { Button } from "@/components/ui/button";
 import { useT } from "@/lib/i18n-context";
 import { usePanelStore } from "@/stores/panel-store";
+import { useUpdateFeed } from "@/stores/update-store";
 import { FooterLinks } from "./footer-links";
+import { FooterUpdate } from "./footer-update";
 import { SettingsButton } from "./settings-button";
 
 function quit() {
@@ -12,6 +14,7 @@ function quit() {
 /**
  * The footer (FR-18, SPEC-0009 §3.8), outside the scroll area:
  *
+ *   Versão 1.0.1 pronta.       [Reiniciar para atualizar]   ← SPEC-0022 (ready/installing only)
  *   [Monitor de Atividade] · [Ajustes de Armazenamento]   ← SPEC-0012 (FooterLinks)
  *   (status line: footer.openFailed)                      ← rendered by FooterLinks
  *   [⚙ Ajustes]                     [Sair do Breathbar]   ← gear: SPEC-0013
@@ -22,8 +25,10 @@ function quit() {
 export function PanelFooter() {
   const t = useT();
   const viewEpoch = usePanelStore((s) => s.viewEpoch);
+  useUpdateFeed();
   return (
     <footer className="panel-footer">
+      <FooterUpdate />
       <div key={viewEpoch} className="panel-footer-links" data-footer-slot="links">
         <FooterLinks />
       </div>

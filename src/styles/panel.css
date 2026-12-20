@@ -261,3 +261,28 @@ body {
   width: 1em;
   height: 1em;
 }
+
+/* The update slot (SPEC-0022 §3.7): above the links, only when ready. */
+.footer-update {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-bottom: 4px;
+}
+
+.footer-update-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.footer-update-text,
+.footer-update-error {
+  margin: 0;
+}
+
+.footer-update-error {
+  font-size: 0.875rem;
+}

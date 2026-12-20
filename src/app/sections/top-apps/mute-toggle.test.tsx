@@ -96,6 +96,7 @@ function seedMutedView(): SettingsView {
       onboarded: false,
       scanDownloads: false,
       scanNodeModules: false,
+      autoCheckUpdates: true,
     },
     locale: "en",
     revision: 1,

@@ -84,8 +84,6 @@ ditto -c -k --sequesterRsrc --keepParent "$app" "$out/$(asset_name "$version" zi
 
 # 4. Updater archive: one top-level Breathbar.app directory (the updater skips
 #    the first path component, SPEC-0022 §3.1-5), no AppleDouble files or xattrs.
-COPYFILE_DISABLE=1 tar -czf "$out/$(asset_name "$version" app.tar.gz)" \
-  --no-xattrs --no-mac-metadata --no-acls --no-fflags \
-  --uid 0 --gid 0 --uname root --gname wheel -C "$work/app" "$release_product.app"
+updater_tgz "$work/app" "$out/$(asset_name "$version" app.tar.gz)"
 
 info "packaged ($mode): $(cd "$out" && ls | tr '\n' ' ')"

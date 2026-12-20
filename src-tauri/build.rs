@@ -28,6 +28,9 @@ fn main() {
             "finish_onboarding",
             "reveal_in_finder",
             "rescan_storage",
+            "get_update_status",
+            "check_for_updates",
+            "apply_update",
         ]));
     tauri_build::try_build(attributes).expect("failed to run tauri-build");
 }

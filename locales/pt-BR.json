@@ -219,6 +219,30 @@
     "source": "Ver o código no GitHub",
     "error": "Não consegui abrir o link."
   },
+  "update": {
+    "ready": "Versão {version} pronta.",
+    "restart": "Reiniciar para atualizar",
+    "installing": "Atualizando…",
+    "error": {
+      "install": "Não consegui instalar a atualização. O Breathbar continua na versão atual."
+    },
+    "legend": "Atualizações",
+    "auto": {
+      "label": "Procurar e baixar atualizações automaticamente",
+      "hint": "Uma vez por dia, o Breathbar pergunta ao GitHub se há uma versão nova. Nada sobre você ou o seu Mac é enviado."
+    },
+    "checkNow": "Procurar agora",
+    "status": {
+      "checking": "Procurando…",
+      "upToDate": "Você está na versão mais recente.",
+      "downloading": "Baixando a versão {version}…",
+      "failed": "Não consegui verificar agora. Vou tentar de novo mais tarde."
+    },
+    "unavailable": {
+      "translocated": "Mova o Breathbar para a pasta Aplicativos para receber atualizações.",
+      "dev": "Atualizações desligadas nesta versão de desenvolvimento."
+    }
+  },
   "storage": {
     "title": "Armazenamento",
     "free": "{free} livres",

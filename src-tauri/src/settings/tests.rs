@@ -8,8 +8,8 @@ use super::apply::{SettingsError, SettingsState, Update};
 use super::file::{self, BAD_FILE_NAME, FILE_NAME, SettingsFileError, from_json, to_json};
 use super::*;
 
-/// SPEC-0013 AC-1's golden for the fields present (SPEC-0015 §3.7 order).
-const DEFAULT_JSON: &str = r#"{"version":1,"language":"system","textSize":"normal","displayMode":"a","trayMetric":"memory","notificationsEnabled":true,"mutedApps":[],"onboarded":false,"scanDownloads":false,"scanNodeModules":false}"#;
+/// SPEC-0013 AC-1's full golden (SPEC-0022 §3.6/AC-7: merged after SPEC-0019).
+const DEFAULT_JSON: &str = r#"{"version":1,"language":"system","textSize":"normal","displayMode":"a","trayMetric":"memory","notificationsEnabled":true,"mutedApps":[],"onboarded":false,"scanDownloads":false,"scanNodeModules":false,"autoCheckUpdates":true}"#;
 
 fn temp_dir(name: &str) -> PathBuf {
     let dir = std::env::temp_dir().join(format!("bb-settings-{name}-{}", std::process::id()));
@@ -54,11 +54,12 @@ fn round_trip_and_lenient_fields() {
         onboarded: true,
         scan_downloads: true,
         scan_node_modules: false,
+        auto_check_updates: false,
     };
     assert_eq!(from_json(&to_json(&s)), Ok(s.clone()));
     assert_eq!(
         to_json(&s),
-        r#"{"version":1,"language":"en","textSize":"xlarge","displayMode":"b","trayMetric":"cpu","notificationsEnabled":false,"mutedApps":[{"key":"exe:/usr/bin/yes","name":"yes"}],"onboarded":true,"scanDownloads":true,"scanNodeModules":false}"#
+        r#"{"version":1,"language":"en","textSize":"xlarge","displayMode":"b","trayMetric":"cpu","notificationsEnabled":false,"mutedApps":[{"key":"exe:/usr/bin/yes","name":"yes"}],"onboarded":true,"scanDownloads":true,"scanNodeModules":false,"autoCheckUpdates":false}"#
     );
     assert_eq!(from_json(r#"{"version":1}"#), Ok(Settings::default()));
     let with_unknown = r#"{"version":1,"language":"pt-BR","theme":"dark"}"#;
@@ -196,7 +197,7 @@ fn set_saves_only_real_changes() {
     assert!(matches!(state.update(large), Ok(Update::Changed { view, .. }) if view.revision == 2));
     assert_eq!(
         fs::read_to_string(&path).unwrap(),
-        r#"{"version":1,"language":"system","textSize":"large","displayMode":"b","trayMetric":"memory","notificationsEnabled":true,"mutedApps":[],"onboarded":false,"scanDownloads":false,"scanNodeModules":false}"#
+        r#"{"version":1,"language":"system","textSize":"large","displayMode":"b","trayMetric":"memory","notificationsEnabled":true,"mutedApps":[],"onboarded":false,"scanDownloads":false,"scanNodeModules":false,"autoCheckUpdates":true}"#
     );
 
     // Language → locale.
@@ -255,7 +256,7 @@ fn view_serialises_for_the_frontend() {
     };
     assert_eq!(
         serde_json::to_string(&view).unwrap(),
-        r#"{"settings":{"language":"system","textSize":"normal","displayMode":"a","trayMetric":"memory","notificationsEnabled":true,"mutedApps":[],"onboarded":false,"scanDownloads":false,"scanNodeModules":false},"locale":"pt-BR","revision":3}"#
+        r#"{"settings":{"language":"system","textSize":"normal","displayMode":"a","trayMetric":"memory","notificationsEnabled":true,"mutedApps":[],"onboarded":false,"scanDownloads":false,"scanNodeModules":false,"autoCheckUpdates":true},"locale":"pt-BR","revision":3}"#
     );
 }
 
@@ -323,10 +324,10 @@ fn storage_opt_ins_default_off_and_follow_onboarded() {
     assert!(!d.scan_downloads && !d.scan_node_modules);
     assert_eq!(from_json(r#"{"version":1}"#), Ok(d.clone()));
     // Canonical order (SPEC-0019 §3.7): scanDownloads right after
-    // SPEC-0016's `onboarded`, then scanNodeModules.
+    // SPEC-0016's `onboarded`, then scanNodeModules (SPEC-0022's field follows).
     let json = to_json(&d);
     assert!(
-        json.ends_with(r#""onboarded":false,"scanDownloads":false,"scanNodeModules":false}"#),
+        json.contains(r#""onboarded":false,"scanDownloads":false,"scanNodeModules":false,"#),
         "{json}"
     );
     let file = from_json(r#"{"version":1,"scanDownloads":true,"scanNodeModules":true}"#).unwrap();

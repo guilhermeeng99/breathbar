@@ -219,6 +219,30 @@
     "source": "View the source on GitHub",
     "error": "Couldn't open the link."
   },
+  "update": {
+    "ready": "Version {version} is ready.",
+    "restart": "Restart to update",
+    "installing": "Updating…",
+    "error": {
+      "install": "Couldn't install the update. Breathbar stays on the current version."
+    },
+    "legend": "Updates",
+    "auto": {
+      "label": "Check for and download updates automatically",
+      "hint": "Once a day, Breathbar asks GitHub whether there is a new version. Nothing about you or your Mac is sent."
+    },
+    "checkNow": "Check now",
+    "status": {
+      "checking": "Checking…",
+      "upToDate": "You're on the latest version.",
+      "downloading": "Downloading version {version}…",
+      "failed": "Couldn't check right now. I'll try again later."
+    },
+    "unavailable": {
+      "translocated": "Move Breathbar to the Applications folder to get updates.",
+      "dev": "Updates are off in this development build."
+    }
+  },
   "storage": {
     "title": "Storage",
     "free": "{free} free",

@@ -1,7 +1,8 @@
 //! The user's settings (SPEC-0013 §3.1): language, text size, menu bar
 //! display mode, the mode C metric (SPEC-0017), notifications and muted apps
-//! (SPEC-0015), whether the first-launch onboarding was seen (SPEC-0016) and
-//! the storage opt-ins (SPEC-0019 §3.7). PURE: types,
+//! (SPEC-0015), whether the first-launch onboarding was seen (SPEC-0016),
+//! the storage opt-ins (SPEC-0019 §3.7) and automatic update checks
+//! (SPEC-0022 §3.6). PURE: types,
 //! defaults and `effective_locale`. The file lives in `file.rs`, the managed
 //! state and the apply chain in `apply.rs`.
 
@@ -75,11 +76,20 @@ pub struct Settings {
     /// `ScanOptions.node_modules` at the start of each scan.
     #[serde(default)]
     pub scan_node_modules: bool,
+    /// FR-65: check for and download updates automatically (SPEC-0022 §3.6).
+    /// Last in the canonical order; on by default, the switch is the opt-out.
+    #[serde(default = "default_auto_check_updates")]
+    pub auto_check_updates: bool,
 }
 
 /// Shared by the serde field default and `Settings::default()`, so a missing
 /// file, a moved-aside file and an old file all give `true`.
 fn default_notifications_enabled() -> bool {
+    true
+}
+
+/// Same rule for `autoCheckUpdates` (SPEC-0022 §3.6).
+fn default_auto_check_updates() -> bool {
     true
 }
 
@@ -96,6 +106,7 @@ impl Default for Settings {
             onboarded: false,
             scan_downloads: false,
             scan_node_modules: false,
+            auto_check_updates: default_auto_check_updates(),
         }
     }
 }
@@ -114,6 +125,7 @@ impl fmt::Debug for Settings {
             .field("onboarded", &self.onboarded)
             .field("scan_downloads", &self.scan_downloads)
             .field("scan_node_modules", &self.scan_node_modules)
+            .field("auto_check_updates", &self.auto_check_updates)
             .finish()
     }
 }
@@ -153,6 +165,7 @@ pub struct SettingsPatch {
     pub notifications_enabled: Option<bool>,
     pub scan_downloads: Option<bool>,
     pub scan_node_modules: Option<bool>,
+    pub auto_check_updates: Option<bool>,
 }
 
 impl Settings {
@@ -169,6 +182,7 @@ impl Settings {
             onboarded: self.onboarded,
             scan_downloads: patch.scan_downloads.unwrap_or(self.scan_downloads),
             scan_node_modules: patch.scan_node_modules.unwrap_or(self.scan_node_modules),
+            auto_check_updates: patch.auto_check_updates.unwrap_or(self.auto_check_updates),
         }
     }
 
@@ -211,3 +225,5 @@ pub const KEYS: &[&str] = &["settings.window.title"];
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_updater;
