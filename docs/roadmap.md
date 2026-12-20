@@ -62,8 +62,8 @@ Goal: real numbers, collected cheaply in Rust, visible in the icon and tooltip.
 Specs:
 - `SPEC-0004` Sampler & collectors (memory pressure, VM stats, swap, CPU total,
   thermal, low power, uptime, disk available/real free; scheduler with sleep/wake)
-- `SPEC-0005` Process snapshot (sysinfo + `phys_footprint`, app grouping, names,
-  icon cache)
+- `SPEC-0005` Process snapshot (sysinfo + `phys_footprint`, app grouping, names;
+  the icon cache moved to SPEC-0011, M3)
 - `SPEC-0006` Tray rendering (icon states, modes A and B, tooltip, accessibility
   label, dedupe) and shared i18n catalog bootstrap
 

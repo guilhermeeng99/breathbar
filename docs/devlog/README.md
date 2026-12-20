@@ -16,6 +16,7 @@ Entry template:
 ## Problems and solutions
 | Problem (symptom) | Cause | Solution |
 | --- | --- | --- |
+| 2026-12-20 | [M1 specs (autonomous mode)](2026-12-20-m1-specs.md) |
 | 2026-12-20 | [SPEC-0002: menu bar item and panel](2026-12-20-spec-0002-menu-bar-panel.md) |
 | 2026-12-20 | [SPEC-0003: CI, Dependabot and branch rules](2026-12-20-spec-0003-ci.md) |
 
