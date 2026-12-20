@@ -1,7 +1,8 @@
 #!/bin/bash
 # SPEC-0023 §3.4 (AC-5, AC-6, AC-8, AC-18): tests scripts/install.sh against fake
 # releases in a temp dir, served through file://. Never touches the network,
-# /Applications, the login keychain or the keychain search list.
+# /Applications or the login keychain; off GitHub Actions, not the keychain
+# search list either (on Actions it is restored before the final check).
 # A throwaway identity in a throwaway keychain file signs tiny bundles
 # (SPEC-0024 --self-test technique). macOS, bash 3.2.
 set -euo pipefail
@@ -15,8 +16,17 @@ id=io.github.guilhermeeng99.breathbar
 kc_state() { security list-keychains -d user; security list-keychains; security default-keychain -d user; }
 kc_before="$(kc_state)"
 work="$(mktemp -d "${TMPDIR:-/tmp}/breathbar-test-install.XXXXXX")"
-kc="$work/test.keychain-db" bg_pid=""
+kc="$work/test.keychain-db" bg_pid="" saved_list=""
+# CI only: hosted runners' codesign finds no identity in a keychain off the
+# search list, so there the test keychain is listed and the list restored after.
+restore_list() {
+  [ -n "$saved_list" ] && [ -f "$saved_list" ] || return 0
+  local list=() line
+  while IFS= read -r line; do [ -z "$line" ] || list+=("$line"); done <"$saved_list"
+  security list-keychains -d user -s ${list[@]+"${list[@]}"}; rm -f "$saved_list"
+}
 cleanup() {
+  restore_list
   [ -z "$bg_pid" ] || kill "$bg_pid" 2>/dev/null || true
   [ ! -e "$kc" ] || security delete-keychain "$kc" 2>/dev/null || true
   chmod -R u+w "$work" 2>/dev/null || true
@@ -54,6 +64,12 @@ security unlock-keychain -p "$kcpw" "$kc"
 security import "$work/id.p12" -k "$kc" -f pkcs12 -P "$(cat "$work/p12pw")" -T /usr/bin/codesign >/dev/null
 security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$kcpw" "$kc" >/dev/null
 sha1="$(identity_sha1 "$work/cert.cer")"
+if [ "${GITHUB_ACTIONS:-}" = true ]; then
+  saved_list="$work/saved-list"
+  security list-keychains -d user | sed -e 's/^ *"//' -e 's/" *$//' >"$saved_list"
+  kc_list=(); while IFS= read -r line; do [ -z "$line" ] || kc_list+=("$line"); done <"$saved_list"
+  security list-keychains -d user -s "$kc" ${kc_list[@]+"${kc_list[@]}"}
+fi
 
 # make_release <name> <version> [adhoc|wrongid|quarantine]: a fake release folder
 # <work>/<name>/download/v<version>/ with the zip and SHA256SUMS.txt.
@@ -202,6 +218,7 @@ parse="$(BREATHBAR_INSTALL_NO_MAIN=1 /bin/bash -c '
   [[ "$(version_key 1.0.0)" > "$(version_key 1.0.0-rc.2)" && "$(version_key 1.10.0)" > "$(version_key 1.9.9)" ]] && printf order' _ "$script")"
 check "tag, --version and order parsing" [ "$parse" = "1.0.0;REJECT;REJECT;ok;ok;no;no;no;order" ]
 
+restore_list
 [ "$(kc_state)" = "$kc_before" ] || bad "keychain search list or default keychain changed"
 echo "$passed passed, $failed failed"
 [ "$failed" = 0 ]

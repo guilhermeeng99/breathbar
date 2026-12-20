@@ -606,6 +606,17 @@ passed); `check-install-script.sh`, `check-readme.sh`, `test-install.sh`
   `check-version-sync.sh` (SPEC-0021), then `check-readme.sh` and
   `check-install-script.sh`. `release.yml`'s `verify` now runs
   `check-install-script.sh --release` instead of skipping it.
+- **CI fix, `test-install.sh` (2026-12-20, PR #34):** the first CI run failed
+  in the Rust job at "fake releases": on the hosted macos-26 runner
+  `codesign --keychain <test keychain> -s <sha1>` printed `<sha1>: no identity
+  found`, although `security find-identity -p codesigning` listed the identity
+  in that keychain (`CSSMERR_TP_NOT_TRUSTED`, as locally, where it signs). The
+  runner's codesign only finds identities in keychains on the search list. The
+  test now prints codesign's error and the identities on failure, and when
+  `GITHUB_ACTIONS=true` it prepends the test keychain to the user search list
+  (as `ci-import-signing-identity.sh` does) and restores the saved list in
+  `restore_list`, before the final unchanged-search-list check and in the EXIT
+  trap. Off Actions nothing changed: the search list is never touched.
 - **`brew style`** installed Homebrew's own style gems (rubygems, into
   Homebrew's vendor folder) on first use. No GitHub release contacted.
 - **Homebrew source re-check:** `cask/audit.rb:644` still returns early for
