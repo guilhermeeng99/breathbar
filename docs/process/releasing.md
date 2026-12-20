@@ -160,4 +160,30 @@ commands.
 
 ## 8. Install guide (SPEC-0023)
 
-<!-- SPEC-0023 adds its release items here. -->
+Items from [SPEC-0023](../specs/SPEC-0023-install-guide.md) §3.8. The owner's
+first-release sequence (O-1 … O-9) is in the
+[owner checklist](../owner-checklist.md#m6--first-public-release).
+
+**Release-prep PR (agent), first release only**
+- [ ] Remove the "Available from v1.0.0" paragraph at the top of the Install
+      section in `README.md` **and** `README.pt-BR.md`.
+
+**Release-prep PR (agent), every release**
+- [ ] `bash scripts/check-install-script.sh --release` passes (it also runs in
+      SPEC-0021's `verify` job): `CERT_SHA1` in `scripts/install.sh` equals the
+      SHA-1 of `packaging/macos/breathbar-codesign.cer`, and both READMEs print it.
+- [ ] `bash scripts/check-readme.sh` passes; `packaging/release-notes-install.md`
+      still matches the README (it is included verbatim in the release notes).
+
+**After Publish (owner)**
+- [ ] With an older, previously launched Breathbar in `/Applications` (quit it
+      first), run the README one-liner. Note any App Management prompt
+      ("Terminal was prevented from modifying apps" or similar); if one shows,
+      tell the agent, who adds it to the README Updates text.
+- [ ] In the download folder: `shasum -a 256 -c SHA256SUMS.txt --ignore-missing`
+      prints `OK` for each downloaded file.
+- [ ] The in-app updater offers the new version (SPEC-0022).
+- [ ] If the Homebrew tap exists (O-8): from this repository,
+      `scripts/render-cask.sh X.Y.Z <download folder>/SHA256SUMS.txt >
+      <tap clone>/Casks/breathbar.rb`; in the tap, `brew audit --cask --online
+      breathbar`, then commit and push.

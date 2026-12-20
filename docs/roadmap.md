@@ -187,7 +187,7 @@ Specs:
   checksums, `latest.json`, version-sync check. No notarization (runbook:
   [releasing](process/releasing.md)) — implemented (owner step pending)
 - `SPEC-0022` In-app updater (minisign)
-- `SPEC-0023` Install guide (pt-BR + English) with screenshots of the "Open
+- [`SPEC-0023`](specs/SPEC-0023-install-guide.md) Install guide (pt-BR + English) with screenshots of the "Open
   Anyway" step, one-line terminal install script, optional Homebrew tap (Q4)
 
 Covers: FR-65, NFR-9.
@@ -212,7 +212,7 @@ Exit criteria:
 | # | Question | Needed by |
 | --- | --- | --- |
 | Q2 | App icon and menu bar glyph design (who draws them?) | M1 |
-| Q4 | Homebrew: does Homebrew still accept un-notarized casks in a third-party tap? If yes, ship `guilhermeeng99/tap`; if not, skip Homebrew | M6 |
+| Q4 | Homebrew: does Homebrew still accept un-notarized casks in a third-party tap? If yes, ship `guilhermeeng99/tap`; if not, skip Homebrew. **Answered (2026-12-20, [SPEC-0023](specs/SPEC-0023-install-guide.md) §3.7): allowed** (the notarization audit applies only to official taps), but un-notarized casks still get the quarantine attribute, so users still press Open Anyway once. The cask template and `scripts/render-cask.sh` are ready. **Ship the tap? Owner decision, O-8** in the [owner checklist](owner-checklist.md); moves to Resolved then | M6 |
 | Q6 | Is the native tooltip enough for "hover = summary", or should the rich hover card (FR-6) move up? Decide at M1 exit | M1 |
 
 ### Resolved

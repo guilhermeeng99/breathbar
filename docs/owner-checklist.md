@@ -612,10 +612,84 @@ Runbook: [releasing](process/releasing.md). Needs the SPEC-0024 identity first
       (`gh auth switch`): `scripts/release.sh --tag X.Y.Z`. Switch back to the
       agent's account when the release is done.
 - [ ] Check the draft (runbook §4), then **Publish** it (not prerelease, set as
-      Latest). For v1.0.0, first the release sequence of SPEC-0023 §3.9
-      (SPEC-0021 AC-13).
-- [ ] Homebrew tap (Q4): create the tap repo yourself, only if SPEC-0023 finds it
-      is still allowed.
+      Latest). For v1.0.0, first the order in "M6 — first public release"
+      below (SPEC-0023 §3.9, SPEC-0021 AC-13); for every release, the "After
+      Publish" items in [releasing](process/releasing.md#8-install-guide-spec-0023).
+      The Homebrew tap (Q4) is O-8 below.
+
+## M6 — first public release
+
+From [SPEC-0023](specs/SPEC-0023-install-guide.md) §3.9, the same sequence as
+SPEC-0021 AC-13 and SPEC-0022 AC-15/AC-16. **Before publishing:** O-1, O-3a,
+O-2, O-5, O-6, O-7. **Then** O-3 publishes v1.0.0. **After publishing:** O-4,
+then O-8 and O-9. A problem found in O-4 is fixed in v1.0.1, never by editing
+the published v1.0.0. The agent stops before each item.
+
+**Reset O-1** (after O-3a, after O-2, after O-5/O-6, and before each of the two
+O-4 installs), or revert the VM to its clean snapshot instead: quit Breathbar
+(panel › Quit Breathbar); move `/Applications/Breathbar.app` (and
+`~/Applications/Breathbar.app`, if any) to the Trash; move every
+`~/Library/*/io.github.guilhermeeng99.breathbar` folder and
+`~/Library/LaunchAgents/io.github.guilhermeeng99.breathbar.plist` to the Trash;
+remove Breathbar from **System Settings › General › Login Items** and from
+**Privacy & Security › Full Disk Access**. Otherwise a later install is an
+upgrade, not a first install, and the checks below do not test what they claim.
+
+- [ ] **O-1, clean test environment** (write down which): a macOS VM, a second
+      Mac, or a new **admin** account on this Mac, after quitting Breathbar and
+      moving `/Applications/Breathbar.app` to the Trash. Not a standard account
+      (it cannot write `/Applications`, so the README flow would not be the one
+      tested). Unblocks SPEC-0023 AC-11, AC-12, AC-17 and the screenshots.
+- [ ] **O-3a, release-candidate install** (before publishing; the rc is never
+      published): `scripts/release.sh --tag 1.0.0-rc.1`; SPEC-0021's draft
+      check; `gh release download v1.0.0-rc.1 --pattern 'Breathbar_*_aarch64.zip'
+      --pattern SHA256SUMS.txt --dir <dir>/download/v1.0.0-rc.1`; copy `<dir>`
+      into O-1 and run `BREATHBAR_RELEASES_URL=file://<dir> bash
+      scripts/install.sh --version 1.0.0-rc.1` with no `BREATHBAR_CERT_SHA1`.
+      Expect "checksum OK", "signature OK" and 1.0.0-rc.1 installed. Keep the
+      draft until O-2 is done, then delete or keep it (AC-17). **Reset O-1.**
+- [ ] **O-2, screenshots** of [the shot list](images/readme/SHOTS.md) in O-1, in
+      both system languages, after O-3a. The Gatekeeper shots need a DMG that
+      carries `com.apple.quarantine`: download the v1.0.0-rc.1 draft's DMG
+      **in a browser** while signed in to GitHub (inside O-1, or on this Mac
+      and send it to O-1 by AirDrop). A local `bun tauri build` DMG or one
+      fetched with `gh` or `curl` has no quarantine and shows no blocked
+      dialog. Check each shot for personal data; commit them and uncomment
+      their README lines (AC-3, AC-10). **Reset O-1.**
+- [ ] **O-5, updater:** SPEC-0022 AC-15 (`updater-e2e.sh --owner`: a
+      browser-downloaded DMG in `/Applications`, Open Anyway, update from the
+      local server, no Gatekeeper prompt). M6 exit 2.
+- [ ] **O-6, Full Disk Access** granted before that update is still granted
+      after it, in the same run (SPEC-0022 AC-15, SPEC-0019 AC-16). M6 exit 3.
+      **Reset O-1** afterwards.
+- [ ] **O-7, requirements sweep:** every P0/P1 row of `requirements.md` maps to
+      a Done spec; the agent prepares the table, you sign off. M6 exit 4.
+- [ ] **O-3, publish v1.0.0** (only after every item above): merge the
+      release-prep PR; `scripts/release.sh --tag 1.0.0`; SPEC-0021's draft check
+      (six assets); **Publish**, not prerelease, set as Latest; check that
+      `https://github.com/guilhermeeng99/breathbar/releases/latest` opens
+      `/releases/tag/v1.0.0`.
+- [ ] **O-4, follow the README** in O-1: **reset O-1**, install with the DMG
+      following only `README.md` (no Replace prompt, the welcome window
+      appears on first run); **reset O-1 again**, then install with the
+      one-liner following only `README.pt-BR.md` (swap languages if time
+      allows). Note any unclear step. The one-liner prints "checksum OK", ends
+      with "Breathbar 1.0.0 is installed" (not "already installed", which
+      means O-1 was not reset) and Breathbar opens with no Gatekeeper prompt.
+      M6 exit 1, SPEC-0023 AC-11 and AC-12.
+- [ ] **O-8, Homebrew (optional, closes Q4 either way):** decide whether to ship
+      the tap. If yes: create `guilhermeeng99/homebrew-tap`, put the output of
+      `scripts/render-cask.sh 1.0.0 SHA256SUMS.txt` in `Casks/breathbar.rb`,
+      run `brew audit --cask --online breathbar`, push, and test `brew install
+      --cask guilhermeeng99/tap/breathbar` in O-1 (it still needs Open Anyway
+      once). Tell the agent: it uncomments README Option C (SPEC-0023 AC-15).
+- [ ] **O-9, uninstall** in O-1 following the README: afterwards nothing named
+      `io.github.guilhermeeng99.breathbar` is left in the listed places and
+      there is no Login Items entry (AC-13). Note any other place the app
+      created, so the README and the cask's `zap` list can be fixed.
+- [ ] **O-5b, later:** when v1.0.1 is public, SPEC-0022 AC-16 (v1.0.0 →
+      v1.0.1 through the real endpoint, no Gatekeeper prompt, Full Disk Access
+      kept). Confirmation only, not an exit gate.
 
 ## Decisions
 

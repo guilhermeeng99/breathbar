@@ -31,6 +31,9 @@ jobs:
       - run: scripts/check-no-private-keys.sh
       # package.json, tauri.conf.json, Cargo.toml and Cargo.lock agree (SPEC-0021 §3.3).
       - run: scripts/release/check-version-sync.sh
+      # Install guide guards (SPEC-0023 §3.5): README anchors, links, images; installer rules.
+      - run: bash scripts/check-readme.sh
+      - run: bash scripts/check-install-script.sh
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version-file: package.json
@@ -66,6 +69,8 @@ jobs:
         working-directory: src-tauri
       - run: cargo test --locked
         working-directory: src-tauri
+      # Installer against fake file:// releases and a throwaway keychain (SPEC-0023 §3.4).
+      - run: bash scripts/test-install.sh
 
   app-build:
     name: App build

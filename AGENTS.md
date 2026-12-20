@@ -60,6 +60,8 @@ The same checks CI runs (`.github/workflows/ci.yml`), job by job, in order:
 
 ```bash
 # Frontend
+bash scripts/check-readme.sh          # README install guide (SPEC-0023)
+bash scripts/check-install-script.sh  # install.sh rules (SPEC-0023)
 bun install --frozen-lockfile
 bun run typecheck
 bun run test
@@ -72,6 +74,7 @@ cargo fmt --check
 cargo clippy --all-targets --locked -- -D warnings
 cargo test --locked
 cd ..
+bash scripts/test-install.sh          # install.sh on fake file:// releases (SPEC-0023)
 
 # App build
 bun tauri build --debug --no-bundle -- --locked
