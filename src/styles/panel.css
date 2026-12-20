@@ -162,6 +162,15 @@ body {
   color: var(--bb-on-accent);
 }
 
+.bb-button--danger {
+  background: var(--bb-chip-critical-bg);
+  color: var(--bb-chip-critical-fg);
+}
+
+.bb-button:disabled {
+  opacity: 0.6;
+}
+
 .bb-button--link {
   padding-inline: 0;
   background: transparent;
@@ -241,7 +250,8 @@ body {
 }
 
 @media (prefers-contrast: more) {
-  .bb-chip {
+  .bb-chip,
+  .bb-button--danger {
     border: 1px solid var(--bb-fg);
   }
 }

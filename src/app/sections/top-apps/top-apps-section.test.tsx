@@ -45,8 +45,8 @@ function snapshot(seq: number, dto: AppsDto, reasons: string[] = []): PanelSnaps
   const health = {
     verdict: reasons.length ? "strained" : "ok",
     sinceUnix: 1,
-    reasons: reasons.map((dimension) => ({ dimension })),
-  } as PanelSnapshot["health"];
+    reasons: reasons.map((dimension) => ({ dimension, appKey: null, culprits: [] })),
+  } as unknown as PanelSnapshot["health"];
   return { ...fixtures["snapshot-ok"], seq, health, apps: dto };
 }
 

@@ -13,6 +13,10 @@ use crate::processes::{AppUsage, ProcUsage, ProcessSnapshot};
 
 const MB: u64 = 1 << 20;
 
+fn q() -> QuitInputs {
+    QuitInputs::test()
+}
+
 fn ready(dto: AppsDto) -> TopAppsDto {
     match dto {
         AppsDto::Ready(a) => a,
@@ -51,13 +55,19 @@ fn forty() -> ProcessSnapshot {
 fn pending_and_unavailable() {
     let s = ok_sample();
     let json = |dto| serde_json::to_value(dto).unwrap();
-    assert_eq!(json(build(&s, None, false)), json!({"status": "pending"}));
     assert_eq!(
-        json(build(&s, None, true)),
+        json(build(&s, None, false, &q())),
+        json!({"status": "pending"})
+    );
+    assert_eq!(
+        json(build(&s, None, true, &q())),
         json!({"status": "unavailable"})
     );
     // A snapshot wins over the flag.
-    assert!(matches!(build(&s, Some(&forty()), true), AppsDto::Ready(_)));
+    assert!(matches!(
+        build(&s, Some(&forty()), true, &q()),
+        AppsDto::Ready(_)
+    ));
 }
 
 /// AC-2.
@@ -65,7 +75,7 @@ fn pending_and_unavailable() {
 fn orders_rows_and_totals() {
     let s = ok_sample();
     let p = forty();
-    let a = ready(build(&s, Some(&p), false));
+    let a = ready(build(&s, Some(&p), false, &q()));
     let mem: Vec<&str> = p.top_by_memory(20).iter().map(|a| a.key.as_str()).collect();
     let cpu: Vec<&str> = p.top_by_cpu(20).iter().map(|a| a.key.as_str()).collect();
     assert_eq!(a.memory_order, mem);
@@ -104,12 +114,12 @@ fn cpu_system_bucket_is_never_negative_and_none_without_a_reading() {
     let p = forty();
     s.cpu.total_pct = 1.0; // below the readable sum
     assert_eq!(
-        ready(build(&s, Some(&p), false)).system_bucket_cpu_pct,
+        ready(build(&s, Some(&p), false, &q())).system_bucket_cpu_pct,
         Some(0.0)
     );
     s.cpu.total_pct = f32::NAN;
     assert_eq!(
-        ready(build(&s, Some(&p), false)).system_bucket_cpu_pct,
+        ready(build(&s, Some(&p), false, &q())).system_bucket_cpu_pct,
         None
     );
 }
@@ -126,6 +136,10 @@ fn proc_rows(n: i32, name: impl Fn(i32) -> String) -> Vec<ProcUsage> {
             } else {
                 0.0
             },
+            start_secs: 1,
+            via_host: false,
+            ppid: Some(1),
+            main_exe: false,
         })
         .collect();
     rows.sort_by(|a, b| {
@@ -155,7 +169,7 @@ fn a_row_sends_the_top_ten_by_memory_and_by_cpu() {
         Instant::now(),
         vec![big_app("com.test.big", 120, |i| format!("Helper {i}"))],
     );
-    let a = ready(build(&ok_sample(), Some(&p), false));
+    let a = ready(build(&ok_sample(), Some(&p), false, &q()));
     let row = &a.rows[0];
     assert_eq!(row.process_count, 120);
     assert_eq!(row.processes.len(), 20);
@@ -170,7 +184,7 @@ fn a_row_sends_the_top_ten_by_memory_and_by_cpu() {
 /// AC-4: camelCase names, and the payload bound.
 #[test]
 fn camel_case_and_payload_bound() {
-    let a = build(&ok_sample(), Some(&forty()), false);
+    let a = build(&ok_sample(), Some(&forty()), false, &q());
     let v = serde_json::to_value(&a).unwrap();
     for key in [
         "status",
@@ -215,7 +229,7 @@ fn camel_case_and_payload_bound() {
         })
         .collect();
     let p = snapshot(Instant::now(), apps);
-    let text = serde_json::to_string(&build(&ok_sample(), Some(&p), false)).unwrap();
+    let text = serde_json::to_string(&build(&ok_sample(), Some(&p), false, &q())).unwrap();
     let back: Value = serde_json::from_str(&text).unwrap();
     let rows = back["rows"].as_array().unwrap();
     assert_eq!(rows.len(), 40, "disjoint top 20s");
@@ -224,4 +238,74 @@ fn camel_case_and_payload_bound() {
             .all(|r| r["processes"].as_array().unwrap().len() == 20)
     );
     assert!(text.len() < 96 * 1024, "{} bytes", text.len());
+}
+
+fn proc_(pid: i32, name: &str, via_host: bool, ppid: i32, main_exe: bool) -> ProcUsage {
+    ProcUsage {
+        pid,
+        name: name.into(),
+        memory_bytes: (1000 - pid) as u64 * MB,
+        cpu_pct: 0.0,
+        start_secs: 1,
+        via_host,
+        ppid: Some(ppid),
+        main_exe,
+    }
+}
+
+/// SPEC-0014 AC-6: `canQuit`, `ownRow`, `quit` (camelCase) and `quitExtra`.
+#[test]
+fn quit_fields() {
+    use crate::quit::QuitPhase;
+    // A terminal-run Electron app: main executable and renderer via_host,
+    // plus an unrelated via_host git from the same terminal.
+    let mut electron = app("com.github.electron", "Electron", 800, 0, 0.0);
+    electron.bundle_path = Some(PathBuf::from("/Users/u/app/Electron.app"));
+    electron.processes = vec![
+        proc_(800, "Electron", true, 700, true),
+        proc_(801, "Electron Helper (Renderer)", true, 800, false),
+        proc_(802, "git", true, 700, false),
+    ];
+    electron.pids = vec![800, 801, 802];
+    let mut node = app("own:exe:/opt/homebrew/bin/node", "node", 900, 0, 0.0);
+    node.processes.push(proc_(901, "node", true, 700, false));
+    node.pids.push(901);
+    let finder = app("com.apple.finder", "Finder", 600, 0, 0.0);
+    let stuck = app("com.example.stuck", "Stuck", 500, 0, 0.0);
+    let done = app("com.example.done", "Done", 400, 0, 0.0);
+    let p = snapshot(Instant::now(), vec![electron, node, finder, stuck, done]);
+    let mut quit = q();
+    quit.phases
+        .insert("com.example.stuck".into(), QuitPhase::StillRunning);
+    quit.phases
+        .insert("com.example.done".into(), QuitPhase::Done);
+    quit.phases
+        .insert("com.example.absent".into(), QuitPhase::Quitting);
+    let v = serde_json::to_value(build(&ok_sample(), Some(&p), false, &quit)).unwrap();
+    let row = |key: &str| {
+        v["rows"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|r| r["key"] == key)
+            .unwrap()
+            .clone()
+    };
+    let e = row("com.github.electron");
+    assert_eq!(e["canQuit"], true);
+    assert_eq!(e["ownRow"], false);
+    assert_eq!(e["quit"], Value::Null);
+    assert_eq!(e["quitExtraCount"], 1);
+    assert_eq!(e["quitExtra"][0]["pid"], 802, "only git");
+    let n = row("own:exe:/opt/homebrew/bin/node");
+    assert_eq!(
+        (n["ownRow"].clone(), n["quitExtraCount"].clone()),
+        (json!(true), json!(0))
+    );
+    assert_eq!(row("com.apple.finder")["canQuit"], false);
+    assert_eq!(row("com.example.stuck")["quit"], "stillRunning");
+    assert_eq!(row("com.example.stuck")["canQuit"], true);
+    assert_eq!(row("com.example.done")["quit"], "done");
+    assert_eq!(row("com.example.done")["canQuit"], false);
+    assert_eq!(v["rows"].as_array().unwrap().len(), 5, "absent key ignored");
 }

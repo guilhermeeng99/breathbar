@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Status | Approved (autonomous mode, 2026-12-20) |
+| Status | In progress (owner checks pending) |
 | Milestone | M4 |
 | Requirements | FR-30, FR-31, FR-32, NFR-11, NFR-5 (the new controls), NFR-6 (strings), NFR-1 (no cost while closed) |
 | Related ADRs | [ADR-0003](../architecture/decisions/0003-rust-owns-sampling.md), [ADR-0005](../architecture/decisions/0005-no-telemetry.md), [ADR-0011](../architecture/decisions/0011-free-distribution-self-signed.md) (hardened runtime, §6) |
@@ -453,7 +453,7 @@ notification state, like any normal launch of Breathbar; the check is short,
 changes no setting, and §7 notes any banner that appears. **Owner
 check** items go to the [owner checklist](../owner-checklist.md).
 
-- [ ] AC-1: `deny` tests: each FR-32 bundle id and each listed executable name
+- [x] AC-1: `deny` tests: each FR-32 bundle id and each listed executable name
       (incl. `WindowServer`, `own:exe:…/loginwindow`, `bundle:…/Dock.app`) is
       denied; Breathbar by identifier and by own pid; pid 1; `/System/…`,
       `/usr/libexec/…`, `/usr/sbin/…` paths denied; `/System/Applications/Notes.app`,
@@ -464,7 +464,7 @@ check** items go to the [owner checklist](../owner-checklist.md).
       its `/System/Cryptexes/App/System/Applications/Safari.app` form allowed;
       `/System/Cryptexes/App/usr/libexec/SafariLaunchAgent` denied; an own row of
       a `.xpc` executable denied.
-- [ ] AC-2: `plan` tests, all three table rows of §3.4 in both modes: helpers of
+- [x] AC-2: `plan` tests, all three table rows of §3.4 in both modes: helpers of
       a GUI app are not signalled gracefully; `via_extra` pids get `SIGTERM`; (a)
       a pid that is both `gui` and `via_host` gets only `terminate()`; (b) a
       `via_host` renderer whose parent is the gui pid (and its child, two hops)
@@ -474,9 +474,9 @@ check** items go to the [owner checklist](../owner-checklist.md).
       pid whose start time changed (or that became a zombie or another uid's)
       before it fires, with no `kill` call for it. `canon` tests: a symlinked
       bundle path and a `/System/Volumes/Data/…` path equal their canonical forms.
-- [ ] AC-3: target-filter tests (injected `proc_pidinfo`): other uid → not owned;
+- [x] AC-3: target-filter tests (injected `proc_pidinfo`): other uid → not owned;
       different start time → gone; zombie → gone; all gone → `Ok(gone)`.
-- [ ] AC-4: `machine` tests: phases at 0, 4.99 and 5.0 s; all `watched` gone →
+- [x] AC-4: `machine` tests: phases at 0, 4.99 and 5.0 s; all `watched` gone →
       `Done`, then removed at `DONE_HOLD`; a request in `Done` returns `gone`
       with no OS call; forcing → failed at `FORCE_GRACE`; expiry at 120 s; force
       refused (`tooEarly`, no OS call) when idle or `Quitting`; graceful repeat
@@ -484,16 +484,16 @@ check** items go to the [owner checklist](../owner-checklist.md).
       app row whose login-item or agent helper (not gui, not `via_extra`, not a
       gui descendant) outlives the GUI reaches `Done`, not `StillRunning`, and
       that helper is not in the force targets.
-- [ ] AC-5: command tests with a fake OS trait: denied and unknown keys make no OS
+- [x] AC-5: command tests with a fake OS trait: denied and unknown keys make no OS
       call; `QuitError`/`QuitOutcome` serialise to `"denied"`, `"tooEarly"`,
       `"sent"`, …; the signature takes only `key` and `force` from JS.
-- [ ] AC-6: `panel_dto::apps` tests: `canQuit`, `ownRow`, `quit` phases in
+- [x] AC-6: `panel_dto::apps` tests: `canQuit`, `ownRow`, `quit` phases in
       camelCase JSON; `quitExtra` for a terminal-run Electron row (main
       executable and renderers `via_host`, plus an unrelated `via_host` `git`)
       lists only `git`; a `via_extra` pid missing from that predicted list is
       not signalled by the command (AC-5 fake OS); `snapshot-quit.json` and every existing fixture round-trip
       and type-check against `ipc.ts`.
-- [ ] AC-7: Live test (`#[ignore]`, agent): a spawned `sleep 600` is ended by
+- [x] AC-7: Live test (`#[ignore]`, agent): a spawned `sleep 600` is ended by
       the graceful path; a spawned `sh -c 'trap "" TERM; sleep 600'` survives
       `SIGTERM`, reports `StillRunning` at 5 s, and is gone after force. With an
       injected `gui` set (the fake main-thread classifier) naming one spawned
@@ -501,11 +501,11 @@ check** items go to the [owner checklist](../owner-checklist.md).
       gui pid) as a bundle helper in the same entry, ending the first gives
       `Done` while the second still runs, and the second is never signalled
       (the test kills it itself at the end).
-- [ ] AC-8: `quit-flow.test.ts`: every (local step × phase × dismissed) cell of
+- [x] AC-8: `quit-flow.test.ts`: every (local step × phase × dismissed) cell of
       §3.8, `done` included; `missing` with last phase `quitting`/`forcing`/`done`
       displays `done`, with last phase `stillRunning`/`failed` or none does not;
       `openForce` ignored in `quitting`.
-- [ ] AC-9: component tests (hold whichever of SPEC-0014 and SPEC-0015 lands
+- [x] AC-9: component tests (hold whichever of SPEC-0014 and SPEC-0015 lands
       first): no quit controls on deny-listed, "Outros apps" and system rows;
       hover button is `aria-hidden` with `tabIndex -1`; a `canQuit` one-process
       row is expandable and its region starts with the action bar (followed by
@@ -522,7 +522,7 @@ check** items go to the [owner checklist](../owner-checklist.md).
       frozen row is missing from the snapshot, and no Sair is shown; the verdict
       shows "Sair do {app}" for a memory reason with a quittable culprit and not
       for a culprit with a cause, the system bucket, a denied row or storage.
-- [ ] AC-10: `build.rs` and `capabilities/main.json` gain `quit_app` /
+- [x] AC-10: `build.rs` and `capabilities/main.json` gain `quit_app` /
       `allow-quit-app` and nothing else; `capabilities/settings.json` does not
       grant it (`rg`); CSP unchanged;
       `rg "forceTerminate|libc::kill" src-tauri/src --glob '!**/*tests.rs' --glob '!**/tests/**'`
@@ -685,11 +685,75 @@ check** items go to the [owner checklist](../owner-checklist.md).
 
 ## 7. Verification
 
-Filled when implementation is complete.
+Machine: macOS 27, 16 GB, 2026-12-20. No screen control was granted, so no
+click or key press reached the panel: every AC that activates Sair is an
+owner check (exact steps in the [owner checklist](../owner-checklist.md)).
+
+| AC | Result |
+| --- | --- |
+| AC-1 | Pass: `quit::tests::deny_list` (every FR-32 id and name, `own:exe:…/loginwindow`, `bundle:…/Dock.app`, WindowServer, self by key and pid, pid 1, `/System`, `/usr/libexec`, `/usr/sbin`, both Safari cryptex paths allowed, `SafariLaunchAgent` denied, `.xpc` own row denied; Notes, Screen Sharing, Chrome, `yes`, `node` allowed) |
+| AC-2 | Pass: `graceful_plan`, `force_plan`, `escalation_skips_reused_zombie_and_foreign_pids` (start time changed, zombie, other uid: no `kill`), `canon_paths` (symlinked bundle, `/System/Volumes/Data/…`) |
+| AC-3 | Pass: `target_filter` (injected `BsdInfo`), `bsd_info_of_own_and_missing_pid` (real call), `not_owned_gone_and_timeouts` (all gone → `Ok(gone)`, other uid → `notOwned`) |
+| AC-4 | Pass: `phases_over_time` (0, 4.99, 5.0 s; forcing → failed at 5 s; expiry at 120 s; `Done` held, removed at 10 s), `guards`, `own_row_graceful_then_force` (force `tooEarly` idle and in `Quitting` with no OS call, repeat acts once, `Done` → `gone` with no OS call), `gui_app_with_outliving_helper` (helper outlives the GUI → `Done`, never in the force targets; a pid that appeared later is not either) |
+| AC-5 | Pass: `denied_and_unknown_make_no_os_call` (and every `QuitError`/`QuitOutcome` wire name); `commands::quit_app` takes only `key: String, force: bool` from JS |
+| AC-6 | Pass: `panel_dto::apps::tests::quit_fields` (camelCase, `quitExtra` of a terminal-run Electron row lists only `git`, `done` → `canQuit` false, absent keys ignored); `gui_app_with_outliving_helper` (unshown `via_extra` pid not signalled); `fixtures_round_trip` with `snapshot-quit.json`; `tsc` |
+| AC-7 | Pass: `cargo test --locked -- --ignored quit::live`: 3 passed (`sleep 600` ended gracefully; `trap "" TERM` shell `StillRunning` at 5 s and gone after force; injected GUI `sleep` ended → `Done` while the unrelated `sleep` ran unsignalled, then killed by the test). No leftover processes |
+| AC-8 | Pass: `quit-flow.test.ts`, 48 cells plus the `missing` cases and `openForce` per phase |
+| AC-9 | Pass: `quit-controls.test.tsx` (12) and `quit-suggestion.test.tsx` (6). Enter on Cancelar is simulated as the click it triggers (jsdom has no default button activation) |
+| AC-10 | Pass: `build.rs` + `quit_app`, `capabilities/main.json` + `allow-quit-app`, nothing else; `settings.json` unchanged; `tauri.conf.json` (CSP) unchanged; the `rg` matches only `src-tauri/src/quit/os.rs` |
+| AC-11 | Part (agent): `scripts/manual/quit-fixture.swift` built in the scratchpad, launched with 3 GB (`ps` RSS 3.08 GB): the real panel lists **QuitFixture first in Memória**, with a chevron (screenshot, not committed: it shows the owner's app names). The quit itself needs a click: owner check. Fixture ended by the agent with `kill -9` |
+| AC-12, AC-13 | Owner checks (clicks, key presses) |
+| AC-14 | Owner check: no project identity on this Mac (`security find-identity -v -p codesigning`: 0), and release builds were out of scope for this run; no Automation prompt was triggered by the agent |
+| AC-15 | Part: `rg "quit::view"` → only `panel_feed::quit_inputs`, called from `get_snapshot` and `emit_for` (the visible emit path) and never when hidden (`hidden_builds_and_emits_nothing` panics if it were); a bundle run with the panel opened and closed had no `quit:` line. The 5 min after a real quit is the owner's (AC-11) |
+| AC-16 | Part: `snapshot-quit.json` fixture, `-AppleLanguages '(en)'`: "Quitting…", "Stuck is still open. If it's asking to save, answer in its window.", "Ending…", "Couldn't end Failed App. Try Activity Monitor." (red), "Done App has closed."; pt-BR run shows the pt-BR texts. Confirmation and force texts in English are covered by Vitest (en); on screen: owner |
+| AC-17…AC-19 | Owner checks |
 
 ## 8. Implementation log
 
-Filled during/after implementation.
+- **Layout.** `quit/{mod,deny,plan,machine,os}.rs`, tests in `quit/tests.rs`
+  (deny, plan, filter, escalation; holds the fake OS), `quit/tests_command.rs`
+  (machine and `execute`), `quit/live_tests.rs`. `commands::quit_app` delegates
+  to `quit::run`.
+- **Command body** is `quit::execute(os, tracker, row, deny, force, now)` over
+  the `QuitOs` trait (`ProcOs` filter and `kill` + the main-thread GUI job), so
+  every step is tested without AppKit. The GUI job classifies and calls
+  `terminate()`/`forceTerminate()` in one main-thread job (inline when already
+  on the main thread, else `run_on_main_thread` + `recv_timeout(2 s)`);
+  `execute` runs in `spawn_blocking`.
+- **Deviations / decisions not spelled out in the spec:**
+  1. pid ≤ 1 (rule 5) reports `DenyReason::Listed` (the enum has no own variant).
+  2. The command's "shown" set is the whole predicted `via_extra` set (the ≤ 5
+     listed lines plus the "e mais N" it counts), recomputed from Rust's
+     current snapshot.
+  3. `quitExtra` is empty when no target has `main_exe` (no predicted GUI pid):
+     such rows keep the app copy, and the command then follows the table's
+     "`gui` empty" row.
+  4. `QuitInputs` are built by one helper, `panel_feed::quit_inputs`, used only
+     by `get_snapshot` and `panel_feed::emit_for` (the publisher's visible
+     path); `emit_live`/`snapshot_for` take it as a closure so hidden and
+     fixture paths never refresh the tracker.
+  5. Local `sent` flag and `seen` event in `quit-flow`: after `Ok(sent)` the row
+     reads "Saindo…" until a snapshot carries a phase (the same-`seq`
+     `get_snapshot` would be dropped); a frozen row that vanishes after `sent`
+     reads `done`. Answers that arrive after a hide are dropped (store epoch).
+  6. The `role="status"` line sits under the row name outside the collapsible
+     region, so a collapsed row still shows and announces it; the region (the
+     old process-list id, `aria-controls`) holds the "Ações de {app}" group and
+     the process list. Status lines show where the flow started (row or
+     verdict), never both.
+  7. Expandable = `canQuit` or a quit phase or ≥ 2 processes, so a one-process
+     row keeps its button (and focus) at `done`.
+  8. After a confirmation closes, focus returns to its trigger, or to the row's
+     button when there is none (after Sair), so focus stays in the row.
+  9. Hover **Sair** overlays the bar column on row hover (owner judgement, AC-19).
+  10. `Button` takes `ref` (`ComponentPropsWithRef`) and dims when disabled;
+      `processes::paths` became `pub` for the deny-list.
+  11. `QuitTracker` wraps `Arc<Mutex<…>>` so the command moves a clone into
+      `spawn_blocking`; the escalation thread uses the AppKit-free `SysProcs`.
+- **Fixture app:** `scripts/manual/quit-fixture.swift` (58 lines): 3 GB touched
+  with varied data, a "documento sem salvar" window, and
+  `applicationShouldTerminate` running a "Salvar alterações?" alert that
+  cancels unless "Não salvar" is chosen.
 
 ## 9. Changes to this spec
 
@@ -698,3 +762,4 @@ Filled during/after implementation.
 | 2026-12-20 | Draft | M4 planning. Decisions: key-based `quit_app { key, force }` (no pids from JS); Rust-owned tracker so the force offer survives the panel hiding; force allowed only by Rust after terminate + 5 s; GUI instances matched by bundle id/URL, helpers left to exit with their app, `via_host` pids and own rows signalled per pid; deny-list widened with system paths and shared XPC own rows; every quittable row expandable (keyboard path), hover button as pointer shortcut; inline confirmations focused on Cancelar; `danger` button variant from existing tokens; `ProcUsage` gains `start_secs`/`via_host` |
 | 2026-12-20 | Revised after independent review | (1) Deny rule 3 allows `/System/Applications/` and `/System/Library/CoreServices/Applications/` after an optional cryptex prefix, so Safari (App cryptex, `/System/Volumes/Preboot/Cryptexes/App/...`, verified on this Mac) is quittable; cryptex `usr/libexec` agents stay denied; `bundle:` GUI matching canonicalises both paths (symlinks, `/System/Volumes/Data`); AC-1 cases. (2) Graceful signal list is `via_extra`: `via_host` targets not in `gui` and not descended from a gui pid (`ProcUsage.ppid` added), so terminal-run Electron renderers and the GUI pid get no `SIGTERM`; the app-row confirmation lists them from a predicted `AppRowDto.quitExtra` (`ProcUsage.main_exe` predicts GUI pids) and the command signals only pids that were shown; AC-2 cases. (3) For app rows with GUI instances, "still running" and the force are limited to `watched` pids (gui + `via_extra`) and their descendants; outliving login-item/agent helpers neither block nor get killed; AC-4/AC-7 cases, §6 rule. (4) Finished quits vs SPEC-0011 freeze: Rust `Done` phase held `DONE_HOLD` = 10 s (no Sair), frontend shows `quit.done` "{app} fechou." for a `done` or missing frozen row; AC-8/AC-9 cases. (5) Rule 9 aligned with SPEC-0015 §3.8: every app row expandable, region order action bar/confirmation → process list → mute toggle; deny-listed rows get no quit controls; SPEC-0015 in Related and header (second to land rebases). (6) AC-11 fixture allocates memory (default 3 GB) to reach the memory top five, verdict path as fallback; agent quits only processes it spawned. (7) AC-10 `rg` excludes test files. (8) Escalation re-runs the §3.6 filter before each `SIGKILL`; AC-2 case. (9) AC-14 on the shipping signature (SPEC-0024 if merged, else ad-hoc noted), agent never answers a TCC prompt, §6 fallback lists SPEC-0024 follow-ups; SPEC-0024 in Related/header. (10) Verdict "Sair do {app}" secondary is provisional; added to AC-19 owner judgement | Independent review findings, all confirmed |
 | 2026-12-20 | Cross-spec consistency pass (M4) | AC-14 gated on the project identity existing (`sign-local.sh` passes its keychain probe without a prompt), not on SPEC-0024 having merged; the fallback re-signs a scratchpad copy ad-hoc with `--options runtime` (a plain `bun tauri build` without an identity has no runtime flag, SPEC-0024 §3.1 item 3), cleans it up with `lsregister -u`, records the ad-hoc cdhash in §7 and adds an owner re-check on the project-signed bundle (header, AC-14, §6). §4 preamble: once SPEC-0015 is in, debug bundles stay in notification dry run, so AC-11/AC-12 post no banners | Verified cross-spec review findings (SPEC-0024, SPEC-0015) |
+| 2026-12-20 | Implemented; status In progress (owner checks pending) | AC-1…AC-10 pass, AC-11/AC-15/AC-16 in part, AC-12…AC-14 and AC-17…AC-19 to the owner (§7); deviations in §8 (shown set = whole predicted `via_extra`, empty `quitExtra` without a predicted GUI pid, local `sent`/`seen`, status line outside the region, expandable rule includes a quit phase, focus fallback to the row button) |

@@ -7,6 +7,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::health::causes::cpu_bucket;
 use crate::processes::{AppUsage, ProcUsage, ProcessSnapshot};
+use crate::quit::{QuitInputs, QuitPhase, deny, plan};
 use crate::sampler::Sample;
 
 /// Rows per order: the union of the memory and CPU top lists (≤ 2 × this).
@@ -14,6 +15,9 @@ pub const TOP_PER_ORDER: usize = 20;
 
 /// Processes per row: the union of the top this-many by memory and by CPU.
 pub const TOP_PROCESSES: usize = 10;
+
+/// `quit_extra` rows sent (SPEC-0014 §3.1 item 3: up to 5 "name (pid)" lines).
+pub const QUIT_EXTRA_SHOWN: usize = 5;
 
 /// `{"status":"pending"}`, `{"status":"unavailable"}` or
 /// `{"status":"ready", "rows": […], …}`.
@@ -62,6 +66,37 @@ pub struct AppRowDto {
     pub process_count: u32,
     /// ≤ 2 × `TOP_PROCESSES`, in `ProcUsage` order.
     pub processes: Vec<ProcessRowDto>,
+    /// Not deny-listed and not `Done` (SPEC-0014 §3.2).
+    pub can_quit: bool,
+    /// `AppUsage.own_row`: picks the confirmation copy.
+    pub own_row: bool,
+    /// From the quit tracker; `None` when idle.
+    pub quit: Option<QuitPhaseDto>,
+    /// App rows only: the predicted `via_extra` pids, ≤ `QUIT_EXTRA_SHOWN`.
+    pub quit_extra: Vec<ProcessRowDto>,
+    pub quit_extra_count: u32,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum QuitPhaseDto {
+    Quitting,
+    StillRunning,
+    Forcing,
+    Failed,
+    Done,
+}
+
+impl From<QuitPhase> for QuitPhaseDto {
+    fn from(p: QuitPhase) -> Self {
+        match p {
+            QuitPhase::Quitting => Self::Quitting,
+            QuitPhase::StillRunning => Self::StillRunning,
+            QuitPhase::Forcing => Self::Forcing,
+            QuitPhase::Failed => Self::Failed,
+            QuitPhase::Done => Self::Done,
+        }
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -74,11 +109,13 @@ pub struct ProcessRowDto {
 }
 
 /// Pure. Builds `PanelSnapshot.apps`: `Ready` with a snapshot, else
-/// `Unavailable` when the sampler failed, else `Pending`.
+/// `Unavailable` when the sampler failed, else `Pending`. Quit phases of keys
+/// absent from the snapshot are ignored (SPEC-0014 §3.5).
 pub fn build(
     sample: &Sample,
     processes: Option<&ProcessSnapshot>,
     processes_unavailable: bool,
+    quit: &QuitInputs,
 ) -> AppsDto {
     let Some(p) = processes else {
         return if processes_unavailable {
@@ -107,7 +144,7 @@ pub fn build(
         .apps
         .iter()
         .filter(|a| keep.contains(a.key.as_str()))
-        .map(row)
+        .map(|a| row(a, quit))
         .collect();
     let total = sample.cpu.total_pct;
     AppsDto::Ready(TopAppsDto {
@@ -126,7 +163,10 @@ pub fn build(
     })
 }
 
-fn row(a: &AppUsage) -> AppRowDto {
+fn row(a: &AppUsage, quit: &QuitInputs) -> AppRowDto {
+    let phase = quit.phases.get(&a.key).copied();
+    let denied = deny::check(&a.key, a.bundle_path.as_deref(), &a.pids, &quit.deny).is_some();
+    let extra = plan::predicted_extra(a.own_row, &a.processes);
     AppRowDto {
         key: a.key.clone(),
         name: a.name.clone(),
@@ -135,6 +175,24 @@ fn row(a: &AppUsage) -> AppRowDto {
         has_icon: a.bundle_path.is_some(),
         process_count: u32::try_from(a.processes.len()).unwrap_or(u32::MAX),
         processes: top_processes(&a.processes),
+        can_quit: !denied && phase != Some(QuitPhase::Done),
+        own_row: a.own_row,
+        quit: phase.map(QuitPhaseDto::from),
+        quit_extra: extra
+            .iter()
+            .take(QUIT_EXTRA_SHOWN)
+            .map(|p| process_dto(p))
+            .collect(),
+        quit_extra_count: u32::try_from(extra.len()).unwrap_or(u32::MAX),
+    }
+}
+
+fn process_dto(p: &ProcUsage) -> ProcessRowDto {
+    ProcessRowDto {
+        pid: p.pid,
+        name: p.name.clone(),
+        memory_bytes: p.memory_bytes,
+        cpu_pct: p.cpu_pct,
     }
 }
 
@@ -156,12 +214,7 @@ fn top_processes(all: &[ProcUsage]) -> Vec<ProcessRowDto> {
         .collect();
     all.iter()
         .filter(|p| keep.contains(&p.pid))
-        .map(|p| ProcessRowDto {
-            pid: p.pid,
-            name: p.name.clone(),
-            memory_bytes: p.memory_bytes,
-            cpu_pct: p.cpu_pct,
-        })
+        .map(process_dto)
         .collect()
 }
 

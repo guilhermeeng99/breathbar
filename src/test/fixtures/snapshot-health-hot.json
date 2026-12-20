@@ -35,7 +35,12 @@
             "memoryBytes": 6550000000,
             "cpuPct": 12.25
           }
-        ]
+        ],
+        "canQuit": true,
+        "ownRow": false,
+        "quit": null,
+        "quitExtra": [],
+        "quitExtraCount": 0
       },
       {
         "key": "com.docker.docker",
@@ -51,7 +56,12 @@
             "memoryBytes": 4294967296,
             "cpuPct": 35.5
           }
-        ]
+        ],
+        "canQuit": true,
+        "ownRow": false,
+        "quit": null,
+        "quitExtra": [],
+        "quitExtraCount": 0
       }
     ],
     "systemBucketBytes": 3221225472,

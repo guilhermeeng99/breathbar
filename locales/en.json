@@ -42,6 +42,42 @@
     "pending": "Measuring apps…",
     "unavailable": "Couldn't list the apps right now."
   },
+  "quit": {
+    "hover": "Quit",
+    "action": "Quit {app}",
+    "actionsLabel": "{app} actions",
+    "confirm": {
+      "title": "Quit {app}?",
+      "app": "The app will close normally. If anything is unsaved, the app itself will ask.",
+      "processes": {
+        "one": "Breathbar will ask this process to end:",
+        "other": "Breathbar will ask these {count} processes to end:"
+      },
+      "cancel": "Cancel",
+      "ok": "Quit"
+    },
+    "status": {
+      "quitting": "Quitting…",
+      "stillRunning": "{app} is still open. If it's asking to save, answer in its window.",
+      "forcing": "Ending…",
+      "failed": "Couldn't end {app}. Try Activity Monitor."
+    },
+    "done": "{app} has closed.",
+    "force": {
+      "open": "Force quit…",
+      "keepOpen": "Keep open",
+      "title": "Force {app} to quit?",
+      "body": "Anything unsaved in it will be lost.",
+      "ok": "Force quit"
+    },
+    "error": {
+      "gone": "{app} has already closed.",
+      "denied": "Breathbar doesn't close this app.",
+      "notOwned": "This app belongs to another user of this Mac.",
+      "failed": "Couldn't ask {app} to quit."
+    },
+    "processLine": "{name} (process {pid})"
+  },
   "panel": {
     "loading": "Reading your Mac's data…",
     "error": "I couldn't read the data right now. I'll try again in a moment.",

@@ -1,0 +1,57 @@
+import { invoke } from "@tauri-apps/api/core";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { resetPanelStore, usePanelStore } from "@/stores/panel-store";
+import { entryOf, resetQuitStore, useQuitStore } from "./quit-store";
+
+const entry = (key: string) => entryOf(useQuitStore.getState().entries, key);
+
+beforeEach(() => {
+  resetQuitStore();
+  resetPanelStore();
+  vi.mocked(invoke).mockReset();
+});
+
+describe("quit-store (SPEC-0014 §3.7)", () => {
+  it("send calls quit_app once with the key and force, then resolves", async () => {
+    vi.mocked(invoke).mockResolvedValue("sent");
+    const { dispatch, send } = useQuitStore.getState();
+    dispatch("k", { type: "open" }, "verdict");
+    expect(entry("k")).toMatchObject({ step: "confirm", origin: "verdict" });
+    send("k");
+    send("k");
+    expect(entry("k").step).toBe("sending");
+    expect(invoke).toHaveBeenCalledTimes(1);
+    expect(invoke).toHaveBeenCalledWith("quit_app", { key: "k", force: false });
+    await vi.waitFor(() => expect(entry("k")).toMatchObject({ step: "idle", sent: true }));
+  });
+
+  it("send without an open confirmation does nothing", () => {
+    useQuitStore.getState().send("k");
+    expect(invoke).not.toHaveBeenCalled();
+  });
+
+  it("a rejection becomes a notice; tooEarly is logged", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.mocked(invoke).mockRejectedValue("tooEarly");
+    const { dispatch, send } = useQuitStore.getState();
+    dispatch("k", { type: "open" });
+    send("k");
+    await vi.waitFor(() => expect(entry("k").notice).toBe("failed"));
+    expect(error).toHaveBeenCalled();
+    error.mockRestore();
+  });
+
+  it("the home-view reset clears entries and drops late answers", async () => {
+    let resolve: (v: unknown) => void = () => {};
+    vi.mocked(invoke).mockReturnValue(new Promise((r) => (resolve = r)));
+    const { dispatch, send } = useQuitStore.getState();
+    dispatch("k", { type: "open" });
+    send("k");
+    usePanelStore.getState().resetView();
+    expect(useQuitStore.getState().entries).toEqual({});
+    resolve("sent");
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(useQuitStore.getState().entries).toEqual({});
+  });
+});

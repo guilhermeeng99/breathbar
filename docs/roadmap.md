@@ -132,7 +132,9 @@ Exit criteria:
 ## M4 — Actions, notifications, settings, signing identity
 
 Specs:
-- `SPEC-0014` Quit / force quit with deny-list and confirmations
+- [`SPEC-0014`](specs/SPEC-0014-quit-and-force-quit.md) Quit / force quit with
+  deny-list and confirmations — implemented; on-screen checks AC-11…AC-14 and
+  AC-16 (part), and owner checks AC-17…AC-19 pending
 - `SPEC-0015` Notification policy & delivery (plain notifications via plugin)
 - `SPEC-0016` Launch at login (`SMAppService`) and onboarding screen
 - `SPEC-0017` Display modes C and D

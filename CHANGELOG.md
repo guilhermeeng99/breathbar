@@ -7,6 +7,14 @@ All notable user-facing changes. Format based on
 ## [Unreleased]
 
 ### Added
+- Quit and force quit (SPEC-0014): an app in "Quem mais usa" can be closed
+  from the panel. Hover a row for **Sair**, or expand it (every app row now has
+  a chevron) for **Sair do {app}**; after a short confirmation the app closes
+  the normal way, so it can still ask to save. If it is still open about 5
+  seconds later, **Forçar saída…** asks once more and says unsaved work is
+  lost. When memory or the processor is the problem, the verdict card offers
+  "Sair do {app}" for the app behind it. Finder, Dock, Breathbar and macOS's
+  own parts can never be closed this way.
 - Category scanner (SPEC-0018, no UI yet): once a day in the background, and
   on request, Breathbar measures app caches, Xcode, package caches, Docker,
   Trash, Downloads, iPhone backups, Mail and Messages attachments (and, if you

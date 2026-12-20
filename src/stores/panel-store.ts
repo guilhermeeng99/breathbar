@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import type { PanelSnapshot } from "@/lib/ipc";
+import { useQuitStore } from "@/stores/quit-store";
 
 export type PanelStatus = "loading" | "ready" | "error";
 
@@ -44,7 +45,11 @@ export const usePanelStore = create<PanelStore>()((set, get) => ({
       console.error("panel: get_snapshot failed, keeping the last snapshot", error);
     }
   },
-  resetView: () => set((s) => ({ viewEpoch: s.viewEpoch + 1 })),
+  resetView: () => {
+    // SPEC-0014 §3.1 item 9: no confirmation survives a hide.
+    useQuitStore.getState().reset();
+    set((s) => ({ viewEpoch: s.viewEpoch + 1 }));
+  },
   setShown: (shown) => set({ shownAt: shown ? Date.now() : null }),
 }));
 

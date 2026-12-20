@@ -57,6 +57,7 @@ fn fake() -> Fake {
 fn proc_(pid: i32, path: &str, responsible: Responsible) -> RawProc {
     RawProc {
         pid,
+        start: 1_000 + pid as u64,
         ppid: Some(1),
         path: (!path.is_empty()).then(|| PathBuf::from(path)),
         responsible,

@@ -1,0 +1,192 @@
+import { type KeyboardEvent, type ReactNode, useEffect, useId, useLayoutEffect, useRef } from "react";
+import { Button } from "@/components/ui/button";
+import type { Translate } from "@/lib/i18n";
+import { useT } from "@/lib/i18n-context";
+import type { AppRowDto, ProcessRowDto } from "@/lib/ipc";
+import { type Display, display, statusKey } from "@/lib/quit-flow";
+import { moreText } from "@/lib/top-apps";
+import { entryOf, type Origin, useQuitStore } from "@/stores/quit-store";
+
+/** Lines listed in a confirmation before "e mais N processos" (§3.1 item 3). */
+export const LISTED = 5;
+
+const CONFIRMING: ReadonlySet<Display> = new Set(["confirm", "confirmForce", "sending"]);
+
+/** The row's local entry and what it displays (SPEC-0014 §3.8). */
+export function useQuit(row: AppRowDto, missing: boolean) {
+  const entry = useQuitStore((s) => entryOf(s.entries, row.key));
+  const dispatch = useQuitStore((s) => s.dispatch);
+  return { entry, dispatch, shown: display(entry, row.quit, missing) };
+}
+
+/** The pointer shortcut (§3.1 item 2): hidden from the keyboard and VoiceOver. */
+export function QuitHoverButton({ row, onOpen }: { row: AppRowDto; onOpen: () => void }) {
+  const t = useT();
+  const { shown, dispatch } = useQuit(row, false);
+  if (!row.canQuit || shown !== "idle") return null;
+  const open = () => {
+    onOpen();
+    dispatch(row.key, { type: "open" }, "row");
+  };
+  return (
+    <button type="button" className="quit-hover text-secondary" tabIndex={-1} aria-hidden="true" onClick={open}>
+      {t("quit.hover")}
+    </button>
+  );
+}
+
+/** The `role="status"` line: phase changes and command errors (§3.1 items 4, 7). */
+export function QuitStatus({ row, missing, origin }: { row: AppRowDto; missing: boolean; origin: Origin }) {
+  const t = useT();
+  const { entry, shown, dispatch } = useQuit(row, missing);
+  useEffect(() => {
+    if (row.quit !== null && entry.sent) dispatch(row.key, { type: "seen" });
+  }, [row.quit, entry.sent, row.key, dispatch]);
+  const key = entry.origin === origin ? statusKey(shown, entry.notice) : null;
+  return (
+    <p role="status" className="quit-status text-secondary" data-failed={shown === "failed" || undefined}>
+      {key === null ? "" : t(key, { app: row.name })}
+    </p>
+  );
+}
+
+function processLines(list: ProcessRowDto[], count: number, t: Translate): ReactNode {
+  const shown = list.slice(0, LISTED);
+  const more = count - shown.length;
+  return (
+    <ul className="quit-processes">
+      {shown.map((p) => (
+        <li key={p.pid} data-user-data>
+          {t("quit.processLine", { name: p.name, pid: p.pid })}
+        </li>
+      ))}
+      {more > 0 && <li>{moreText(more, t)}</li>}
+    </ul>
+  );
+}
+
+/** The confirmation's body: app copy, process copy, or both (§3.1 item 3). */
+function ConfirmBody({ row, force, t }: { row: AppRowDto; force: boolean; t: Translate }) {
+  if (force) return <p className="m-0">{t("quit.force.body")}</p>;
+  const processes = (count: number, list: ProcessRowDto[]) => (
+    <>
+      <p className="m-0">
+        {count === 1 ? t("quit.confirm.processes.one") : t("quit.confirm.processes.other", { count })}
+      </p>
+      {processLines(list, count, t)}
+    </>
+  );
+  if (row.ownRow) return processes(row.processCount, row.processes);
+  return (
+    <>
+      <p className="m-0">{t("quit.confirm.app")}</p>
+      {row.quitExtraCount > 0 && processes(row.quitExtraCount, row.quitExtra)}
+    </>
+  );
+}
+
+type ActionsProps = {
+  row: AppRowDto;
+  missing: boolean;
+  origin: Origin;
+  /** Wrapper class of the trigger ("Sair do {app}"). */
+  triggerClass?: string;
+};
+
+/**
+ * The action bar, the confirmations and the force offer (§3.1 items 2–6).
+ * Shown where the flow started (`origin`); focus goes to Cancelar on open and
+ * back to the trigger (or the row's button) when a confirmation closes.
+ */
+export function QuitActions({ row, missing, origin, triggerClass }: ActionsProps) {
+  const t = useT();
+  const uid = useId();
+  const { entry, shown, dispatch } = useQuit(row, missing);
+  const send = useQuitStore((s) => s.send);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const cancelRef = useRef<HTMLButtonElement>(null);
+  const prev = useRef<Display>(shown);
+  const mine = entry.origin === origin;
+  const confirming = mine && CONFIRMING.has(shown);
+
+  useLayoutEffect(() => {
+    const was = prev.current;
+    prev.current = shown;
+    if (!mine || was === shown) return;
+    if ((shown === "confirm" || shown === "confirmForce") && was !== "sending") {
+      cancelRef.current?.focus();
+      return;
+    }
+    if (!CONFIRMING.has(was) || CONFIRMING.has(shown)) return;
+    const active = document.activeElement;
+    const lost = active === null || active === document.body || rootRef.current?.contains(active);
+    if (!lost) return;
+    const fallback = rootRef.current?.closest("li")?.querySelector<HTMLElement>("[data-nav-item]");
+    (triggerRef.current ?? fallback)?.focus();
+  });
+
+  const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
+    if (event.key !== "Escape") return;
+    // The panel stays open (SPEC-0009 §3.7): this Esc only cancels.
+    event.preventDefault();
+    event.stopPropagation();
+    dispatch(row.key, { type: "escape" });
+  };
+
+  let body: ReactNode = null;
+  if (confirming) {
+    const force = entry.force;
+    const sending = shown === "sending";
+    body = (
+      <div
+        role="group"
+        className="quit-confirm"
+        aria-labelledby={`${uid}-t`}
+        aria-describedby={`${uid}-b`}
+        onKeyDown={onKeyDown}
+      >
+        <p id={`${uid}-t`} className="quit-title m-0 font-semibold" data-user-data>
+          {t(force ? "quit.force.title" : "quit.confirm.title", { app: row.name })}
+        </p>
+        <div id={`${uid}-b`} className="quit-body text-secondary">
+          <ConfirmBody row={row} force={force} t={t} />
+        </div>
+        <div className="quit-buttons">
+          <Button ref={cancelRef} disabled={sending} onClick={() => dispatch(row.key, { type: "cancel" })}>
+            {t("quit.confirm.cancel")}
+          </Button>
+          <Button variant={force ? "danger" : "secondary"} disabled={sending} onClick={() => send(row.key)}>
+            {t(force ? "quit.force.ok" : "quit.confirm.ok")}
+          </Button>
+        </div>
+      </div>
+    );
+  } else if (shown === "idle" && row.canQuit && !missing) {
+    body = (
+      <Button
+        ref={triggerRef}
+        className={triggerClass}
+        onClick={() => dispatch(row.key, { type: "open" }, origin)}
+      >
+        {t("quit.action", { app: row.name })}
+      </Button>
+    );
+  } else if (mine && (shown === "stillRunning" || shown === "failed")) {
+    body = (
+      <div className="quit-buttons">
+        <Button onClick={() => dispatch(row.key, { type: "openForce", phase: row.quit }, origin)}>
+          {t("quit.force.open")}
+        </Button>
+        {shown === "stillRunning" && (
+          <Button onClick={() => dispatch(row.key, { type: "dismiss" })}>{t("quit.force.keepOpen")}</Button>
+        )}
+      </div>
+    );
+  }
+  return (
+    <div ref={rootRef} className="quit-actions">
+      {body}
+    </div>
+  );
+}

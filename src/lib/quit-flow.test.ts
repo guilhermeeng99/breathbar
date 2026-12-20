@@ -1,0 +1,107 @@
+import { describe, expect, it } from "vitest";
+import type { QuitPhase } from "@/lib/ipc";
+import { type Display, display, IDLE, type Local, noticeFor, reduce, type Step, statusKey } from "./quit-flow";
+
+const STEPS: Step[] = ["idle", "confirm", "confirmForce", "sending"];
+const PHASES: (QuitPhase | null)[] = [null, "quitting", "stillRunning", "forcing", "failed", "done"];
+
+const local = (over: Partial<Local> = {}): Local => ({ ...IDLE, ...over });
+
+describe("display (SPEC-0014 AC-8)", () => {
+  // Every (local step × phase × dismissed) cell.
+  for (const step of STEPS) {
+    for (const phase of PHASES) {
+      for (const dismissed of [false, true]) {
+        it(`${step} × ${phase} × dismissed=${dismissed}`, () => {
+          let want: Display;
+          if (step !== "idle") want = step;
+          else if (phase === null) want = "idle";
+          else if (phase === "stillRunning" && dismissed) want = "idle";
+          else want = phase;
+          expect(display(local({ step, dismissed }), phase)).toBe(want);
+        });
+      }
+    }
+  }
+
+  it.each([
+    ["quitting", "done"],
+    ["forcing", "done"],
+    ["done", "done"],
+    ["stillRunning", "stillRunning"],
+    ["failed", "failed"],
+    [null, "idle"],
+  ] as const)("a missing frozen row with last phase %s shows %s", (phase, want) => {
+    expect(display(IDLE, phase, true)).toBe(want);
+  });
+
+  it("an accepted request reads quitting until its phase arrives, done if the row leaves", () => {
+    const sent = reduce(local({ step: "sending" }), { type: "resolved", outcome: "sent" });
+    expect(display(sent, null)).toBe("quitting");
+    expect(display(sent, null, true)).toBe("done");
+    const seen = reduce(sent, { type: "seen" });
+    expect(display(seen, null)).toBe("idle");
+  });
+});
+
+describe("reduce (SPEC-0014 AC-8)", () => {
+  it("open → confirm → sending → idle", () => {
+    const open = reduce(IDLE, { type: "open" });
+    expect(open.step).toBe("confirm");
+    expect(reduce(open, { type: "open" })).toBe(open);
+    const sending = reduce(open, { type: "confirm" });
+    expect(sending.step).toBe("sending");
+    expect(reduce(sending, { type: "confirm" })).toBe(sending);
+    expect(reduce(sending, { type: "cancel" })).toBe(sending);
+    expect(reduce(sending, { type: "resolved", outcome: "sent" })).toMatchObject({ step: "idle", sent: true });
+  });
+
+  it("cancel and escape close a confirmation", () => {
+    for (const type of ["cancel", "escape"] as const) {
+      expect(reduce(local({ step: "confirm" }), { type }).step).toBe("idle");
+      expect(reduce(local({ step: "confirmForce", force: true }), { type }).step).toBe("idle");
+    }
+    expect(reduce(IDLE, { type: "confirm" })).toBe(IDLE);
+  });
+
+  it.each(PHASES)("openForce in %s", (phase) => {
+    const next = reduce(IDLE, { type: "openForce", phase });
+    const allowed = phase === "stillRunning" || phase === "failed";
+    expect(next.step).toBe(allowed ? "confirmForce" : "idle");
+    if (allowed) expect(next.force).toBe(true);
+  });
+
+  it("gone shows its notice once; errors map to notices", () => {
+    const gone = reduce(local({ step: "sending" }), { type: "resolved", outcome: "gone" });
+    expect(gone).toMatchObject({ step: "idle", notice: "gone", sent: false });
+    expect(statusKey(display(gone, null), gone.notice)).toBe("quit.error.gone");
+    const reopened = reduce(gone, { type: "open" });
+    expect(reopened.notice).toBeNull();
+    expect(noticeFor("unknownApp")).toBe("gone");
+    expect(noticeFor("denied")).toBe("denied");
+    expect(noticeFor("notOwned")).toBe("notOwned");
+    expect(noticeFor("tooEarly")).toBe("failed");
+    expect(noticeFor(new Error("x"))).toBe("failed");
+    expect(reduce(local({ step: "sending" }), { type: "rejected", error: "denied" })).toMatchObject({
+      step: "idle",
+      notice: "denied",
+    });
+  });
+
+  it("dismiss hides the force offer; a new send re-arms it", () => {
+    const dismissed = reduce(IDLE, { type: "dismiss" });
+    expect(display(dismissed, "stillRunning")).toBe("idle");
+    const resent = reduce(local({ step: "sending", dismissed: true }), { type: "resolved", outcome: "sent" });
+    expect(resent.dismissed).toBe(false);
+  });
+
+  it("status keys", () => {
+    expect(statusKey("quitting", null)).toBe("quit.status.quitting");
+    expect(statusKey("stillRunning", null)).toBe("quit.status.stillRunning");
+    expect(statusKey("forcing", null)).toBe("quit.status.forcing");
+    expect(statusKey("failed", null)).toBe("quit.status.failed");
+    expect(statusKey("done", "gone")).toBe("quit.done");
+    expect(statusKey("idle", null)).toBeNull();
+    expect(statusKey("confirm", "failed")).toBeNull();
+  });
+});

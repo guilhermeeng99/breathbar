@@ -1,7 +1,7 @@
 import { elapsed, formatDuration } from "@/lib/duration";
 import { formatDisk, formatMemory } from "@/lib/format";
 import type { Locale, Translate } from "@/lib/i18n";
-import type { CulpritDto, HealthReportDto, ReasonDto, ReasonKind } from "@/lib/ipc";
+import type { AppsDto, CulpritDto, HealthReportDto, ReasonDto, ReasonKind } from "@/lib/ipc";
 
 /**
  * The verdict card's and the Why list's sentences (SPEC-0010 §3.5). Pure:
@@ -218,10 +218,22 @@ export function verdictSentence(report: HealthReportDto, t: Translate, locale: L
   }
 }
 
-export type Suggestion = "storage";
+export type Suggestion = { kind: "storage" } | { kind: "quit"; key: string; name: string };
 
-/** The card's one action: storage when the top reason is the disk. */
-export function suggestionFor(report: HealthReportDto): Suggestion | null {
-  const kind = report.reasons[0]?.kind;
-  return kind === "diskLow" || kind === "diskFull" ? "storage" : null;
+/**
+ * The card's one action (SPEC-0010 §3.6 slot): storage when the top reason is
+ * the disk; "Sair do {app}" (SPEC-0014 §3.1 item 8) when it is memory or CPU
+ * and its culprit is a quittable row with no known system cause.
+ */
+export function suggestionFor(report: HealthReportDto, apps?: AppsDto): Suggestion | null {
+  const top = report.reasons[0];
+  if (top === undefined) return null;
+  if (top.kind === "diskLow" || top.kind === "diskFull") return { kind: "storage" };
+  if (top.dimension !== "memory" && top.dimension !== "cpu") return null;
+  const key = top.appKey ?? top.culprits[0]?.key ?? null;
+  if (key === null || apps?.status !== "ready") return null;
+  const culprit = top.culprits.find((c) => c.key === key);
+  if (culprit?.cause) return null;
+  const row = apps.rows.find((r) => r.key === key);
+  return row?.canQuit ? { kind: "quit", key, name: row.name } : null;
 }

@@ -5,6 +5,7 @@ import { useLocale, useT } from "@/lib/i18n-context";
 import type { AppRowDto } from "@/lib/ipc";
 import { type Dimension, meterText, valueOf, valueText } from "@/lib/top-apps";
 import { ProcessList } from "./process-list";
+import { QuitActions, QuitHoverButton, QuitStatus } from "./quit-controls";
 
 type Props = {
   row: AppRowDto;
@@ -23,7 +24,25 @@ type Props = {
   tabIndex: number;
   /** Unique per row within the section (ids for ARIA). */
   idBase: string;
+  /** A frozen row absent from the latest snapshot (SPEC-0014 §3.1 item 4). */
+  missing: boolean;
 };
+
+/**
+ * SPEC-0014: a row that is (or was) quittable has quit controls. While a quit
+ * runs or has just finished the row keeps them, so focus is never dropped.
+ */
+export function hasQuit(row: AppRowDto): boolean {
+  return row.canQuit || row.quit !== null;
+}
+
+/**
+ * The rule-9 change (SPEC-0014 §3.1 item 2, shared with SPEC-0015 §3.8):
+ * every app row whose expanded region is not empty is expandable.
+ */
+export function isExpandable(row: AppRowDto): boolean {
+  return hasQuit(row) || row.processCount >= 2;
+}
 
 function AppIcon({ icon }: { icon: string | null | undefined }) {
   if (icon === undefined) return <span className="apps-icon" aria-hidden="true" />;
@@ -34,14 +53,29 @@ function AppIcon({ icon }: { icon: string | null | undefined }) {
 /**
  * One app row (SPEC-0011 §3.6): the disclosure button holds only icon, name
  * and chevron, so its accessible name is the app name; the meter and the
- * value are its siblings. Rows with one process have no button.
+ * value are its siblings. The expanded region holds, in order, the quit
+ * action bar or confirmation (SPEC-0014) and the process list. Rows with an
+ * empty region have no button.
  */
 export function AppRow(props: Props) {
-  const { row, dim, max, ramBytes, icon, expanded, onToggle, onFocusRow, onFocusedUnmount, tabIndex, idBase } =
-    props;
+  const {
+    row,
+    dim,
+    max,
+    ramBytes,
+    icon,
+    expanded,
+    onToggle,
+    onFocusRow,
+    onFocusedUnmount,
+    tabIndex,
+    idBase,
+    missing,
+  } = props;
   const t = useT();
   const locale = useLocale();
-  const expandable = row.processCount >= 2;
+  const expandable = isExpandable(row);
+  const quit = hasQuit(row);
   const valueId = `${idBase}-v`;
   const listId = `${idBase}-p`;
   const value = valueOf(row, dim);
@@ -102,7 +136,18 @@ export function AppRow(props: Props) {
       <span id={valueId} className="apps-value text-body tabular">
         {valueText(value, dim, locale, t)}
       </span>
-      {expandable && <ProcessList id={listId} row={row} dim={dim} hidden={!expanded} />}
+      {!missing && <QuitHoverButton row={row} onOpen={() => onToggle(row.key, true)} />}
+      {quit && <QuitStatus row={row} missing={missing} origin="row" />}
+      {expandable && (
+        <div id={listId} className="apps-region" hidden={!expanded}>
+          {quit && (
+            <div role="group" className="apps-quit" aria-label={t("quit.actionsLabel", { app: row.name })}>
+              <QuitActions row={row} missing={missing} origin="row" />
+            </div>
+          )}
+          {row.processCount >= 2 && <ProcessList row={row} dim={dim} />}
+        </div>
+      )}
     </li>
   );
 }

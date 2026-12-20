@@ -16,6 +16,7 @@
     "allow-get-snapshot",
     "allow-open-system-settings",
     "allow-get-app-icons",
-    "allow-open-activity-monitor"
+    "allow-open-activity-monitor",
+    "allow-quit-app"
   ]
 }
