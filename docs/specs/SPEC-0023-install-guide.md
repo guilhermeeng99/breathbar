@@ -444,7 +444,7 @@ Finder and Trash, not `rm -rf`, so a slip can be undone.
 - [ ] AC-13: Following Uninstall leaves no Breathbar file in the listed places
       and no Login Items entry (owner, O-9); the list matches what a real
       install created.
-- [ ] AC-14: `packaging/release-notes-install.md` exists, every README anchor it
+- [x] AC-14: `packaging/release-notes-install.md` exists, every README anchor it
       links to exists (`check-readme.sh`), and SPEC-0021's `assemble.sh` dry run
       shows it in `release-notes.md`.
 - [ ] AC-15: `render-cask.sh` output passes `ruby -c` and `brew style <file>`
@@ -540,7 +540,7 @@ nothing written to `/Applications`, no quarantine removed from a real app.
 | AC-10 | Owner (O-2) | `check-readme.sh` size/reference checks ready; no images yet |
 | AC-11, AC-12 | Owner (O-4) | — |
 | AC-13 | Owner (O-9); list partly confirmed | This Mac's debug/dev builds created exactly `~/Library/{Application Support,Caches,Logs,WebKit}/io.github.guilhermeeng99.breathbar` (listed only, nothing removed); no `Preferences` plist. LaunchAgent path from SPEC-0016 §3.6 |
-| AC-14 | **Partly** | Fragment exists, < 40 lines, no placeholders, anchors checked. SPEC-0021's `assemble.sh` does not exist yet, so its dry-run inclusion is checked when SPEC-0021 lands |
+| AC-14 | **Pass** | Fragment exists, < 40 lines, no placeholders, anchors checked. After rebasing on SPEC-0021 (#33): `scripts/release/dry-run-local.sh` on this Mac printed `NOTE  install part: packaging/release-notes-install.md` and `all release checks passed (dry run)`; every line of the fragment appears in the generated `release-notes.md` (`diff` shows no fragment line missing) |
 | AC-15 | **Agent part pass**; owner `brew audit` (O-8) | `render-cask.sh 1.0.0` on a fake `SHA256SUMS.txt` in the scratch folder: `ruby -c` Syntax OK, `brew style` no offenses (after two fixes: no "Mac" in `desc`, `depends_on macos: :sonoma`), no `postflight`; rejects an rc version and a missing DMG line. No tap created |
 | AC-16 | **Pass** | Roadmap Q4 row records the answer and stays open; `docs/process/releasing.md` "Install guide (SPEC-0023)" section; owner checklist "M6 — first public release"; SPEC-0021 §9 row |
 | AC-17 | Owner (O-3a) | The `file://` path and `--version 1.0.0-rc.1` are covered by the test with a throwaway certificate |
@@ -549,6 +549,10 @@ nothing written to `/Applications`, no quarantine removed from a real app.
 Other checks: `bash -n` on every new script; `ruby -ryaml` loads `ci.yml`;
 `bun install --frozen-lockfile`, `typecheck`, `test` (632 passed), `build`
 pass. No Rust or `tauri.conf.json` change, so cargo was not run.
+After rebasing on `main` (SPEC-0019, 0015, 0016, 0021): `test` 727 passed,
+`build` pass; `cargo fmt --check`, `clippy -D warnings`, `cargo test` (492
+passed); `check-install-script.sh`, `check-readme.sh`, `test-install.sh`
+(23/23) and `scripts/release/check-version-sync.sh` pass.
 
 ## 8. Implementation log
 
@@ -591,6 +595,17 @@ pass. No Rust or `tauri.conf.json` change, so cargo was not run.
   warning. The usage errors (`--version`, `--dir`, unknown argument), the
   missing-tool and extraction errors and "could not restore/remove a stale"
   are still left to the one-line message itself.
+- **Rebase on SPEC-0021 (2026-12-20):** SPEC-0021 merged first and wrote the
+  whole runbook, with a placeholder `## 8. Install guide (SPEC-0023)`; this
+  spec's items replaced that placeholder (its own header paragraph, written
+  for "SPEC-0021 not landed yet", was dropped), and the owner checklist link
+  became `releasing.md#8-install-guide-spec-0023`. The owner checklist keeps
+  SPEC-0021's "Release" section and its admin-account steps; its "Each release"
+  item now points to "M6 — first public release" and the runbook's After
+  Publish items, and the Homebrew line is O-8. `ci.yml` Frontend runs
+  `check-version-sync.sh` (SPEC-0021), then `check-readme.sh` and
+  `check-install-script.sh`. `release.yml`'s `verify` now runs
+  `check-install-script.sh --release` instead of skipping it.
 - **`brew style`** installed Homebrew's own style gems (rubygems, into
   Homebrew's vendor folder) on first use. No GitHub release contacted.
 - **Homebrew source re-check:** `cask/audit.rb:644` still returns early for
