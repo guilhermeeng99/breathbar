@@ -136,6 +136,10 @@ commands.
   error and run it again (the preflight refuses while either is left).
 - **Back up**: one password-manager entry "Breathbar updater key" with the key
   file and the password, then delete the folder.
+- **Status**: created 2026-12-20, key number `99FFF3C4B8AFBF6C`; the pubkey is
+  committed and pinned (`EXPECTED_KEYNUM`, SPEC-0022 AC-1). The owner keeps the
+  backup in a private Google Drive folder ("Projetos/Breathbar/Chave de
+  atualização (updater)") instead of a password manager.
 - **Lost key or password**: no installed copy can auto-update again. Users
   reinstall by hand once from the README; say so in the next release notes.
   Rotation is SPEC-0022's.

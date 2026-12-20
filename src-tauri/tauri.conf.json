@@ -69,7 +69,8 @@
       "endpoints": [
         "https://github.com/guilhermeeng99/breathbar/releases/latest/download/latest.json"
       ],
-      "requireSignedVersion": true
+      "requireSignedVersion": true,
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDk5RkZGM0M0QjhBRkJGNkMKUldSc3Y2KzR4UFAvbVRCUWNmYTRkTWdvUjBpcXVSNDRVYzNGaHBGV2JCSHEzdHJDUGNhZ0FoY3kK"
     }
   }
 }
