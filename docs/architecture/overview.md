@@ -95,10 +95,14 @@ flowchart LR
 | What | Panel closed | Panel open |
 | --- | --- | --- |
 | Memory pressure, VM stats, swap, total CPU, thermal | every 5 s | every 2 s |
-| Process list (CPU + footprint, grouped per app) | every 30 s, or every 5 s while verdict ≠ OK | every 2 s |
+| Process list (CPU + footprint, grouped per app) | every 30 s, or every 5 s while `elevate_processes` (level not OK because of memory, CPU or thermal; never for storage alone) | every 2 s |
 | Disk free (`statfs`) | every 60 s | every 10 s |
 | Disk "available" (important usage key) | every 5 min + on wake | on open |
 | Storage category scan (M5) | daily, background QoS | on demand |
+
+All slower jobs run on the fast tick's wake-ups: every period is a multiple of the
+fast period, and after a transition each job is snapped back onto the fast grid
+([SPEC-0004 §3.6](../specs/SPEC-0004-sampler-and-collectors.md#36-scheduler-samplerschedulers-pure) rule 3).
 
 Timers pause on system sleep and resume on wake (`NSWorkspace` notifications).
 Thermal and power state changes are event-driven (`NSProcessInfo` notifications).

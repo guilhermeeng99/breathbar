@@ -7,6 +7,11 @@ All notable user-facing changes. Format based on
 ## [Unreleased]
 
 ### Added
+- Sampler (SPEC-0004): Breathbar now reads memory pressure, the memory breakdown,
+  swap, total CPU, thermal state, Low Power Mode, uptime and disk space in the
+  background, cheaply and without admin rights. It pauses while the Mac sleeps.
+  Nothing new is shown yet; the menu bar uses these numbers from SPEC-0006.
+- Log lines now carry millisecond UTC timestamps.
 - Project documentation: vision, requirements, health model, UX spec,
   architecture, ADRs, roadmap and development process.
 - Menu bar item and panel (SPEC-0002): Breathbar lives only in the menu bar; its
