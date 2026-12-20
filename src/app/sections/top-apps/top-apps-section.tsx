@@ -45,6 +45,8 @@ export function TopAppsSection() {
   const [activeKey, setActiveKey] = useState<string | null>(null);
   const sectionRef = useRef<HTMLDivElement>(null);
   const lastFocus = useRef<{ key: string; index: number } | null>(null);
+  /** Key of a row button removed while it held focus, set in this commit. */
+  const droppedFocus = useRef<string | null>(null);
 
   const ready = apps?.status === "ready" ? apps : null;
   const auto = freeze?.auto ?? (health ? defaultDimension(health) : "memory");
@@ -59,6 +61,15 @@ export function TopAppsSection() {
     setFreeze((f) => (frozen ? (f ?? { ...latest.current }) : null));
   }, [frozen]);
 
+  // Rule 8: a frozen row keeps its *last* data, so fold each snapshot's fresh
+  // DTOs back into the freeze; a row that later leaves keeps those values.
+  useEffect(() => {
+    setFreeze((f) => {
+      if (f === null || rows.length !== f.rows.length || rows.every((r, i) => r === f.rows[i])) return f;
+      return { ...f, rows };
+    });
+  });
+
   useEffect(() => {
     if (ready) requestIcons(iconKeys(ready));
   }, [ready, requestIcons]);
@@ -66,9 +77,13 @@ export function TopAppsSection() {
   // After the freeze, a focused row that dropped out hands focus to the next
   // row button (or the switch), before SPEC-0009's rescue to panel-scroll.
   useLayoutEffect(() => {
+    const dropped = droppedFocus.current;
+    droppedFocus.current = null;
     const last = lastFocus.current;
     const root = sectionRef.current;
-    if (!last || !root || rows.some((r) => r.key === last.key)) return;
+    // Only when the focused row's own button was just removed, not when focus
+    // had already left and a stale row drops out later.
+    if (!last || !root || dropped !== last.key || rows.some((r) => r.key === last.key)) return;
     const active = document.activeElement;
     if (active !== null && active !== document.body) return;
     const buttons = [...root.querySelectorAll<HTMLElement>("[data-nav-item]")];
@@ -99,9 +114,14 @@ export function TopAppsSection() {
     lastFocus.current = { key, index: Math.max(0, index) };
   };
 
+  const onFocusedUnmount = (key: string) => {
+    droppedFocus.current = key;
+  };
+
   const onBlur = (event: FocusEvent<HTMLDivElement>) => {
     const next = event.relatedTarget;
     if (!(next instanceof Node) || !event.currentTarget.contains(next)) setFocusInside(false);
+    if (next instanceof Node && !event.currentTarget.contains(next)) lastFocus.current = null;
   };
 
   const buttonKeys = rows.filter((r) => r.processCount >= 2).map((r) => r.key);
@@ -138,6 +158,7 @@ export function TopAppsSection() {
                 expanded={expanded.has(row.key)}
                 onToggle={toggle}
                 onFocusRow={onFocusRow}
+                onFocusedUnmount={onFocusedUnmount}
                 tabIndex={row.key === stop ? 0 : -1}
                 idBase={`${uid}-r${i}`}
               />

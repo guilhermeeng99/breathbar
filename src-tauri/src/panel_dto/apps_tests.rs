@@ -202,16 +202,26 @@ fn camel_case_and_payload_bound() {
         assert!(proc_.get(key).is_some(), "processes[].{key}");
     }
 
+    // Worst case (§3.3): the top 20 by memory and by CPU are disjoint, so 40
+    // rows, each sending 20 processes. Memory falls with i, CPU rises with i.
     let apps = (0..400)
         .map(|i| {
-            big_app(&format!("com.example.application{i:03}"), 60, |j| {
+            let mut a = big_app(&format!("com.example.application{i:03}"), 60, |j| {
                 format!("Application {i:03} Helper (Renderer) {j}")
-            })
+            });
+            a.memory_bytes += (400 - i) as u64 * MB;
+            a.cpu_pct += i as f32;
+            a
         })
         .collect();
     let p = snapshot(Instant::now(), apps);
     let text = serde_json::to_string(&build(&ok_sample(), Some(&p), false)).unwrap();
-    assert!(text.len() < 96 * 1024, "{} bytes", text.len());
     let back: Value = serde_json::from_str(&text).unwrap();
-    assert!(back["rows"].as_array().unwrap().len() <= 40);
+    let rows = back["rows"].as_array().unwrap();
+    assert_eq!(rows.len(), 40, "disjoint top 20s");
+    assert!(
+        rows.iter()
+            .all(|r| r["processes"].as_array().unwrap().len() == 20)
+    );
+    assert!(text.len() < 96 * 1024, "{} bytes", text.len());
 }

@@ -17,6 +17,8 @@ type Props = {
   expanded: boolean;
   onToggle: (key: string, open: boolean) => void;
   onFocusRow: (key: string) => void;
+  /** The row's button is being removed while it has focus (rule 8 handoff). */
+  onFocusedUnmount: (key: string) => void;
   /** Roving tab stop: 0 for the list's one stop, else -1. */
   tabIndex: number;
   /** Unique per row within the section (ids for ARIA). */
@@ -35,7 +37,8 @@ function AppIcon({ icon }: { icon: string | null | undefined }) {
  * value are its siblings. Rows with one process have no button.
  */
 export function AppRow(props: Props) {
-  const { row, dim, max, ramBytes, icon, expanded, onToggle, onFocusRow, tabIndex, idBase } = props;
+  const { row, dim, max, ramBytes, icon, expanded, onToggle, onFocusRow, onFocusedUnmount, tabIndex, idBase } =
+    props;
   const t = useT();
   const locale = useLocale();
   const expandable = row.processCount >= 2;
@@ -83,6 +86,10 @@ export function AppRow(props: Props) {
           onClick={() => onToggle(row.key, !expanded)}
           onKeyDown={onKeyDown}
           onFocus={() => onFocusRow(row.key)}
+          ref={(el) => () => {
+            // Ref cleanup runs before React detaches the node, so focus is still on it.
+            if (el !== null && document.activeElement === el) onFocusedUnmount(row.key);
+          }}
         >
           {head}
         </button>

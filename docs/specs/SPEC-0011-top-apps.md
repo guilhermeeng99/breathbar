@@ -731,6 +731,18 @@ Checks: `bun install --frozen-lockfile`, `bun run typecheck`, `bun run test`
   value over the bar column too, so "cerca de 1,1 GB" does not narrow every
   name. (5) The list has one tab stop (roving `tabIndex`), the reading of
   "Tab enters the list once".
+- Code review fixes: (1) `.apps-switch-option` (the label, the switch's only
+  clickable box) takes `min-height: var(--bb-hit)`; it was `--bb-hit − 0.25rem`
+  (≈ 24 px), the track padding not being clickable (`src/styles/top-apps.test.ts`).
+  (2) The rule 8 focus handoff runs only when the focused row's own button was
+  removed while focused (a React 19 ref cleanup on the button reports it), and
+  `lastFocus` is cleared when focus moves to an element outside the section;
+  before, a stale `lastFocus` pulled focus back from body or panel-scroll.
+  (3) While frozen, each snapshot's fresh DTOs are folded back into the freeze,
+  so a frozen row that leaves keeps its latest values, not those from the
+  freeze's start. (4) AC-4's payload test now builds disjoint top 20s (memory
+  falls, CPU rises with the app index) and asserts 40 rows × 20 processes
+  before the < 96 KB check.
 
 ## 9. Changes to this spec
 
@@ -740,3 +752,4 @@ Checks: `bun install --frozen-lockfile`, `bun run typecheck`, `bun run test`
 | 2026-12-20 | Revised after independent review | Binding M3 decisions: additive to SPEC-0009's envelope (`apps: Vec<AppRowDto>` kept, new `appsMeta`, `AppRowDto` gains `hasIcon`/`processCount`/`processes`) instead of a tagged `AppsDto` [superseded by the cross-spec pass below: tagged `AppsDto` with `TopAppsDto`, no `appsMeta`]; rows = union of top 20 by memory and top 20 by CPU; `format.ts`/`format-vectors.json` imported from SPEC-0009, `cpuLevel` in `top-apps.ts`; merge order in header; `LocaleProvider`, `applyTextSize` (three sizes), `--bb-*` tokens, `Meter`, `icons.ts`, `use-list-navigation`, home-view reset on hide. Review fixes: processes per row = top 10 by memory ∪ top 10 by CPU; freeze zone is the whole section and keeps missing rows' last data; `get_app_icons` is an `async fn` that waits in `spawn_blocking`, jobs cache late results, retryable keys are omitted from the reply; meter moved out of the disclosure button; memory system row always shown ("não medido agora" at 0); plural keys; aggregate CPU rows without level word, zero-max bars, `health` handling [superseded by the cross-spec pass: `health` is non-null]; components in `src/app/sections/top-apps/`; tooltip risk restated with an AC-11 hover step; AC-19 reworded; NFR-1 claim and "paths never reach the WebView" corrected; dependencies listed |
 | 2026-12-20 | Cross-spec consistency pass (M3) | §3.3 rewritten on SPEC-0009's tagged `AppsDto`: `Unavailable` variant added, orders/totals/`systemBucketCpuPct`/`ramBytes` are `TopAppsDto` fields, `apps::build` returns `AppsDto`; `appsMeta`, `AppsStatusDto` and `MAX_APP_ROWS` dropped for `TOP_PER_ORDER`; TS mirror, selectors, AC-2, AC-4, §6 and docs list follow. All rows in memory order (stated identically with SPEC-0009 §3.1). `formatPercent(pct)` takes one argument. `health` is non-null (header, rule 1, AC-8). `units.*` dropped for SPEC-0009's `spokenSize`. `snapshot-apps-cpu.json`'s `health` block specified to satisfy SPEC-0010 AC-4. Folder convention cited from SPEC-0009 |
 | 2026-12-20 | Implemented (see §8 deviations) | `snapshot-apps-cpu.json` without `reasons` until SPEC-0010 merges; defensive read of `reasons`; switch focus ring on `:focus-within`; aggregate values span the bar column |
+| 2026-12-20 | Code review fixes | Switch segment hit target = `--bb-hit`; focus handoff only for a focused row removed while focused; frozen rows keep their latest DTO; AC-4 payload test at the 40-row worst case (see §8) |

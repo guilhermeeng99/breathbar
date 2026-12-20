@@ -18,7 +18,9 @@
   position: relative;
   display: inline-flex;
   align-items: center;
-  min-height: calc(var(--bb-hit) - 0.25rem);
+  /* The label is the only clickable box (the track's padding is not), so it
+     alone carries the full hit target (NFR-5). */
+  min-height: var(--bb-hit);
   padding: 0 0.625rem;
   border: 1px solid transparent;
   border-radius: 5px;

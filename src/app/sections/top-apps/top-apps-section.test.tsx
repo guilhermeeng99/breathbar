@@ -160,6 +160,51 @@ describe("rows (AC-9)", () => {
     expect(document.activeElement).toBe(rowButton("c"));
   });
 
+  it("a frozen row that leaves keeps its latest values, not those from the freeze's start", () => {
+    renderPanel();
+    accept(snapshot(1, ready(expandable())));
+    act(() => rowButton("a").focus());
+    const changed = expandable();
+    changed.rows = changed.rows.map((r) => (r.key === "b" ? { ...r, memoryBytes: 9 * 1024 * 1024 } : r));
+    accept(snapshot(2, ready(changed)));
+    expect(within(document.querySelector('li[data-key="b"]') as HTMLElement).getByText("9 MB")).toBeVisible();
+    const gone = expandable();
+    gone.rows = gone.rows.filter((r) => r.key !== "b");
+    gone.memoryOrder = ["a", "c", "d", "e", "f", "g", "h"];
+    accept(snapshot(3, ready(gone)));
+    expect(shown()).toEqual(["a", "b", "c", "d", "e"]);
+    expect(within(document.querySelector('li[data-key="b"]') as HTMLElement).getByText("9 MB")).toBeVisible();
+  });
+
+  it("no handoff when focus already left for an element outside the section", () => {
+    const { container } = renderPanel();
+    accept(snapshot(1, ready(expandable())));
+    const outside = document.createElement("button");
+    container.append(outside);
+    act(() => rowButton("b").focus());
+    act(() => outside.focus());
+    act(() => outside.blur());
+    const next = expandable();
+    next.memoryOrder = ["a", "c", "d", "e", "f", "g", "h", "b"];
+    accept(snapshot(2, ready(next)));
+    expect(shown()).toEqual(["a", "c", "d", "e", "f"]);
+    expect(container.querySelector(".apps-section")?.contains(document.activeElement)).toBe(false);
+    expect(document.activeElement).not.toBe(document.body);
+  });
+
+  it("no handoff when focus went to body (a click on plain text) before the row dropped", () => {
+    const { container } = renderPanel();
+    accept(snapshot(1, ready(expandable())));
+    act(() => rowButton("b").focus());
+    act(() => rowButton("b").blur());
+    expect(document.activeElement).toBe(document.body);
+    const next = expandable();
+    next.memoryOrder = ["a", "c", "d", "e", "f", "g", "h", "b"];
+    accept(snapshot(2, ready(next)));
+    expect(shown()).toEqual(["a", "c", "d", "e", "f"]);
+    expect(container.querySelector(".apps-section")?.contains(document.activeElement)).toBe(false);
+  });
+
   it("the pointer freezes the order too", () => {
     const { container } = renderPanel();
     accept(snapshot(1, ready(apps())));
