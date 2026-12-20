@@ -16,6 +16,7 @@ Entry template:
 ## Problems and solutions
 | Problem (symptom) | Cause | Solution |
 | --- | --- | --- |
+| 2026-12-20 | [SPEC-0003: CI, Dependabot and branch rules](2026-12-20-spec-0003-ci.md) |
 
 ## Next
 - …

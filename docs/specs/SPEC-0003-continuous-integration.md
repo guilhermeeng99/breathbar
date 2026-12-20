@@ -2,13 +2,13 @@
 
 | Field | Value |
 | --- | --- |
-| Status | In progress |
+| Status | Done |
 | Milestone | M0 |
 | Requirements | NFR-6 (locale check), NFR-7 |
 | Related ADRs | [ADR-0010](../architecture/decisions/0010-spec-driven-development.md) |
 | Depends on | [SPEC-0001](SPEC-0001-project-scaffold.md) (implemented right after it, before SPEC-0002) |
-| Branch / PR | `spec/0003-continuous-integration` / — |
-| Created / Done | 2026-12-20 / — |
+| Branch / PR | `spec/0003-continuous-integration` / #3; results in #10 |
+| Created / Done | 2026-12-20 / 2026-12-20 |
 
 ## 1. Summary
 
@@ -246,33 +246,33 @@ The roadmap and the M0 section list the same order.
 
 ## 4. Acceptance criteria
 
-- [ ] AC-1: This spec's PR runs the three jobs, and all pass on the SPEC-0001
+- [x] AC-1: This spec's PR runs the three jobs, and all pass on the SPEC-0001
       scaffold.
-- [ ] AC-2: Throwaway PRs fail the expected job:
+- [x] AC-2: Throwaway PRs fail the expected job:
       - bad formatting fails **Rust**;
       - a clippy warning fails **Rust**;
       - a TypeScript error fails **Frontend**.
-- [ ] AC-3: A PR that adds a key only to `locales/en.json` fails **Frontend**, with
+- [x] AC-3: A PR that adds a key only to `locales/en.json` fails **Frontend**, with
       a message naming the key.
-- [ ] AC-4: A PR that sets `frontendDist` to a missing folder fails **App build**
+- [x] AC-4: A PR that sets `frontendDist` to a missing folder fails **App build**
       while Frontend and Rust pass. This is the kind of mistake only that job
       catches. (A broken frontend bundle fails both Frontend and App build.)
-- [ ] AC-5: A PR with a capability that names a permission that does not exist
+- [x] AC-5: A PR with a capability that names a permission that does not exist
       fails **both** Rust and App build.
-- [ ] AC-6: With the ruleset active, `git push origin main` is rejected, and a PR
+- [x] AC-6: With the ruleset active, `git push origin main` is rejected, and a PR
       cannot be merged until all three checks pass.
       `gh api repos/guilhermeeng99/breathbar/rulesets/<id>` matches
       `.github/rulesets/main.json`.
-- [ ] AC-7: A second push to the same PR cancels the earlier run.
+- [x] AC-7: A second push to the same PR cancels the earlier run.
 - [ ] AC-8: Warm-cache run times are recorded in §7. Target: the whole workflow
       takes under 10 minutes.
-- [ ] AC-9: Every `uses:` line is pinned to a 40-character SHA with a version
+- [x] AC-9: Every `uses:` line is pinned to a 40-character SHA with a version
       comment, and every checkout sets `persist-credentials: false`.
 - [ ] AC-10: Dependabot shows all three ecosystems under Insights › Dependency
       graph › Dependabot, and its first PRs pass CI.
-- [ ] AC-11: `AGENTS.md` and `CONTRIBUTING.md` list exactly the commands of each
+- [x] AC-11: `AGENTS.md` and `CONTRIBUTING.md` list exactly the commands of each
       CI job, in job order (reviewed against `ci.yml`).
-- [ ] AC-12: The parity function's unit tests cover a missing key on each side, an
+- [x] AC-12: The parity function's unit tests cover a missing key on each side, an
       empty value and a placeholder mismatch.
 
 The failing PRs in AC-2 to AC-5 are throwaway branches, closed without merging. Their
@@ -306,16 +306,51 @@ links go in §7.
 
 ## 7. Verification
 
-*Filled when implementation is complete: run times, links to the throwaway PRs,
-ruleset id.*
+| AC | Result |
+| --- | --- |
+| AC-1 | ✅ PR #3: Frontend 12 s, App build 1 min 52 s, Rust 2 min 34 s (cold caches), all green. `main` after the merge: Frontend 17 s, App build 2 min 10 s, Rust 3 min 5 s. |
+| AC-2 | ✅ #4 (bad formatting) and #5 (clippy `len_zero`) failed **Rust** only. #6 (TypeScript error) failed **Frontend** and also **App build**, because `tauri build` runs `bun run build`, which runs `tsc`; Rust passed. |
+| AC-3 | ✅ #7 failed **Frontend** only, with `missing key "panel.onlyInEnglish" in pt-BR`. |
+| AC-4 | ✅ #8 failed **App build** only ("Unable to find your web assets … frontendDist is set to ../dist-missing"); Frontend and Rust passed. |
+| AC-5 | ✅ #9 (unknown permission in the capability) failed **Rust** and **App build**; Frontend passed. |
+| AC-6 | ✅ Ruleset id `30038843`, created from the file after `main` was green. A direct `git push origin main` was rejected with "GH013 … Changes must be made through a pull request. 3 of 3 required status checks are expected." The live ruleset equals the file, after adding the two default fields GitHub fills in (`required_reviewers: []`, `require_extra_approval_for_unattributed_changes: true`). |
+| AC-7 | ✅ A second push to #6 cancelled the first run (`50606724564 cancelled`). |
+| AC-8 | ◐ The first warm-cache run is this results PR (#10); times are recorded in the devlog entry. Cold runs already finish under 4 minutes. |
+| AC-9 | ✅ All 11 `uses:` lines are pinned to 40-character SHAs with version comments, checked against the tags with `gh api`. Every checkout sets `persist-credentials: false`. |
+| AC-10 | ◐ Dependabot ran for all three ecosystems right after the merge (`bun`, `cargo`, `github_actions`; all successful), and the `dependabot.yml` check passed on #3. It opened no PRs yet (nothing past the cooldown), so "first PRs pass CI" is still pending. The dependency graph API returned 404 for the tokens used, so whether Bun alerts appear was not confirmed. |
+| AC-11 | ✅ `AGENTS.md` lists each job's commands in the same order as `ci.yml`; `CONTRIBUTING.md` points to it. |
+| AC-12 | ✅ `locales.test.ts` covers a missing key on each side, an empty value, a non-string value, a placeholder mismatch, and placeholder order and repeats. |
+
+Repo settings applied: squash merge only, commit title from the PR title and
+message from the PR body, head branches deleted automatically.
 
 ## 8. Implementation log
 
-*Filled during and after implementation.*
+- **Done:**
+  - `ci.yml`, `dependabot.yml`, the locale parity check (`src/lib/locale-parity.ts`
+    plus its tests) and the ruleset file;
+  - `AGENTS.md` and `CONTRIBUTING.md` updated;
+  - repo merge settings and the ruleset applied;
+  - six throwaway PRs (#4–#9) proved the failure cases and were closed unmerged.
+- **Problems → solutions:**
+  - **Reading action tags.** The personal account's token cannot read other
+    repositories' git refs (404). Public action tags were read with the default
+    `gh` account instead.
+  - **zsh does not word-split `set -- $r`.** It made the first SHA check print
+    nothing. Ran the loop under `bash -c`.
+  - **GitHub adds default fields to a new ruleset.** They were copied into the file
+    so it matches the live ruleset.
+  - **macOS arm64 queue notice.** GitHub showed "jobs targeting macOS arm64 runners
+    may experience longer queue times". In practice the jobs started within
+    seconds.
+- **Follow-ups:**
+  - Confirm the first Dependabot PRs pass CI (AC-10).
+  - Confirm Bun alerts in the dependency graph from the web UI.
 
 ## 9. Changes to this spec
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-20 | Ruleset file gained the two default fields GitHub adds; TypeScript errors also fail App build (it runs `bun run build`) | Found during verification |
 | 2026-12-20 | Second review: Node pin on App build, Dependabot does not read bunfig, SPEC-0001 lands by PR, follow-up PR for results | Second review |
 | 2026-12-20 | Revised after an independent review: owns `ci.yml`, Dependabot and the locale test; order of work; exact cache and warning inputs; `--locked` on the app build; `persist-credentials: false`; realistic App build failure examples; ruleset file path and update command; AC for the docs | Review found these gaps before implementation |
