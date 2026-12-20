@@ -109,8 +109,10 @@ Specs:
   AC-25…AC-27 pending
 - [`SPEC-0010`](specs/SPEC-0010-verdict-and-reasons.md) Verdict card + reasons —
   implemented; owner checks AC-17, AC-18 pending
-- `SPEC-0011` Top apps (Memory/CPU switch, grouping, expand to processes; app
-  icons and their cache, moved from SPEC-0005)
+- [`SPEC-0011`](specs/SPEC-0011-top-apps.md) Top apps (Memory/CPU switch,
+  grouping, expand to processes; app icons and their cache, moved from
+  SPEC-0005) — implemented; AC-13 after SPEC-0010, owner checks AC-15, AC-20,
+  AC-21 pending
 - `SPEC-0012` Storage summary (bar, free, forecast line)
 - `SPEC-0013` Settings window v1 (language, text size, display mode)
 

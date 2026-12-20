@@ -21,6 +21,9 @@ pub struct AppState {
     /// same lock: `get_snapshot` builds from these, never from `latest`, so
     /// one `seq` always names one set of data (SPEC-0009 §3.2).
     pub panel_source: Option<PanelSource>,
+    /// `ProcessSampler::new()` failed: `processes` will stay `None`, so the
+    /// panel says "unavailable" instead of "measuring" (SPEC-0011 §3.2).
+    pub processes_unavailable: bool,
 }
 
 #[derive(Clone, Debug)]

@@ -319,6 +319,9 @@ pub fn run(app: AppHandle, rx: Receiver<Msg>, publisher: impl Publisher, front: 
     // (start delay 1 s) is well past `primed_at() + 250 ms`.
     let procs = processes::start();
     let state = app.state::<SharedAppState>();
+    if procs.is_none() {
+        state::lock(&state).processes_unavailable = true;
+    }
     let mut worker = Worker::new(publisher, procs, Instant::now()).with_front(front);
     worker.step(Event::Start, Duration::ZERO, &state);
     loop {

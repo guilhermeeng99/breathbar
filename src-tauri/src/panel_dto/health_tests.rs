@@ -205,11 +205,11 @@ fn build_uses_the_shown_report() {
             app("com.test.small", "Small", 12, 100 << 20, 3.0),
         ],
     );
-    let snap = build(&s.sample, Some(&procs), &real, 1);
+    let snap = build(&s.sample, Some(&procs), false, &real, 1);
     assert_eq!(snap.health, HealthReportDto::from_report(&real));
 
     let shown = shown_report(Some(Level::Strained), &real, Some(&procs));
-    let snap = build(&s.sample, Some(&procs), &shown, 2);
+    let snap = build(&s.sample, Some(&procs), false, &shown, 2);
     assert_eq!(snap.health.verdict, LevelDto::Strained);
     assert_eq!(snap.health.reasons.len(), 1);
     let reason = &snap.health.reasons[0];

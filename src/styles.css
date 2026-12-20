@@ -2,3 +2,4 @@
 @import "./styles/tokens.css";
 /* Layered so a utility in a primitive's className wins (SPEC-0009 §3.13). */
 @import "./styles/panel.css" layer(components);
+@import "./styles/top-apps.css" layer(components);

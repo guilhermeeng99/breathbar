@@ -15,7 +15,8 @@ beforeEach(() => {
   captureListeners();
   mockResizeObserver();
   vi.mocked(invoke).mockReset();
-  vi.mocked(invoke).mockResolvedValue(null);
+  // SPEC-0011's "Quem mais usa" shares the panel and asks for icons.
+  vi.mocked(invoke).mockImplementation(async (cmd) => (cmd === "get_app_icons" ? {} : null));
 });
 
 afterEach(() => {
@@ -60,10 +61,10 @@ describe("card (AC-10)", () => {
 
   it("renders the golden DTO", () => {
     const snap = { ...fixtures["snapshot-health-memory"], health: golden } as PanelSnapshot;
-    renderPanel({ locale: "en" });
+    const { container } = renderPanel({ locale: "en" });
     act(() => usePanelStore.getState().accept(snap));
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Critical");
-    expect(screen.getAllByRole("listitem")).toHaveLength(3);
+    expect(container.querySelectorAll(".why-list > li")).toHaveLength(3);
   });
 
   it("is not rendered while loading", () => {

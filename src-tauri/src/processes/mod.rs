@@ -59,6 +59,21 @@ pub struct AppUsage {
     pub cpu_pct: f32,
     /// Terminal/IDE exception (§3.5); true ⇔ key starts with "own:".
     pub own_row: bool,
+    /// One entry per pid of `pids` (SPEC-0011 §3.2, FR-15), sorted by
+    /// `memory_bytes` desc, `cpu_pct` desc, `pid` asc.
+    pub processes: Vec<ProcUsage>,
+}
+
+/// One readable process of an app row (SPEC-0011 §3.2).
+#[derive(Clone, Debug, PartialEq)]
+pub struct ProcUsage {
+    pub pid: i32,
+    /// File name of `proc_pidpath`, else sysinfo `name()`.
+    pub name: String,
+    /// `phys_footprint`.
+    pub memory_bytes: u64,
+    /// cpu_raw / logical CPUs, 0..=100 of the whole Mac.
+    pub cpu_pct: f32,
 }
 
 // Consumers arrive with SPEC-0006 (tooltip), SPEC-0007 and SPEC-0011.

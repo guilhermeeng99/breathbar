@@ -93,7 +93,10 @@ bucket shrinks and can read 0 (SPEC-0005 §6, AC-14).
 ## Grouping processes into apps
 
 Implemented in [SPEC-0005](../specs/SPEC-0005-process-snapshot.md) (`processes/`,
-pure `group.rs` / `paths.rs` / `hosts.rs`).
+pure `group.rs` / `paths.rs` / `hosts.rs`). Each app row also keeps its
+per-process rows (`AppUsage.processes`: pid, file name, footprint, CPU) for the
+panel's expanded view (FR-15, SPEC-0011 §3.2); a few tens of KB, refreshed with
+the snapshot.
 
 1. **Responsible PID** — `responsibility_get_pid_responsible_for_pid(pid)`, a
    private libSystem symbol used by Activity Monitor and Stats. Resolved once with

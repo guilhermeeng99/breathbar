@@ -129,7 +129,12 @@ is not shown in the list (technical word, §6). Hidden when OK and replaced by
     (SPEC-0006 §3.3, decision D6). It must also match the tray tooltip: before
     the panel shows bytes (M3), either the DTO carries Rust-formatted strings or
     a TS port of `i18n/format.rs` shares its test vectors.
-  - CPU: "Alto · 35%" — word (Baixo < 10%, Médio < 40%, Alto ≥ 40%) + % of the whole Mac.
+  - CPU: "Médio · 35%" — word (Baixo < 10%, Médio < 40%, Alto ≥ 40%, on the
+    rounded %) + % of the whole Mac. "Outros apps" and "macOS (sistema)" show
+    the percentage only.
+- "macOS (sistema)" reads "cerca de 3,4 GB" / "about 3.4 GB" (an approximate
+  value); in memory it is always shown and reads "não medido agora" / "not
+  measured right now" when it is 0 (SPEC-0011 §3.1).
 - Row hover reveals **Sair** (FR-30). Chevron expands helper processes (FR-15).
 - Rows "Outros apps", "macOS (sistema)", Breathbar itself and any deny-listed app
   (FR-32) show no **Sair**.

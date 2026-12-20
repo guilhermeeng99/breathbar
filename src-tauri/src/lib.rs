@@ -5,6 +5,7 @@ mod commands;
 mod forecast_io;
 mod health;
 mod i18n;
+mod icons;
 mod panel;
 mod panel_dto;
 mod panel_feed;
@@ -103,7 +104,8 @@ pub fn run() {
             commands::quit_breathbar,
             commands::get_locale,
             commands::get_snapshot,
-            system_links::open_system_settings
+            system_links::open_system_settings,
+            icons::get_app_icons
         ])
         .setup(|app| {
             log::info!("Breathbar {} started", env!("CARGO_PKG_VERSION"));
@@ -117,6 +119,7 @@ pub fn run() {
             app.manage(ForcedLevel(forced));
             app.manage(panel_feed::fixture_from_env(forced));
             app.manage(SharedAppState::default());
+            app.manage(icons::IconCache::default());
             app.manage(tray_state);
             panel::init(app.handle())?;
             tray::create(app.handle())?;

@@ -1,0 +1,188 @@
+/*
+ * "Quem mais usa" (SPEC-0011 §3.6). Token colours only; sizes in rem so
+ * applyTextSize() scales them. One row grid:
+ *   icon | name (truncates) | bar | value (never truncates) | chevron
+ * The disclosure button spans the row through a subgrid; the bar and value
+ * sit over it and let clicks through.
+ */
+.apps-switch {
+  display: inline-flex;
+  margin: 0;
+  padding: 0.125rem;
+  border: 0;
+  border-radius: 7px;
+  background: var(--bb-button);
+}
+
+.apps-switch-option {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  /* The label is the only clickable box (the track's padding is not), so it
+     alone carries the full hit target (NFR-5). */
+  min-height: var(--bb-hit);
+  padding: 0 0.625rem;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  color: var(--bb-fg);
+  white-space: nowrap;
+  cursor: default;
+}
+
+.apps-switch-option input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+}
+
+/* Filled, not only coloured: the selected segment is a raised card. */
+.apps-switch-option:has(input:checked) {
+  background: var(--bb-card);
+  font-weight: 600;
+  box-shadow: 0 1px 2px var(--bb-shadow);
+}
+
+/* :focus-within, not :has(:focus-visible): WebKit did not repaint the ring
+   after an arrow key moved focus between the radios (devlog). WebKit does
+   not focus radios on click, so this shows for the keyboard only. */
+.apps-switch-option:focus-within {
+  outline: 2px solid var(--bb-focus);
+  outline-offset: 1px;
+}
+
+.apps-status {
+  margin: 0;
+  color: var(--bb-muted);
+}
+
+.apps-list {
+  display: grid;
+  grid-template-columns: 1.3333rem minmax(0, 1fr) 4.5rem auto 1rem;
+  column-gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.apps-row {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+}
+
+.apps-head {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-row: 1;
+  grid-template-columns: subgrid;
+  align-items: center;
+  min-height: var(--bb-hit);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 1rem; /* text-body */
+  text-align: start;
+  cursor: default;
+}
+
+.apps-head--button:hover {
+  background: var(--bb-button);
+}
+
+.apps-head--button:focus-visible {
+  outline: 2px solid var(--bb-focus);
+  outline-offset: 0;
+}
+
+.apps-icon {
+  grid-column: 1;
+  width: 1.3333rem;
+  height: 1.3333rem;
+}
+
+.apps-glyph {
+  box-sizing: border-box;
+  padding: 0.125rem;
+  color: var(--bb-muted);
+}
+
+.apps-name {
+  grid-column: 2;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.apps-chevron {
+  grid-column: 5;
+  justify-self: center;
+  color: var(--bb-muted);
+}
+
+.apps-bar,
+.apps-row > .apps-value {
+  grid-row: 1;
+  pointer-events: none;
+  position: relative;
+}
+
+.apps-bar {
+  grid-column: 3;
+}
+
+.apps-row > .apps-value {
+  grid-column: 4;
+  justify-self: end;
+}
+
+/* Aggregate rows have no bar: their value may use the bar's column too, so
+   "cerca de 3,4 GB" does not widen the value column for every row. */
+.apps-row--others > .apps-value,
+.apps-row--system > .apps-value {
+  grid-column: 3 / 5;
+}
+
+.apps-value {
+  white-space: nowrap;
+}
+
+/* A value > 0 always draws at least 2 px (rule 4). */
+.apps-bar[data-nonzero] .bb-meter-fill {
+  min-width: 2px;
+}
+
+.apps-processes {
+  grid-column: 2 / -1;
+  margin: 0 0 0.25rem;
+  padding: 0;
+  list-style: none;
+  color: var(--bb-muted);
+}
+
+.apps-process {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.125rem 1.5rem 0.125rem 0;
+}
+
+.apps-process-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (prefers-contrast: more) {
+  .apps-switch-option:has(input:checked) {
+    border: 2px solid var(--bb-fg);
+  }
+}

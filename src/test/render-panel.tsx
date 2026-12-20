@@ -17,6 +17,7 @@ import healthDiskFullJson from "@/test/fixtures/snapshot-health-diskfull.json";
 import healthHotJson from "@/test/fixtures/snapshot-health-hot.json";
 import healthLongJson from "@/test/fixtures/snapshot-health-long.json";
 import healthMemoryJson from "@/test/fixtures/snapshot-health-memory.json";
+import appsCpuJson from "@/test/fixtures/snapshot-apps-cpu.json";
 
 export const fixtures = {
   "snapshot-ok": okJson as PanelSnapshot,
@@ -30,6 +31,7 @@ export const fixtures = {
   "snapshot-health-diskfull": healthDiskFullJson as PanelSnapshot,
   "snapshot-health-hot": healthHotJson as PanelSnapshot,
   "snapshot-health-long": healthLongJson as PanelSnapshot,
+  "snapshot-apps-cpu": appsCpuJson as PanelSnapshot,
 };
 
 /** Captures `listen` handlers so tests can emit Rust events. */

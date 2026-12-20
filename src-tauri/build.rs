@@ -9,6 +9,7 @@ fn main() {
             "get_locale",
             "get_snapshot",
             "open_system_settings",
+            "get_app_icons",
         ]));
     tauri_build::try_build(attributes).expect("failed to run tauri-build");
 }

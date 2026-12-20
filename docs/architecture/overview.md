@@ -25,7 +25,8 @@ Pacebar, whose polling lives in JavaScript (see
 breathbar/
 ├── src/                      # React (panel + settings windows)
 │   ├── main.tsx              # picks root component by window label
-│   ├── app/                  # panel shell, footer; sections/<section>/ (SPEC-0009)
+│   ├── app/                  # panel shell, footer; sections/<section>/ (SPEC-0009),
+│   │                         #   e.g. sections/top-apps/ (SPEC-0011)
 │   ├── settings-window/
 │   ├── components/ui/        # small design-system primitives
 │   ├── hooks/                # one hook per domain (use-health, use-panel, ...)
@@ -40,7 +41,9 @@ breathbar/
 │   │   ├── lib.rs            # setup, plugin registration, command handler
 │   │   ├── panel.rs          # NSPanel creation, show/hide/toggle (adapted from Pacebar)
 │   │   ├── panel_geometry.rs # pure positioning maths (unit-tested)
-│   │   ├── panel_dto.rs      # PanelSnapshot envelope + panel_dto/{health,apps,storage}.rs (pure)
+│   │   ├── panel_dto.rs      # PanelSnapshot envelope + panel_dto/{health,apps,storage}.rs (pure;
+│   │   │                     #   apps.rs: top-apps rows, orders, processes, SPEC-0011)
+│   │   ├── icons/            # app icons for the panel: get_app_icons, cache, AppKit render (SPEC-0011)
 │   │   ├── panel_feed.rs     # health:update while open, get_snapshot, debug fixture mode
 │   │   ├── tray.rs           # status item: icon, title, tooltip, a11y label
 │   │   ├── dock.rs           # activation policy switching for settings window
@@ -138,6 +141,7 @@ Initial command surface:
 | Command | Purpose |
 | --- | --- |
 | `get_snapshot` | `PanelSnapshot \| null`: `{ seq, atUnix, health, apps, storage }` from the shown (forced or real) report; `null` before the first report. Fetched on `panel:will-show`; `health:update` carries the same type — M3 (SPEC-0009) |
+| `get_app_icons { keys }` | Icons of the panel's app rows as 40 px PNG `data:` URLs, rendered on the main thread from Rust's own snapshot (no path from JS), cached; ≤ 16 keys — M3 (SPEC-0011) |
 | `get_locale` | The launch locale Rust picked (`"pt-BR"` or `"en"`), so panel and tooltip agree — M1 (SPEC-0006) |
 | `hide_panel` | Hide the panel (Esc) — M0 |
 | `set_panel_height { height }` | Panel height follows content; Rust clamps and keeps the top edge — M0 |

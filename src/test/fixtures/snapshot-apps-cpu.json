@@ -1,0 +1,564 @@
+{
+  "seq": 50,
+  "atUnix": 1797757200,
+  "health": {
+    "verdict": "strained",
+    "sinceUnix": 1797757000,
+    "reasons": [
+      {
+        "kind": "cpuBusy",
+        "severity": "strained",
+        "dimension": "cpu",
+        "sinceUnix": 1797757000,
+        "temporary": false,
+        "value": null,
+        "byRealFree": false,
+        "appKey": null,
+        "culprits": [
+          {
+            "key": "exe:/usr/bin/yes",
+            "name": "yes",
+            "memoryBytes": 1048576,
+            "cpuPct": 50.0,
+            "cause": null
+          }
+        ]
+      }
+    ]
+  },
+  "apps": {
+    "status": "ready",
+    "rows": [
+      {
+        "key": "com.google.chrome",
+        "name": "Google Chrome",
+        "memoryBytes": 35357982720,
+        "cpuPct": 5.0,
+        "hasIcon": true,
+        "processCount": 120,
+        "processes": [
+          {
+            "pid": 2000,
+            "name": "Google Chrome",
+            "memoryBytes": 419430400,
+            "cpuPct": 0.0
+          },
+          {
+            "pid": 2001,
+            "name": "Google Chrome Helper (GPU)",
+            "memoryBytes": 417333248,
+            "cpuPct": 0.0
+          },
+          {
+            "pid": 2002,
+            "name": "Google Chrome Helper (Renderer)",
+            "memoryBytes": 415236096,
+            "cpuPct": 0.0
+          },
+          {
+            "pid": 2003,
+            "name": "Google Chrome Helper (Renderer)",
+            "memoryBytes": 413138944,
+            "cpuPct": 0.0
+          },
+          {
+            "pid": 2004,
+            "name": "Google Chrome Helper (Renderer)",
+            "memoryBytes": 411041792,
+            "cpuPct": 0.0
+          },
+          {
+            "pid": 2005,
+            "name": "Google Chrome Helper (Renderer)",
+            "memoryBytes": 408944640,
+            "cpuPct": 0.0
+          },
+          {
+            "pid": 2006,
+            "name": "Google Chrome Helper (Renderer)",
+            "memoryBytes": 406847488,
+            "cpuPct": 0.0
+          },
+          {
+            "pid": 2007,
+            "name": "Google Chrome Helper (Renderer)",
+            "memoryBytes": 404750336,
+            "cpuPct": 0.0
+          },
+          {
+            "pid": 2008,
+            "name": "Google Chrome Helper (Renderer)",
+            "memoryBytes": 402653184,
+            "cpuPct": 0.0
+          },
+          {
+            "pid": 2009,
+            "name": "Google Chrome Helper (Renderer)",
+            "memoryBytes": 400556032,
+            "cpuPct": 0.0
+          },
+          {
+            "pid": 2110,
+            "name": "Google Chrome Helper (Renderer)",
+            "memoryBytes": 188743680,
+            "cpuPct": 0.5
+          },
+          {
+            "pid": 2111,
+            "name": "Google Chrome Helper (Renderer)",
+            "memoryBytes": 186646528,
+            "cpuPct": 0.5
+          },
+          {
+            "pid": 2112,
+            "name": "Google Chrome Helper (Renderer)",
+            "memoryBytes": 184549376,
+            "cpuPct": 0.5
+          },
+          {
+            "pid": 2113,
+            "name": "Google Chrome Helper (Renderer)",
+            "memoryBytes": 182452224,
+            "cpuPct": 0.5
+          },
+          {
+            "pid": 2114,
+            "name": "Google Chrome Helper (Renderer)",
+            "memoryBytes": 180355072,
+            "cpuPct": 0.5
+          },
+          {
+            "pid": 2115,
+            "name": "Google Chrome Helper (Renderer)",
+            "memoryBytes": 178257920,
+            "cpuPct": 0.5
+          },
+          {
+            "pid": 2116,
+            "name": "Google Chrome Helper (Renderer)",
+            "memoryBytes": 176160768,
+            "cpuPct": 0.5
+          },
+          {
+            "pid": 2117,
+            "name": "Google Chrome Helper (Renderer)",
+            "memoryBytes": 174063616,
+            "cpuPct": 0.5
+          },
+          {
+            "pid": 2118,
+            "name": "Google Chrome Helper (Renderer)",
+            "memoryBytes": 171966464,
+            "cpuPct": 0.5
+          },
+          {
+            "pid": 2119,
+            "name": "Google Chrome Helper (Renderer)",
+            "memoryBytes": 169869312,
+            "cpuPct": 0.5
+          }
+        ]
+      },
+      {
+        "key": "com.example.dockerdesktop",
+        "name": "Docker Desktop",
+        "memoryBytes": 3145728000,
+        "cpuPct": 12.5,
+        "hasIcon": true,
+        "processCount": 1,
+        "processes": [
+          {
+            "pid": 3000,
+            "name": "Docker Desktop",
+            "memoryBytes": 3145728000,
+            "cpuPct": 12.5
+          }
+        ]
+      },
+      {
+        "key": "com.example.slack",
+        "name": "Slack",
+        "memoryBytes": 2998927360,
+        "cpuPct": 2.25,
+        "hasIcon": true,
+        "processCount": 1,
+        "processes": [
+          {
+            "pid": 3001,
+            "name": "Slack",
+            "memoryBytes": 2998927360,
+            "cpuPct": 2.25
+          }
+        ]
+      },
+      {
+        "key": "com.example.visualstudiocode",
+        "name": "Visual Studio Code",
+        "memoryBytes": 2852126720,
+        "cpuPct": 1.5,
+        "hasIcon": true,
+        "processCount": 1,
+        "processes": [
+          {
+            "pid": 3002,
+            "name": "Visual Studio Code",
+            "memoryBytes": 2852126720,
+            "cpuPct": 1.5
+          }
+        ]
+      },
+      {
+        "key": "com.example.spotify",
+        "name": "Spotify",
+        "memoryBytes": 2705326080,
+        "cpuPct": 0.75,
+        "hasIcon": true,
+        "processCount": 1,
+        "processes": [
+          {
+            "pid": 3003,
+            "name": "Spotify",
+            "memoryBytes": 2705326080,
+            "cpuPct": 0.75
+          }
+        ]
+      },
+      {
+        "key": "com.example.mail",
+        "name": "Mail",
+        "memoryBytes": 2558525440,
+        "cpuPct": 0.25,
+        "hasIcon": true,
+        "processCount": 1,
+        "processes": [
+          {
+            "pid": 3004,
+            "name": "Mail",
+            "memoryBytes": 2558525440,
+            "cpuPct": 0.25
+          }
+        ]
+      },
+      {
+        "key": "com.example.notes",
+        "name": "Notes",
+        "memoryBytes": 2411724800,
+        "cpuPct": 12.5,
+        "hasIcon": true,
+        "processCount": 1,
+        "processes": [
+          {
+            "pid": 3005,
+            "name": "Notes",
+            "memoryBytes": 2411724800,
+            "cpuPct": 12.5
+          }
+        ]
+      },
+      {
+        "key": "com.example.figma",
+        "name": "Figma",
+        "memoryBytes": 2264924160,
+        "cpuPct": 2.25,
+        "hasIcon": true,
+        "processCount": 1,
+        "processes": [
+          {
+            "pid": 3006,
+            "name": "Figma",
+            "memoryBytes": 2264924160,
+            "cpuPct": 2.25
+          }
+        ]
+      },
+      {
+        "key": "com.example.zoom",
+        "name": "Zoom",
+        "memoryBytes": 2118123520,
+        "cpuPct": 1.5,
+        "hasIcon": true,
+        "processCount": 1,
+        "processes": [
+          {
+            "pid": 3007,
+            "name": "Zoom",
+            "memoryBytes": 2118123520,
+            "cpuPct": 1.5
+          }
+        ]
+      },
+      {
+        "key": "com.example.finder",
+        "name": "Finder",
+        "memoryBytes": 1971322880,
+        "cpuPct": 0.75,
+        "hasIcon": true,
+        "processCount": 1,
+        "processes": [
+          {
+            "pid": 3008,
+            "name": "Finder",
+            "memoryBytes": 1971322880,
+            "cpuPct": 0.75
+          }
+        ]
+      },
+      {
+        "key": "com.example.messages",
+        "name": "Messages",
+        "memoryBytes": 1824522240,
+        "cpuPct": 0.25,
+        "hasIcon": true,
+        "processCount": 1,
+        "processes": [
+          {
+            "pid": 3009,
+            "name": "Messages",
+            "memoryBytes": 1824522240,
+            "cpuPct": 0.25
+          }
+        ]
+      },
+      {
+        "key": "com.example.calendar",
+        "name": "Calendar",
+        "memoryBytes": 1677721600,
+        "cpuPct": 0.0,
+        "hasIcon": true,
+        "processCount": 1,
+        "processes": [
+          {
+            "pid": 3010,
+            "name": "Calendar",
+            "memoryBytes": 1677721600,
+            "cpuPct": 0.0
+          }
+        ]
+      },
+      {
+        "key": "com.example.preview",
+        "name": "Preview",
+        "memoryBytes": 1530920960,
+        "cpuPct": 0.0,
+        "hasIcon": true,
+        "processCount": 1,
+        "processes": [
+          {
+            "pid": 3011,
+            "name": "Preview",
+            "memoryBytes": 1530920960,
+            "cpuPct": 0.0
+          }
+        ]
+      },
+      {
+        "key": "com.example.music",
+        "name": "Music",
+        "memoryBytes": 1384120320,
+        "cpuPct": 0.0,
+        "hasIcon": true,
+        "processCount": 1,
+        "processes": [
+          {
+            "pid": 3012,
+            "name": "Music",
+            "memoryBytes": 1384120320,
+            "cpuPct": 0.0
+          }
+        ]
+      },
+      {
+        "key": "com.example.photos",
+        "name": "Photos",
+        "memoryBytes": 1237319680,
+        "cpuPct": 0.0,
+        "hasIcon": true,
+        "processCount": 1,
+        "processes": [
+          {
+            "pid": 3013,
+            "name": "Photos",
+            "memoryBytes": 1237319680,
+            "cpuPct": 0.0
+          }
+        ]
+      },
+      {
+        "key": "com.example.notion",
+        "name": "Notion",
+        "memoryBytes": 1090519040,
+        "cpuPct": 0.0,
+        "hasIcon": true,
+        "processCount": 1,
+        "processes": [
+          {
+            "pid": 3014,
+            "name": "Notion",
+            "memoryBytes": 1090519040,
+            "cpuPct": 0.0
+          }
+        ]
+      },
+      {
+        "key": "com.example.obsidian",
+        "name": "Obsidian",
+        "memoryBytes": 943718400,
+        "cpuPct": 0.0,
+        "hasIcon": true,
+        "processCount": 1,
+        "processes": [
+          {
+            "pid": 3015,
+            "name": "Obsidian",
+            "memoryBytes": 943718400,
+            "cpuPct": 0.0
+          }
+        ]
+      },
+      {
+        "key": "com.example.postman",
+        "name": "Postman",
+        "memoryBytes": 796917760,
+        "cpuPct": 0.0,
+        "hasIcon": true,
+        "processCount": 1,
+        "processes": [
+          {
+            "pid": 3016,
+            "name": "Postman",
+            "memoryBytes": 796917760,
+            "cpuPct": 0.0
+          }
+        ]
+      },
+      {
+        "key": "com.example.telegram",
+        "name": "Telegram",
+        "memoryBytes": 650117120,
+        "cpuPct": 0.0,
+        "hasIcon": true,
+        "processCount": 1,
+        "processes": [
+          {
+            "pid": 3017,
+            "name": "Telegram",
+            "memoryBytes": 650117120,
+            "cpuPct": 0.0
+          }
+        ]
+      },
+      {
+        "key": "com.example.terminal",
+        "name": "Terminal",
+        "memoryBytes": 503316480,
+        "cpuPct": 0.0,
+        "hasIcon": true,
+        "processCount": 1,
+        "processes": [
+          {
+            "pid": 3018,
+            "name": "Terminal",
+            "memoryBytes": 503316480,
+            "cpuPct": 0.0
+          }
+        ]
+      },
+      {
+        "key": "exe:/usr/bin/yes",
+        "name": "yes",
+        "memoryBytes": 1048576,
+        "cpuPct": 50.0,
+        "hasIcon": false,
+        "processCount": 5,
+        "processes": [
+          {
+            "pid": 4000,
+            "name": "yes",
+            "memoryBytes": 209716,
+            "cpuPct": 10.0
+          },
+          {
+            "pid": 4001,
+            "name": "yes",
+            "memoryBytes": 209715,
+            "cpuPct": 10.0
+          },
+          {
+            "pid": 4002,
+            "name": "yes",
+            "memoryBytes": 209715,
+            "cpuPct": 10.0
+          },
+          {
+            "pid": 4003,
+            "name": "yes",
+            "memoryBytes": 209715,
+            "cpuPct": 10.0
+          },
+          {
+            "pid": 4004,
+            "name": "yes",
+            "memoryBytes": 209715,
+            "cpuPct": 10.0
+          }
+        ]
+      }
+    ],
+    "systemBucketBytes": 0,
+    "memoryOrder": [
+      "com.google.chrome",
+      "com.example.dockerdesktop",
+      "com.example.slack",
+      "com.example.visualstudiocode",
+      "com.example.spotify",
+      "com.example.mail",
+      "com.example.notes",
+      "com.example.figma",
+      "com.example.zoom",
+      "com.example.finder",
+      "com.example.messages",
+      "com.example.calendar",
+      "com.example.preview",
+      "com.example.music",
+      "com.example.photos",
+      "com.example.notion",
+      "com.example.obsidian",
+      "com.example.postman",
+      "com.example.telegram",
+      "com.example.terminal"
+    ],
+    "cpuOrder": [
+      "exe:/usr/bin/yes",
+      "com.example.dockerdesktop",
+      "com.example.notes",
+      "com.google.chrome",
+      "com.example.slack",
+      "com.example.figma",
+      "com.example.visualstudiocode",
+      "com.example.zoom",
+      "com.example.spotify",
+      "com.example.finder",
+      "com.example.mail",
+      "com.example.messages",
+      "com.example.calendar",
+      "com.example.preview",
+      "com.example.music",
+      "com.example.photos",
+      "com.example.notion",
+      "com.example.obsidian",
+      "com.example.postman",
+      "com.example.telegram"
+    ],
+    "appCount": 41,
+    "totalMemoryBytes": 72172437504,
+    "totalCpuPct": 92.5,
+    "systemBucketCpuPct": 9.75,
+    "ramBytes": 17179869184
+  },
+  "storage": {
+    "capacity": 494384795648,
+    "available": 120000000000,
+    "realFree": 110000000000,
+    "forecastDays": null
+  }
+}
