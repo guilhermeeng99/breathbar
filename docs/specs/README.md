@@ -19,3 +19,8 @@ milestone are listed in the [roadmap](../roadmap.md).
 | [SPEC-0011](SPEC-0011-top-apps.md) | Top apps | M3 | Approved |
 | [SPEC-0012](SPEC-0012-storage-summary.md) | Storage summary | M3 | Approved |
 | [SPEC-0013](SPEC-0013-settings-window.md) | Settings window v1 | M3 | Approved |
+| [SPEC-0014](SPEC-0014-quit-and-force-quit.md) | Quit and force quit | M4 | Approved |
+| [SPEC-0015](SPEC-0015-notifications.md) | Notifications | M4 | Approved |
+| [SPEC-0016](SPEC-0016-launch-at-login-and-onboarding.md) | Launch at login and onboarding | M4 | Approved |
+| [SPEC-0017](SPEC-0017-display-modes-c-and-d.md) | Display modes C and D | M4 | Approved |
+| [SPEC-0024](SPEC-0024-self-signed-identity.md) | Self-signed code-signing identity | M4 | Approved |
