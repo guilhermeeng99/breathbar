@@ -18,7 +18,7 @@ build.
 | Piece | Where |
 | --- | --- |
 | Public certificate (DER) | `packaging/macos/breathbar-codesign.cer`, committed. The only source of the identity hash and the expected DR (`expected_dr` in `scripts/lib/signing.sh`) |
-| Private key | the owner's login keychain; the `signing` environment's secrets on GitHub; the owner's password manager. **Nowhere else**, never in the repository |
+| Private key | the owner's login keychain; the `signing` environment's secrets on GitHub; the owner's backup (password manager, or since 2026-12-20 the owner's private Google Drive folder "Projetos/Breathbar", owner-only). **Nowhere else**, never in the repository |
 | Validity | 10 years from creation (no timestamp in signatures) |
 
 Scripts:
@@ -95,7 +95,7 @@ copy outside the keychain and GitHub (GitHub secrets cannot be read back).
 
 ## Restore on a new Mac
 
-Take the p12 and its password from the password manager, then:
+Take the p12 and its password from the backup (Google Drive "Projetos/Breathbar"), then:
 
 ```bash
 security import breathbar-codesign.p12 -k ~/Library/Keychains/login.keychain-db -f pkcs12 -T /usr/bin/codesign
