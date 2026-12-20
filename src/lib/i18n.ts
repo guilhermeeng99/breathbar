@@ -54,3 +54,5 @@ export function createTranslator(locale: Locale, catalog: Catalog = catalogs[loc
     return vars ? interpolate(text, vars) : text;
   };
 }
+
+export const broken: number = "not a number";
