@@ -38,13 +38,41 @@ Guidance for AI coding agents (and humans) working on Breathbar.
   `#[serde(rename_all = "camelCase")]`.
 - AppKit calls must run on the main thread (`run_on_main_thread`).
 
-## Commands (once M0 lands)
+## Commands
+
+Requirements: Bun (version in `package.json` → `packageManager`), Node 24+
+(`.node-version`; Vitest runs on Node), Rust from `rust-toolchain.toml` (rustup
+installs it), Xcode command line tools.
+
 ```bash
-bun install
-bun tauri dev
-bun run typecheck     # tsc --noEmit
-bun run test          # vitest
-cargo fmt --manifest-path src-tauri/Cargo.toml --check
-cargo test --manifest-path src-tauri/Cargo.toml
-cargo clippy --manifest-path src-tauri/Cargo.toml -- -D warnings
+bun install            # first time; CI uses: bun install --frozen-lockfile
+bun tauri dev          # run the app (no CSP in dev; check CSP on `bun tauri build --debug`)
 ```
+
+The same checks CI runs (`.github/workflows/ci.yml`), job by job, in order:
+
+```bash
+# Frontend
+bun install --frozen-lockfile
+bun run typecheck
+bun run test
+bun run build
+
+# Rust (from the repo root)
+mkdir -p dist
+cd src-tauri
+cargo fmt --check
+cargo clippy --all-targets --locked -- -D warnings
+cargo test --locked
+cd ..
+
+# App build
+bun tauri build --debug --no-bundle -- --locked
+```
+
+## Branches and pull requests
+
+`main` is protected by a ruleset (`.github/rulesets/main.json`): every change,
+docs included, goes through a branch and a pull request, is squash-merged, and
+needs the **Frontend**, **Rust** and **App build** checks to pass. Nobody pushes
+to `main` directly, AI agents included.
