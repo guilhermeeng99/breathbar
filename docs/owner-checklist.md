@@ -10,10 +10,11 @@ Every spec is implemented and merged (2026-12-20); Breathbar is
 feature-complete for v1.0. What is left is below, in this order. Each step
 links to its detailed section; the boxes live there, not here.
 
-1. **Signing identity** (SPEC-0024): `scripts/create-signing-identity.sh
-   --set-github-secrets`, back it up, leave `packaging/macos/breathbar-codesign.cer`
-   in the working tree and tell the agent. It commits the certificate and sets
-   `CERT_SHA1` in `scripts/install.sh` (and the README "verify" lines).
+1. **Signing identity** (SPEC-0024): **done 2026-12-20** (SHA-1
+   `837aebe81bc46485be5924fcbf434da4593345fa`, expires 2036-12-17). The agent
+   committed the certificate and set `CERT_SHA1` and the README "verify" lines.
+   Left for you: the password-manager backup, then delete
+   `~/Breathbar-signing-20261220/` (AC-12), and the AC-10 launch check.
    → [SPEC-0024](#spec-0024-about-5-minutes)
 2. **Updater key** (SPEC-0021): with your admin `gh` account,
    `scripts/create-updater-key.sh --set-github-secrets`, back it up, tell the
@@ -704,20 +705,24 @@ Needed for the M4 checks and the v1.0 release. Runbook:
 
 ### SPEC-0024, about 5 minutes
 
-- [ ] From the repository root with the screen unlocked, run `scripts/create-signing-identity.sh --set-github-secrets`
+- [x] From the repository root with the screen unlocked, run `scripts/create-signing-identity.sh --set-github-secrets`
       (or without the flag, see the third item). About 3 minutes; answer
       **Always Allow** if the keychain asks (AC-8).
 - [ ] Store `breathbar-codesign.p12` and `p12-password.txt` in your password
       manager (one entry, "Breathbar code signing"), then delete the output
       folder `~/Breathbar-signing-YYYYMMDD/`. The script prints the paths
       (AC-12).
-- [ ] Create the `signing` environment on GitHub (branch policy: `main` only)
+- [x] Create the `signing` environment on GitHub (branch policy: `main` only)
       and upload the two secrets into it: `--set-github-secrets` on the same
       run, or the `gh` commands the script prints, environment first (AC-13).
-- [ ] Leave `packaging/macos/breathbar-codesign.cer` in the working tree and tell
+- [x] Leave `packaging/macos/breathbar-codesign.cer` in the working tree and tell
       the agent; it commits the public certificate, runs AC-8…AC-11 and AC-13,
       and sets `CERT_SHA1` in `scripts/install.sh` with the README "verify"
-      lines (SPEC-0023).
+      lines (SPEC-0023). Done 2026-12-20: AC-8, AC-9, AC-13 pass (SPEC-0024 §7).
+- [ ] **AC-10:** copy the signed release bundle from `scripts/sign-local.sh`
+      to `/Applications`, open it (Open Anyway once), check the tray icon and
+      panel, and that the log shows `sampler: sample` and a process snapshot
+      with footprints (hardened runtime breaks nothing).
 
 ## Release (SPEC-0021..0023, M6) — only you tag and publish
 

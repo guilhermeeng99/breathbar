@@ -161,10 +161,10 @@ instalado (use `~/Applications/Breathbar.app` se instalou com
 codesign -d -r- /Applications/Breathbar.app
 ```
 
-<!-- Aparece quando packaging/macos/breathbar-codesign.cer for commitado (SPEC-0024); check-install-script.sh mantém igual ao CERT_SHA1 do install.sh.
-A saída precisa terminar com `certificate root = H"<CERT_SHA1>"` (o SHA-1 do
-certificado do projeto, [`packaging/macos/breathbar-codesign.cer`](packaging/macos/breathbar-codesign.cer)).
--->
+A saída precisa terminar com
+`certificate root = H"837aebe81bc46485be5924fcbf434da4593345fa"`
+(o SHA-1 do certificado do projeto,
+[`packaging/macos/breathbar-codesign.cer`](packaging/macos/breathbar-codesign.cer)).
 
 <a id="uninstall"></a>
 ## Desinstalar
