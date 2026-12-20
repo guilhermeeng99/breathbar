@@ -18,6 +18,8 @@ src-tauri/gen/
 *.keychain-db
 # Signing identity backup folder (SPEC-0024); never inside the repo
 Breathbar-signing-*/
+# Updater key backup folder (SPEC-0021); never inside the repo
+Breathbar-updater-*/
 
 # Logs and coverage
 *.log

@@ -19,6 +19,7 @@ Start here. Everything is written before it is built
 - [Roadmap](roadmap.md) — milestones M0–M6, exit criteria, open questions
 - [Spec-driven development](process/spec-driven-development.md) — how we work
 - [Code signing](process/code-signing.md) — the self-signed identity: create, back up, restore, CI, rotate
+- [Releasing](process/releasing.md) — bump, tag, draft check, publish; the updater key; dry runs
 - [Specs](specs/README.md) — one per unit of work
 - [Devlog](devlog/README.md) — steps, problems and solutions
 - [Owner checklist](owner-checklist.md) — checks and decisions waiting for the owner

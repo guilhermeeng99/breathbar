@@ -182,9 +182,10 @@ Exit criteria:
 ## M6 — First public release → **v1.0.0**
 
 Specs:
-- `SPEC-0021` Release workflow: tag-driven CI, aarch64 DMG + zip signed with the
-  project certificate, SHA-256 checksums, `latest.json`, version-sync check. No
-  notarization.
+- [`SPEC-0021`](specs/SPEC-0021-release-workflow.md) Release workflow:
+  tag-driven CI, aarch64 DMG + zip signed with the project certificate, SHA-256
+  checksums, `latest.json`, version-sync check. No notarization (runbook:
+  [releasing](process/releasing.md)) — implemented (owner step pending)
 - `SPEC-0022` In-app updater (minisign)
 - `SPEC-0023` Install guide (pt-BR + English) with screenshots of the "Open
   Anyway" step, one-line terminal install script, optional Homebrew tap (Q4)
