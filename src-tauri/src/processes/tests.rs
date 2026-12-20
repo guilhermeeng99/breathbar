@@ -4,7 +4,9 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 
-use super::group::{BundleLookup, BundleMeta, Footprint, GroupTotals, RawProc, Responsible, group};
+use super::group::{
+    BundleLookup, BundleMeta, Footprint, GroupTotals, RawProc, Responsible, ancestors, group,
+};
 use super::{AppUsage, ProcessSnapshot};
 
 const CHROME: &str = "/Applications/Google Chrome.app";
@@ -139,8 +141,13 @@ fn the_parent_walk_stops_on_a_cycle_and_after_32_hops() {
     let mut b = proc_(301, "/usr/bin/b", Responsible::Unknown);
     a.ppid = Some(301);
     b.ppid = Some(300);
-    let (apps, _) = run(&[a, b]);
+    let pair = [a, b];
+    let (apps, _) = run(&pair);
     assert_eq!(row_of(&apps, 300).key, "exe:/usr/bin/a");
+    // The walk visits 301 once, then stops at the repeated 300.
+    let by_pid: HashMap<i32, &RawProc> = pair.iter().map(|p| (p.pid, p)).collect();
+    let visited: Vec<i32> = ancestors(&by_pid, &pair[0]).map(|p| p.pid).collect();
+    assert_eq!(visited, vec![301]);
 
     // A chain 400 → 401 → … → 440, where only 440 is inside an app: 40 hops away.
     let mut chain: Vec<RawProc> = (400..440)
@@ -157,8 +164,10 @@ fn the_parent_walk_stops_on_a_cycle_and_after_32_hops() {
     ));
     let (apps, _) = run(&chain);
     assert_eq!(row_of(&apps, 400).key, "exe:/usr/bin/x");
-    // 439 is one hop away.
+    // 439 is one hop away, 408 exactly 32, 407 is 33.
     assert_eq!(row_of(&apps, 439).key, "com.google.chrome");
+    assert_eq!(row_of(&apps, 408).key, "com.google.chrome");
+    assert_eq!(row_of(&apps, 407).key, "exe:/usr/bin/x");
 }
 
 #[test]

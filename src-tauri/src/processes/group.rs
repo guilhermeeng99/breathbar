@@ -99,17 +99,7 @@ impl Ctx<'_> {
 
     /// The parent-chain fallback: the first ancestor with an `outermost_app`.
     fn walk(&self, p: &RawProc) -> Option<PathBuf> {
-        let mut seen = HashSet::from([p.pid]);
-        let mut next = p.ppid;
-        for _ in 0..MAX_PPID_HOPS {
-            let pid = next.filter(|&pid| pid > 1 && seen.insert(pid))?;
-            let ancestor = self.by_pid.get(&pid)?;
-            if let Some(app) = ancestor.path.as_deref().and_then(outermost_app) {
-                return Some(app);
-            }
-            next = ancestor.ppid;
-        }
-        None
+        ancestors(&self.by_pid, p).find_map(|a| a.path.as_deref().and_then(outermost_app))
     }
 
     fn app_row(&mut self, bundle: PathBuf) -> Row {
@@ -233,6 +223,23 @@ pub fn group(
     apps.sort_by(by_memory);
     totals.system_bucket_bytes = used_bytes.saturating_sub(totals.readable_bytes);
     (apps, totals)
+}
+
+/// The parent chain of `p`, nearest first: at most `MAX_PPID_HOPS` ancestors,
+/// stopping at launchd (pid 1), an unknown pid or the first repeated pid.
+pub fn ancestors<'a>(
+    by_pid: &HashMap<i32, &'a RawProc>,
+    p: &RawProc,
+) -> impl Iterator<Item = &'a RawProc> {
+    let mut seen = HashSet::from([p.pid]);
+    let mut next = p.ppid;
+    std::iter::from_fn(move || {
+        let pid = next.filter(|&pid| pid > 1 && seen.insert(pid))?;
+        let ancestor = *by_pid.get(&pid)?;
+        next = ancestor.ppid;
+        Some(ancestor)
+    })
+    .take(MAX_PPID_HOPS)
 }
 
 /// Memory desc, then CPU desc, then key asc: a total order (SPEC-0006 dedupe).

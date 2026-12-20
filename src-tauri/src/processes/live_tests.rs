@@ -130,6 +130,34 @@ fn busy_child_cpu() {
     assert!(stopped < 1.0, "stopped raw {stopped}");
 }
 
+/// AC-5 (exec): a pid first seen before its `exec` gets its new path on the
+/// next refresh; exec keeps the pid and start time.
+#[test]
+#[ignore = "agent check: spawns `sh` that execs `/bin/sleep` (~1.5 s)"]
+fn exec_updates_the_cached_path() {
+    let mut child = Command::new("/bin/sh")
+        .args(["-c", "sleep 0.5; exec /bin/sleep 5"])
+        .spawn()
+        .expect("spawn sh");
+    let pid = child.id() as i32;
+    let used = used_bytes();
+    let mut sampler = ProcessSampler::new().expect("sampler");
+    let path_of = |s: &ProcessSampler| s.pid_meta.get(&pid).and_then(|m| m.path.clone());
+    let start_of = |s: &ProcessSampler| s.pid_meta.get(&pid).map(|m| m.start);
+    let before = path_of(&sampler);
+    let start_before = start_of(&sampler);
+    refresh_after(&mut sampler, Duration::from_millis(1000), used);
+    let after = path_of(&sampler);
+    let start_after = start_of(&sampler);
+    let _ = child.kill();
+    let _ = child.wait();
+    println!("exec: before={before:?} after={after:?}");
+    assert!(before.is_some(), "the shell was enumerated before its exec");
+    assert_ne!(before.as_deref(), Some(std::path::Path::new("/bin/sleep")));
+    assert_eq!(start_before, start_after, "exec keeps the start time");
+    assert_eq!(after.as_deref(), Some(std::path::Path::new("/bin/sleep")));
+}
+
 /// AC-11: CPU time per refresh from `getrusage(RUSAGE_SELF)` deltas.
 #[test]
 #[ignore = "agent check: ~20 s"]

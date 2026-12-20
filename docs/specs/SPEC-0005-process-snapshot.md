@@ -215,10 +215,16 @@ were checked with `cargo tree`.
    libc declares the buffer as `*mut rusage_info_t`, and `rusage_info_t` is itself
    `*mut c_void`. So the call passes `ri.as_mut_ptr().cast()` on a
    `MaybeUninit::<rusage_info_v4>::zeroed()`, as in metrics-collection.md.
-4. **Per-pid metadata**, once per `(pid, start_time)` (sysinfo `start_time()`), then
-   cached:
-   - `path`: `proc_pidpath` into a `PROC_PIDPATHINFO_MAXSIZE` (4096) buffer;
-   - `responsible`: the SPI (below).
+4. **Per-pid metadata**, created once per `(pid, start_time)` (sysinfo
+   `start_time()`), then cached:
+   - `path`: `proc_pidpath` into a `PROC_PIDPATHINFO_MAXSIZE` (4096) buffer.
+     It is **re-read on every refresh** for a pid whose footprint is `Read`:
+     `exec` replaces the image but keeps both the pid and the start time
+     (xpcproxy before it execs the service, `#!/usr/bin/env` and pyenv/nvm shims,
+     `exec "$@"` launchers, the fork-to-exec gap). A path cached from before the
+     exec would keep the process under the wrong key for its whole life.
+     sysinfo's `name()` cannot detect the exec: it is only filled while empty.
+   - `responsible`: the SPI (below). Cached: exec does not change it.
 
    The cache is pruned to the live pids after each refresh. A reused pid has a new
    start time, so it gets fresh metadata.
@@ -543,7 +549,7 @@ processes, release build, experiment in the scratchpad):
 | First `refresh_processes_specifics` (cold) | 8–12 ms |
 | Steady-state `refresh_processes_specifics(nothing().with_cpu())` | 19.5–21.9 ms |
 | `proc_pid_rusage` × 713 | 1.6–2.1 ms |
-| `proc_pidpath` + responsible pid × 713 (cold only; cached after) | 3.1–4.9 ms |
+| `proc_pidpath` + responsible pid × 713 (cold; after that only `proc_pidpath` for readable pids, about half) | 3.1–4.9 ms |
 | `NSBundle` name lookup (cold, per bundle; cached after) | 1–8 ms |
 
 - **Where the time goes.** sysinfo dominates. Its `update_process` calls
@@ -966,6 +972,28 @@ Checks run from the worktree root: `bun install --frozen-lockfile`,
     rayon, no disk/network/GPU code). `objc2-foundation` gains the `NSBundle`
     feature (app names off the main thread). `libc` was already a direct
     dependency (SPEC-0004).
+  - Code review fixes (2026-12-20):
+    - `collect()` re-reads `proc_pidpath` for every cached pid whose footprint is
+      `Read`, so a process first seen before its `exec` moves to the right row on
+      the next refresh (§3.3 step 4). New ignored live test
+      `exec_updates_the_cached_path`: spawns `sh -c 'sleep 0.5; exec /bin/sleep 5'`,
+      primes (path `/bin/bash`, macOS's `/bin/sh` shim execs it), refreshes after
+      1 s and asserts the same start time and path `/bin/sleep`. AC-11 re-run
+      afterwards: 829 processes, steady median 27.6 ms, max 32.1 ms (budget 35),
+      cold 69.3 ms, with other builds running on the machine.
+    - `FakeProcs` returns queued `Option<ProcessSnapshot>` values; new worker test
+      `a_refused_refresh_keeps_the_previous_snapshot` (`[Some, None]`) asserts that
+      `AppState.processes` holds the first snapshot before each publish and in
+      both published states.
+    - `hosts.rs`: the AC-2 test checks `DEV_HOSTS` against a separate copy of the
+      §3.5 table (same length, each id present), so a dropped or misspelled id
+      fails.
+    - `group.rs`: the parent walk is now `ancestors()` (an iterator, same rules)
+      plus `find_map`. The AC-3 cycle case asserts that the walk visits 301 once
+      and stops; the chain case pins the 32-hop bound (pid 408, 32 hops from the
+      app, is in Chrome's row; pid 407, 33 hops, is not).
+    - Each new test was checked to fail with its fix reverted. `cargo test
+      --locked`: 113 passed, 8 ignored.
 - **Problems → solutions:** see the
   [devlog](../devlog/2026-12-20-spec-0005-processes.md).
 - **Follow-ups:**
@@ -983,3 +1011,4 @@ Checks run from the worktree root: `bun install --frozen-lockfile`,
 | 2026-12-20 | Revised after independent review: CPU % from `accumulated_cpu_time()` deltas instead of sysinfo's stale `cpu_usage()` (finding 1); scheduling contract with SPEC-0004 (prime, first `Processes` ≥ prime + 250 ms, `Fast` before `Processes`, which `used_bytes`) (finding 0, D7); `com.anthropic.claude-code` added to the dev hosts (finding 2); terminal/IDE exception refined: inside another `.app` → that app by the main-bundle rule (which now climbs out of helper bundles), in no `.app` → own row, exact XPC rule (finding 3, D9); namespaced keys `own:`/`exe:`/`bundle:`/`name:` (finding 4); `Clone, Debug` derives, no `Arc` (finding 5); AC-9 made mechanical and Automation-free (finding 6); AC-13 uses `BREATHBAR_FORCE_LEVEL` in a release build and `top -l 121 -s 5` (finding 7, D8, D10); system bucket stated as a lower bound, AC-14 under pressure, flagged for SPEC-0007 (finding 8); doc-update list covers the AND condition and `.with_memory()` (finding 9); `NSBundle` cache documented, names refresh on restart, no cache clearing (finding 10); cadence follows `RenderOutcome.elevate_processes` (D1); AC-6 log check in a debug build (D10) | Independent review of the M1 specs and the central M1 decisions D1–D11 |
 | 2026-12-20 | Cross-spec consistency pass | Terminal/IDE-attributed executables inside another app's bundle now go into that app's normal row (app key, `own_row = false`, merged with the running app); own rows only for executables outside any `.app` (§3.1 key 5, §3.4 step 3, §3.5, AC-3, §6 note for SPEC-0014); exact `processes: refreshed …` debug line (§3.3 step 7); AC-13 binary path `Contents/MacOS/breathbar`; roadmap M1 SPEC-0005 line added to the docs to update (icon cache → SPEC-0011/M3) |
 | 2026-12-20 | Implementation deviations: (1) the AC-4 tests live in `mod.rs` but the AC-3 cases are split across `tests.rs` and `host_tests.rs`, and the ignored live tests (except `dump_footprints`, in `ffi.rs`) in `live_tests.rs`, to keep files under ~400 lines; (2) `Cargo.lock` also gains `ntapi` 0.4.3, sysinfo's Windows-only dependency, which is not compiled on macOS; (3) the XPC rule of §3.4 step 3 is applied to executables inside a `.xpc` bundle, looking one level up at the responsible process; (4) a responsible pid that is not in the enumeration (born mid-refresh) is added as a path-only `Gone` entry, so `group()` keeps the §3.2 signature; (5) `GroupTotals` also carries `readable_bytes`; (6) AC-13 ran at the 30 s cadence because `BREATHBAR_FORCE_LEVEL` comes with SPEC-0006, plus an extra in-process growth test; (7) `ProcessRunner::refresh` returns `Option<ProcessSnapshot>` (SPEC-0004 trait change) | Found while implementing |
+| 2026-12-20 | Code review fixes: §3.3 step 4 re-reads `proc_pidpath` on every refresh of a readable pid (exec keeps pid and start time; the responsible pid stays cached); regression tests for the exec path (ignored live test), the worker keeping the previous snapshot on a refused refresh, the dev-host list against an independent copy of §3.5, and the parent walk's cycle stop and 32-hop bound (§8) | Code review of the SPEC-0005 implementation |

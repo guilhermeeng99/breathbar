@@ -89,7 +89,8 @@ impl fmt::Display for ProcessError {
     }
 }
 
-/// Cached per `(pid, start_time)`; a reused pid has a new start time.
+/// Cached per `(pid, start_time)`; a reused pid has a new start time. `path`
+/// is re-read on every refresh of a readable pid, since exec keeps both.
 struct PidMeta {
     start: u64,
     path: Option<PathBuf>,
@@ -194,6 +195,11 @@ impl ProcessSampler {
                 .and_modify(|m| {
                     if m.start != start {
                         *m = PidMeta::fresh(pid, start, now);
+                    } else if matches!(footprint, Footprint::Read(_)) {
+                        // exec() keeps the pid and start time but swaps the
+                        // image (xpcproxy, shims, `exec "$@"`): re-read the
+                        // path. The responsible pid survives exec, so it stays.
+                        m.path = ffi::pid_path(pid);
                     }
                 })
                 .or_insert_with(|| PidMeta::fresh(pid, start, now));

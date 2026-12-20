@@ -38,9 +38,37 @@ pub fn is_dev_host(bundle_id: &str) -> bool {
 mod tests {
     use super::*;
 
+    /// The §3.5 table, copied independently of `DEV_HOSTS`.
+    const EXPECTED: &[&str] = &[
+        "com.apple.Terminal",
+        "com.googlecode.iterm2",
+        "dev.warp.Warp-Stable",
+        "dev.warp.Warp-Preview",
+        "com.mitchellh.ghostty",
+        "net.kovidgoyal.kitty",
+        "org.alacritty",
+        "com.github.wez.wezterm",
+        "co.zeit.hyper",
+        "org.tabby",
+        "com.microsoft.VSCode",
+        "com.microsoft.VSCodeInsiders",
+        "com.todesktop.230313mzl4w4u92",
+        "com.google.antigravity",
+        "dev.zed.Zed",
+        "dev.zed.Zed-Preview",
+        "com.google.android.studio",
+        "com.anthropic.claude-code",
+    ];
+
     #[test]
     fn every_listed_id_matches_in_any_case() {
-        for id in DEV_HOSTS {
+        assert_eq!(
+            DEV_HOSTS.len(),
+            EXPECTED.len(),
+            "DEV_HOSTS gained or lost an id"
+        );
+        for id in EXPECTED {
+            assert!(DEV_HOSTS.contains(id), "{id} missing or misspelled");
             assert!(is_dev_host(id), "{id}");
             assert!(is_dev_host(&id.to_ascii_lowercase()), "{id} lower");
             assert!(is_dev_host(&id.to_ascii_uppercase()), "{id} upper");
