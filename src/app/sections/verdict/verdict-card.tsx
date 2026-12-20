@@ -17,13 +17,18 @@ const WORD_COLOUR: Record<Level, string> = {
 
 const openStorage = () => openSystemSettings("storage");
 
-/** "Ver o que ocupa o disco" and its failure line (§3.6). */
+/**
+ * "Ver o que ocupa o disco" and its failure line (§3.6). With rows in
+ * SPEC-0020's category list it leads there instead of System Settings.
+ */
 function StorageSuggestion() {
   const t = useT();
   const { trigger, failed } = useOpenTarget(openStorage);
+  const hasRows = usePanelStore((s) => (s.snapshot?.storage?.scan.result?.categories.length ?? 0) > 0);
+  const focusStorage = usePanelStore((s) => s.focusStorage);
   return (
     <>
-      <Button variant="primary" className="mt-2 self-start" onClick={trigger}>
+      <Button variant="primary" className="mt-2 self-start" onClick={hasRows ? focusStorage : trigger}>
         {t("verdict.action.storage")}
       </Button>
       {failed && (

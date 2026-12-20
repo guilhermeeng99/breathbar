@@ -1,17 +1,19 @@
 //! The panel's data (SPEC-0009 §3.1): one `PanelSnapshot` envelope, PURE.
 //! Each section owns one sub-DTO file and extends it additively:
-//! `health` (SPEC-0010), `apps` (SPEC-0011), `storage` (SPEC-0012). The
-//! envelope's five fields are fixed.
+//! `health` (SPEC-0010), `apps` (SPEC-0011), `storage` (SPEC-0012, with
+//! SPEC-0020's `storage_scan`). The envelope's five fields are fixed.
 
 pub mod apps;
 pub mod health;
 pub mod storage;
+pub mod storage_scan;
 
 use serde::{Deserialize, Serialize};
 
 use self::apps::AppsDto;
 use self::health::HealthReportDto;
 use self::storage::StorageDto;
+use self::storage_scan::ScanInput;
 use crate::health::HealthReport;
 use crate::privacy::AccessState;
 use crate::processes::ProcessSnapshot;
@@ -35,7 +37,9 @@ pub struct PanelSnapshot {
 /// Pure. `report` is the shown report (`tray::shown_report`, §3.2);
 /// `processes_unavailable` is `AppState`'s flag (SPEC-0011 §3.3); `quit` the
 /// tracker's phases and the deny context (SPEC-0014 §3.2); `access` the
-/// access state (SPEC-0019 §3.6).
+/// access state (SPEC-0019 §3.6); `scan` the scanner state and the current
+/// access context (SPEC-0020 §3.2).
+#[allow(clippy::too_many_arguments)]
 pub fn build(
     sample: &Sample,
     processes: Option<&ProcessSnapshot>,
@@ -44,13 +48,14 @@ pub fn build(
     seq: u64,
     quit: &QuitInputs,
     access: &AccessState,
+    scan: ScanInput<'_>,
 ) -> PanelSnapshot {
     PanelSnapshot {
         seq,
         at_unix: sample.wall,
         health: HealthReportDto::from_report(report),
         apps: apps::build(sample, processes, processes_unavailable, quit),
-        storage: storage::build(sample.disk.as_ref(), report, access),
+        storage: storage::build(sample.disk.as_ref(), report, access, scan),
     }
 }
 
@@ -66,7 +71,7 @@ impl PanelSnapshot {
 
 /// The fixtures shared with Vitest and the debug fixture mode (§3.4).
 #[cfg(test)]
-pub const FIXTURES: [(&str, &str); 8] = [
+pub const FIXTURES: [(&str, &str); 12] = [
     (
         "snapshot-ok",
         include_str!("../../src/test/fixtures/snapshot-ok.json"),
@@ -99,6 +104,22 @@ pub const FIXTURES: [(&str, &str); 8] = [
         "snapshot-access",
         include_str!("../../src/test/fixtures/snapshot-access.json"),
     ),
+    (
+        "snapshot-scan-never",
+        include_str!("../../src/test/fixtures/snapshot-scan-never.json"),
+    ),
+    (
+        "snapshot-scan-running",
+        include_str!("../../src/test/fixtures/snapshot-scan-running.json"),
+    ),
+    (
+        "snapshot-scan-ready",
+        include_str!("../../src/test/fixtures/snapshot-scan-ready.json"),
+    ),
+    (
+        "snapshot-scan-failed",
+        include_str!("../../src/test/fixtures/snapshot-scan-failed.json"),
+    ),
 ];
 
 #[cfg(test)]
@@ -112,6 +133,15 @@ mod tests {
     use crate::health::tests::{Stream, app, snapshot};
 
     const MB_TEST: u64 = 1 << 20;
+
+    fn no_scan() -> ScanInput<'static> {
+        static EMPTY: std::sync::LazyLock<crate::storage_scan::ScanState> =
+            std::sync::LazyLock::new(Default::default);
+        ScanInput {
+            scan: &EMPTY,
+            ctx: None,
+        }
+    }
 
     fn ok_report() -> (Stream, HealthReport) {
         let mut s = Stream::new();
@@ -155,6 +185,7 @@ mod tests {
             3,
             &QuitInputs::test(),
             &AccessState::default(),
+            no_scan(),
         ))
         .unwrap();
         assert_eq!(v["seq"], 3);
@@ -184,6 +215,7 @@ mod tests {
             3,
             &QuitInputs::test(),
             &AccessState::default(),
+            no_scan(),
         ))
         .unwrap();
         assert_eq!(v["storage"], Value::Null);
@@ -216,6 +248,7 @@ mod tests {
             1,
             &QuitInputs::test(),
             &AccessState::default(),
+            no_scan(),
         );
         let v = serde_json::to_value(&snap).unwrap();
         assert_eq!(v["apps"]["status"], "ready");
@@ -244,6 +277,7 @@ mod tests {
             1,
             &QuitInputs::test(),
             &AccessState::default(),
+            no_scan(),
         );
         assert_eq!(snap.storage.unwrap().forecast_days, Some(12));
     }

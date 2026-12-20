@@ -7,6 +7,14 @@ All notable user-facing changes. Format based on
 ## [Unreleased]
 
 ### Added
+- What takes up the most space (SPEC-0020): the storage section lists the
+  biggest places (Downloads, Xcode, temporary app files, developer tool
+  downloads, Time Machine copies, …) with their size and one plain sentence
+  each, three at first and "Mostrar todas" for the rest. **Mostrar no
+  Finder** shows the folder in Finder (only places Breathbar may look at;
+  nothing is moved or deleted). Under the list: "Verificado há 3 h" and
+  **Verificar de novo**. "Ver o que ocupa o disco" in the verdict now leads
+  to this list.
 - Install guide (SPEC-0023): the READMEs (English and Português) explain how
   to install Breathbar from the DMG, the one-time **Open Anyway** step, updates,
   how to verify a download and how to uninstall. A short terminal installer,

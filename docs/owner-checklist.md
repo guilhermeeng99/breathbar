@@ -255,6 +255,64 @@ lsappinfo info -only name "$(lsappinfo front)"
       plus anything else in that folder you know of; repeats at the M5 exit
       with Full Disk Access.
 
+### SPEC-0020 (M5 storage section v2), about 30 minutes
+
+Needs the SPEC-0024 identity (`scripts/sign-local.sh --debug`). The agent never
+scanned your real home, never clicked in the panel and never touched a
+privacy setting, so everything below is yours. "Mostrar no Finder" only
+selects or opens folders; it never moves or deletes anything.
+`LOG=~/Library/Logs/io.github.guilhermeeng99.breathbar/Breathbar.log`.
+
+- [ ] **AC-12a, reveal without Full Disk Access:** with Full Disk Access
+      **off** and "Medir a pasta Downloads" off, run the signed debug build
+      (`open -n --env BREATHBAR_SCAN_DELAY_SECS=20 src-tauri/target/debug/bundle/macos/Breathbar.app`),
+      wait for `scan: Daily done` in `$LOG`, open the panel. Trash,
+      Downloads, Docker and Mail have no **Mostrar no Finder** (they are
+      counted in "Lugares que não consigo ver"). Press it on the three
+      largest rows that have it (e.g. Xcode, Arquivos temporários dos apps,
+      Downloads de ferramentas): each time Finder comes forward showing the
+      folder, the panel hides, and `$LOG` has `reveal: <Category> n path(s),
+      w window(s)` with no path. Then **Verificar de novo**: "Verificando as
+      pastas…", then "Verificado há menos de 1 min". No dialog may appear;
+      `/usr/bin/log show --last 10m --predicate 'subsystem == "com.apple.TCC"' | grep AUTHREQ_PROMPTING`
+      shows nothing for Breathbar.
+- [ ] **AC-13a, accuracy (M5 exit):** right after that scan, for the two
+      largest rows that do **not** say "pelo menos" and have the button,
+      compare the exact bytes (`$LOG`'s `scan: <Category> Measured <n> B`
+      debug line) with `du -skx <root> | awk '{print $1*1024}'` summed over
+      that category's roots (e.g. `~/Library/Developer/Xcode/DerivedData`,
+      `Archives`, `*DeviceSupport`, `~/Library/Developer/CoreSimulator/{Devices,Caches}`
+      for Xcode; `~/Library/Caches` minus its package-cache subfolders for
+      app files): within 1 %. Never run `du` on `~/.Trash`, `~/Downloads`,
+      `~/Library/Mail` or `~/Library/Containers`. Finder › Get Info on the
+      same folders: "on disk" within one display step of the panel's text.
+- [ ] **AC-12b, with Full Disk Access (after SPEC-0019 AC-15/AC-17):** with
+      Full Disk Access on and Downloads allowed: **Mostrar no Finder** on
+      Lixeira opens the Trash window (if it opens a plain folder or nothing,
+      tell the agent: Trash then falls back to selecting `~/.Trash`), on
+      Downloads selects Downloads in your home folder. Then quit and
+      relaunch, turn Full Disk Access **off** in System Settings, open the
+      panel: Lixeira/Docker/Mail rows have no button, and revealing any
+      remaining row raises no dialog.
+- [ ] **AC-13b:** with Full Disk Access and Downloads on, the AC-13a
+      comparison (±1 %, Get Info one step) for Downloads and Lixeira.
+- [ ] **AC-14, keyboard and size:** run with
+      `--env BREATHBAR_PANEL_FIXTURE=$PWD/src/test/fixtures/snapshot-scan-ready.json`
+      (a reveal answers "Não consegui mostrar … Verifique de novo." there; that
+      is expected). Tab: the header buttons → the reveal buttons → "Mostrar
+      todas (8)" → "Lugares que não consigo ver (2)" → "Verificar de novo" →
+      Detalhes, each with a visible focus ring; Enter and Space activate;
+      Esc closes. At Grande and Muito grande nothing clips or overlaps and
+      the reveal buttons sit below the about text.
+- [ ] **AC-15, VoiceOver and wording:** VoiceOver reads the list as a list
+      with its count, each row's name, size, sentence and "Mostrar no
+      Finder: {name}", the toggle's expanded state, and announces
+      "Verificando as pastas…" then "Pastas verificadas.". Do the ten
+      sentences (SPEC-0020 §3.7) read right, and are 3 rows before "Mostrar
+      todas" the right default?
+- [ ] **Decision, window cap:** a reveal opens at most 3 Finder windows (a
+      category with many folders shows its 3 largest). Keep 3 or prefer 1?
+
 ### SPEC-0019 (M5 Full Disk Access), about 20 minutes
 
 Needs the SPEC-0024 identity (`scripts/sign-local.sh` passes its keychain

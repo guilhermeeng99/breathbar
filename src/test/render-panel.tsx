@@ -21,6 +21,10 @@ import appsCpuJson from "@/test/fixtures/snapshot-apps-cpu.json";
 import realFreeJson from "@/test/fixtures/snapshot-storage-realfree.json";
 import quitJson from "@/test/fixtures/snapshot-quit.json";
 import accessJson from "@/test/fixtures/snapshot-access.json";
+import scanNeverJson from "@/test/fixtures/snapshot-scan-never.json";
+import scanRunningJson from "@/test/fixtures/snapshot-scan-running.json";
+import scanReadyJson from "@/test/fixtures/snapshot-scan-ready.json";
+import scanFailedJson from "@/test/fixtures/snapshot-scan-failed.json";
 
 export const fixtures = {
   "snapshot-ok": okJson as PanelSnapshot,
@@ -40,6 +44,11 @@ export const fixtures = {
   "snapshot-quit": quitJson as PanelSnapshot,
   // SPEC-0019 §3.6: three blocked places (two need FDA, Downloads not allowed).
   "snapshot-access": accessJson as PanelSnapshot,
+  // SPEC-0020 §3.8: one per scan state; "ready" has 8 rows and 2 blocked places.
+  "snapshot-scan-never": scanNeverJson as PanelSnapshot,
+  "snapshot-scan-running": scanRunningJson as PanelSnapshot,
+  "snapshot-scan-ready": scanReadyJson as PanelSnapshot,
+  "snapshot-scan-failed": scanFailedJson as PanelSnapshot,
 };
 
 /** Captures `listen` handlers so tests can emit Rust events. */

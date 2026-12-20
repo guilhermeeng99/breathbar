@@ -6,6 +6,7 @@
  *   http://localhost:1420/?window=settings&mode=c    (a stored display mode, SPEC-0017)
  *   http://localhost:1420/?window=settings&muted=3   (that many muted apps, SPEC-0015)
  *   http://localhost:1420/?window=onboarding&login=needsApproval   (SPEC-0016)
+ *   http://localhost:1420/?fixture=snapshot-scan-ready&lang=pt-BR   (SPEC-0020)
  * It seeds the settings store as `get_settings` would (SPEC-0013 §3.9).
  */
 import { mockIPC } from "@tauri-apps/api/mocks";
@@ -52,6 +53,8 @@ export async function startPreview(root: HTMLElement) {
     get_snapshot: snapshot,
     get_login_item: isLoginState(login) ? login : "off",
     get_app_info: { version: "0.0.0" },
+    // SPEC-0020 §3.4: as in Rust's fixture mode, a rescan is `tooSoon`.
+    rescan_storage: { startedAtUnix: (snapshot?.atUnix ?? 0) + 1, outcome: "tooSoon" },
   };
   mockIPC((cmd) => replies[cmd] ?? null, { shouldMockEvents: true });
   usePanelStore.getState().accept(snapshot);

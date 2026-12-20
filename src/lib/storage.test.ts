@@ -14,6 +14,7 @@ function dto(capacity: number, available: number, realFree: number, extra: Parti
     level: "ok",
     byRealFree: false,
     access: { fda: "unknown", awaitingGrant: false, scanned: false, places: [], blockedCount: 0 },
+    scan: { running: false, lastAttemptUnix: null, failed: false, result: null },
     ...extra,
   };
 }

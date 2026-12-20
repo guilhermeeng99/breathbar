@@ -238,7 +238,69 @@
       "free": "Livre agora"
     },
     "meterLabel": "Uso do disco",
-    "meterText": "{used} usados ({percent}), {purgeable} que o macOS libera sozinho, {free} livres agora, de {capacity}"
+    "meterText": "{used} usados ({percent}), {purgeable} que o macOS libera sozinho, {free} livres agora, de {capacity}",
+    "scan": {
+      "heading": "O que mais ocupa espaço",
+      "reveal": "Mostrar no Finder",
+      "showAll": "Mostrar todas ({n})",
+      "showFewer": "Mostrar menos",
+      "atLeast": "pelo menos {size}",
+      "copies": "{n} cópias",
+      "copiesOne": "1 cópia",
+      "lastChecked": "Verificado há {duration}",
+      "rescan": "Verificar de novo",
+      "scanNow": "Verificar agora",
+      "retry": "Tentar de novo",
+      "running": "Verificando as pastas…",
+      "done": "Pastas verificadas.",
+      "never": "Ainda não verifiquei as pastas.",
+      "failed": "Não consegui verificar as pastas.",
+      "failedKeep": "A última verificação falhou; estes são os números anteriores.",
+      "nothingBig": "Nada grande nas pastas que verifiquei.",
+      "revealFailed": "Não consegui mostrar {category} no Finder. Verifique de novo."
+    },
+    "category": {
+      "trash": {
+        "name": "Lixeira",
+        "about": "Arquivos que você apagou. Só liberam espaço quando a Lixeira é esvaziada."
+      },
+      "downloads": {
+        "name": "Downloads",
+        "about": "Arquivos baixados da internet e de outros apps."
+      },
+      "appCaches": {
+        "name": "Arquivos temporários dos apps",
+        "about": "Cópias que os apps refazem quando precisam."
+      },
+      "deviceBackups": {
+        "name": "Backups de iPhone e iPad",
+        "about": "Cópias dos seus aparelhos guardadas neste Mac."
+      },
+      "docker": {
+        "name": "Docker",
+        "about": "Imagens e contêineres do Docker, guardados num único arquivo."
+      },
+      "xcode": {
+        "name": "Xcode",
+        "about": "Arquivos de compilação, arquivos de apps e simuladores."
+      },
+      "nodeModules": {
+        "name": "Pastas node_modules",
+        "about": "Dependências de projetos JavaScript; o projeto baixa de novo se precisar."
+      },
+      "packageCaches": {
+        "name": "Downloads de ferramentas",
+        "about": "Pacotes guardados por npm, Cargo, Gradle e Homebrew."
+      },
+      "mailMessages": {
+        "name": "Anexos do Mail e do Mensagens",
+        "about": "Arquivos recebidos em e-mails e mensagens."
+      },
+      "localSnapshots": {
+        "name": "Cópias locais do Time Machine",
+        "about": "O macOS apaga essas cópias sozinho quando precisa de espaço."
+      }
+    }
   },
   "tray": {
     "level": {

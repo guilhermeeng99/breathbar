@@ -164,7 +164,7 @@ describe("in the storage section", () => {
     mockResizeObserver();
   });
 
-  it("sits at the end of Armazenamento and resets on panel:hidden", async () => {
+  it("sits in SPEC-0020's slot (after the list, before the scan line and Detalhes) and resets on panel:hidden", async () => {
     renderPanel({ locale: "pt-BR" });
     act(() => usePanelStore.getState().accept({ ...fixtures["snapshot-access"], seq: 900 }));
     await vi.waitFor(() => expect(events.count("panel:hidden")).toBe(1));
@@ -173,8 +173,13 @@ describe("in the storage section", () => {
     const row = region().querySelector(".access");
     const details = within(region()).getByRole("button", { name: "Detalhes" });
     expect(row).not.toBeNull();
-    // Below SPEC-0012's lines (Detalhes) until SPEC-0020 moves it.
-    expect(details.compareDocumentPosition(row as Node) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // SPEC-0020 §3.3: after the category list, before the scan line and Detalhes.
+    const heading = within(region()).getByRole("heading", { level: 3 });
+    const scanLine = region().querySelector(".scan-line");
+    const after = (a: Node, b: Node | null) => a.compareDocumentPosition(b as Node) & Node.DOCUMENT_POSITION_FOLLOWING;
+    expect(after(heading, row)).toBeTruthy();
+    expect(after(row as Node, scanLine)).toBeTruthy();
+    expect(after(row as Node, details)).toBeTruthy();
     fireEvent.click(button());
     expect(button()).toHaveAttribute("aria-expanded", "true");
     events.emit("panel:hidden", null);

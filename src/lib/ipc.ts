@@ -145,6 +145,50 @@ export type AccessDto = {
   blockedCount: number;
 };
 
+/** SPEC-0020 §3.2: the category ids, in the list's tie-break order. */
+export type CategoryId =
+  | "trash"
+  | "downloads"
+  | "appCaches"
+  | "deviceBackups"
+  | "docker"
+  | "xcode"
+  | "nodeModules"
+  | "packageCaches"
+  | "mailMessages"
+  | "localSnapshots";
+
+/** One row of "O que mais ocupa espaço" (already filtered and sorted in Rust). */
+export type CategoryDto = {
+  id: CategoryId;
+  /** `null` only for count-only rows (`localSnapshots`). */
+  bytes: number | null;
+  /** `localSnapshots`: the number of snapshots. */
+  count: number | null;
+  /** `false`: part of it could not be read ("pelo menos …"). */
+  complete: boolean;
+  /** Rust may show it in Finder now. */
+  revealable: boolean;
+};
+
+export type ScanResultDto = {
+  finishedAtUnix: number;
+  categories: CategoryDto[];
+  /** Measured but under 1 MB, not listed. */
+  hiddenCount: number;
+};
+
+/** `panel_dto/storage_scan.rs` (SPEC-0020). FDA lives in `StorageDto.access`. */
+export type StorageScanDto = {
+  running: boolean;
+  /** End of the last scan, ok or failed (Rust's clock). */
+  lastAttemptUnix: number | null;
+  /** The last attempt produced no result. */
+  failed: boolean;
+  /** The last good result, kept while running or after a failure. */
+  result: ScanResultDto | null;
+};
+
 /** `panel_dto/storage.rs`, owned by SPEC-0012. Bytes are exact JS numbers. */
 export type StorageDto = {
   capacity: number;
@@ -157,6 +201,8 @@ export type StorageDto = {
   byRealFree: boolean;
   /** SPEC-0019. */
   access: AccessDto;
+  /** SPEC-0020. */
+  scan: StorageScanDto;
 };
 
 export type PanelSnapshot = {
@@ -236,4 +282,23 @@ export function relaunchBreathbar(): Promise<void> {
 /** "Permitir" (SPEC-0019 §3.7): turns the Downloads opt-in on; macOS then asks. */
 export function allowDownloads(): Promise<void> {
   return invoke<void>("allow_downloads");
+}
+
+/** `reveal_in_finder`'s error (SPEC-0020 §3.4), the value the promise rejects with. */
+export type RevealError = "notScanned" | "gone" | "notOpened" | "mainThreadUnavailable";
+
+/** "Mostrar no Finder": Rust reveals only the folders its last scan measured. */
+export function revealInFinder(category: CategoryId): Promise<void> {
+  return invoke<void>("reveal_in_finder", { category });
+}
+
+/** SPEC-0018's `RescanOutcome`. */
+export type RescanOutcome = "started" | "alreadyRunning" | "tooSoon";
+
+/** `rescan_storage`'s answer: Rust's clock right before the request. */
+export type RescanAck = { startedAtUnix: number; outcome: RescanOutcome };
+
+/** "Verificar de novo" (SPEC-0020 §3.5); never rejects in Rust. */
+export function rescanStorage(): Promise<RescanAck> {
+  return invoke<RescanAck>("rescan_storage");
 }

@@ -27,7 +27,8 @@ breathbar/
 │   ├── main.tsx              # picks root component by window label
 │   ├── app/                  # panel shell, footer (footer-links.tsx); sections/<section>/
 │   │                         #   (SPEC-0009), e.g. sections/top-apps/ (SPEC-0011),
-│   │                         #   sections/storage/ (SPEC-0012)
+│   │                         #   sections/storage/ (SPEC-0012; category list and scan
+│   │                         #   line, SPEC-0020)
 │   ├── root.tsx              # pickRoot(label) + Root (LocaleProvider fed by the settings store)
 │   ├── settings-window/      # Settings window (SPEC-0013)
 │   ├── components/ui/        # small design-system primitives
@@ -79,6 +80,7 @@ breathbar/
 │   │   │                     #   focus (pure); store (notify-state.json), deliver
 │   │   │                     #   (tauri-plugin-notification, dry run in debug)
 │   │   ├── storage_scan/     # category scanner (M5)
+│   │   ├── storage_actions/  # reveal_in_finder { category } (pure reveal plan) and rescan_storage (SPEC-0020)
 │   │   ├── icons/            # app icons (SPEC-0011, M3); names live in processes/
 │   │   ├── quit/             # quit/force quit (SPEC-0014, M4): deny-list, planner and
 │   │   │                     #   state machine (pure), tracker, OS layer (os.rs: the
@@ -162,13 +164,14 @@ Initial command surface:
 
 | Command | Purpose |
 | --- | --- |
-| `get_snapshot` | `PanelSnapshot \| null`: `{ seq, atUnix, health, apps, storage }` from the shown (forced or real) report; `null` before the first report. Fetched on `panel:will-show`; `health:update` carries the same type — M3 (SPEC-0009) |
+| `get_snapshot` | `PanelSnapshot \| null`: `{ seq, atUnix, health, apps, storage }` (`storage.scan`: SPEC-0020's category list and scan state, no paths) from the shown (forced or real) report; `null` before the first report. Fetched on `panel:will-show`; `health:update` carries the same type — M3 (SPEC-0009) |
 | `get_app_icons { keys }` | Icons of the panel's app rows as 40 px PNG `data:` URLs, rendered on the main thread from Rust's own snapshot (no path from JS), cached; ≤ 16 keys — M3 (SPEC-0011) |
 | `hide_panel` | Hide the panel (Esc) — M0 |
 | `set_panel_height { height }` | Panel height follows content; Rust clamps and keeps the top edge — M0 |
 | `quit_breathbar` | Quit the app (Quit button, Cmd-Q) — M0 |
 | `quit_app { key, force }` | Quit one app row: the WebView sends only the row key; Rust resolves the pids from its own snapshot and re-checks owner, start time and the deny-list. `terminate()` on the main thread for the app's own `NSRunningApplication` instances, `SIGTERM` per pid otherwise; `force` only after `stillRunning`/`failed`. Returns `"sent"`/`"gone"`, rejects with `"denied"`/`"unknownApp"`/`"notOwned"`/`"tooEarly"`/`"failed"`. Panel window only — M4 (SPEC-0014) |
-| `reveal_in_finder { path }` | Storage actions |
+| `reveal_in_finder { category }` | "Mostrar no Finder" on a storage row: a category id (closed enum), never a path. Rust takes that category's paths from the latest good scan (the allow-list), gates each with `privacy::gate` on a fresh `AccessContext` (FDA re-probed) before any `lstat`, keeps existing non-symlink paths under the home, and selects them (or opens dot-named folders) in at most 3 Finder windows on the main thread; then the panel hides (`Handoff`). Rejects with `"notScanned"`/`"gone"`/`"notOpened"`/`"mainThreadUnavailable"`; fixture mode is always `notScanned`. Panel window only — M5 (SPEC-0020) |
+| `rescan_storage` | "Verificar de novo": SPEC-0018's `request_rescan(User)` (the configured scan, never a wider scope), returns `{ startedAtUnix, outcome: "started"\|"alreadyRunning"\|"tooSoon" }`; fixture mode answers `tooSoon` and sends nothing. Panel window only — M5 (SPEC-0020) |
 | `open_system_settings { pane }` | `pane: "storage"` (closed enum; SPEC-0019 adds the Full Disk Access pane). Opens System Settings with `NSWorkspace` on the main thread; on success the panel hides (`HideReason::Handoff`); rejects with `"notOpened"` / `"mainThreadUnavailable"` — M3 (SPEC-0012) |
 | `open_activity_monitor` | Launches or brings forward Activity Monitor (footer link); same behaviour — M3 (SPEC-0012) |
 | `get_settings` | `SettingsView { settings: { language, textSize, displayMode, trayMetric, notificationsEnabled, mutedApps }, locale, revision }`: the settings and the effective locale; both windows before their first render, the panel again on `panel:will-show` — M3 (SPEC-0013; replaces SPEC-0006's `get_locale`) |

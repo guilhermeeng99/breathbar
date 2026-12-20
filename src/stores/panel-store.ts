@@ -11,12 +11,16 @@ export type PanelStore = {
   viewEpoch: number;
   /** `Date.now()` of the last `panel:shown`; null while hidden or before the first open. */
   shownAt: number | null;
+  /** Bumped by `focusStorage()`: the category list scrolls in and takes focus (SPEC-0020 §3.6). */
+  storageFocus: number;
   accept: (snapshot: PanelSnapshot | null) => void;
   /** `get_snapshot` rejected. */
   fail: (error?: unknown) => void;
   resetView: () => void;
   /** `panel:shown` → now; `panel:hidden` → null. */
   setShown: (shown: boolean) => void;
+  /** The verdict's storage suggestion, when the list has rows. */
+  focusStorage: () => void;
 };
 
 /**
@@ -28,6 +32,7 @@ export const usePanelStore = create<PanelStore>()((set, get) => ({
   status: "loading",
   viewEpoch: 0,
   shownAt: null,
+  storageFocus: 0,
   accept: (snapshot) => {
     // null = no report yet: stay as we are.
     if (snapshot === null) return;
@@ -51,9 +56,10 @@ export const usePanelStore = create<PanelStore>()((set, get) => ({
     set((s) => ({ viewEpoch: s.viewEpoch + 1 }));
   },
   setShown: (shown) => set({ shownAt: shown ? Date.now() : null }),
+  focusStorage: () => set((s) => ({ storageFocus: s.storageFocus + 1 })),
 }));
 
 /** The store's starting state, for tests and the browser preview. */
 export function resetPanelStore() {
-  usePanelStore.setState({ snapshot: null, status: "loading", viewEpoch: 0, shownAt: null });
+  usePanelStore.setState({ snapshot: null, status: "loading", viewEpoch: 0, shownAt: null, storageFocus: 0 });
 }
