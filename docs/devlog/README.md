@@ -27,6 +27,7 @@ Entry template:
 
 | Date | Entry |
 | --- | --- |
+| 2026-12-20 | [SPEC-0019: Full Disk Access flow](2026-12-20-spec-0019.md) |
 | 2026-12-20 | [SPEC-0017: display modes C and D](2026-12-20-spec-0017.md) |
 | 2026-12-20 | [SPEC-0014: quit and force quit](2026-12-20-spec-0014.md) |
 | 2026-12-20 | [SPEC-0018: category scanner](2026-12-20-spec-0018.md) |

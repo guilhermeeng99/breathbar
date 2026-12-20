@@ -1,13 +1,16 @@
 //! Privacy (SPEC-0019 is the contract owner): the Full Disk Access state, the
 //! path gate the scanner asks before every syscall, and the access context.
-//! SPEC-0018 merges first and writes the minimal part of SPEC-0019 §3.3–§3.4
-//! that the scanner needs; SPEC-0019 adds the launch/panel triggers, publish
-//! on change, `awaiting_grant`, the Downloads opt-in, commands and UI.
+//! SPEC-0018 wrote the minimal part the scanner needs; `hooks.rs` holds the
+//! launch/panel/scan triggers, publish on change, `awaiting_grant`, the
+//! Downloads opt-in and the commands (SPEC-0019 §3.4–§3.7).
 
 pub mod fda;
 pub mod gate;
+pub mod hooks;
 pub mod nofollow;
 
+#[cfg(test)]
+mod hooks_tests;
 #[cfg(test)]
 mod tests;
 
@@ -15,11 +18,10 @@ use std::path::{Path, PathBuf};
 use std::time::Instant;
 
 use serde::{Deserialize, Serialize};
-use tauri::{AppHandle, Manager};
 
 pub use gate::{classify_root_errno, gate};
+pub use hooks::{note_settings_opened, refresh};
 
-use crate::state::{self, SharedAppState};
 use crate::storage_scan::{CategoryId, PartId};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -68,19 +70,42 @@ pub struct BlockedPlace {
     pub reason: BlockReason,
 }
 
-/// The minimal access state (SPEC-0019 adds `awaiting_grant`).
+/// In `AppState` (SPEC-0019 §3.4). Nothing is persisted, so a stale
+/// `Granted` cannot survive a revoke-and-relaunch.
 #[derive(Clone, Debug, Default)]
 pub struct AccessState {
+    /// The real probe value. Default `Unknown` (never `Granted` before a probe).
     pub fda: FdaState,
     pub checked_at: Option<Instant>,
+    /// The Full Disk Access pane was opened in this run and FDA is still not
+    /// `Granted`: the row offers "Reabrir o Breathbar".
+    pub awaiting_grant: bool,
     pub downloads_denied: bool,
     /// `None` until SPEC-0018's first scan.
     pub blocked: Option<Vec<BlockedPlace>>,
+    /// The home the blocked roots are below (the scanner's home), for
+    /// `display_path`. Set once when the scanner starts.
+    pub scan_home: Option<PathBuf>,
+    /// The debug-only `BREATHBAR_FAKE_FDA` (always `None` in release builds):
+    /// the UI follows it, scan contexts only narrow with it.
+    pub fake: Option<FakeFda>,
 }
 
-/// Why a probe runs. SPEC-0019 adds `Launch` and `PanelShown`.
+impl AccessState {
+    /// The value the UI shows: the fake when set, else the real probe (AC-19).
+    pub fn ui_fda(&self) -> FdaState {
+        self.fake.map_or(self.fda, |f| f.value)
+    }
+}
+
+/// Why a probe runs (SPEC-0019 §3.4).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Trigger {
+    /// In `setup` (background).
+    Launch,
+    /// From `panel::show`, after `panel:shown` (background).
+    PanelShown,
+    /// On the scanner thread before each scan (synchronous).
     BeforeScan,
 }
 
@@ -102,6 +127,20 @@ pub fn parse_fake_fda(text: &str) -> Option<FdaState> {
     }
 }
 
+/// The context's `fda` for a real probe value and the debug fake, without
+/// logging: `denied`/`unknown` win anywhere, `granted` only with a fixture
+/// home (else the real value).
+pub fn context_fda(real: FdaState, fake: Option<FakeFda>) -> FdaState {
+    match fake {
+        None
+        | Some(FakeFda {
+            value: FdaState::Granted,
+            fixture_home: false,
+        }) => real,
+        Some(f) => f.value,
+    }
+}
+
 /// Every `AccessContext` comes from here. The fake can only narrow on the real
 /// home: `denied`/`unknown` are honoured anywhere, `granted` only with a
 /// fixture home (else the real value is used and one `warn!` logged).
@@ -112,20 +151,18 @@ pub fn access_context(
     downloads_denied: bool,
     fake: Option<FakeFda>,
 ) -> AccessContext {
-    let fda = match fake {
-        None => real,
+    if matches!(
+        fake,
         Some(FakeFda {
             value: FdaState::Granted,
             fixture_home: false,
-        }) => {
-            log::warn!("privacy: BREATHBAR_FAKE_FDA=granted ignored on the real home");
-            real
-        }
-        Some(f) => f.value,
-    };
+        })
+    ) {
+        log::warn!("privacy: BREATHBAR_FAKE_FDA=granted ignored on the real home");
+    }
     AccessContext {
         home: home.to_path_buf(),
-        fda,
+        fda: context_fda(real, fake),
         scan_downloads,
         downloads_denied,
     }
@@ -135,35 +172,4 @@ pub fn access_context(
 pub fn real_home() -> Option<PathBuf> {
     let home = objc2_foundation::NSHomeDirectory().to_string();
     (!home.is_empty()).then(|| PathBuf::from(home))
-}
-
-/// Probes on the caller's thread, stores the result and returns it. On a
-/// change it logs one line (SPEC-0019 adds the publish and rescan).
-pub fn refresh(app: &AppHandle, why: Trigger) -> FdaState {
-    let Some(home) = real_home() else {
-        log::error!("privacy: no home directory, fda unknown");
-        return FdaState::Unknown;
-    };
-    refresh_with(&app.state::<SharedAppState>(), &home, &fda::RealOpener, why)
-}
-
-/// The testable core of `refresh`.
-pub fn refresh_with(
-    shared: &SharedAppState,
-    home: &Path,
-    opener: &dyn fda::Opener,
-    why: Trigger,
-) -> FdaState {
-    let new = fda::probe(home, opener);
-    let old = {
-        let mut s = state::lock(shared);
-        let old = s.access.fda;
-        s.access.fda = new;
-        s.access.checked_at = Some(Instant::now());
-        old
-    };
-    if old != new {
-        log::info!("privacy: fda={new:?} (was {old:?}, {why:?})");
-    }
-    new
 }

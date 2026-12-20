@@ -37,6 +37,7 @@ function storage(extra: Partial<StorageDto> = {}): StorageDto {
     forecastDays: 12,
     level: "ok",
     byRealFree: false,
+    access: { fda: "unknown", awaitingGrant: false, scanned: false, places: [], blockedCount: 0 },
     ...extra,
   };
 }

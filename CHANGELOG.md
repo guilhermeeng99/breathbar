@@ -7,6 +7,14 @@ All notable user-facing changes. Format based on
 ## [Unreleased]
 
 ### Added
+- Places I can't see (SPEC-0019): when macOS hides places like the Trash, Mail
+  or iPhone backups, the storage section shows one quiet row, "Lugares que não
+  consigo ver (N)". Opening it explains why, that it is optional, and how to
+  give Breathbar Full Disk Access (**Abrir Ajustes**, then **Reabrir o
+  Breathbar**). Breathbar never asks on its own: no prompt, no notification.
+  New in Ajustes › Armazenamento: "Medir a pasta Downloads" (macOS asks once,
+  right after you turn it on; also **Permitir** in the row) and "Procurar
+  pastas node_modules nos projetos", both off by default.
 - Display modes C and D (SPEC-0017): in Ajustes, "Ícone e um número" shows one
   number next to the icon — memory pressure, processor or free disk, your
   choice — and "Texto compacto" shows `CPU 12% · Mem 40% · 210 GB`. Numbers

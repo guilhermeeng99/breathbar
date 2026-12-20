@@ -119,7 +119,9 @@ pub fn run() {
             commands::quit_app,
             system_links::open_system_settings,
             icons::get_app_icons,
-            system_links::open_activity_monitor
+            system_links::open_activity_monitor,
+            privacy::hooks::allow_downloads,
+            privacy::hooks::relaunch_breathbar
         ])
         .setup(|app| {
             log::info!("Breathbar {} started", env!("CARGO_PKG_VERSION"));
@@ -181,7 +183,11 @@ pub fn run() {
             let scan_config = storage_scan::ScanConfig::from_env();
             #[cfg(not(debug_assertions))]
             let scan_config = storage_scan::ScanConfig::default();
+            // SPEC-0019 §3.4: the UI follows the debug fake (None in release).
+            state::lock(&app.state::<SharedAppState>()).access.fake = scan_config.fake_fda;
             storage_scan::spawn(app.handle(), scan_config)?;
+            // SPEC-0019 §3.4: one silent probe in the background.
+            privacy::refresh(app.handle(), privacy::Trigger::Launch);
             Ok(())
         });
 

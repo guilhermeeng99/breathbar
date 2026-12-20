@@ -200,9 +200,14 @@ serialised and each merges into the latest value:
 7. If the text size changed and the window exists: `set_size` to the height for
    that size (§3.6).
 8. `app.emit("settings:changed", view)` to every WebView.
+8a. (SPEC-0019 §3.7) `privacy::hooks::on_settings_changed(app, old, new)`:
+   `scanDownloads` `false → true` spawns one open of `~/Downloads` (the macOS
+   prompt appears right after the click) and then a rescan;
+   `scanNodeModules` `false → true` requests a rescan. Other transitions do
+   nothing. Both `set_settings` and the panel's `allow_downloads` reach it.
 9. `info!("settings: {old:?} → {new:?}")` (no user data in these values).
 
-Steps 4–8 never fail the command: an error in each is logged with `error!` and
+Steps 4–8a never fail the command: an error in each is logged with `error!` and
 the next step still runs, because the file already holds the new value.
 `inner` is never held while calling AppKit or emitting. It is held during the
 file save (step 2), which is fine: the commands run off the main thread (§3.5).
@@ -338,7 +343,9 @@ builds ignore them), so the guards above can be exercised on screen (AC-20):
 
 **Size.** `SETTINGS_WIDTH = 440`. `height_for(TextSize)` is a three-entry table,
 starting at 400 / 450 / 500 pt and tuned during implementation so that the pt-BR
-layout (the longer one) fits with no scrollbar at each size (AC-15). A text-size
+layout (the longer one) fits with no scrollbar at each size (AC-15). Retuned by
+SPEC-0017 (640 / 735 / 855) and SPEC-0019, whose "Armazenamento" fieldset makes
+it 805 / 950 / 1145 (SPEC-0019 §7); `fitted_height` clamps it to the work area. A text-size
 change while the window is open calls `set_size` (`:2404`). The content is also a
 scroll container, as a safety net.
 
@@ -927,3 +934,4 @@ trigger. They are in the owner checklist with the exact commands.
 | 2026-12-20 | Cross-spec consistency pass (M3) | Hide-the-app predicate keeps SPEC-0012's `Handoff`: `reason ∉ {ResignedKey, OpenSettings, Handoff}`, with a `panel::tests` check and SPEC-0012 AC-8/AC-15 as regressions in AC-17; new owner AC-25 covers the roadmap's M3 checkpoint (a local release `bun tauri build` bundle runs on the owner's Mac) |
 | 2026-12-20 | Implemented; status In progress (owner checks pending) | AC-1–AC-11 and AC-23 verified, AC-14/15/16/17/18 in part (§7); the click-driven on-screen ACs and AC-24/AC-25 are in the owner checklist. Deviations in §8 (tray split into `tray/state.rs`, `PostedDiff`, `hides_app(settings_open)`, heights 450/540/610). Same branch: SPEC-0010's two diskFull fixtures made engine-consistent |
 | 2026-12-20 | Code review fixes | Repeated save failures re-announce the error: failure count as the alert `key` (§8), with a regression test |
+| 2026-12-20 | SPEC-0019 contract delta (§3.10) | §3.3 gains step 8a (the Downloads and `node_modules` opt-in hooks); `height_for` retuned to 805 / 950 / 1145 for the "Armazenamento" fieldset; the settings golden gains `"scanDownloads":false,"scanNodeModules":false` after `trayMetric` (SPEC-0015/0016 not merged yet, see SPEC-0019 §8) |

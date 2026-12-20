@@ -255,6 +255,55 @@ lsappinfo info -only name "$(lsappinfo front)"
       plus anything else in that folder you know of; repeats at the M5 exit
       with Full Disk Access.
 
+### SPEC-0019 (M5 Full Disk Access), about 20 minutes
+
+Needs the SPEC-0024 identity (`scripts/sign-local.sh` passes its keychain
+probe); until then AC-15/AC-16 wait. The agent never opens the privacy panes,
+never grants or revokes access and never answers a prompt.
+`LOG=~/Library/Logs/io.github.guilhermeeng99.breathbar/Breathbar.log`.
+
+- [ ] **AC-13, no prompt without opt-in (with SPEC-0018's AC-13):** before
+      starting, look at System Settings › Privacy & Security › Full Disk
+      Access and note whether a "Breathbar" row exists. Build
+      `scripts/sign-local.sh --debug`, run
+      `open -n --env BREATHBAR_SCAN_DELAY_SECS=20 --env BREATHBAR_SCAN_CACHE=/tmp/bb-scan.json src-tauri/target/debug/bundle/macos/Breathbar.app`
+      with "Medir a pasta Downloads" **off**, open the panel, wait for
+      `scan: Daily done` in `$LOG`, open "Lugares que não consigo ver (N)".
+      No dialog may appear; `/usr/bin/log show --last 15m --predicate 'subsystem == "com.apple.TCC"' | grep -E 'AUTHREQ_PROMPTING'`
+      shows nothing for Breathbar. Look at the Full Disk Access list again:
+      did a switched-off "Breathbar" row appear because of the probe? Tell the
+      agent (it goes to §3.1-4 and §7).
+- [ ] **AC-14, deep links:** in that row press **Abrir Ajustes**: System
+      Settings opens at Privacy & Security › Full Disk Access (macOS 27; also
+      14/15 if you have one). With Downloads denied (AC-17), the item's
+      **Abrir Ajustes** opens Files and Folders, or Privacy & Security at the
+      top (accepted); tell the agent which.
+- [ ] **AC-15, grant and relaunch:** with the signed build in
+      `/Applications`, follow the row's three steps and turn Breathbar on
+      (click + if it is missing). Open the panel: the row now shows
+      **Reabrir o Breathbar**; press it. The icon is back within 5 s, `$LOG`
+      shows `privacy: relaunch requested` then `privacy: fda=Granted`, the FDA
+      places leave the row, and about 2 minutes later `scan: … fullDiskAccess=true`
+      with Trash/Mail measured.
+- [ ] **AC-16, FDA survives an update (M5 exit):** SPEC-0019 §3.9 steps 1–4
+      (build A, grant, build B from a later commit or a local version bump,
+      replace `/Applications/Breathbar.app`, open: `fda=Granted` with no visit
+      to System Settings). Record both `codesign -d -r-` and CDHashes for §7.
+      Then you may turn Full Disk Access off again.
+- [ ] **AC-17, Downloads opt-in:** in the row's "Quais lugares" press
+      **Permitir**: the macOS Downloads prompt appears right away with the
+      purpose string in the app's language. "Don't Allow" → the item says
+      "você não permitiu em Privacidade e Segurança › Arquivos e Pastas";
+      allow it in Files and Folders (or `tccutil reset SystemPolicyDownloadsFolder io.github.guilhermeeng99.breathbar`
+      if you prefer) and repeat with the Settings checkbox
+      "Medir a pasta Downloads": "Allow" → Downloads is measured on the next
+      scan.
+- [ ] **AC-20, Settings height:** Ajustes at "Muito grande" in Português on a
+      screen taller than ~1180 pt (or an external display): every group,
+      "Armazenamento" included, shows without clipping or a scrollbar; repeat
+      at Normal and Grande. On a 13–14" laptop the window is clamped to the
+      screen and scrolls (known).
+
 ### SPEC-0014 (M4 quit and force quit), about 25 minutes
 
 The agent could not click the panel (no screen control), so every check that

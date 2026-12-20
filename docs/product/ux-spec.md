@@ -200,6 +200,8 @@ quits. In M3 (SPEC-0013) it has the first three rows; the others join in M4.
 - Idioma: Sistema / Português (Brasil) / English
 - Notificações: on/off; muted apps list
 - Abrir ao iniciar sessão
+- Armazenamento: medir a pasta Downloads; procurar pastas node_modules (both
+  off by default, each with a short note; SPEC-0019)
 - Sobre: version, links, license
 
 ## 5. Onboarding (FR-64)

@@ -2,13 +2,13 @@
 
 | Field | Value |
 | --- | --- |
-| Status | Approved (autonomous mode, 2026-12-20) |
+| Status | In progress (owner checks pending) |
 | Milestone | M5 |
 | Requirements | FR-42 (all of it); supports FR-40 (Downloads opt-in, the prompt-safe gate the scanner uses), FR-17, NFR-9 (Full Disk Access survives an update), NFR-4, NFR-10 |
 | Related ADRs | [ADR-0011](../architecture/decisions/0011-free-distribution-self-signed.md), [ADR-0005](../architecture/decisions/0005-no-telemetry.md), [ADR-0002](../architecture/decisions/0002-distribution-outside-app-store.md) |
 | Depends on | SPEC-0024 (signed builds; `scripts/sign-local.sh`, `check-signature.sh`), SPEC-0018 (scanner: calls `privacy::gate` before every syscall, reports one `BlockedPlace` per catalog unit, offers a rescan request; because it merges first, its PR writes this spec's `privacy/gate.rs`, `privacy/fda.rs` and minimal `AccessState` to the text of §3.3–§3.4), SPEC-0012 (`system_links.rs`, `SettingsPane`, `OpenError`, `HideReason::Handoff`, `StorageDto`, `storage-section.tsx`), SPEC-0009 (snapshot envelope, `seq`, publish path, primitives), SPEC-0013 (settings file, `SettingsPatch`, `apply::set` chain, `settings:changed`, Settings window, `height_for`), SPEC-0015/0016/0017 (canonical field order, hand-written `Settings::default()`, full `to_json(default)` golden, fieldset order), SPEC-0022 (exit rule for `RESTART_EXIT_CODE`; shares the settings field order and fieldset order, §3.7), SPEC-0002 (`panel::show`). **Merge order:** SPEC-0018 → this spec → SPEC-0020 (which moves the row of §3.6 into its category slot). **Soft order with SPEC-0022** (M6): either may merge first; the second pins the full `to_json(default)` golden and retunes `height_for` (§3.7). **This spec owns the FDA/blocked-places contract** that SPEC-0020 consumes (§3.6, §3.10) |
 | Branch / PR | `spec/0019-full-disk-access` / #? |
-| Created / Done | 2026-12-20 / — |
+| Created / Done | 2026-12-20 / — (implemented 2026-12-20; owner checks pending) |
 
 ## 1. Summary
 
@@ -502,7 +502,7 @@ Still to edit in this spec's implementation PR:
 
 ## 4. Acceptance criteria
 
-- [ ] AC-1: `privacy::fda::probe` (in `privacy/fda.rs`) with a fake opener: probe order exactly
+- [x] AC-1: `privacy::fda::probe` (in `privacy/fda.rs`) with a fake opener: probe order exactly
       `Library/Safari`, `.Trash`, `Library/Mail`, `Library/Messages`, all as
       directories under the given home; first success → `Granted` (later
       probes not called); `EPERM` + `ENOENT` → `Denied`; all `ENOENT` →
@@ -513,7 +513,7 @@ Still to edit in this spec's implementation PR:
       (`nofollow::DIR_FLAGS`), refuses a symlinked ancestor below the home
       (`ELOOP`), and never calls `read` (code review + tests of the constant
       and of a symlinked `~/Library` in a temporary home).
-- [ ] AC-2: `gate` table tests: every row of §3.3, including look-alikes
+- [x] AC-2: `gate` table tests: every row of §3.3, including look-alikes
       (`~/Desktop2` → `Open`, `~/Documents/../Library/Caches` → `Skip`,
       `~/Library/./Caches` → `Skip`, relative `Library/Caches` → `Skip`,
       `/Volumes/X` → `Skip`, trailing slash, a `.photoslibrary` deep in
@@ -522,7 +522,7 @@ Still to edit in this spec's implementation PR:
       `~/Library/Mail`, `~/Library/Messages/Attachments`,
       `~/Library/Application Support/MobileSync/Backup`) for each `FdaState`:
       `Open` only for `Granted`, else `Blocked(FullDiskAccess)`.
-- [ ] AC-3: `classify_root_errno` maps per §3.3 for each `FdaState`, for an
+- [x] AC-3: `classify_root_errno` maps per §3.3 for each `FdaState`, for an
       FDA-gated root, `~/Downloads` and another root (`EPERM` → `System`);
       unknown errno → `None`. Scanner test (fixture home): `EPERM` on a
       sub-folder of `Library/Caches` gives no `BlockedPlace` and
@@ -531,7 +531,7 @@ Still to edit in this spec's implementation PR:
       catalog unit (`mailMessages` gives at most two: its parts); with `fda:
       Denied` the walker's attempted-path record has no FDA-only or
       container path.
-- [ ] AC-4: `refresh`: `AccessState::default()` has `fda == Unknown` and
+- [x] AC-4: `refresh`: `AccessState::default()` has `fda == Unknown` and
       `checked_at == None`. `BeforeScan` runs the probe on the caller's thread
       (the probe job records `std::thread::current().id()`, equal to the
       caller's) and returns the probed value, which the scan's
@@ -541,24 +541,24 @@ Still to edit in this spec's implementation PR:
       snapshot with a higher `seq`, logs one `privacy: fda=` line and requests
       one rescan (none for `BeforeScan`); no change publishes nothing;
       `Granted` clears `awaiting_grant`.
-- [ ] AC-5: `settings_url` returns exactly the two URLs of §3.5; JS
+- [x] AC-5: `settings_url` returns exactly the two URLs of §3.5; JS
       `"fullDiskAccess"` and `"filesAndFolders"` deserialise; other strings are
       rejected; a successful FDA open sets `awaiting_grant`.
-- [ ] AC-6: `AccessDto` JSON round trip with keys `fda`, `awaitingGrant`,
+- [x] AC-6: `AccessDto` JSON round trip with keys `fda`, `awaitingGrant`,
       `scanned`, `places`, `blockedCount`; `fda` serialises only as
       `granted`/`denied`/`unknown`; `display_path` replaces the home prefix
       with `~` and nothing else; at most 20 places, `blockedCount` counts all.
-- [ ] AC-7: `access.ts` row model (Vitest): hidden when not scanned or empty;
+- [x] AC-7: `access.ts` row model (Vitest): hidden when not scanned or empty;
       each state of the §3.6 table gives its texts and buttons; the title is
       "Lugares que não consigo ver (1)" / "(3)".
-- [ ] AC-8: `AccessRow({ access })` (Vitest, both locales, props only, no
+- [x] AC-8 (axe: structural checks instead, §8): `AccessRow({ access })` (Vitest, both locales, props only, no
       store): collapsed by default; Enter and Space expand; buttons call
       `open_system_settings { pane: "fullDiskAccess" }`, `relaunch_breathbar`,
       `allow_downloads`, `open_system_settings { pane: "filesAndFolders" }`;
       the `downloadsDenied` item names "Privacidade e Segurança › Arquivos e
       Pastas"; failure shows `storage.openFailed`; reset on `panel:hidden`;
       axe has no violations.
-- [ ] AC-9: Settings: `scanDownloads` and `scanNodeModules` default `false`;
+- [x] AC-9: Settings: `scanDownloads` and `scanNodeModules` default `false`;
       the hand-written `Settings::default()` equals
       `from_json("{\"version\":1}")`; field order puts `scanDownloads` right
       after `onboarded` and `scanNodeModules` right after it (and
@@ -567,7 +567,7 @@ Still to edit in this spec's implementation PR:
       accepted; the "Armazenamento" fieldset renders after "Início de sessão"
       and before "Atualizações" (when present) or "Sobre", in both locales;
       each checkbox calls `set_settings` with only its field.
-- [ ] AC-10: Downloads hook (fake opener, injected spawner): `allow_downloads`
+- [x] AC-10: Downloads hook (fake opener, injected spawner): `allow_downloads`
       and `set_settings { scanDownloads: true }` each, from `false`, run
       exactly one `opendir` of `~/Downloads` through the spawner and request
       one rescan; `false→false`, `true→true` and `true→false` run no opener
@@ -575,15 +575,15 @@ Still to edit in this spec's implementation PR:
       `scanNodeModules` `false→true` requests exactly one
       `RescanWhy::AccessChanged` rescan and calls no opener; other
       transitions request nothing.
-- [ ] AC-11: ACL: `relaunch_breathbar` and `allow_downloads` are in the app
+- [x] AC-11: ACL: `relaunch_breathbar` and `allow_downloads` are in the app
       manifest and only in `capabilities/main.json`; SPEC-0013's capability
       test passes; CSP unchanged. Exit rule: a test (or a CI grep over
       `src-tauri/src`) checks that every `RunEvent::ExitRequested` handler
       exempts `RESTART_EXIT_CODE` from `prevent_exit`.
-- [ ] AC-12: Locale parity passes with the §3.8 keys; the bundle's
+- [x] AC-12: Locale parity passes with the §3.8 keys; the bundle's
       `Info.plist` has `NSDownloadsFolderUsageDescription` and
       `Contents/Resources/{en,pt-BR}.lproj/InfoPlist.strings` exist.
-- [ ] AC-13: **No prompt without opt-in** (agent, bundle build): with
+- [ ] AC-13 (part: launch probe and a fixture-home scan, §7; real-home scan and FDA list: owner): **No prompt without opt-in** (agent, bundle build): with
       `scanDownloads` off, launch, open the panel, run a full scan, open the
       row. `log show --last 15m --predicate 'subsystem == "com.apple.TCC"'`
       has no `preflight=no` request and no request for
@@ -613,16 +613,16 @@ Still to edit in this spec's implementation PR:
       click, with the purpose string in the current language; "Don't Allow"
       gives the `downloadsDenied` item; "Allow" makes Downloads appear in the
       scan.
-- [ ] AC-18: Every new file is under 400 lines; `cargo clippy -D warnings`,
+- [x] AC-18: Every new file is under 400 lines; `cargo clippy -D warnings`,
       `cargo test`, `bun run test`, typecheck and build pass.
-- [ ] AC-19: Debug override, UI side: for each fake value and each real probe
+- [x] AC-19: Debug override, UI side: for each fake value and each real probe
       value (fake opener), `AccessDto.fda` equals the fake; with no fake it
       equals the real value.
-- [ ] AC-20: Settings window (screen; agent through an already-granted
+- [ ] AC-20 (part: heights measured in the preview, §7; on screen: owner): Settings window (screen; agent through an already-granted
       screen tool, else owner, §5): at text size "Muito grande" in pt-BR
       every fieldset ("Armazenamento" included) shows unclipped with no
       scrollbar; SPEC-0013 AC-15 re-run at all three sizes.
-- [ ] AC-21: Debug override, scanner side (`access_context`, table): real
+- [x] AC-21: Debug override, scanner side (`access_context`, table): real
       `Granted` + fake `denied` or `unknown` (real home) → context `fda` is
       the fake, `gate(~/.Trash)` and `gate(~/Library/Containers/x)` are
       `Blocked(FullDiskAccess)`; real `Denied` + fake `granted` without
@@ -683,11 +683,95 @@ A `#[ignore]` live test `privacy::tests::live_probe` prints the real
 
 ## 7. Verification
 
-Filled when implementation is complete.
+```bash
+(cd src-tauri && cargo fmt --check && cargo clippy --all-targets --locked -- -D warnings && cargo test --locked)
+npx -y bun@1.4.5 install --frozen-lockfile && npx -y bun@1.4.5 run typecheck && npx -y bun@1.4.5 run test && npx -y bun@1.4.5 run build
+npx -y bun@1.4.5 tauri build --debug
+B=src-tauri/target/debug/bundle/macos/Breathbar.app/Contents
+plutil -extract NSDownloadsFolderUsageDescription raw $B/Info.plist; plutil -p $B/Resources/{en,pt-BR}.lproj/InfoPlist.strings
+S=<scratchpad>/bb0019   # fixture home: .Trash, Library/Mail/V10, Library/Caches/a, Downloads, .npm
+open -n --stdout $S/out.log --env BREATHBAR_SETTINGS=$S/settings.json --env BREATHBAR_DISK_HISTORY=$S/disk-history.json \
+  --env BREATHBAR_SCAN_HOME=$S/home --env BREATHBAR_SCAN_CACHE=$S/cache.json --env BREATHBAR_SCAN_DELAY_SECS=5 "$PWD/src-tauri/target/debug/bundle/macos/Breathbar.app"
+/usr/bin/log show --start "2026-12-20 19:23:50" --predicate 'subsystem == "com.apple.TCC"' --style compact
+```
+
+Results (2026-12-20, macOS 27.0.1, ad-hoc debug bundle):
+
+| AC | Result |
+| --- | --- |
+| AC-1 | Pass. `privacy::tests::{probe_order_and_results, real_opener_flags, real_opener_refuses_symlinked_ancestor}` (SPEC-0018's, unchanged). |
+| AC-2 | Pass. `privacy::tests::{gate_skip_rows_and_look_alikes, gate_downloads_consent, gate_fda_places_and_containers}`. |
+| AC-3 | Pass. `privacy::tests::classify_root_errno_table`; scanner side `storage_scan::live_tests::{ac4_blocked_places_are_never_touched, ac4_unreadable_root_and_sub_folder}` (one entry per unit, no FDA-only or container path attempted with `Denied`, a sub-folder error only adds `unreadable_dirs`). |
+| AC-4 | Pass. `privacy::hooks_tests::{before_scan_probes_on_the_caller_thread_and_returns_the_value, launch_and_panel_shown_use_the_spawner, a_change_publishes_once_and_requests_one_rescan, a_grant_before_a_relaunch_rescans_against_the_cached_report, wants_rescan_table, a_fake_denial_does_not_rescan_forever}`; `panel_feed::tests::republish_bumps_seq_and_carries_access` (one snapshot, `seq + 1`). The `privacy: fda=` line was seen in the bundle run (below). |
+| AC-5 | Pass. `system_links::tests::privacy_panes_and_urls`, `privacy::hooks_tests::opening_the_fda_pane_sets_awaiting_grant`. |
+| AC-6 | Pass. `panel_dto::storage::access_tests::{json_keys_and_values, fda_words_only, display_path_replaces_only_the_home_prefix, at_most_twenty_places_but_all_counted, not_scanned_until_the_first_scan}`. |
+| AC-7 | Pass. `src/lib/access.test.ts` (8 tests). |
+| AC-8 | Pass with a substitute for axe (no axe package in the repo, and the spec allows no new npm package): `access-row.test.tsx` checks a native `<button type="button" aria-expanded aria-controls>`, decorative icons `aria-hidden`, the Permitir button's two descriptions, names in both locales, the four commands, the "Privacidade e Segurança › Arquivos e Pastas" text, `storage.openFailed`, and the reset on `panel:hidden` inside the storage section. Enter/Space: a native button (jsdom does not synthesise key activation), as SPEC-0012 AC-6. |
+| AC-9 | Pass. `settings::tests::{defaults_and_exact_default_json, storage_opt_ins_default_off_and_follow_tray_metric, storage_opt_in_patches_change_only_their_field}`, `src/lib/settings.test.ts`, `src/settings-window/storage-fieldset.test.tsx`, `settings-app.test.tsx` (four groups in order). Golden for the merge order that happened (§8): `{"version":1,"language":"system","textSize":"normal","displayMode":"a","trayMetric":"memory","scanDownloads":false,"scanNodeModules":false}`. |
+| AC-10 | Pass. `privacy::hooks_tests::{downloads_hook_runs_one_open_and_one_rescan_from_false_only, node_modules_hook_requests_one_rescan_and_opens_nothing}`; `allow_downloads` applies `allow_downloads_patch()` through the same `apply::set` (step 8a), checked in the same test. |
+| AC-11 | Pass. `privacy::hooks_tests::{new_commands_are_panel_only, exit_requested_handlers_exempt_restart}`, `src/lib/capabilities.test.ts`, `system_links::tests::acl_lists_commands`. CSP unchanged (`tauri.conf.json` diff only adds `bundle.macOS.files`). There is no `ExitRequested` handler in `src-tauri/src` today. |
+| AC-12 | Pass. Locale parity test; the bundle's `Info.plist` has `NSDownloadsFolderUsageDescription`; `Contents/Resources/{en,pt-BR}.lproj/InfoPlist.strings` exist with both texts (`plutil -p`). `privacy::tests::downloads_purpose_string_in_both_languages` pins the sources. |
+| AC-13 | Part. The agent may not scan the real home (session rule), so it ran its own bundle with `BREATHBAR_SCAN_HOME` on a fixture tree, temp settings, history and cache: log `privacy: fda=Denied (was Unknown, Launch)` 26 ms after start, then `scan: Daily done … fullDiskAccess=false, 6 categories, 4 blocked` (Trash, Downloads, DeviceBackups, MailMessages). TCC log for that pid: one `kTCCServiceSystemPolicyAllFiles` request from sandboxd with `preflight=no`, `authValue=0`, `authReason=5` (the Launch probe; same as SPEC-0018's observation in §9), and WebKit's `preflight=yes` checks (Camera, Microphone, ListenEvent, DeveloperTool); **no `AUTHREQ_PROMPTING`**, no prompt on screen. The real-home full scan and the before/after FDA-list check (whether the probe adds a switched-off row, §3.1-4) are owner checks. |
+| AC-14 | Owner (the agent never opens the privacy panes on this Mac). |
+| AC-15–AC-17 | Owner (§3.9). |
+| AC-18 | Pass. Largest new file `privacy/hooks_tests.rs` 366 lines; clippy `-D warnings`, `cargo test` (402 passed, 16 ignored), Vitest (40 files, 660 tests), typecheck and build clean. |
+| AC-19 | Pass. `panel_dto::storage::access_tests::ui_follows_the_debug_fake`. |
+| AC-20 | Part. Dev preview (`?window=settings&mode=c`, 440 pt, pt-BR, one-line error shown): 783 / 923 / 1116 pt (en xlarge 1069) → `height_for` 805 / 950 / 1145 (one more error line). On a 900 pt screen `fitted_height` clamps (772) and the content scrolls, as before for Muito grande. On-screen check: owner. |
+| AC-21 | Pass. `privacy::tests::{access_context_fake_only_narrows, fake_fda_is_read_only_in_debug_builds}`; `hooks::refresh_now` uses the non-logging `context_fda` for its comparison. |
+
+The agent's instance was quit with `pkill -f <worktree>/…/Breathbar.app`; no
+`settings.json` was written in the scratch folder (no change was made) and
+the real settings, disk history and home were never touched.
 
 ## 8. Implementation log
 
-Filled during/after implementation.
+- **Done:** `privacy/hooks.rs` (`Env`/`Spawn` seams, `refresh_now`,
+  `refresh_with`, `refresh`, `wants_rescan`, `note_settings_opened`,
+  `on_downloads_enabled`, `on_settings_changed`, `allow_downloads`,
+  `relaunch_breathbar`); `AccessState` gains `awaiting_grant`, `scan_home`,
+  `fake`; `Trigger::{Launch, PanelShown}`; `context_fda`;
+  `SettingsPane::{FullDiskAccess, FilesAndFolders}`; `StorageDto.access`
+  (`AccessDto`, `BlockedPlaceDto`, `build_access`, `display_path`);
+  `panel_feed::republish`/`bump_seq`; `Settings.scan_downloads`/
+  `scan_node_modules` and the scanner reading both; step 8a; setup and
+  `panel::show` triggers; Info.plist purpose string and `InfoPlist.strings`;
+  frontend `access.ts`, `AccessRow`, `StorageFieldset`, IPC wrappers, the
+  `snapshot-access` fixture, strings (§3.8) in both locales.
+- **Deviations:**
+  - **Merge order.** SPEC-0015, SPEC-0016 and SPEC-0022 are not on `main`:
+    there is no `onboarded`, "Início de sessão", "Atualizações" or "Sobre". The
+    two fields follow `trayMetric` (the last field today) and the fieldset is
+    the last one. The spec that adds `onboarded` must keep
+    `…, onboarded, scanDownloads, scanNodeModules` and move the fieldset after
+    "Início de sessão"; the second of 0019/0022 pins the full golden (§3.7).
+    `Settings::default()` stays derived (the hand-written one comes with
+    SPEC-0015); AC-9 asserts it equals `from_json({"version":1})`.
+  - **File layout.** The triggers, hooks and the two commands live in
+    `privacy/hooks.rs` (+ `hooks_tests.rs`) rather than `privacy.rs`, to keep
+    files small; `AccessDto` tests are in `panel_dto/access_tests.rs`.
+  - **`AccessState` extras.** `scan_home` (the home the blocked roots are
+    below, so `display_path` works with `BREATHBAR_SCAN_HOME`) and `fake` (the
+    debug `FakeFda`, so the UI can follow it). `BREATHBAR_FAKE_FDA` is still
+    read once in SPEC-0018's `#[cfg(debug_assertions)] ScanConfig::from_env`
+    (where its test pins it), not in `lib.rs`; `setup` copies it into
+    `AccessState`.
+  - **When a refresh asks for a rescan** (`wants_rescan`): never for
+    `BeforeScan` or while a scan runs; with a last report, when what it saw
+    (`full_disk_access`) differs from the context now; without one, on a real
+    change but not on the first probe. Reason: the first `Launch` probe always
+    "changes" `Unknown` → `Denied`, which would otherwise scan at every launch,
+    and after the relaunch that applies a grant the cached report (no FDA)
+    would otherwise wait up to a day (AC-15 expects the rescan).
+  - `BlockedPlaceDto.category`/`part` are the typed `CategoryId`/`PartId`
+    (same camelCase JSON as the strings of §3.6).
+  - `on_downloads_enabled` opens `Downloads` below the scanner's home (the
+    fixture home in debug runs, else the real home); an errno other than
+    `EPERM` leaves `downloads_denied` unchanged and still rescans.
+  - axe is not a dependency; AC-8 uses structural checks (§7).
+- **Problems → solutions:** see the devlog. The ordered steps lost their
+  numbers (Tailwind preflight resets `list-style`): `.access-steps` sets
+  `list-style: decimal`. `log` in the agent's zsh is a builtin: the TCC query
+  needs `/usr/bin/log`.
 
 ## 9. Changes to this spec
 
@@ -698,3 +782,4 @@ Filled during/after implementation.
 | 2026-12-20 | Cross-spec consistency pass (M5/M6) | Probe is `privacy/fda.rs` `pub fn probe(home, &dyn Opener) -> FdaState` (§3.2, §3.4, AC-1), no `storage_scan::fda`, no `BREATHBAR_SCAN_FDA`; `gate` blocks FDA-only places (`.Trash`, Mail, Messages, MobileSync, Safari) without touching them unless `fda == Granted`, "catalog gate" wording removed (§3.3, AC-2, AC-3); root-only `BlockedPlace { category, part, root, reason }` per `(category, part)`, gated or errored sub-folders only in `unreadable_dirs`, ids `deviceBackups`/`mailMessages` (§3.3); new `access_context` builds every context; `BREATHBAR_FAKE_FDA`: UI follows the fake, context narrows only (`denied`/`unknown` anywhere, `granted` only with `BREATHBAR_SCAN_HOME`), AC-19 split into UI and new AC-21; AC-3 asserts `unreadable_dirs`, `complete: false` moved to SPEC-0020 AC-1; `Settings.scan_node_modules` opt-in with checkbox, strings, rescan hook (§2, §3.7, §3.8, AC-9, AC-10); field order `… onboarded, scanDownloads, scanNodeModules, autoCheckUpdates`, fieldsets "Início de sessão" → "Armazenamento" → "Atualizações" → "Sobre", soft merge with SPEC-0022 (second pins golden, retunes `height_for`); §3.10 reduced to the SPEC-0013 delta (siblings aligned); screen checks: agent only through an already-granted tool, else owner | Verified cross-spec findings (SPEC-0018/0019/0020/0022 contract mismatches, FR-40 opt-in had no owner) |
 | 2026-12-20 | §3.3: `Skip` rows for the Apple media caches under `~/Library/Caches` (added by SPEC-0018's implementation, which writes `gate` first). Observation for §3.1-2 / AC-13: on the debug bundle the probe produced one `kTCCServiceSystemPolicyAllFiles` request with `preflight=no` from sandboxd (result `authValue=0`, no `AUTHREQ_PROMPTING`), so "no `preflight=no` request at all" does not hold for the app; AC-13 should look for `AUTHREQ_PROMPTING` | SPEC-0018 AC-12/AC-13 bundle run: one MediaLibrary prompt 24 ms into the `appCaches` walk |
 | 2026-12-20 | §3.4, AC-1: the probe is `openat(home_fd, rel, O_RDONLY\|O_DIRECTORY\|O_NOFOLLOW_ANY\|O_NONBLOCK\|O_CLOEXEC)` via `privacy::nofollow` (home opened once, followed); `Opener::open_dir(home, rel)` | Aligns the text with SPEC-0018's code review fix: `O_NOFOLLOW` only refused a symlink in the last component, so a symlinked `~/Library` could be followed out of the home |
+| 2026-12-20 | Implemented; status In progress (owner checks pending) | AC-1–AC-12, AC-18, AC-19, AC-21 pass (AC-8 with structural checks instead of axe); AC-13 and AC-20 in part; AC-14–AC-17 owner (§7). Deviations in §8: fields after `trayMetric` and fieldset last (SPEC-0015/0016/0022 not merged), `privacy/hooks.rs`, `AccessState.scan_home`/`fake`, `wants_rescan` rule (no rescan on the first probe; rescan when the last report disagrees), typed ids in `BlockedPlaceDto`, `height_for` 805 / 950 / 1145 |

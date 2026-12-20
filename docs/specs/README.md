@@ -24,7 +24,7 @@ milestone are listed in the [roadmap](../roadmap.md).
 | [SPEC-0016](SPEC-0016-launch-at-login-and-onboarding.md) | Launch at login and onboarding | M4 | Approved |
 | [SPEC-0017](SPEC-0017-display-modes-c-and-d.md) | Display modes C and D | M4 | In progress (owner checks pending) |
 | [SPEC-0018](SPEC-0018-category-scanner.md) | Category scanner | M5 | In progress (owner checks pending) |
-| [SPEC-0019](SPEC-0019-full-disk-access.md) | Full Disk Access flow | M5 | Approved |
+| [SPEC-0019](SPEC-0019-full-disk-access.md) | Full Disk Access flow | M5 | In progress (owner checks pending) |
 | [SPEC-0020](SPEC-0020-storage-section-v2.md) | Storage section v2 | M5 | Approved |
 | [SPEC-0021](SPEC-0021-release-workflow.md) | Release workflow | M6 | Approved |
 | [SPEC-0022](SPEC-0022-updater.md) | In-app updater | M6 | Approved |

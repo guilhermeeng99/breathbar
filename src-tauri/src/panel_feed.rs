@@ -90,6 +90,7 @@ pub fn emit_live(
         &shown,
         seq,
         &quit,
+        &state.access,
     );
     match sink.send(&snap) {
         Ok(()) => {
@@ -129,6 +130,7 @@ pub fn snapshot_for(
         &shown,
         state.panel_seq,
         &quit(),
+        &state.access,
     ))
 }
 
@@ -147,6 +149,7 @@ pub fn get_snapshot(app: &AppHandle, shared: &SharedAppState) -> Option<PanelSna
             panel_seq: guard.panel_seq,
             panel_source: guard.panel_source.clone(),
             processes_unavailable: guard.processes_unavailable,
+            access: guard.access.clone(),
             ..AppState::default()
         }
     };
@@ -174,6 +177,39 @@ pub fn emit_for(
         || quit_inputs(app),
         app,
     )
+}
+
+/// Publishes the current data again with a new `seq` (SPEC-0019 §3.4: the
+/// access state changed). Nothing before the first report; emitted only while
+/// the panel is visible and no fixture is set (NFR-1), like a sampler tick.
+pub fn republish(app: &AppHandle) {
+    let fixture = app
+        .try_state::<PanelFixture>()
+        .is_some_and(|f| f.0.is_some());
+    let visible = !fixture && crate::panel::is_visible(app);
+    let Some((state, report, seq)) = bump_seq(&mut state::lock(&app.state::<SharedAppState>()))
+    else {
+        return;
+    };
+    let forced = app.try_state::<ForcedLevel>().and_then(|f| f.0);
+    emit_for(app, visible, fixture, forced, &state, &report, seq);
+}
+
+/// `republish`'s locked part: bumps `panel_seq` and returns what the emit
+/// builds from (the published report's own sample and processes), or `None`
+/// before the first report.
+pub fn bump_seq(state: &mut AppState) -> Option<(AppState, HealthReport, u64)> {
+    let report = state.health.clone()?;
+    let source = state.panel_source.clone()?;
+    state.panel_seq += 1;
+    let view = AppState {
+        latest: Some(source.sample),
+        processes: source.processes,
+        processes_unavailable: state.processes_unavailable,
+        access: state.access.clone(),
+        ..AppState::default()
+    };
+    Some((view, report, state.panel_seq))
 }
 
 /// Parses a fixture file into a snapshot.

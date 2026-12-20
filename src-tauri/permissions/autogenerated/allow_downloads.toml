@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-allow-downloads"
+description = "Enables the allow_downloads command without any pre-configured scope."
+commands.allow = ["allow_downloads"]
+
+[[permission]]
+identifier = "deny-allow-downloads"
+description = "Denies the allow_downloads command without any pre-configured scope."
+commands.deny = ["allow_downloads"]

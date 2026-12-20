@@ -14,11 +14,14 @@ use tauri::AppHandle;
 
 use crate::panel::{self, HideReason};
 
-/// The panes the panel may open. SPEC-0019 adds `FullDiskAccess`.
+/// The panes the panel may open (SPEC-0012; SPEC-0019 §3.5 adds the two
+/// privacy panes).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum SettingsPane {
     Storage,
+    FullDiskAccess,
+    FilesAndFolders,
 }
 
 impl SettingsPane {
@@ -26,14 +29,25 @@ impl SettingsPane {
     fn name(self) -> &'static str {
         match self {
             SettingsPane::Storage => "storage",
+            SettingsPane::FullDiskAccess => "fullDiskAccess",
+            SettingsPane::FilesAndFolders => "filesAndFolders",
         }
     }
 }
 
 /// The System Settings URL of `pane` (the extension's bundle identifier).
+/// The privacy panes use the legacy id, which resolves on macOS 13–27; the
+/// Files and Folders anchor may fall back to Privacy & Security's top
+/// (SPEC-0019 §3.1-3), so the UI names that path in words too.
 pub fn settings_url(pane: SettingsPane) -> &'static str {
     match pane {
         SettingsPane::Storage => "x-apple.systempreferences:com.apple.settings.Storage",
+        SettingsPane::FullDiskAccess => {
+            "x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles"
+        }
+        SettingsPane::FilesAndFolders => {
+            "x-apple.systempreferences:com.apple.preference.security?Privacy_FilesAndFolders"
+        }
     }
 }
 
@@ -108,7 +122,11 @@ fn finish(app: &AppHandle, target: &str, result: Result<bool, OpenError>) -> Res
 pub fn open_system_settings(app: AppHandle, pane: SettingsPane) -> Result<(), OpenError> {
     let url = settings_url(pane);
     let result = on_main_sync(&app, move || open_url(url));
-    finish(&app, pane.name(), result)
+    let result = finish(&app, pane.name(), result);
+    if result.is_ok() {
+        crate::privacy::note_settings_opened(&app, pane);
+    }
+    result
 }
 
 /// Opens Activity Monitor (the footer link).
@@ -138,6 +156,29 @@ mod tests {
                 serde_json::from_str::<SettingsPane>(bad).is_err(),
                 "{bad} must be rejected"
             );
+        }
+    }
+
+    /// SPEC-0019 AC-5.
+    #[test]
+    fn privacy_panes_and_urls() {
+        for (json, pane, url) in [
+            (
+                "\"fullDiskAccess\"",
+                SettingsPane::FullDiskAccess,
+                "x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles",
+            ),
+            (
+                "\"filesAndFolders\"",
+                SettingsPane::FilesAndFolders,
+                "x-apple.systempreferences:com.apple.preference.security?Privacy_FilesAndFolders",
+            ),
+        ] {
+            assert_eq!(serde_json::from_str::<SettingsPane>(json).unwrap(), pane);
+            assert_eq!(settings_url(pane), url);
+        }
+        for bad in ["\"FullDiskAccess\"", "\"full_disk_access\"", "\"privacy\""] {
+            assert!(serde_json::from_str::<SettingsPane>(bad).is_err(), "{bad}");
         }
     }
 

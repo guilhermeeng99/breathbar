@@ -18,6 +18,7 @@ use super::walk::{Limits, thread_cpu};
 use super::{CategoryStatus, RescanWhy, ScanConfig, ScanMsg, ScanReport, cache, snapshots};
 use crate::privacy::{self, BlockedPlace, FdaState};
 use crate::sampler::ThermalState;
+use crate::settings::apply::SettingsState;
 use crate::state::{self, SharedAppState};
 
 // `sys/resource.h` values missing from `libc`.
@@ -228,10 +229,17 @@ impl Env for Live {
         let real = privacy::refresh(&self.app, privacy::Trigger::BeforeScan);
         let shared = self.app.state::<SharedAppState>();
         let denied = state::lock(&shared).access.downloads_denied;
-        // `scanDownloads` arrives with SPEC-0019; until then Downloads stays blocked.
-        let ctx = privacy::access_context(&home, real, false, denied, self.config.fake_fda);
+        // SPEC-0019 §3.7: both opt-ins are read at the start of each scan.
+        let prefs = self.app.state::<SettingsState>().view().settings;
+        let ctx = privacy::access_context(
+            &home,
+            real,
+            prefs.scan_downloads,
+            denied,
+            self.config.fake_fda,
+        );
         let opts = ScanOptions {
-            node_modules: self.config.node_modules,
+            node_modules: prefs.scan_node_modules || self.config.node_modules,
             docker_installed: docker_installed(&self.app),
             limits: Limits::default(),
         };
@@ -287,6 +295,8 @@ pub fn run(app: AppHandle, rx: Receiver<ScanMsg>, config: ScanConfig) {
         log::warn!("scan: setiopolicy_np failed; dataless files are still skipped");
     }
     let home = config.home.clone().or_else(privacy::real_home);
+    // SPEC-0019 §3.6: blocked roots are shown relative to this home.
+    state::lock(&app.state::<SharedAppState>()).access.scan_home = home.clone();
     let cache = cache::path(
         app.path().app_data_dir().map_err(|e| e.to_string()),
         config.cache.clone(),

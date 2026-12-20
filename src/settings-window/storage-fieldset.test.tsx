@@ -1,0 +1,75 @@
+import { invoke } from "@tauri-apps/api/core";
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { Locale } from "@/lib/i18n";
+import { LocaleProvider } from "@/lib/i18n-context";
+import { DEFAULT_SETTINGS, type Settings } from "@/lib/settings";
+import { resetSettingsStore, useSettingsStore } from "@/stores/settings-store";
+import { resetSettingsReady, SettingsApp } from "./settings-app";
+
+/** SPEC-0019 AC-9: the "Armazenamento" fieldset of the Settings window. */
+
+function show(locale: Locale, settings: Settings = DEFAULT_SETTINGS) {
+  useSettingsStore.getState().receive({ settings, locale, revision: 0 });
+  return render(
+    <LocaleProvider locale={locale}>
+      <SettingsApp />
+    </LocaleProvider>,
+  );
+}
+
+const saves = () => vi.mocked(invoke).mock.calls.filter(([c]) => c === "set_settings");
+
+beforeEach(() => {
+  resetSettingsReady();
+  vi.mocked(invoke).mockReset();
+  vi.mocked(invoke).mockImplementation((cmd, args) => {
+    if (cmd !== "set_settings") return Promise.resolve();
+    const patch = (args as { patch: Partial<Settings> }).patch;
+    const settings = { ...useSettingsStore.getState().view.settings, ...patch };
+    return Promise.resolve({ settings, locale: "pt-BR", revision: 1 });
+  });
+});
+
+afterEach(() => resetSettingsStore());
+
+describe("Armazenamento fieldset (AC-9)", () => {
+  it.each([
+    ["pt-BR", "Armazenamento", "Medir a pasta Downloads", "Procurar pastas node_modules nos projetos", "Arquivos e Pastas"],
+    ["en", "Storage", "Measure the Downloads folder", "Look for node_modules folders in projects", "Files and Folders"],
+  ] as const)("%s: last group, two unchecked boxes with their notes", (locale, legend, downloads, nodeModules, path) => {
+    show(locale);
+    const groups = screen.getAllByRole("group");
+    const last = groups.at(-1);
+    expect(last?.querySelector("legend")?.textContent).toBe(legend);
+    const d = screen.getByRole("checkbox", { name: downloads });
+    const n = screen.getByRole("checkbox", { name: nodeModules });
+    expect(d).not.toBeChecked();
+    expect(n).not.toBeChecked();
+    expect(d.getAttribute("aria-describedby")).toBeTruthy();
+    expect(document.getElementById(d.getAttribute("aria-describedby") ?? "")?.textContent).toContain(path);
+    expect(document.getElementById(n.getAttribute("aria-describedby") ?? "")?.textContent).toMatch(/Downloads/);
+  });
+
+  it("each checkbox sends only its own field", async () => {
+    show("pt-BR");
+    fireEvent.click(screen.getByRole("checkbox", { name: "Medir a pasta Downloads" }));
+    await act(async () => {});
+    fireEvent.click(screen.getByRole("checkbox", { name: "Procurar pastas node_modules nos projetos" }));
+    await act(async () => {});
+    expect(saves()).toEqual([
+      ["set_settings", { patch: { scanDownloads: true } }],
+      ["set_settings", { patch: { scanNodeModules: true } }],
+    ]);
+    expect(screen.getByRole("checkbox", { name: "Medir a pasta Downloads" })).toBeChecked();
+  });
+
+  it("turning Downloads off sends false", async () => {
+    show("en", { ...DEFAULT_SETTINGS, scanDownloads: true });
+    const box = screen.getByRole("checkbox", { name: "Measure the Downloads folder" });
+    expect(box).toBeChecked();
+    fireEvent.click(box);
+    await act(async () => {});
+    expect(saves()).toEqual([["set_settings", { patch: { scanDownloads: false } }]]);
+  });
+});

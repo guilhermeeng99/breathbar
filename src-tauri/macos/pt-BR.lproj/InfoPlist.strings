@@ -1,0 +1,2 @@
+/* SPEC-0019 §3.7: mostrado pelo macOS quando o usuário liga a opção da pasta Downloads. */
+"NSDownloadsFolderUsageDescription" = "O Breathbar mede o tamanho dos arquivos em Downloads para mostrar o que ocupa espaço. Ele não lê o conteúdo.";

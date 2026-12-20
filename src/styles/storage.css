@@ -142,3 +142,82 @@
     border-left: 1px solid var(--bb-fg);
   }
 }
+
+/* "Lugares que não consigo ver (N)" (SPEC-0019 §3.6): one neutral line, no
+   colour alarm; the guide and the list open below it. */
+.access {
+  margin-top: 0.25rem;
+}
+
+.access-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--bb-fg);
+  font: inherit;
+  text-align: start;
+  cursor: default;
+}
+
+.access-toggle:focus-visible {
+  outline: 2px solid var(--bb-focus);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.access-icon,
+.access-chevron {
+  flex: none;
+  color: var(--bb-muted);
+}
+
+.access-title {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.access-body {
+  color: var(--bb-muted);
+}
+
+.access-text,
+.access-note {
+  margin: 0.25rem 0 0;
+}
+
+.access-steps {
+  margin: 0.25rem 0 0;
+  padding-inline-start: 1.25rem;
+  /* Tailwind's preflight removes list markers; the steps are numbered. */
+  list-style: decimal;
+}
+
+.access-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0.5rem 0 0.25rem;
+}
+
+.access-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.access-item {
+  margin-top: 0.25rem;
+  overflow-wrap: anywhere;
+}
+
+.access-path {
+  color: var(--bb-fg);
+}
+
+.access-item-button {
+  margin-top: 0.25rem;
+}

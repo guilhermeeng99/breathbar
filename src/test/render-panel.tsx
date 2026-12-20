@@ -20,6 +20,7 @@ import healthMemoryJson from "@/test/fixtures/snapshot-health-memory.json";
 import appsCpuJson from "@/test/fixtures/snapshot-apps-cpu.json";
 import realFreeJson from "@/test/fixtures/snapshot-storage-realfree.json";
 import quitJson from "@/test/fixtures/snapshot-quit.json";
+import accessJson from "@/test/fixtures/snapshot-access.json";
 
 export const fixtures = {
   "snapshot-ok": okJson as PanelSnapshot,
@@ -37,6 +38,8 @@ export const fixtures = {
   "snapshot-storage-realfree": realFreeJson as PanelSnapshot,
   // SPEC-0014 §3.2: one row per quit phase, a denied row, an own row of 3 pids.
   "snapshot-quit": quitJson as PanelSnapshot,
+  // SPEC-0019 §3.6: three blocked places (two need FDA, Downloads not allowed).
+  "snapshot-access": accessJson as PanelSnapshot,
 };
 
 /** Captures `listen` handlers so tests can emit Rust events. */

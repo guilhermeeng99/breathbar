@@ -1,4 +1,4 @@
-//! SPEC-0013 AC-1–AC-4; SPEC-0017 AC-7.
+//! SPEC-0013 AC-1–AC-4; SPEC-0017 AC-7; SPEC-0019 AC-9.
 
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
@@ -8,7 +8,7 @@ use super::apply::{SettingsError, SettingsState, Update};
 use super::file::{self, BAD_FILE_NAME, FILE_NAME, SettingsFileError, from_json, to_json};
 use super::*;
 
-const DEFAULT_JSON: &str = r#"{"version":1,"language":"system","textSize":"normal","displayMode":"a","trayMetric":"memory"}"#;
+const DEFAULT_JSON: &str = r#"{"version":1,"language":"system","textSize":"normal","displayMode":"a","trayMetric":"memory","scanDownloads":false,"scanNodeModules":false}"#;
 
 fn temp_dir(name: &str) -> PathBuf {
     let dir = std::env::temp_dir().join(format!("bb-settings-{name}-{}", std::process::id()));
@@ -45,11 +45,13 @@ fn round_trip_and_lenient_fields() {
         text_size: TextSize::Xlarge,
         display_mode: DisplayMode::B,
         tray_metric: TrayMetric::Cpu,
+        scan_downloads: true,
+        scan_node_modules: false,
     };
     assert_eq!(from_json(&to_json(&s)), Ok(s));
     assert_eq!(
         to_json(&s),
-        r#"{"version":1,"language":"en","textSize":"xlarge","displayMode":"b","trayMetric":"cpu"}"#
+        r#"{"version":1,"language":"en","textSize":"xlarge","displayMode":"b","trayMetric":"cpu","scanDownloads":true,"scanNodeModules":false}"#
     );
     assert_eq!(from_json(r#"{"version":1}"#), Ok(Settings::default()));
     let with_unknown = r#"{"version":1,"language":"pt-BR","theme":"dark"}"#;
@@ -185,7 +187,7 @@ fn set_saves_only_real_changes() {
     assert!(matches!(state.update(large), Ok(Update::Changed { view, .. }) if view.revision == 2));
     assert_eq!(
         fs::read_to_string(&path).unwrap(),
-        r#"{"version":1,"language":"system","textSize":"large","displayMode":"b","trayMetric":"memory"}"#
+        r#"{"version":1,"language":"system","textSize":"large","displayMode":"b","trayMetric":"memory","scanDownloads":false,"scanNodeModules":false}"#
     );
 
     // Language → locale.
@@ -244,7 +246,7 @@ fn view_serialises_for_the_frontend() {
     };
     assert_eq!(
         serde_json::to_string(&view).unwrap(),
-        r#"{"settings":{"language":"system","textSize":"normal","displayMode":"a","trayMetric":"memory"},"locale":"pt-BR","revision":3}"#
+        r#"{"settings":{"language":"system","textSize":"normal","displayMode":"a","trayMetric":"memory","scanDownloads":false,"scanNodeModules":false},"locale":"pt-BR","revision":3}"#
     );
 }
 
@@ -302,4 +304,47 @@ fn a_metric_patch_keeps_the_mode() {
     let c = patch(r#"{"displayMode":"c"}"#).unwrap();
     assert!(state.update(a).is_ok() && state.update(c).is_ok());
     assert_eq!(state.view().settings.tray_metric, TrayMetric::Disk);
+}
+
+// --- SPEC-0019 AC-9 ---
+
+#[test]
+fn storage_opt_ins_default_off_and_follow_tray_metric() {
+    let d = Settings::default();
+    assert!(!d.scan_downloads && !d.scan_node_modules);
+    assert_eq!(from_json(r#"{"version":1}"#), Ok(d));
+    // Canonical order: scanDownloads right after the last M4 field, then
+    // scanNodeModules (SPEC-0015/0016 are not merged: no `onboarded` yet).
+    let json = to_json(&d);
+    assert!(
+        json.ends_with(r#""trayMetric":"memory","scanDownloads":false,"scanNodeModules":false}"#),
+        "{json}"
+    );
+    let file = from_json(r#"{"version":1,"scanDownloads":true,"scanNodeModules":true}"#).unwrap();
+    assert!(file.scan_downloads && file.scan_node_modules);
+}
+
+#[test]
+fn storage_opt_in_patches_change_only_their_field() {
+    let p = patch(r#"{"scanDownloads":true}"#).unwrap();
+    assert_eq!(
+        p,
+        SettingsPatch {
+            scan_downloads: Some(true),
+            ..SettingsPatch::default()
+        }
+    );
+    let merged = Settings::default().merged(p);
+    assert_eq!(
+        merged,
+        Settings {
+            scan_downloads: true,
+            ..Settings::default()
+        }
+    );
+    let n = patch(r#"{"scanNodeModules":true}"#).unwrap();
+    assert!(Settings::default().merged(n).scan_node_modules);
+    for bad in [r#"{"scanDownloads":"yes"}"#, r#"{"scanNodeModules":1}"#] {
+        assert!(patch(bad).is_err(), "{bad}");
+    }
 }

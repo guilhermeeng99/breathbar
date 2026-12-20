@@ -6,7 +6,7 @@ import { flatten } from "./locale-parity";
 import { DEFAULT_SETTINGS, isSettingsView, loadSettings, saveSettings, type SettingsView } from "./settings";
 
 const VIEW: SettingsView = {
-  settings: { language: "en", textSize: "large", displayMode: "b", trayMetric: "cpu" },
+  settings: { language: "en", textSize: "large", displayMode: "b", trayMetric: "cpu", scanDownloads: false, scanNodeModules: false },
   locale: "en",
   revision: 3,
 };
@@ -80,6 +80,18 @@ describe("isSettingsView", () => {
     }
     expect(DEFAULT_SETTINGS.trayMetric).toBe("memory");
   });
+
+  it("requires the two storage opt-ins as booleans, off by default (SPEC-0019 AC-9)", () => {
+    expect(DEFAULT_SETTINGS.scanDownloads).toBe(false);
+    expect(DEFAULT_SETTINGS.scanNodeModules).toBe(false);
+    const on = { ...DEFAULT_SETTINGS, scanDownloads: true, scanNodeModules: true };
+    expect(isSettingsView({ settings: on, locale: "en", revision: 1 })).toBe(true);
+    const { scanDownloads: _d, ...noDownloads } = DEFAULT_SETTINGS;
+    const { scanNodeModules: _n, ...noNodeModules } = DEFAULT_SETTINGS;
+    for (const settings of [noDownloads, noNodeModules, { ...DEFAULT_SETTINGS, scanDownloads: "yes" }]) {
+      expect(isSettingsView({ settings, locale: "en", revision: 1 })).toBe(false);
+    }
+  });
 });
 
 // Every non-test source file under src/, as text (Vite's glob; no Node types).
@@ -98,10 +110,10 @@ describe("AC-10", () => {
     expect(users).toEqual([]);
   });
 
-  it("both catalogs have the 21 settings.* keys and no settings.open or settings.display.soon", () => {
+  it("both catalogs have the 26 settings.* keys and no settings.open or settings.display.soon", () => {
     for (const catalog of [ptBR, en]) {
       const keys = [...flatten(catalog).keys()].filter((k) => k.startsWith("settings."));
-      expect(keys).toHaveLength(21);
+      expect(keys).toHaveLength(26);
       expect(keys).not.toContain("settings.open");
       expect(keys).not.toContain("settings.display.soon");
     }

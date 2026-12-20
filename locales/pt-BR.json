@@ -122,7 +122,37 @@
     "error": {
       "save": "Não consegui salvar essa mudança. Tente de novo.",
       "load": "Não consegui ler seus ajustes. Feche esta janela e abra de novo."
+    },
+    "storage": {
+      "title": "Armazenamento",
+      "downloads": "Medir a pasta Downloads",
+      "downloadsNote": "Para tirar a permissão do macOS: Ajustes do Sistema › Privacidade e Segurança › Arquivos e Pastas.",
+      "nodeModules": "Procurar pastas node_modules nos projetos",
+      "nodeModulesNote": "Procuro na sua pasta pessoal, fora de Mesa, Documentos e Downloads. A verificação pode demorar mais."
     }
+  },
+  "access": {
+    "title": "Lugares que não consigo ver ({count})",
+    "whyFda": "O macOS protege lugares como a Lixeira, o Mail e os backups do iPhone. Para eu medir esses lugares também, dê ao Breathbar Acesso Total ao Disco.",
+    "optional": "É opcional: o resto funciona sem isso. Eu só leio tamanhos, nunca o conteúdo, e nada sai do seu Mac.",
+    "step1": "Clique em Abrir Ajustes.",
+    "step2": "Ative o Breathbar na lista. Se ele não estiver lá, clique em + e escolha Breathbar em Aplicativos.",
+    "step3": "Quando o macOS pedir, deixe o Breathbar reabrir.",
+    "openSettings": "Abrir Ajustes",
+    "awaiting": "Já ativou? O macOS só libera o acesso depois que o Breathbar reabre. O ícone some por um instante e volta.",
+    "relaunch": "Reabrir o Breathbar",
+    "whySystem": "O macOS não deixa nenhum app ler estes lugares.",
+    "list": "Quais lugares",
+    "more": "e mais {count}",
+    "reason": {
+      "fullDiskAccess": "precisa de Acesso Total ao Disco",
+      "downloadsNotAllowed": "não olhei: preciso da sua permissão",
+      "downloadsDenied": "você não permitiu em Privacidade e Segurança › Arquivos e Pastas",
+      "system": "protegido pelo sistema"
+    },
+    "allowDownloads": "Permitir",
+    "allowDownloadsLabel": "Permitir que o Breathbar meça a pasta Downloads",
+    "downloadsNote": "O macOS vai perguntar se o Breathbar pode acessar a pasta Downloads."
   },
   "storage": {
     "title": "Armazenamento",

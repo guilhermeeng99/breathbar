@@ -103,7 +103,7 @@ pub fn get(app: &AppHandle) -> SettingsView {
     app.state::<SettingsState>().view()
 }
 
-/// §3.3. Steps 4–8 never fail the command: the file already holds the new
+/// §3.3. Steps 4–8a never fail the command: the file already holds the new
 /// value, so each failure is logged and the next step still runs.
 pub fn set(app: &AppHandle, patch: SettingsPatch) -> Result<SettingsView, SettingsError> {
     let (old, view) = match app.state::<SettingsState>().update(patch)? {
@@ -117,6 +117,8 @@ pub fn set(app: &AppHandle, patch: SettingsPatch) -> Result<SettingsView, Settin
     if let Err(e) = app.emit(CHANGED_EVENT, view) {
         log::error!("settings: could not emit {CHANGED_EVENT}: {e}");
     }
+    // Step 8a (SPEC-0019 §3.7): the Downloads and `node_modules` opt-ins.
+    crate::privacy::hooks::on_settings_changed(app, old, new);
     log::info!("settings: {old:?} → {new:?}");
     Ok(view)
 }

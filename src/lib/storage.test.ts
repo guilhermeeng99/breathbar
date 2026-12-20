@@ -6,7 +6,16 @@ import { meterText, storageHeadline, storageSegments } from "./storage";
 const GB = 1_000_000_000;
 
 function dto(capacity: number, available: number, realFree: number, extra: Partial<StorageDto> = {}): StorageDto {
-  return { capacity, available, realFree, forecastDays: null, level: "ok", byRealFree: false, ...extra };
+  return {
+    capacity,
+    available,
+    realFree,
+    forecastDays: null,
+    level: "ok",
+    byRealFree: false,
+    access: { fda: "unknown", awaitingGrant: false, scanned: false, places: [], blockedCount: 0 },
+    ...extra,
+  };
 }
 
 describe("storageSegments (AC-3)", () => {

@@ -117,6 +117,34 @@ export type AppsDto =
 /** `report.dims.storage.level` (SPEC-0012). */
 export type StorageLevel = "ok" | "low" | "critical";
 
+/** Full Disk Access as the UI shows it (SPEC-0019 §3.6; the debug fake wins). */
+export type FdaState = "granted" | "denied" | "unknown";
+export type BlockReason = "fullDiskAccess" | "downloadsNotAllowed" | "downloadsDenied" | "system";
+
+/** One SPEC-0018 catalog unit whose root the scanner could not see. */
+export type BlockedPlaceDto = {
+  /** SPEC-0018 `CategoryId`, camelCase. */
+  category: string;
+  /** SPEC-0018 `PartId`, camelCase; `null` for single-part categories. */
+  part: string | null;
+  /** `~/Library/Mail`; the home itself is `~`. */
+  displayPath: string;
+  reason: BlockReason;
+};
+
+/** `StorageDto.access` (SPEC-0019 §3.6): the one FDA/blocked-places contract. */
+export type AccessDto = {
+  fda: FdaState;
+  /** The Full Disk Access pane was opened in this run and FDA is still missing. */
+  awaitingGrant: boolean;
+  /** A scan finished in this run. */
+  scanned: boolean;
+  /** ≤ 20, SPEC-0018 catalog order. */
+  places: BlockedPlaceDto[];
+  /** All blocked places (may exceed `places.length`). */
+  blockedCount: number;
+};
+
 /** `panel_dto/storage.rs`, owned by SPEC-0012. Bytes are exact JS numbers. */
 export type StorageDto = {
   capacity: number;
@@ -127,6 +155,8 @@ export type StorageDto = {
   level: StorageLevel;
   /** Critical because of real free space (`health::by_real_free`). */
   byRealFree: boolean;
+  /** SPEC-0019. */
+  access: AccessDto;
 };
 
 export type PanelSnapshot = {
@@ -175,8 +205,8 @@ export async function getSnapshot(): Promise<PanelSnapshot | null> {
   return value;
 }
 
-/** The System Settings panes Rust accepts (SPEC-0012 §3.8). */
-export type SettingsPane = "storage";
+/** The System Settings panes Rust accepts (SPEC-0012 §3.8, SPEC-0019 §3.5). */
+export type SettingsPane = "storage" | "fullDiskAccess" | "filesAndFolders";
 
 /** Opens System Settings on `pane`; Rust hides the panel on success. */
 export function openSystemSettings(pane: SettingsPane): Promise<void> {
@@ -196,4 +226,14 @@ export type QuitError = "denied" | "unknownApp" | "notOwned" | "tooEarly" | "fai
 /** Asks Rust to quit the row `key`; `force` only after "ainda está aberto". */
 export function quitApp(key: string, force: boolean): Promise<QuitOutcome> {
   return invoke<QuitOutcome>("quit_app", { key, force });
+}
+
+/** "Reabrir o Breathbar" (SPEC-0019 §3.5): Full Disk Access applies after a relaunch. */
+export function relaunchBreathbar(): Promise<void> {
+  return invoke<void>("relaunch_breathbar");
+}
+
+/** "Permitir" (SPEC-0019 §3.7): turns the Downloads opt-in on; macOS then asks. */
+export function allowDownloads(): Promise<void> {
+  return invoke<void>("allow_downloads");
 }

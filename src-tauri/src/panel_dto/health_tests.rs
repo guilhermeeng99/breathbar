@@ -212,6 +212,7 @@ fn build_uses_the_shown_report() {
         &real,
         1,
         &crate::quit::QuitInputs::test(),
+        &crate::privacy::AccessState::default(),
     );
     assert_eq!(snap.health, HealthReportDto::from_report(&real));
 
@@ -223,6 +224,7 @@ fn build_uses_the_shown_report() {
         &shown,
         2,
         &crate::quit::QuitInputs::test(),
+        &crate::privacy::AccessState::default(),
     );
     assert_eq!(snap.health.verdict, LevelDto::Strained);
     assert_eq!(snap.health.reasons.len(), 1);

@@ -1,7 +1,8 @@
 //! The settings file (SPEC-0013 §3.2): `settings.json` in the app data
 //! folder, versioned, written atomically with `std::fs` (no store plugin).
 //!
-//! `{ "version": 1, "language": "system", "textSize": "normal", "displayMode": "a", "trayMetric": "memory" }`
+//! `{ "version": 1, "language": "system", "textSize": "normal", "displayMode": "a", "trayMetric": "memory",`
+//! `"scanDownloads": false, "scanNodeModules": false }`
 
 use std::fmt;
 use std::fs;
@@ -59,6 +60,8 @@ struct OnDisk {
     text_size: TextSize,
     display_mode: DisplayMode,
     tray_metric: TrayMetric,
+    scan_downloads: bool,
+    scan_node_modules: bool,
 }
 
 /// PURE. Adds `"version": 1`; field order is fixed.
@@ -69,6 +72,8 @@ pub fn to_json(s: &Settings) -> String {
         text_size: s.text_size,
         display_mode: s.display_mode,
         tray_metric: s.tray_metric,
+        scan_downloads: s.scan_downloads,
+        scan_node_modules: s.scan_node_modules,
     };
     serde_json::to_string(&on_disk).expect("settings always serialise")
 }

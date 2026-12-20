@@ -246,3 +246,38 @@ fn processes_unavailable_reaches_both_paths() {
     );
     assert_eq!(sink.0.borrow()[0].apps, AppsDto::Unavailable);
 }
+
+/// SPEC-0019 AC-4: an access change publishes one snapshot with a higher
+/// `seq` that carries the new access state; nothing before the first report.
+#[test]
+fn republish_bumps_seq_and_carries_access() {
+    let mut empty = AppState::default();
+    assert!(bump_seq(&mut empty).is_none());
+    assert_eq!(empty.panel_seq, 0);
+
+    let (mut state, report) = ok_state();
+    let seq = rec(&mut state, &report);
+    state.access.blocked = Some(vec![]);
+    state.access.fda = crate::privacy::FdaState::Granted;
+    let (view, shown, next) = bump_seq(&mut state).unwrap();
+    assert_eq!(next, seq + 1);
+    assert_eq!(state.panel_seq, seq + 1);
+    assert_eq!(shown, report);
+    let sink = FakeSink::default();
+    assert!(emit_live(
+        true,
+        false,
+        None,
+        &view,
+        &shown,
+        next,
+        QuitInputs::test,
+        &sink
+    ));
+    let sent = sink.0.borrow();
+    assert_eq!(sent.len(), 1);
+    assert_eq!(sent[0].seq, seq + 1);
+    let access = &sent[0].storage.as_ref().unwrap().access;
+    assert!(access.scanned);
+    assert_eq!(access.fda, crate::privacy::FdaState::Granted);
+}
