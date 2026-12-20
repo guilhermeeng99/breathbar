@@ -152,10 +152,10 @@ Each file you have must print `OK`. To check who signed the installed app
 codesign -d -r- /Applications/Breathbar.app
 ```
 
-<!-- Shown once packaging/macos/breathbar-codesign.cer is committed (SPEC-0024); check-install-script.sh keeps it equal to install.sh's CERT_SHA1.
-The output must end with `certificate root = H"<CERT_SHA1>"` (the SHA-1 of the
-project certificate, [`packaging/macos/breathbar-codesign.cer`](packaging/macos/breathbar-codesign.cer)).
--->
+The output must end with
+`certificate root = H"837aebe81bc46485be5924fcbf434da4593345fa"`
+(the SHA-1 of the project certificate,
+[`packaging/macos/breathbar-codesign.cer`](packaging/macos/breathbar-codesign.cer)).
 
 <a id="uninstall"></a>
 ## Uninstall

@@ -12,8 +12,8 @@ umask 022
 REPO=guilhermeeng99/breathbar
 BUNDLE_ID=io.github.guilhermeeng99.breathbar
 # SHA-1 of packaging/macos/breathbar-codesign.cer (check-install-script.sh keeps
-# it equal). UNSET until the owner creates the identity (SPEC-0024).
-CERT_SHA1=UNSET
+# it equal; UNSET would refuse to run).
+CERT_SHA1=837aebe81bc46485be5924fcbf434da4593345fa
 PROCESS_NAME=breathbar
 RELEASES_URL="https://github.com/$REPO/releases"
 PROTO='=https'

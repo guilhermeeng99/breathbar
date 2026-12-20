@@ -2,12 +2,12 @@
 
 | Field | Value |
 | --- | --- |
-| Status | In progress (owner step pending). Approved (autonomous mode, 2026-12-20) |
+| Status | In progress: identity created and certificate committed (2026-12-20); AC-11 after merge, AC-10 and AC-12 owner pending. Approved (autonomous mode, 2026-12-20) |
 | Milestone | M4 |
 | Requirements | NFR-9 (the identity part: stable signature so TCC grants survive updates; checksums and the Gatekeeper guide are SPEC-0021/0023) |
 | Related ADRs | [ADR-0011](../architecture/decisions/0011-free-distribution-self-signed.md), [ADR-0009](../architecture/decisions/0009-launch-at-login-smappservice.md), [ADR-0002](../architecture/decisions/0002-distribution-outside-app-store.md) |
 | Depends on | SPEC-0001 (`tauri.conf.json`, bundle id `io.github.guilhermeeng99.breathbar`, `.gitignore`), SPEC-0003 (`ci.yml`, ruleset, action pinning rules). **Consumed by** SPEC-0014 (AC-14, hardened-runtime quit check), SPEC-0015 and SPEC-0016 (bundle checks on a signed app; SPEC-0015 uses `--debug` for its test hooks), SPEC-0019 (Full Disk Access survives an update), SPEC-0021 (release workflow) |
-| Branch / PR | `spec/0024-self-signed-identity` / #21 |
+| Branch / PR | `spec/0024-self-signed-identity` / #21; certificate: `signing/commit-certificate` |
 | Created / Done | 2026-12-20 / — |
 
 ## 1. Summary
@@ -474,15 +474,15 @@ Agent, before the owner step:
       (`rg APPLE_CERTIFICATE .github scripts` only finds the unset list and docs);
       `tauri.conf.json` has no `beforeBundleCommand`; `rg 'MACOS_CERTIFICATE' .github`
       finds it only in `signing-check.yml`.
-- [ ] AC-7: `tauri.conf.json` has `bundle.macOS.hardenedRuntime: true` and no
+- [x] AC-7: `tauri.conf.json` has `bundle.macOS.hardenedRuntime: true` and no
       `signingIdentity`; CI (Frontend, Rust, App build) is green; scripts each
       < 400 lines; docs of §3.9 updated.
 
 After the owner step (owner checklist; the spec stays *In progress* until done):
-- [ ] AC-8: the owner ran the command; `security find-identity -p codesigning`
+- [x] AC-8: the owner ran the command; `security find-identity -p codesigning`
       lists the identity; the `.cer` is committed; its SHA-1 matches; the
       certificate's `notAfter` is 10 years after creation.
-- [ ] AC-9 (M4 exit criterion): two bundles from `scripts/sign-local.sh`, one
+- [x] AC-9 (M4 exit criterion): two bundles from `scripts/sign-local.sh`, one
       release and one `--debug` (or two releases with a one-line code change),
       have different CDHash and **the same** DR, equal to `expected_dr`;
       `check-signature.sh` PASSes on both.
@@ -492,7 +492,7 @@ After the owner step (owner checklist; the spec stays *In progress* until done):
       process snapshot with footprints, i.e. hardened runtime breaks nothing.
 - [ ] AC-11: `gh workflow run signing-check.yml` on `main` succeeds and its
       `check-signature.sh` output shows the same DR as AC-9.
-- [ ] AC-13: `gh api repos/{owner}/{repo}/environments/signing` shows
+- [x] AC-13: `gh api repos/{owner}/{repo}/environments/signing` shows
       `deployment_branch_policy` with `custom_branch_policies: true` and
       `protected_branches: false`; `gh api repos/{owner}/{repo}/environments/signing/deployment-branch-policies`
       lists exactly one policy, `main` (type `branch`); `gh secret list --env signing`
@@ -577,7 +577,9 @@ After the owner step (owner checklist; the spec stays *In progress* until done):
 
 Agent part run on 2026-12-20 on the agent's Mac (macOS 27.0.1, Apple Silicon,
 tauri-cli 2.13.1, `/usr/bin/openssl` = LibreSSL 3.3.6, `/bin/bash` 3.2.57). No
-real identity exists yet; AC-8…AC-13 wait for the owner step (§3.3).
+real identity exists yet; AC-8…AC-13 wait for the owner step (§3.3). The
+owner created the identity later on 2026-12-20; AC-7…AC-9 and AC-13 were then run
+(rows below).
 
 | AC | Result | Evidence |
 | --- | --- | --- |
@@ -588,8 +590,13 @@ real identity exists yet; AC-8…AC-13 wait for the owner step (§3.3).
 | AC-5 | Pass | On this branch's tracked files (spec and runbook included): "No private keys or keychains are tracked.", exit 0. Temp clone with the script: clean → 0; a commit adding a text file whose armor line is built at test time with `printf` → `FAIL` (exit 1, file named); a tracked `id.p12` → exit 1; the same armor text indented and in backticks → exit 0 |
 | AC-6 | Pass | `env -u CI -u RUNNER_TEMP … import`, `CI=true` without `RUNNER_TEMP`, and `CI=false RUNNER_TEMP=… cleanup`: all "refusing to run outside CI", exit 1. `signing-check.yml`: only `workflow_dispatch`, `environment: signing`, `permissions: contents: read`, the four actions pinned by the same SHAs as `ci.yml`, `persist-credentials: false`, steps install → `bun tauri build --no-bundle -- --locked` → import (only step with secrets) → `bun tauri bundle --bundles app` → `check-signature.sh` → cleanup `if: always()`. `rg APPLE_CERTIFICATE .github scripts`: only comments and the unset list (`scripts/lib/signing.sh`, `sign-local.sh`, the workflow header). `rg MACOS_CERTIFICATE .github`: only `signing-check.yml`. No `beforeBundleCommand`. Locally, `bun tauri bundle --debug --bundles app` after a `--debug` build only printed "Bundling…/Finished" (no compile, no `beforeBuildCommand`) |
 | AC-7 | Pass locally; CI on the PR | `plutil -extract bundle.macOS.hardenedRuntime raw` → `true`; `signingIdentity` absent. Lines: `create-signing-identity.sh` 249, `ci-import-signing-identity.sh` 78, `check-signature.sh` 83, `sign-local.sh` 52, `lib/signing.sh` 98, `check-no-private-keys.sh` 32, runbook 180. Local CI commands: see §8. §3.9 docs updated. Frontend/Rust/App build on GitHub run when the PR is opened |
-| AC-8…AC-11, AC-13 | Waiting for the owner | §3.3; owner checklist "SPEC-0024, about 5 minutes" |
-| AC-12 | Owner | owner checklist |
+| AC-7 | Pass | CI on #21: Frontend, Rust, App build all `SUCCESS` (merged) |
+| AC-8 | Pass | Owner ran `scripts/create-signing-identity.sh --set-github-secrets` on 2026-12-20. `security find-identity -p codesigning` lists `837AEBE81BC46485BE5924FCBF434DA4593345FA "Breathbar Self-Signed Code Signing"` (`CSSMERR_TP_NOT_TRUSTED`, expected: nothing is trusted). `shasum -a 1 packaging/macos/breathbar-codesign.cer` = `837aebe81bc46485be5924fcbf434da4593345fa`; DER public certificate only (`openssl x509 -inform der`: subject `CN=Breathbar Self-Signed Code Signing, O=Breathbar`, RSA 3072, Key Usage Digital Signature, EKU Code Signing), `notBefore` Dec 20 21:09:37 2026 GMT, `notAfter` Dec 17 21:09:37 2036 GMT (3650 days). Committed in `signing/commit-certificate`; `check-no-private-keys.sh` passes with it tracked. `CERT_SHA1` in `scripts/install.sh` and both READMEs set to it (SPEC-0023 AC-9, `check-install-script.sh --release` passes) |
+| AC-9 | Pass | Agent's Mac (macOS 27.0.1), `scripts/sign-local.sh --debug` then `scripts/sign-local.sh` (bun 1.4.5): keychain probe passed with no prompt; `check-signature.sh` 8/8 `PASS` on both (`flags=0x10000(runtime)`, authority only "Breathbar Self-Signed Code Signing", no TeamIdentifier, no entitlements, `spctl` rejected as expected). CDHash debug `3e683ee5…510ec`, release `d0a774af…99817`; both DR `identifier "io.github.guilhermeeng99.breathbar" and certificate root = H"837aebe81bc46485be5924fcbf434da4593345fa"` = `expected_dr`. `src-tauri/target` deleted afterwards |
+| AC-10 | Owner | Needs the signed release bundle launched from `/Applications` on the owner's data; the agent does not launch it there. Owner checklist |
+| AC-11 | After merge | `signing-check.yml` runs only on `main` (the `signing` environment allows `main` only); result recorded in a follow-up |
+| AC-13 | Pass | Read-only: `gh api …/environments/signing` → `deployment_branch_policy` `{"custom_branch_policies":true,"protected_branches":false}`; `…/deployment-branch-policies` → exactly `[{"name":"main","type":"branch"}]`; `gh secret list --env signing` → `MACOS_CERTIFICATE_P12`, `MACOS_CERTIFICATE_PASSWORD`; `gh secret list` (repository) → neither |
+| AC-12 | Owner | owner checklist (p12 and password in the password manager, then delete `~/Breathbar-signing-20261220/`) |
 
 Commands (agent):
 
@@ -707,3 +714,4 @@ read-only `gh api` / `gh secret list` calls of AC-13.
 | 2026-12-20 | Implementation (agent part); status In progress (owner step pending) | §7, §8 filled; AC-1…AC-6 pass, AC-7 local; AC-8…AC-13 wait for the owner |
 | 2026-12-20 | Security review fixes | CI signing split into a secret-free `build` job and a `sign` job that runs only Apple tools and repo scripts (§3.8, §3.10, §6, AC-6): a leftover build process could read the p12, its argv password or use the unlocked keychain. Import script decodes the p12 into a 0700 `mktemp -d`. Owner mode copies the `.cer` right after the import, watchdogs the smoke `codesign` and prints recovery steps if interrupted; runbook gains "Interrupted create" and a rotation that works with the preflight (§3.4, limit 300 lines). Private-key guard: any-case extensions, backup file names, extra `.cer`, DER and base64 PKCS#12 by content (§3.8, AC-5). Details in §8 |
 | 2026-12-20 | SPEC-0021 (release workflow) consumes this spec | The `signing` environment gains a `v*` **tag** deployment rule and two more secrets, `TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`, both added by the owner's `scripts/create-updater-key.sh` run (AC-13 then reads "`main`, plus `v*` tag after SPEC-0021"). `release.yml` follows §3.10: its `sign` job is the second job that imports the identity and, like `signing-check.yml`, runs no install, build, `bun` or `cargo`; so AC-6's `rg MACOS_CERTIFICATE .github` also finds `release.yml` (`sign` job) |
+| 2026-12-20 | Owner created the identity; certificate committed | SHA-1 `837aebe8…45fa`, expires 2036-12-17. AC-7, AC-8, AC-9, AC-13 pass (§7); `CERT_SHA1` and README verify lines set (SPEC-0023). AC-11 runs on `main` after merge; AC-10, AC-12 owner |
