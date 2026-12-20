@@ -44,8 +44,9 @@ links to its detailed section; the boxes live there, not here.
    bugs, fixed in the next PR: "Get started" clipped in onboarding (SPEC-0016
    AC-19) and "Checking folders…" shown twice (SPEC-0020). Re-check both on
    the next signed build.
-5. **First rc tag**, never published: after the agent's `0.1.0-rc.1` bump PR,
-   `scripts/release.sh --tag 0.1.0-rc.1`, check the draft, delete or keep it
+5. **First rc tag**, never published: **done 2026-12-20**. Bump PR #44; the
+   agent pushed `v0.1.0-rc.1` at your request; the draft (6 assets, checksums,
+   signature and updater key verified) is **kept as a draft** for O-2
    (SPEC-0021 AC-11, [runbook](process/releasing.md)).
    → [SPEC-0021](#spec-0021-about-10-minutes)
 6. **Before publishing v1.0.0**: SPEC-0023's O-1, O-3a (`1.0.0-rc.1`), O-2,
@@ -773,13 +774,15 @@ Runbook: [releasing](process/releasing.md). Needs the SPEC-0024 identity first
       `~/Breathbar-updater-20261220/` moved to the Trash (2026-12-20). Losing
       either means installed copies can no longer auto-update.
 - [x] The agent committed the pubkey and pinned its key number (2026-12-20).
-- [ ] First tag, after the agent's `0.1.0-rc.1` bump PR is merged, with your
+- [x] First tag, after the agent's `0.1.0-rc.1` bump PR is merged, with your
       **admin** account still active (only admins may create or delete `v*`
       tags): `scripts/release.sh --tag 0.1.0-rc.1`. **A pushed tag is public**
       even though its release stays a draft (AC-11).
-- [ ] Check the draft as the runbook says: six assets, `shasum -a 256 -c`,
-      install from the DMG with **Open Anyway**, the app runs (AC-11, AC-12).
-- [ ] Then **do not publish**: delete the draft and its tag
+- [x] Check the draft: six assets, `shasum -a 256 -c` OK, signature and
+      updater key verified by the agent (AC-11, 2026-12-20).
+- [ ] Install from the draft's DMG, downloaded in a browser, with **Open
+      Anyway**; the app runs (AC-12; same run as SPEC-0023 O-2).
+- [x] Then **do not publish** (kept as a draft for O-2): delete the draft and its tag
       (`gh release delete v0.1.0-rc.1 --cleanup-tag`, then
       `git tag -d v0.1.0-rc.1`) or keep the draft.
 - [ ] Switch `gh` back to the agent's account (`gh auth switch`).
