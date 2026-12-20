@@ -16,6 +16,7 @@ Entry template:
 ## Problems and solutions
 | Problem (symptom) | Cause | Solution |
 | --- | --- | --- |
+| 2026-12-20 | [M3 specs (autonomous mode)](2026-12-20-m3-specs.md) |
 | 2026-12-20 | [M2 specs (autonomous mode)](2026-12-20-m2-specs.md) |
 
 ## Next

@@ -1,0 +1,680 @@
+# SPEC-0011: Top apps
+
+| Field | Value |
+| --- | --- |
+| Status | Approved (autonomous mode, 2026-12-20) |
+| Milestone | M3 |
+| Requirements | FR-14, FR-15, FR-20 (this section's live refresh), NFR-3 (the panel's numbers), NFR-5, NFR-6, NFR-1 (no cost while closed) |
+| Related ADRs | [ADR-0003](../architecture/decisions/0003-rust-owns-sampling.md), [ADR-0004](../architecture/decisions/0004-memory-pressure-and-footprint.md), [ADR-0005](../architecture/decisions/0005-no-telemetry.md) |
+| Depends on | SPEC-0005 (`ProcessSnapshot`, `AppUsage`, `top_by_memory`/`top_by_cpu`; this spec adds per-process rows, §3.2), SPEC-0006 (catalog, `format.rs` rules), SPEC-0007 (`HealthReport.reasons`, `Dimension`, the CPU system-bucket formula, `app.system` key), SPEC-0009 (panel shell and `apps` slot, `PanelSnapshot` envelope with `seq`, `panel-store`, `get_snapshot` / `health:update`, `src/lib/format.ts` and `format-vectors.json`, `LocaleProvider`/`useT()`, `applyTextSize()`, tokens, `Meter`, `icons.ts`, `use-list-navigation.ts`, home-view reset), SPEC-0010 (`HealthReportDto.reasons[].dimension`; `health` is never null inside a snapshot, SPEC-0009 §3.1). **Merge order:** SPEC-0009 first; then SPEC-0010, 0011 and 0012 in any order (each adds fields to its own sub-DTO in `panel_dto/` and to the shared fixtures additively; this spec's additions to `panel_dto/apps.rs` are listed in §3.3); then SPEC-0013. Followed by SPEC-0014 (M4: **Sair** on rows, deny-list) |
+| Branch / PR | `spec/0011-top-apps` / #? |
+| Created / Done | 2026-12-20 / — |
+
+## 1. Summary
+
+The panel's "Quem mais usa" section answers *who* is using the Mac. It shows the
+five apps that use the most memory or the most processor, with each app's icon,
+name, a heat bar and one plain value ("6,1 GB", "Alto · 45%"). Everything else is
+folded into "Outros apps" and "macOS (sistema)". A segmented switch flips between
+**Memória** and **Processador**; it starts on whichever the verdict is about. An
+app with helper processes expands to list them (FR-15), so "Chrome uses 6 GB" can
+be checked process by process against Activity Monitor.
+
+Rust already groups processes into apps (SPEC-0005). This spec fills the `apps`
+part of SPEC-0009's `PanelSnapshot` (which rows are sent, and the fields each row
+gains), adds the per-process detail the expansion needs, and adds the app-icon
+cache that SPEC-0005 deferred: icons are read from the app bundle on the main
+thread, only when the panel asks for them, encoded as small PNG `data:` URLs and
+cached by app key. While the panel is closed there is no icon rendering and no
+DTO building; the only standing cost is the per-process rows the sampler now
+keeps (§3.2, a few tens of KB, measured in §7).
+
+## 2. Scope
+
+**In scope**
+- Rust: the app-row selection rule for `PanelSnapshot.apps` (union of the top
+  20 by memory and the top 20 by CPU) and its tests, the `Unavailable` variant
+  of SPEC-0009's tagged `AppsDto`, the fields this spec adds to `TopAppsDto`
+  and `AppRowDto`, and `ProcessRowDto`, in `src-tauri/src/panel_dto/apps.rs`
+  (§3.3). No envelope field is added.
+- SPEC-0005 contract addition: per-process rows in `AppUsage` (§3.2), and
+  `AppState.processes_unavailable`.
+- Icon cache and the `get_app_icons` command (`src-tauri/src/icons/`), with its
+  `build.rs` manifest entry, capability grant and CSP check.
+- React: the section (`src/app/sections/top-apps/`), its pure logic
+  (`src/lib/top-apps.ts`, including `cpuLevel`), the icon store, TS mirrors in
+  `src/lib/ipc.ts`. Byte and percent text comes from SPEC-0009's
+  `src/lib/format.ts`; this spec adds nothing to that file.
+- Catalog keys `apps.*` in both locales (spoken units come from SPEC-0009's
+  `spokenSize` and `units.*` keys).
+- Keyboard, VoiceOver semantics, reduced motion and contrast for this section.
+
+**Out of scope**
+- **Sair / Forçar saída** on rows, the deny-list and the "Não avisar sobre este
+  app" item in the expanded view (FR-30…FR-32, FR-51: SPEC-0014/0015, M4). No
+  space is reserved for them now.
+- The panel shell, section order, scroll container, `get_snapshot` command,
+  `health:update` emission, the store, `format.ts`, the `Meter` primitive and the
+  tokens (SPEC-0009). The verdict card and reasons (SPEC-0010). Storage and the
+  footer links (SPEC-0012).
+- Changing the grouping rules of SPEC-0005 (two copies of one bundle id stay one
+  row; the expansion shows both, §6).
+- A per-app CPU history or sparkline.
+
+**Dependencies.** One new direct crate: `base64 = "0.23"` (justification: PNG
+bytes → `data:` URL without a hand-written encoder; 0.23.1 is already in
+`Cargo.lock` transitively; `engine::general_purpose::STANDARD` and
+`Engine::encode` checked in `base64-0.23.1/src/engine/`). `objc2-app-kit` and
+`objc2-foundation` keep their default features, whose 0.3.2 default lists
+already include `NSImage`, `NSImageRep`, `NSBitmapImageRep`, `NSGraphics`,
+`NSGraphicsContext`, `NSColorSpace`, `objc2-core-foundation` and `NSData`; the PR
+still adds them to the explicit feature lists in `Cargo.toml` so the use is
+visible. No new npm package (icons come through SPEC-0009's `icons.ts`).
+
+## 3. Design
+
+### 3.1 What the user sees (UX spec §3.3)
+
+The mock from the [UX spec](../product/ux-spec.md#3-panel-fr-10fr-20):
+
+```text
+│  Quem mais usa   [Memória|Processad.]│
+│  🟦 Google Chrome  ███████  6,1 GB  ›│
+│  🐳 Docker         ████     4,0 GB  ›│
+│  💬 Slack          ██       1,2 GB  ›│
+│  …  Outros apps             2,3 GB   │
+│  ⚙  macOS (sistema)         3,4 GB   │
+```
+
+Rules, each traced to the UX spec, with this spec's decisions marked **(D)**:
+
+1. **Switch** "Memória | Processador". Default: the top reason's dimension, i.e.
+   `Processador` when `health.reasons[0]?.dimension` is `cpu`; `Memória`
+   otherwise (no reasons when OK, or memory, storage, thermal or uptime first;
+   `health` itself is never null, SPEC-0009 §3.1). **(D)** The default is re-evaluated on every snapshot
+   *until the user picks*; a pick holds until the panel hides. It never flips
+   while the section is frozen (rule 8). The panel's home-view reset (SPEC-0009
+   §3.7: remount keyed by `viewEpoch` on `panel:hidden`) returns it to
+   "automatic".
+2. **Five app rows** in the current order (`apps.memoryOrder` / `apps.cpuOrder`,
+   first five), then "Outros apps", then "macOS (sistema)". Each app row: icon,
+   name, heat bar, value, chevron when expandable.
+3. **Name** truncates with an ellipsis; the full name is in `title` and is the
+   accessible name of the row (visual truncation only). Breathbar is listed like
+   any other app ("honesty over vanity").
+4. **Heat bar** width = value ÷ the largest value among the five rows of the
+   current dimension (UX: "relative to the top app"); a value > 0 draws at least
+   2 px. When the largest value is 0 (every top-CPU app at 0% on an idle Mac),
+   every bar has width 0 (no division by zero, no `NaN`). Neutral `--bb-meter-*`
+   tokens from SPEC-0009, never a state colour: the bar carries no verdict, so
+   colour is not the only signal of anything (NFR-5).
+5. **Values.**
+   - Memory: `formatMemory(bytes, locale)` from SPEC-0009's `format.ts`, binary
+     units like Activity Monitor (SPEC-0006 D6): "6,1 GB", "350 MB".
+   - CPU, app rows: `"{level} · {pct}"`, level from the % of the whole Mac:
+     **Baixo** < 10, **Médio** < 40, **Alto** ≥ 40 (UX §3.3), on the rounded
+     percentage, so the word and the number never disagree. The mock's
+     "Alto · 35%" contradicts that rule; the UX spec example is corrected to
+     "Médio · 35%" (Docs to update).
+   - CPU, aggregate rows ("Outros apps", "macOS (sistema)"): the percentage only,
+     no level word ("5%", "cerca de 5%").
+6. **"Outros apps"**: the sum over all apps not in the five rows of the current
+   dimension (`total − Σ five`), with no bar or chevron; a "…" glyph. Hidden when
+   `appCount ≤ 5`. Its accessible description says how many ("23 outros apps",
+   "1 outro app").
+7. **"macOS (sistema)"** (`app.system`, SPEC-0007): `apps.systemBucketBytes` in
+   memory, `apps.systemBucketCpuPct` in CPU, both prefixed "cerca de" / "about" (health model
+   §5: a lower bound for memory, approximate for CPU). Gear glyph, no bar, no
+   chevron, always last. Accessible description: `apps.systemNote`. **(D)** In
+   memory mode the row is **always shown**: the bucket is a lower bound that can
+   read 0 exactly when memory is tight (health model, "Transient causes"), which
+   is when the user opens the panel to find out why. When it formats to 0 the
+   value reads `apps.system.unmeasured` ("não medido agora" / "not measured right
+   now") instead of "cerca de 0 MB". In CPU mode the row is hidden only while
+   `systemBucketCpuPct` is `null`.
+8. **(D) Frozen order.** While the pointer is over the section or focus is inside
+   it (switch **and** list), row *order* and the automatic switch stay as they
+   were; values, bars and process lists keep updating from the new snapshot.
+   Rows carry 20 apps per dimension (§3.3), so a frozen row that falls out of the
+   top 5 still has fresh data. If a frozen key is missing from the new snapshot
+   entirely (it fell out of both top-20 lists, or the app quit), the section
+   keeps its last `AppRowDto` in place, with its last values and its expanded
+   process list, until the freeze ends. When both pointer and focus leave, order
+   catches up and rows absent from the snapshot drop out; if the focused row
+   drops out then, focus moves to the next row button (or the switch when none is
+   left), before SPEC-0009's focus rescue would send it to `panel-scroll`.
+   Without this, rows jump under the cursor every 2 s and React's re-ordering
+   can drop focus.
+9. **Expand (FR-15)** (D): an app row is expandable when `processCount ≥ 2`.
+   Expanded, it lists up to **10** of its processes, sorted by the current
+   dimension (same tie-breaks as SPEC-0005: other dimension desc, then pid asc),
+   each with name and value (no icon, no bar), then "e mais {count} processos"
+   ("e mais 1 processo") when `processCount > 10`. Several rows may be open at
+   once. Expansion state is per app key and resets with the home view (rule 1).
+   An expanded app that leaves the five rows (order not frozen) disappears with
+   its list.
+10. **States.** `pending` (snapshot present, no process snapshot yet): one line
+    "Medindo os apps…". `unavailable` (the process sampler failed, SPEC-0005
+    §3.3 errors): one line "Não foi possível listar os apps agora." The switch
+    stays visible in both. Before the first snapshot at all, SPEC-0009's shell
+    shows `panel.loading` and this section is not mounted.
+11. **Icons.** A bundle app shows its own icon (20 × 20 pt, 40 × 40 px PNG). A row
+    without a bundle (`exe:`, `own:`, `name:` keys, e.g. "node", "yes") shows a
+    generic app-window glyph. Until an icon arrives, the row shows an empty 20 pt
+    slot (no layout shift). Icons are decorative (`alt=""`).
+
+### 3.2 Rust data: per-process rows (SPEC-0005 contract addition)
+
+`AppUsage` keeps only `pids`, but FR-15 needs each process's name and values.
+`group.rs` already has them per `RawProc`, so it keeps them:
+
+```rust
+// processes/mod.rs (SPEC-0005 §3.1), added field and type
+pub struct AppUsage { /* …SPEC-0005 fields… */ pub processes: Vec<ProcUsage> }
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct ProcUsage {
+    pub pid: i32,
+    pub name: String,      // file name of proc_pidpath, else sysinfo name()
+    pub memory_bytes: u64, // phys_footprint
+    pub cpu_pct: f32,      // cpu_raw / logical_cpus, 0..=100 of the whole Mac
+}
+```
+
+- Sorted by `memory_bytes` desc, `cpu_pct` desc, `pid` asc. `pids` stays (SPEC-0014
+  uses it); a unit test checks `pids` equals the sorted pids of `processes`, and
+  that Σ `processes.memory_bytes` = `memory_bytes`.
+- Cost: one `String` per readable process (~420 on the test Mac), a few tens of
+  KB, built on every process refresh and cloned with `AppState` on each
+  publishing wake, **also while the panel is closed**. SPEC-0005 §3.1 already
+  sized that clone; `Arc<ProcessSnapshot>` stays its fallback. §7 records the
+  closed-panel CPU and footprint before and after this change.
+- The PR adds a row to SPEC-0005 §9 ("`ProcUsage` added by SPEC-0011").
+
+`AppState` gains `processes_unavailable: bool`, set by the worker when
+`ProcessSampler::new()` returns `Err` (SPEC-0005 §3.3), so the panel can tell
+"still measuring" from "will not come".
+
+### 3.3 The apps part of `PanelSnapshot` (`src-tauri/src/panel_dto/apps.rs`)
+
+SPEC-0009 owns the envelope (`PanelSnapshot { seq, atUnix, health, apps,
+storage }`, five fields, never renamed, removed or retyped) and lands
+`panel_dto/apps.rs` with the tagged `AppsDto { Pending, Ready(TopAppsDto) }`,
+`TopAppsDto { rows, system_bucket_bytes }`, `AppRowDto { key, name,
+memory_bytes, cpu_pct }`, `TOP_PER_ORDER = 20` and the row-selection rule in
+`apps::build`. SPEC-0009 already declares `mod apps;`. This spec only **adds**
+to that file: one variant, fields of `TopAppsDto` and `AppRowDto`, and the
+builder code. No envelope field is added.
+
+**Additions (all additive; nothing in SPEC-0009's list is renamed or removed):**
+
+```rust
+// AppsDto (SPEC-0009 §3.1) gains one unit variant:
+#[serde(tag = "status", rename_all = "camelCase")]
+pub enum AppsDto { Pending, Unavailable, Ready(TopAppsDto) }   // Unavailable added here
+
+// TopAppsDto (SPEC-0009 §3.1) gains:
+pub memory_order: Vec<String>,          // keys, top_by_memory(TOP_PER_ORDER)
+pub cpu_order: Vec<String>,             // keys, top_by_cpu(TOP_PER_ORDER)
+pub app_count: u32,                     // all app rows in the process snapshot
+pub total_memory_bytes: u64,            // Σ apps.memory_bytes
+pub total_cpu_pct: f32,                 // readable_cpu_pct()
+pub system_bucket_cpu_pct: Option<f32>, // SPEC-0007 §3.7 formula; None when the sample has no CPU reading
+pub ram_bytes: u64,                     // MemorySample.total, for "38% da memória"
+
+// AppRowDto (SPEC-0009 §3.1) gains:
+pub has_icon: bool,                  // AppUsage.bundle_path.is_some()
+pub process_count: u32,              // all processes of the app
+pub processes: Vec<ProcessRowDto>,   // ≤ 20 (below), in ProcUsage order
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ProcessRowDto { pub pid: i32, pub name: String, pub memory_bytes: u64, pub cpu_pct: f32 }
+
+/// Pure. Builds `PanelSnapshot.apps`; SPEC-0009's `build` delegates to it.
+pub fn build(sample: &Sample, processes: Option<&ProcessSnapshot>,
+             processes_unavailable: bool) -> AppsDto;
+```
+
+JSON of `apps`: `{"status":"pending"}`, `{"status":"unavailable"}` or
+`{"status":"ready","rows":[…],"systemBucketBytes":…,"memoryOrder":[…],
+"cpuOrder":[…],"appCount":…,"totalMemoryBytes":…,"totalCpuPct":…,
+"systemBucketCpuPct":…,"ramBytes":…}`.
+
+- **Row selection (SPEC-0009's rule, owned and tested here).** `rows` is the
+  union of `top_by_memory(TOP_PER_ORDER)` and `top_by_cpu(TOP_PER_ORDER)`,
+  deduplicated by key (≤ 40). **Row order** (stated identically in SPEC-0009
+  §3.1 and SPEC-0011 §3.3): all rows, CPU-only rows included, are in memory
+  order (the sort of SPEC-0005's `top_by_memory`); `rows` carries no display
+  order, which comes from `memoryOrder` and `cpuOrder`. A CPU-heavy app with
+  little memory is therefore always present in the CPU view, and the 15 rows
+  past each top 5 give the freeze (rule 8) fresh data for rows that slip.
+- **Status:** `Ready` when `processes` is `Some`; else `Unavailable` when
+  `processes_unavailable`; else `Pending`. Only `Ready` carries rows, orders,
+  totals and `systemBucketBytes` (SPEC-0009's field inside `TopAppsDto`).
+- **Processes per row:** the union of the app's top 10 by memory and top 10 by
+  CPU (≤ 20), then kept in `ProcUsage` order. That is exactly what the expanded
+  list can show in either dimension (≤ 10, §3.1 rule 9). `process_count` is the
+  full count.
+- **CPU system bucket:** the formula of SPEC-0007 §3.7,
+  `max(0, cpu.total_pct − snapshot.readable_cpu_pct())`, through one shared
+  function in `health/causes.rs` (extracted by this PR if SPEC-0007's code
+  inlines it), not a copy. It returns `Option<f32>`: `None` when the sample has
+  no CPU reading.
+- **Inputs.** `processes_unavailable` is read from `AppState` in the same lock in
+  which SPEC-0009 clones `latest`, `processes` and `health`; SPEC-0009's `build`
+  gains that one argument and passes it to `apps::build` (SPEC-0009 §3.1 allows
+  this; see §6).
+- **Paths.** `bundle_path` and `bundle_id` are not separate fields, and the
+  WebView never *supplies* a path: `get_app_icons` resolves keys against Rust's
+  own snapshot (§3.4). Note that keys themselves can contain paths
+  (`bundle:<path>`, `exe:<path>`, `own:exe:<path>`, SPEC-0005 §3.1), so paths do
+  reach the WebView as opaque identifiers; nothing there reads or uses them as
+  paths.
+- **Payload:** ≤ 40 rows × ≤ 20 processes × ~90 B ≈ 72 KB worst case, ~10 KB
+  typical (most apps have 1–3 processes), every 2 s while open. AC-4 bounds it.
+- **Fixtures.** SPEC-0009's `src/test/fixtures/*.json` gain the new fields in
+  each `ready` `apps` object; this PR adds `snapshot-apps-cpu.json` (a
+  120-process app, a CPU-only row, `systemBucketBytes` 0). Its `health` block
+  is: verdict `strained`; once SPEC-0010 is merged (before or after this PR),
+  `reasons` is exactly one `cpuBusy` reason (severity `strained`, dimension
+  `cpu`, `temporary: false`, `value: null`, `byRealFree: false`, `appKey:
+  null`, one app culprit without a cause, the fixture's top CPU app). The file
+  must satisfy SPEC-0010 AC-4's rules whenever SPEC-0010 is merged. SPEC-0009's
+  AC-2 deserialises them all.
+
+TS mirror in `src/lib/ipc.ts` (hand-written, as the overview says): `AppsDto`
+gains `| { status: "unavailable" }`; `TopAppsDto` gains `memoryOrder`,
+`cpuOrder`, `appCount`, `totalMemoryBytes`, `totalCpuPct`,
+`systemBucketCpuPct: number | null` and `ramBytes`; `AppRowDto` gains
+`hasIcon`, `processCount`, `processes: ProcessRowDto[]`. SPEC-0009's
+`isPanelSnapshot` guard adds `"unavailable"` to the known `apps.status` values.
+
+### 3.4 Icons (`src-tauri/src/icons/`)
+
+Decision (SPEC-0005 §3.7 asked for it): **lazy, per key, rendered on the main
+thread, cached in Rust and in the WebView.**
+
+```rust
+#[tauri::command]
+pub async fn get_app_icons(app: AppHandle, state: State<'_, SharedAppState>,
+                           cache: State<'_, IconCache>, keys: Vec<String>)
+    -> Result<HashMap<String, Option<String>>, String>;
+```
+
+1. More than **16** keys → `Err("too many keys")` (the panel needs ≤ 10).
+2. For each key: a cache hit returns its value. Otherwise find the `AppUsage` with
+   that key in the latest snapshot (brief `AppState` lock, paths copied out).
+   A known row without `bundle_path` → `None` (final). An **unknown key is left
+   out of the result** (retryable: it may become known later). **The path never
+   comes from JS**, so the command cannot be used to read arbitrary files.
+3. **Threading (verified).** An `async fn` command runs as an ordinary Tokio task
+   (tauri 2.13.1 `ipc/mod.rs:387–391` → `async_runtime::spawn`; tauri-macros
+   2.8.1 `command/wrapper.rs`), not on a blocking pool, so it must not block.
+   Each miss is its own `app.run_on_main_thread(…)` job (tauri 2.13.1
+   `app.rs:586`), so the main run loop handles events between icons. Each job
+   **writes its result into `IconCache` itself** and then sends it on a
+   `std::sync::mpsc` channel. The command waits for the channel inside
+   `tauri::async_runtime::spawn_blocking(…)` (`async_runtime.rs:311`), awaited,
+   with `recv_timeout` against one overall deadline of **2 s**. Keys not done by
+   then are left out of the result; their jobs still finish and cache, so the
+   next request hits. No new crate (no `tokio` dependency of our own).
+4. Render (`icons/render.rs`, inside `objc2::rc::autoreleasepool`):
+   `NSWorkspace::sharedWorkspace().iconForFile(path)` → a new 40 × 40
+   `NSBitmapImageRep` (`initWithBitmapDataPlanes…bitmapFormat…`, 8 bps, 4 spp,
+   alpha, `NSDeviceRGBColorSpace`), `setSize(20 × 20 pt)` →
+   `NSGraphicsContext::graphicsContextWithBitmapImageRep`, `saveGraphicsState_class`,
+   `setCurrentContext`, `setImageInterpolation(High)`,
+   `drawInRect_fromRect_operation_fraction` → `restoreGraphicsState_class` →
+   `representationUsingType_properties(NSBitmapImageFileType::PNG, empty dict)`.
+   The bytes become `data:image/png;base64,…` with `base64`'s `STANDARD` engine.
+   Any `None` along the way → `None`, cached (a broken bundle is not retried).
+   All signatures were checked in objc2-app-kit 0.3.2 (`NSWorkspace.rs:124`,
+   `NSBitmapImageRep.rs:287`, `:559`, `NSGraphicsContext.rs:96–203`,
+   `NSImage.rs:319`, which needs `NSGraphics` + `objc2-core-foundation`, both
+   default features).
+5. `IconCache(Arc<Mutex<HashMap<String, Option<Arc<str>>>>>)`, `Clone`, managed
+   state; main-thread jobs hold a clone. Cap **128** entries; inserting the 129th
+   clears the map first (simple, rare, documented). ≤ 128 × ~3.6 KB ≈ 460 KB.
+6. One `debug!` per call: `icons: requested=<n> rendered=<n> took=<ms>ms`. No keys
+   or names (SPEC-0001 logging rule).
+
+Result semantics: `Some(url)` = icon; `None` = final, no icon (glyph); key
+absent = ask again later.
+
+**Measured** (scratchpad Objective-C experiment, same calls, 74 running apps,
+40 px PNG): first render in a process 40 ms (IconServices start-up), cold average
+7.6 ms, max 66 ms; warm average 0.24 ms, max 0.95 ms; PNG ~2.7 KB. One job per
+icon keeps any single main-thread block near that max. The same code also ran on
+a background thread without error, but AppKit drawing is kept on the main thread
+as AGENTS.md requires.
+
+**Frontend** (`src/stores/app-icons-store.ts`, Zustand, as SPEC-0009's store):
+`icons: Record<key, string | null>` plus an in-flight set. On each snapshot, the
+section asks for the keys of the first five of `memoryOrder` and of `cpuOrder`
+whose row `hasIcon` and that are neither recorded nor in flight, in **one** call
+(both dimensions, so switching is instant). It records **only the keys
+returned**; keys missing from the reply leave the in-flight set and are asked for
+again on a later snapshot. A failed invoke logs and clears the in-flight marks.
+The store lives as long as the WebView (which is hidden, not destroyed), so it is
+not reset by the home view.
+
+**CSP / ACL (least privilege).** `img-src 'self' data:` is already in
+`tauri.conf.json`; no change and no remote origin. `build.rs`'s `AppManifest`
+`commands(&[…])` gains `"get_app_icons"`; `capabilities/main.json` grants
+`allow-get-app-icons` (window `main` only; SPEC-0013's settings capability does
+not get it).
+
+### 3.5 Frontend structure
+
+| File | Lines | Content |
+| --- | --- | --- |
+| `src/lib/top-apps.ts` | < 220 | pure: `defaultDimension(snapshot)`, `cpuLevel(pct)`, `visibleRows(apps, dim, frozen)`, `others(apps, dim)` (`apps` = the `ready` `TopAppsDto`), `barFractions`, `processList(row, dim)`, `valueText`, `meterText`, plural pick for `othersCount` / `processes.more` |
+| `src/stores/app-icons-store.ts` | < 80 | icon map, `requestIcons(keys)` |
+| `src/app/sections/top-apps/top-apps-section.tsx` | < 200 | `Section` heading, switch, list, states, freeze, list navigation |
+| `src/app/sections/top-apps/app-row.tsx` | < 160 | app row, disclosure, `Meter` |
+| `src/app/sections/top-apps/process-list.tsx` | < 80 | expanded list |
+| `src/app/sections/top-apps/dimension-switch.tsx` | < 80 | the segmented control |
+| `*.test.ts(x)` beside each | — | §5 |
+
+- Folder follows the one M3 convention, `src/app/sections/<section>/`
+  (SPEC-0009 §3.5; SPEC-0010 uses `sections/verdict/`, SPEC-0012
+  `sections/storage/`); `src/components/` stays for shared primitives.
+- Reused from SPEC-0009: `Section`, `Meter`, `use-list-navigation.ts`
+  (Up/Down/Home/End over `[data-nav-item]` in a `[data-nav-list]`, no wrap), and
+  `icons.ts` (`ChevronRight`, `ChevronDown`, `Settings` for the system row). The
+  "…" and generic app-window glyphs are added to `icons.ts` as two more lucide
+  re-exports (names chosen against the pinned lucide version); no `glyphs.tsx`.
+- The section reads `apps` (its `status` and, when `ready`, the `TopAppsDto`
+  fields) and `health.reasons[0]?.dimension` from `panel-store` through selectors
+  (`useShallow` where a selector returns a new object), and `useT()` /
+  `useLocale()` from SPEC-0009's `LocaleProvider`.
+- **Formatting:** `formatMemory(bytes, locale)`, `formatPercent(pct)` (one
+  argument, no locale) and `spokenSize(text, t)` are imported from SPEC-0009's
+  `src/lib/format.ts`, whose vectors live in `src/lib/format-vectors.json`
+  (SPEC-0009 AC-4/AC-16). Every value and meter text in `top-apps.ts` uses
+  them. `cpuLevel` lives in `top-apps.ts`.
+
+### 3.6 Markup and accessibility (UX spec §8, NFR-5)
+
+```html
+<section aria-labelledby="apps-h">          <!-- SPEC-0009 Section -->
+  <h2 id="apps-h">Quem mais usa</h2>
+  <fieldset class="segmented"><legend class="sr-only">Mostrar por</legend>
+    <label><input type="radio" name="dim" value="memory">Memória</label>
+    <label><input type="radio" name="dim" value="cpu">Processador</label>
+  </fieldset>
+  <ul aria-labelledby="apps-h" data-nav-list>
+    <li>
+      <button data-nav-item aria-expanded="false" aria-controls="p-…"
+              aria-describedby="v-…">
+        <img alt=""> <span title="Google Chrome">Google Chrome</span> <chevron aria-hidden>
+      </button>
+      <span role="meter" aria-label="Google Chrome" aria-valuemin="0"
+            aria-valuemax="…" aria-valuenow="…"
+            aria-valuetext="6,1 gigabytes, 38% da memória"></span>   <!-- SPEC-0009 Meter -->
+      <span id="v-…">6,1 GB</span>
+      <ul id="p-…" aria-label="Processos de Google Chrome" hidden>…</ul>
+    </li>
+    <li>… Outros apps …</li> <li>… macOS (sistema) …</li>
+  </ul>
+</section>
+```
+
+- `h2` (the verdict is the `h1`, SPEC-0010). Lists are lists.
+- **Switch:** native radios (arrow keys move between them natively; no Base UI
+  needed). The checked one is visibly filled, not only coloured.
+- **Rows:** the disclosure `<button>` holds only icon, name and chevron, so its
+  accessible name is the app name (a button's children are presentational in
+  ARIA; a meter inside it would vanish into the name). The meter and the value
+  are siblings inside the `<li>`; the button's `aria-describedby` points at the
+  value. Non-expandable app rows render the same layout with a `<span>` in
+  place of the button; they and the aggregate rows are **not** keyboard stops
+  (nothing to activate). VoiceOver reaches their meters and notes in reading
+  order.
+- **Keys:** SPEC-0009's `use-list-navigation` over the row buttons (Tab enters
+  the list once, Up/Down, Home/End, no wrap); this section adds Right expands,
+  Left collapses, Enter/Space toggle (native button). Tab order top to bottom.
+- **Meter:** SPEC-0009's `Meter` with `value` = the row's value and `max` = the
+  largest of the five rows (or `max = 1` when that is 0), so the drawn width is
+  relative to the top row (rule 4); `aria-label` = app name; `valueText` per §3.7
+  is the absolute share of the whole Mac (memory ÷ `ramBytes`, CPU %), which is
+  what a listener needs. The fill gets `min-width: 2px` when value > 0
+  (`data-nonzero`), in this section's CSS.
+- No `aria-live` in this section: values change every 2 s and would be noise. Only
+  SPEC-0010's verdict region announces.
+- Hit targets `--bb-hit` (≥ 28 px at every size). Name and value in `text-body`,
+  process rows and "e mais…" in `text-secondary` (SPEC-0009 type scale); values
+  use `.tabular` and never truncate (only the name does). All sizes and
+  text-related spacing in `rem`, so `applyTextSize()` (normal / large / xlarge,
+  × 1.0 / 1.15 / 1.3) scales them.
+- Motion: bar-width and expand transitions use `--bb-duration`, which is 0 under
+  `prefers-reduced-motion: reduce`. `prefers-contrast: more`: bars get SPEC-0009's
+  1 px meter outline and the switch's selected segment a 2 px `--bb-fg` border.
+  Colours come only from tokens in `src/styles/tokens.css`; this spec adds no new
+  token (selected segment `--bb-card` on a `--bb-button` track, text `--bb-fg`,
+  pairs already in SPEC-0009's contrast table). If implementation needs one, it
+  goes in `tokens.css` and its pair is registered in that table.
+
+### 3.7 Strings (`locales/pt-BR.json`, `locales/en.json`)
+
+| Key | pt-BR | en |
+| --- | --- | --- |
+| `apps.title` | Quem mais usa | Using the most |
+| `apps.switch.label` | Mostrar por | Show by |
+| `apps.switch.memory` | Memória | Memory |
+| `apps.switch.cpu` | Processador | Processor |
+| `apps.cpu.low` / `.medium` / `.high` | Baixo / Médio / Alto | Low / Medium / High |
+| `apps.value.cpu` | {level} · {pct} | {level} · {pct} |
+| `apps.value.about` | cerca de {value} | about {value} |
+| `apps.others` | Outros apps | Other apps |
+| `apps.othersCount.one` | 1 outro app | 1 other app |
+| `apps.othersCount.other` | {count} outros apps | {count} other apps |
+| `apps.system.unmeasured` | não medido agora | not measured right now |
+| `apps.systemNote` | Processos do macOS que o Breathbar não pode medir um a um. O valor é aproximado. | macOS processes Breathbar can't measure one by one. The value is approximate. |
+| `apps.meter.memory` | {size}, {pct} da memória | {size}, {pct} of memory |
+| `apps.meter.cpu` | {pct} do processador | {pct} of the processor |
+| `apps.processes.label` | Processos de {app} | {app} processes |
+| `apps.processes.more.one` | e mais 1 processo | and 1 more process |
+| `apps.processes.more.other` | e mais {count} processos | and {count} more processes |
+| `apps.pending` | Medindo os apps… | Measuring apps… |
+| `apps.unavailable` | Não foi possível listar os apps agora. | Couldn't list the apps right now. |
+
+`app.system` ("macOS (sistema)" / "macOS (system)") already comes from SPEC-0007.
+The catalog does only `{name}` substitution (SPEC-0006), so plurals are separate
+`.one` / `.other` keys, chosen in `top-apps.ts` (count = 1 → `.one`).
+The spoken size in `apps.meter.memory` (`{size}` = "6,1 gigabytes") is
+`spokenSize(formatMemory(bytes, locale), t)` with SPEC-0009's `units.*` keys;
+this spec defines no unit keys. The catalog parity check (SPEC-0006) covers all of them. App and process
+names are never translated (SPEC-0005 §3.6).
+
+## 4. Acceptance criteria
+
+"Debug bundle" = `bun tauri build --debug`, opened from
+`src-tauri/target/debug/bundle/macos/`, driven by the agent on screen (click the
+icon, keys, screenshots). Results and screenshots go in §7. **Owner check** items
+go to the [owner checklist](../owner-checklist.md).
+
+- [ ] AC-1: `processes` tests: every `AppUsage.processes` is sorted as §3.2, its
+      pids equal `pids`, its memory sums to `memory_bytes`, and a process name is
+      the executable's file name (helper names like
+      "Google Chrome Helper (Renderer)").
+- [ ] AC-2: `panel_dto::apps` tests (pure, synthetic inputs): no process
+      snapshot → `{"status":"pending"}`, or `{"status":"unavailable"}` with
+      `processes_unavailable`; with one → `ready`; `memoryOrder`/`cpuOrder`
+      equal `top_by_memory(20)` / `top_by_cpu(20)` keys; `rows` is their union
+      without duplicates (≤ 40), all rows (CPU-only ones included) in memory
+      order, and includes a CPU-heavy app that is 30th by memory; totals;
+      `systemBucketCpuPct` = SPEC-0007's shared function, never negative;
+      `hasIcon` follows `bundle_path`.
+- [ ] AC-3: A row with 120 processes sends ≤ 20 of them, including the top 10 by
+      CPU even when they are not in the top 10 by memory; `processCount` = 120.
+- [ ] AC-4: Serialisation: JSON field names are camelCase; `apps.status` is
+      `"pending" | "unavailable" | "ready"` and the envelope still has exactly
+      SPEC-0009's five fields (no `appsMeta`); every SPEC-0009 fixture plus
+      `snapshot-apps-cpu.json` deserialises and type-checks against `ipc.ts`; with
+      400 apps of 60 processes each, the serialised `apps` object is < 96 KB.
+- [ ] AC-5: `icons` tests (render injected as a closure, main-thread dispatch
+      faked): > 16 keys → `Err`; unknown key → absent from the result and not
+      cached; known key without a bundle → `None`; render failure → `None`
+      cached; a render slower than the deadline → key absent, and a second call
+      after it finishes is a cache hit; the 129th insert clears the cache; the
+      data URL prefix is `data:image/png;base64,`.
+- [ ] AC-6: Live test (`#[ignore]`, run by the agent): rendering
+      `/System/Applications/Calculator.app` gives a PNG that decodes to 40 × 40
+      with some non-transparent pixels.
+- [ ] AC-7: `top-apps.test.ts`, `cpuLevel` boundaries: 9,4 → Baixo, 9,5 → Médio
+      (rounds to 10), 39 → Médio, 40 → Alto. (Byte and percent formatting are
+      covered by SPEC-0009's AC-4/AC-16 on `src/lib/format-vectors.json`.)
+- [ ] AC-8: `top-apps.test.ts`: default dimension (CPU-first reasons → `cpu`;
+      memory, storage, thermal or uptime first, and no reasons (verdict ok) →
+      `memory`);
+      "Outros apps" = total − five, hidden when `appCount ≤ 5`, `.one` at
+      `appCount` 6; memory system row always present, `apps.system.unmeasured`
+      when it formats to 0; CPU system row hidden only when null; aggregate CPU
+      rows show the percentage without a level word; bar fractions relative to
+      the top row, minimum 2 px, all 0 (no `NaN`) when the top value is 0;
+      process list ≤ 10 sorted by the dimension, with the right "e mais" count
+      and `.one` at 11 processes; value and meter texts in both locales.
+- [ ] AC-9: Component tests (Testing Library, Tauri mocked): the switch changes the
+      list order; a user pick survives new snapshots, and the home-view remount
+      resets it; with focus on the switch, a snapshot whose top reason changes
+      does not flip it; Up/Down/Home/End/Right/Left/Enter behave as §3.6; each
+      app row has one `meter` (`getAllByRole('meter')`) and each row button's
+      accessible name equals the app name; with focus inside the list a new
+      snapshot changes values but not order, and order updates after blur; a
+      frozen row that leaves the top 5 (and one missing from the snapshot)
+      stays in place with focus; after the freeze, a focused row that is gone
+      hands focus to the next row; pending and unavailable lines render; icons
+      are requested once per key across snapshots, both orders in one call, and
+      a key missing from a reply is requested again on the next snapshot.
+- [ ] AC-10: `build.rs` and `capabilities/main.json` gain `get_app_icons` /
+      `allow-get-app-icons` and nothing else from this spec; no other capability
+      file grants it; the CSP in `tauri.conf.json` is unchanged; `get_app_icons`
+      takes only `keys` from JS (no path parameter, checked by reading the
+      signature and with `rg "iconForFile" src-tauri/src` finding only
+      `icons/render.rs`).
+- [ ] AC-11: Debug bundle, pt-BR: the section shows the switch, five app rows with
+      real icons for bundle apps, "Outros apps" and "macOS (sistema)" with
+      "cerca de"; values update within ~2 s (screenshots 4 s apart differ for a
+      busy app). Hovering a truncated name for 2 s shows its tooltip
+      (screenshot); if none shows, the §6 fallback is implemented before Done.
+- [ ] AC-12: Debug bundle: with `yes > /dev/null` × 5 running from a terminal, in
+      **Processador** a row "yes" is first with "Alto · ~50%" and a generic glyph
+      (10 logical CPUs); after `killall yes` it leaves the list within ~4 s.
+- [ ] AC-13: Debug bundle: with `yes` × 10 for 3 min (CpuBusy, health model §2),
+      opening the panel shows **Processador** selected; with the Mac idle and the
+      panel reopened, **Memória**.
+- [ ] AC-14: Debug bundle: expanding the largest browser or Electron app lists its
+      helper processes with names, ≤ 10 rows plus "e mais N processos" when it has
+      more; the sum of the listed values does not exceed the row's value.
+- [ ] AC-15: Accuracy (NFR-3, M3 exit): for the top 3 memory rows, each expanded
+      process's value is within ± 10% of `top -l 1 -pid <pid> -stats pid,mem`
+      taken in the same 2 s window (agent). **Owner check:** the same against
+      Activity Monitor's Memory column for two apps.
+- [ ] AC-16: Debug bundle keyboard only: Tab reaches the switch then the list;
+      arrows move within each; Enter expands; Esc still closes the panel; the
+      focus ring is visible in every step (screenshots).
+- [ ] AC-17: Debug bundle launched with `--args -AppleLanguages '(en)'`: every
+      string of the section is English ("Using the most", "Other apps",
+      "macOS (system)", "about").
+- [ ] AC-18: Debug bundle with text size `xlarge` (× 1.3, `applyTextSize`, set
+      through SPEC-0013 or SPEC-0009's dev `?text=` preview): no value or the
+      switch is cut; long names end with "…" (screenshot). Contrast of name,
+      value and secondary text ≥ 4.5:1 in light and dark, measured on screenshots
+      (values in §7).
+- [ ] AC-19: NFR-1: with the panel closed for 5 min, the debug log has no
+      `icons:` line, and `apps::build` has no caller outside SPEC-0009's
+      `get_snapshot` and visible-only `health:update` path (`rg`). First open:
+      at least one `icons:` line with `rendered ≥ 1`. Reopening with an
+      unchanged top list: no new `icons:` line, or only lines with
+      `rendered=0`. In every line, `requested` ≤ the number of keys new to the
+      WebView. §7 records closed-panel CPU and footprint before and after §3.2.
+- [ ] AC-20: **Owner check** (VoiceOver): the section heading, the switch ("Mostrar
+      por, Memória, selected"), a row's button read as its app name with
+      "collapsed", its meter ("6,1 gigabytes, 38% da memória"), the expanded
+      state, and the "macOS (sistema)" note are read.
+- [ ] AC-21: **Owner check** (judgement): bars, icons and the selected segment look
+      right in light and dark, with "Aumentar contraste" on, and with "Reduzir
+      movimento" on (no animation).
+
+## 5. Test plan
+
+| AC | How verified | Automated? |
+| --- | --- | --- |
+| AC-1 | `cargo test` in `processes/tests.rs` (fake `BundleLookup`) | yes |
+| AC-2, AC-3, AC-4 | `cargo test` in `panel_dto/apps.rs`; SPEC-0009's fixture round-trip test and `tsc` over `src/test/fixtures/*.json` | yes |
+| AC-5 | `cargo test` in `icons/mod.rs` (render injected as a closure) | yes |
+| AC-6 | `cargo test -- --ignored icons::live` on this Mac | agent |
+| AC-7, AC-8 | Vitest `top-apps.test.ts` | yes |
+| AC-9 | Vitest component tests with mocked `invoke`/`listen` | yes |
+| AC-10 | file reads and `rg` checks in §7 | agent |
+| AC-11 … AC-19 | debug bundle on screen, screenshots, `top`, log grep | agent |
+| AC-20, AC-21 | owner checklist | owner |
+
+## 6. Risks and open questions
+
+- **Contract refinements** for the M3 specs, all inside SPEC-0009's tagged
+  `apps` (the five-field envelope is unchanged): `AppsDto` gains the
+  `Unavailable` variant; `TopAppsDto` gains both orders, `appCount`, totals,
+  `systemBucketCpuPct` and `ramBytes`; `AppRowDto` gains `hasIcon`,
+  `processCount`, `processes`; `rows` is the union of the top 20 by memory and
+  by CPU (≤ 40), all in memory order. Per-process detail travels inline (no
+  `get_app_processes` command), because expanded rows must refresh live with the
+  rest and a second command would race the 2 s updates. SPEC-0009's `build`
+  gains a `processes_unavailable: bool` argument for `apps::build`.
+- **Top reason's dimension.** This spec reads `health.reasons[0]?.dimension`
+  (`"memory" | "storage" | "thermal" | "cpu" | "uptime"`, SPEC-0010 `DimensionDto`).
+- **Native `title` tooltips** may not appear in a WKWebView hosted in a floating
+  `NSPanel`, even though the panel does become key (SPEC-0002,
+  `can_become_key_window: true`, `show_and_make_key()`). AC-11 hovers and
+  screenshots; if no tooltip shows, the full name becomes the first line of the
+  expanded list (and non-expandable rows get one too).
+- **Stale values while frozen.** A frozen row missing from the snapshot shows its
+  last values until the pointer or focus leaves (rule 8). Accepted: the window is
+  short and the alternative is rows vanishing under the cursor.
+- **Runaway vs level words.** One core at 100% on a 10-core Mac is "Médio · 10%",
+  while SPEC-0007 may call that app a runaway. Both are true (the % is of the
+  whole Mac); SPEC-0010's reason sentence names the core. Revisit only if the
+  owner finds it confusing.
+- **Two copies of one bundle id** (SPEC-0005 §3.1) stay one row with one icon
+  (the first path seen); the expansion shows every process, so nothing is hidden.
+- **Main-thread icon cost** on a cold IconServices cache (66 ms max once). One job
+  per icon bounds a single stall; if AC-11 shows a hitch at first open, request
+  only the five rows of the current dimension first.
+- **Process names** are file names, as Activity Monitor shows them; an XPC
+  service's names (`com.apple.WebKit.WebContent`) stay technical. Acceptable
+  inside an expanded detail list (UX §6: technical words only in details).
+- **Order freezing** could hide a new top app while the pointer rests on the
+  section; it catches up as soon as the pointer leaves. Accepted over jumping rows.
+- **Decided after review (was uncertain): none.** All review findings were
+  confirmed and applied (§9).
+
+**Docs to update in the implementation PR**
+- `docs/product/ux-spec.md` §3.3: "Alto · 35%" → "Médio · 35%"; memory units per
+  SPEC-0006 D6 if not done yet; "about" wording and "não medido agora" for the
+  system row.
+- `docs/architecture/overview.md`: IPC table gets `get_app_icons { keys }`; layout
+  gets `icons/`, `panel_dto/apps.rs` and `src/app/sections/top-apps/`.
+- `docs/architecture/metrics-collection.md`: per-process rows kept for FR-15.
+- SPEC-0005 §9: `ProcUsage`, `processes_unavailable`.
+- SPEC-0009 §3.1: `build` gains `processes_unavailable` (passed to
+  `apps::build`); the §3.1 row-order sentence stays identical to §3.3's.
+- Roadmap M3 checkbox, devlog, `CHANGELOG.md`, owner checklist (AC-15 owner part,
+  AC-20, AC-21), `docs/specs/README.md`.
+
+## 7. Verification
+
+Filled when implementation is complete.
+
+## 8. Implementation log
+
+Filled during/after implementation.
+
+## 9. Changes to this spec
+
+| Date | Change | Why |
+| --- | --- | --- |
+| 2026-12-20 | Draft | M3 planning. Decisions: tagged `AppsDto` with both orders and totals; per-process rows inline (≤ 50, union of top 25 by memory and CPU) instead of a `get_app_processes` command; `ProcUsage` added to SPEC-0005's `AppUsage`; `processes_unavailable` in `AppState`; icons lazily via `get_app_icons(keys)`, rendered one per main-thread job to a 40 px PNG `data:` URL, cached in Rust (128 entries) and the WebView; paths never leave Rust; TS port of `format.rs` with shared vectors; native radios for the switch, roving focus, frozen order while the user is in the list; CPU level on the rounded % (UX example corrected) |
+| 2026-12-20 | Revised after independent review | Binding M3 decisions: additive to SPEC-0009's envelope (`apps: Vec<AppRowDto>` kept, new `appsMeta`, `AppRowDto` gains `hasIcon`/`processCount`/`processes`) instead of a tagged `AppsDto` [superseded by the cross-spec pass below: tagged `AppsDto` with `TopAppsDto`, no `appsMeta`]; rows = union of top 20 by memory and top 20 by CPU; `format.ts`/`format-vectors.json` imported from SPEC-0009, `cpuLevel` in `top-apps.ts`; merge order in header; `LocaleProvider`, `applyTextSize` (three sizes), `--bb-*` tokens, `Meter`, `icons.ts`, `use-list-navigation`, home-view reset on hide. Review fixes: processes per row = top 10 by memory ∪ top 10 by CPU; freeze zone is the whole section and keeps missing rows' last data; `get_app_icons` is an `async fn` that waits in `spawn_blocking`, jobs cache late results, retryable keys are omitted from the reply; meter moved out of the disclosure button; memory system row always shown ("não medido agora" at 0); plural keys; aggregate CPU rows without level word, zero-max bars, `health` handling [superseded by the cross-spec pass: `health` is non-null]; components in `src/app/sections/top-apps/`; tooltip risk restated with an AC-11 hover step; AC-19 reworded; NFR-1 claim and "paths never reach the WebView" corrected; dependencies listed |
+| 2026-12-20 | Cross-spec consistency pass (M3) | §3.3 rewritten on SPEC-0009's tagged `AppsDto`: `Unavailable` variant added, orders/totals/`systemBucketCpuPct`/`ramBytes` are `TopAppsDto` fields, `apps::build` returns `AppsDto`; `appsMeta`, `AppsStatusDto` and `MAX_APP_ROWS` dropped for `TOP_PER_ORDER`; TS mirror, selectors, AC-2, AC-4, §6 and docs list follow. All rows in memory order (stated identically with SPEC-0009 §3.1). `formatPercent(pct)` takes one argument. `health` is non-null (header, rule 1, AC-8). `units.*` dropped for SPEC-0009's `spokenSize`. `snapshot-apps-cpu.json`'s `health` block specified to satisfy SPEC-0010 AC-4. Folder convention cited from SPEC-0009 |
