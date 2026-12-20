@@ -83,14 +83,21 @@ Goal: the [health model](product/health-model.md) implemented as pure, tested Ru
 Specs:
 - `SPEC-0007` Health engine (dimensions, thresholds, hysteresis, reason ranking,
   transient-cause dictionary, system bucket)
-- `SPEC-0008` Disk forecast (daily samples in the store, linear trend)
+- `SPEC-0008` Disk forecast (daily samples in a local JSON file, linear trend)
 
 Covers: FR-43, health-model sections 1–5.
 
 Exit criteria:
-- [ ] Table-driven tests for every rule, including boundaries and hysteresis exits
+- [x] Table-driven tests for every rule, including boundaries and hysteresis exits
+      (SPEC-0007 AC-1 to AC-15, SPEC-0008 AC-1 to AC-13)
 - [ ] Icon/tooltip driven by the engine; a manual stress test (e.g. open many
-      browser tabs, `yes > /dev/null` × N) flips the verdict and recovers after 3 min
+      browser tabs, `yes > /dev/null` × N) flips the verdict and recovers after 3 min.
+      On a Mac whose storage is already Low the verdict is Strained before the
+      test, so the flip is met by the `health: cpu` transition and the
+      `tray: process elevation on/off` lines (SPEC-0007 D13). The agent run passed
+      that way (SPEC-0007 §7: CPU Strained at T0 + 134 s, back to Ok at T1 + 184 s);
+      this box is ticked when the owner accepts the substitution or runs AC-24 on
+      a Mac with storage Ok (owner checklist)
 
 ## M3 — Panel UI v1
 
@@ -185,7 +192,6 @@ Exit criteria:
 | Q2 | App icon and menu bar glyph design (who draws them?) | M1 |
 | Q4 | Homebrew: does Homebrew still accept un-notarized casks in a third-party tap? If yes, ship `guilhermeeng99/tap`; if not, skip Homebrew | M6 |
 | Q6 | Is the native tooltip enough for "hover = summary", or should the rich hover card (FR-6) move up? Decide at M1 exit | M1 |
-| Q7 | Add a short-window storage rule (e.g. available dropped > 10 GB in 60 min) to catch sudden fills like Docker pulls or Xcode builds? | M2 |
 
 ### Resolved
 
@@ -195,3 +201,4 @@ Exit criteria:
 | Q5 | Bring a basic disk view, launch at login and storage notifications forward to M3? | **No.** Nothing is used before v1.0, so storage insights stay in M5 |
 | Q3 | Bundle identifier? | `io.github.guilhermeeng99.breathbar` (approved with [SPEC-0001](specs/SPEC-0001-project-scaffold.md), 2026-12-20) |
 | Q8 | Should signing arrive by M5, so Full Disk Access can be verified? | **Yes, for free:** the self-signed identity is SPEC-0024 in M4 |
+| Q7 | Add a short-window storage rule (e.g. available dropped > 10 GB in 60 min) to catch sudden fills like Docker pulls or Xcode builds? | **No for M2:** daily forecast and the 25/10/5 GB bands only; revisit with real-use data ([SPEC-0008](specs/SPEC-0008-disk-forecast.md) §6, 2026-12-20) |

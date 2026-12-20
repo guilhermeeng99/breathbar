@@ -15,7 +15,7 @@ Pacebar, whose polling lives in JavaScript (see
 | Native APIs | `objc2`, `objc2-foundation`, `objc2-app-kit`, `objc2-service-management`, `libc`, `mach2` | No Swift |
 | Metrics | `sysinfo` (process list, CPU) + direct `sysctl` / `host_statistics64` / `proc_pid_rusage` | see [metrics collection](metrics-collection.md) |
 | Storage scan | `jwalk` or `getattrlistbulk`, utility QoS | see [storage scanning](storage-scanning.md) |
-| Plugins | `tauri-plugin-store`, `-log`, `-notification`, `-updater`, `-process`, `-opener` | Autostart via `SMAppService`, not the plugin |
+| Plugins | `tauri-plugin-store`, `-log`, `-notification`, `-updater`, `-process`, `-opener` | Autostart via `SMAppService`, not the plugin. The store holds settings (M3) only; the disk history is its own JSON file (SPEC-0008) |
 | Frontend | React 19, TypeScript (strict), Tailwind CSS 4, Zustand 5, Base UI / shadcn-style components, lucide icons | |
 | Tooling | Bun, Vite, Vitest + Testing Library, `cargo fmt` / `clippy` / `test` | `rust-toolchain.toml` pinned (sysinfo MSRV 1.95) |
 
@@ -45,11 +45,16 @@ breathbar/
 │   │   │   ├── memory.rs     # pressure, vm stats, swap
 │   │   │   ├── cpu.rs
 │   │   │   ├── disk.rs
-│   │   │   └── system.rs     # thermal, low power, uptime, frontmost app
+│   │   │   ├── frontmost.rs  # frontmost apps: NSWorkspaceDidActivateApplication
+│   │   │   │                 #   observer + frontmostApplication seed (SPEC-0007)
+│   │   │   └── system.rs     # thermal, low power, uptime
 │   │   ├── processes/        # process snapshot (SPEC-0005): sysinfo + phys_footprint,
 │   │   │                     #   app grouping (pure group.rs/paths.rs/hosts.rs),
 │   │   │                     #   Info.plist names (bundle.rs), FFI (ffi.rs)
-│   │   ├── health/           # PURE: engine, thresholds, reasons, forecast
+│   │   ├── health/           # PURE (no objc2/libc/tauri/fs/clock, SPEC-0007 AC-19):
+│   │   │                     #   engine, windows, rules, causes, ranking, forced,
+│   │   │                     #   thresholds; forecast/ = SPEC-0008 history + trend
+│   │   ├── forecast_io.rs    # the forecast's impure side: localtime_r, history file
 │   │   ├── notify/           # notification policy (pure) + delivery
 │   │   ├── storage_scan/     # category scanner (M5)
 │   │   ├── apps.rs           # icons (SPEC-0011, M3), quit/force quit and
@@ -82,9 +87,14 @@ flowchart LR
     UI -->|"quit_app, open_settings, ..."| A[Commands]
 ```
 
-1. A **sampler thread** wakes on a schedule, collects a `Sample`, and feeds the
-   **health engine**.
-2. The engine returns a `HealthReport { verdict, reasons, dims, since }`.
+1. A **sampler thread** wakes on a schedule, collects a `Sample`, and calls the
+   `TrayPublisher`, which owns the **health engine** and SPEC-0008's disk
+   forecaster. Each tick runs **observe → save → step → render**: the forecaster
+   records the daily disk point (saved to `disk-history.json` through
+   `forecast_io.rs` when it changed), then `HealthEngine::step` runs, then the tray
+   renders (SPEC-0007 §3.10).
+2. The engine returns a `HealthReport { verdict, since, dims, reasons,
+   cpu_hot_apps, forecast }`, stored in `AppState.health`.
 3. Rust updates the **tray** only when the rendered output changed (dedupe).
 4. The **notification policy** (pure) decides whether to notify.
 5. The latest report + top-apps snapshot live in a `Mutex<AppState>`.

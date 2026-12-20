@@ -163,7 +163,12 @@ main thread (`run_on_main_thread`) for the visible rows only.
 - `NSProcessInfo::processInfo().thermalState()` + `NSProcessInfoThermalStateDidChangeNotification`.
 - `isLowPowerModeEnabled()` + `NSProcessInfoPowerStateDidChangeNotification`.
 - Uptime: `sysctl kern.boottime`.
-- Frontmost app (runaway rule): `NSWorkspace::sharedWorkspace().frontmostApplication()`.
+- Frontmost app (runaway rule, SPEC-0007 §3.9): an observer for
+  `NSWorkspaceDidActivateApplicationNotification` (`userInfo[NSWorkspaceApplicationKey]`
+  → `NSRunningApplication.processIdentifier`) records every activation, seeded once
+  with `NSWorkspace::sharedWorkspace().frontmostApplication()`. Each fast sample
+  carries the current pid plus every pid activated since the previous one
+  (`Sample.front_pids`), so short activations are not missed.
 - Sleep/wake: `NSWorkspace` `willSleep` / `didWake` notifications.
 
 ## Quitting apps

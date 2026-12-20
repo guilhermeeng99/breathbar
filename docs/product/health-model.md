@@ -6,7 +6,8 @@ so it is specified precisely and implemented as **pure, unit-tested Rust**
 
 All numbers here are **initial values**. They are constants in one place
 (`health::thresholds`) and will be tuned with real usage. Any change to them must
-update this document.
+update this document. Byte sizes are **decimal** (1 GB = 10⁹ B, 200 MB = 2 × 10⁸ B),
+as in ADR-0006 (SPEC-0007 D5).
 
 ## Verdict levels
 
@@ -43,7 +44,8 @@ Source signals (see [metrics collection](../architecture/metrics-collection.md))
 
 The engine keeps a ring buffer of `(time, swap_used, swapouts)` for these windows.
 Swap-outs come in bursts, so rates are computed over the whole window, never per
-sample.
+sample. The 120 s swap-out window needs **no coverage**: a partial window can only
+under-count, so a hit is always real (SPEC-0007 D4).
 
 Never a trigger: "memory used %" or "compressed memory %". They are shown only in
 the expandable technical details.
@@ -63,6 +65,13 @@ Reason example: *"Falta memória — o Mac está usando o disco como memória ex
 
 CPU alone never produces `Critical`. High CPU + thermal `Serious` is covered by the
 thermal dimension.
+
+"One core" units are the app's whole-Mac `cpu_pct` × logical CPUs (SPEC-0007 D12).
+"Frontmost" is collected from every fast sample (the current frontmost pid plus every
+pid activated since the previous sample) and checked at each process snapshot. A
+terminal/IDE child row (SPEC-0005 own row) counts as frontmost when any
+terminal/IDE host was frontmost: someone watching `cargo build` is not running it
+"in the background" (SPEC-0007 D10).
 
 Reason examples: *"O processador está muito ocupado há 3 min. Quem mais usa:
 Xcode."* / *"O Docker está usando o processador em segundo plano há 7 min."*
@@ -97,11 +106,39 @@ Measured on the boot data volume:
 Absolute values instead of percentages: macOS needs room for swap, updates
 (often 15–25 GB) and snapshots regardless of disk size.
 
-**Forecast.** Once a day — the first sample of each local calendar day — store
+Leaving: `Low` → `Ok` when `available ≥ 30 GB`; `Critical` exits when
+`available ≥ 15 GB` **and** `real_free ≥ 7 GB`, to `Ok` if `available ≥ 30 GB`, else
+to `Low`. The bands are the only hysteresis (no time hold). While storage is
+`Critical` and `available ≥ 10 GB`, the tray shows `real_free` with its own wording.
+
+**Forecast** (SPEC-0008). Once a day — the first sample of each local calendar day — store
 `available` (keep 30 days; missed days are skipped, never interpolated). With at least 7 samples,
 fit a least-squares line over the last 14 days. If the slope is negative and the
 projected days-to-`10 GB` is ≤ 14, add the reason *"No ritmo atual, o disco enche em
-~N dias"*. Hidden when the trend is flat or positive.
+~N dias"*. Hidden when the trend is flat or positive. Resolved details:
+
+1. "First sample of each day" = the first sample **with a disk reading**.
+2. "At least 7 samples" = at least 7 points **inside the 14-day window, after the
+   jump rule** (6 below), not 7 points ever.
+3. "Last 14 days" = the 14 local calendar days ending today; "keep 30 days" = 30
+   calendar days, not 30 points.
+4. Days-to-10 GB = `(current available − 10 GB) / −slope`, from the **current**
+   `available`, so the tooltip's two numbers agree. The x axis of the fit is unix
+   seconds, so DST and time zones do not distort the slope.
+5. "Flat" = a decline smaller than **100 MB/day** (`FORECAST_MIN_DECLINE_PER_DAY`).
+6. A rise of **≥ 5 GB** between consecutive points (a cleanup) restarts the trend
+   (`FORECAST_JUMP_UP`); drops are kept.
+7. A disk capacity change above **1 GB** resets the history
+   (`FORECAST_CAPACITY_TOLERANCE`). Points dated after today, or after now, are
+   dropped (clock moved back).
+8. The forecast reason is **Info**: it never changes a level, sets the disk badge,
+   speeds up the process refresh or notifies. It is hidden when
+   `available ≤ 10 GB` and whenever storage is `Critical` (the 10–15 GB exit zone
+   included). The tooltip's disk line shows it at every verdict
+   ("Disco: 38 GB livres — enche em ~8 dias").
+9. `~N` rounds to the nearest day, at least 1.
+10. The daily points live in `disk-history.json` in the app data folder (this Mac
+    only), not in the settings store.
 
 ### 5. Uptime (informational)
 
@@ -137,7 +174,15 @@ adds the name to the snapshot).
 | `cloudd` (system) | Provavelmente: iCloud sincronizando (temporário) |
 
 Presence-only labels are shown as a *probable* cause, and only when the
-"macOS (sistema)" bucket is among the top consumers. That bucket is a **lower
+"macOS (sistema)" bucket is among the named culprits of that reason **and** a
+process of that cause has a pid that was not in Breathbar's first snapshot (it was
+launched on demand since: evidence of activity). On this Mac these daemons run
+from boot with no work in progress, so presence alone says nothing (SPEC-0007 D1).
+When several qualify: Spotlight, Time Machine, macOS update, iCloud.
+
+Transient causes **label the culprit** (friendly name, `temporary`); they are not
+reasons of their own, so the three reason slots go to causes, not to who is
+behind them (SPEC-0007 D9). That bucket is a **lower
 bound** (SPEC-0005 §6): footprints count compressed pages at their uncompressed
 size, so under compression it shrinks and can read 0 exactly when memory is
 tight (measured: 2.5 GB at rest → 0 under `memory_pressure -l warn`).
@@ -157,19 +202,33 @@ throttling" from per-process data; the thermal state covers that.
   **and the window is covered**: the oldest sample in it is ≥ N s old and no gap
   between samples is longer than 2× the sampling interval. Otherwise the condition
   is false. After wake from sleep, all windows reset.
+  - Implemented as a **streak** whose first sample is ≥ N s older than the latest,
+    with no gap above a **fixed 10 s** (2 × the closed-panel 5 s period; 60 s
+    between process snapshots). The engine does not know the current interval
+    (SPEC-0007 D2, D3).
+  - Wake is signalled by `Sample.epoch` (+1 on every wake), because the monotonic
+    clock does not advance during sleep (D11). Levels are kept across a reset.
+  - After a reset, an uncovered window counts as **clear** for the rules whose
+    window is ≤ 3 min (memory pressure, CPU busy) and as **unknown** (the rule keeps
+    its state) for swap growth (600 s) and runaway (300 s), whose windows cannot be
+    re-covered inside the 3-min hold (D7).
 - Per-app rules (runaway) are evaluated only on samples that carry a process
   snapshot (`Sample { system, processes: Option<ProcessSnapshot> }`).
 - **Entering** a worse level happens as soon as its condition holds.
 - **Leaving** a level requires its condition to be **clear for 3 min** (prevents
-  flapping between OK and Strained).
+  flapping between OK and Strained). The hold is kept **per rule**; a dimension's
+  level is the highest of its active rules, so every level shown keeps a matching
+  reason during its exit (SPEC-0007 D6).
 - Storage leaves `Low` only when `available ≥ 30 GB`, and leaves `Critical` only when
-  `available ≥ 15 GB` and `real_free ≥ 7 GB`.
+  `available ≥ 15 GB` and `real_free ≥ 7 GB` (to `Low` or `Ok` by the bands).
 
 ## Reason ranking
 
 Show at most **3 reasons**, ordered by: severity (Critical > Strained > info) →
 dimension priority (memory, storage, thermal, CPU, uptime) → duration (longer
-first).
+first) → reason kind → first culprit (a total order). **When the verdict is `Ok`
+there are no reasons** (UX "Nada pesando agora"); informational reasons therefore
+show only next to a real problem (SPEC-0007 D8).
 
 ## Notification policy
 
@@ -191,13 +250,18 @@ specific app ("Não avisar sobre este app") or all notifications.
 The model is a pure function of a time-ordered sample stream:
 
 ```text
-HealthEngine::step(&mut self, sample: Sample, now: Instant, wall: DateTime<Local>) -> HealthReport
+HealthEngine::step(&mut self, sample: &Sample, processes: Option<&ProcessSnapshot>,
+                   forecast: Option<&Forecast>, now: Instant, wall: u64) -> HealthReport
 ```
 
-`Instant` (monotonic) drives the "for N seconds" windows; `wall` (calendar time)
-drives everything that must survive sleep and restarts: the daily forecast sample,
+`Instant` (monotonic) drives the "for N seconds" windows and the exit holds; `wall`
+(unix seconds, read together with `now`) gives display times: a time `t` shows as
+`wall − (now − t)`. It drives everything that must survive sleep and restarts:
 notification cooldowns, the daily cap and "since N min". Cooldowns and the cap are
-persisted in the settings store.
+persisted in the settings store. The daily forecast sample uses the publisher's
+`Option<WallTime>` (unix seconds and the local date from `localtime_r`; `None` when
+the date is unknown); the engine only receives the forecaster's result,
+`forecast: Option<&Forecast>` (SPEC-0007 D12, SPEC-0008). No `chrono`.
 
 Every rule above has table-driven unit tests with synthetic sample streams,
 including boundary values, hysteresis exits and ranking ties. No macOS APIs are

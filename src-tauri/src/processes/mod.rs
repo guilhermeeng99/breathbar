@@ -4,7 +4,7 @@
 mod bundle;
 mod ffi;
 mod group;
-mod hosts;
+pub mod hosts;
 mod paths;
 
 #[cfg(test)]
@@ -21,6 +21,7 @@ use sysinfo::{ProcessRefreshKind, ProcessesToUpdate, System};
 
 use self::bundle::BundleCache;
 use self::group::{Footprint, RawProc, Responsible};
+use crate::health::causes::PRESENCE_NAMES;
 use crate::sampler::worker::ProcessRunner;
 
 // Read by SPEC-0006 (tooltip), SPEC-0007 and SPEC-0011; M1 only stores it.
@@ -35,6 +36,11 @@ pub struct ProcessSnapshot {
     pub readable_count: usize,
     /// EPERM or another error, not ESRCH.
     pub unreadable_count: usize,
+    /// For CPU in one-core units (SPEC-0007 §3.6).
+    pub logical_cpus: u32,
+    /// Unreadable processes whose `proc_pidpath` file name is in
+    /// `health::causes::PRESENCE_NAMES`, sorted by pid (SPEC-0007 §3.7).
+    pub present_system: Vec<(i32, String)>,
 }
 
 #[allow(dead_code)]
@@ -87,6 +93,22 @@ impl fmt::Display for ProcessError {
             Self::CpuCount(e) => write!(f, "logical CPU count unavailable: {e}"),
         }
     }
+}
+
+/// Unreadable processes named in `PRESENCE_NAMES`, by pid.
+fn present_system(procs: &[RawProc]) -> Vec<(i32, String)> {
+    let mut out: Vec<(i32, String)> = procs
+        .iter()
+        .filter(|p| p.footprint == Footprint::Unreadable)
+        .filter_map(|p| {
+            let name = paths::file_name(p.path.as_deref()?);
+            PRESENCE_NAMES
+                .contains(&name.as_str())
+                .then_some((p.pid, name))
+        })
+        .collect();
+    out.sort_unstable();
+    out
 }
 
 /// Cached per `(pid, start_time)`; a reused pid has a new start time. `path`
@@ -164,6 +186,8 @@ impl ProcessSampler {
             system_bucket_bytes: totals.system_bucket_bytes,
             readable_count: totals.readable_count,
             unreadable_count: totals.unreadable_count,
+            logical_cpus: self.logical_cpus,
+            present_system: present_system(&procs),
         };
         log::debug!(
             "processes: refreshed apps={} readable={} unreadable={} took={}ms",

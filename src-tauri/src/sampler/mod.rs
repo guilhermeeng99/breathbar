@@ -5,6 +5,7 @@
 pub mod cpu;
 pub mod disk;
 pub mod drift;
+pub mod frontmost;
 pub mod memory;
 mod observers;
 pub mod schedule;
@@ -15,6 +16,7 @@ pub mod worker;
 #[cfg(test)]
 mod live_tests;
 
+use std::sync::Arc;
 use std::sync::mpsc::{self, Sender};
 use std::time::Instant;
 
@@ -35,6 +37,12 @@ pub struct Sample {
     pub thermal: ThermalState,
     pub low_power: bool,
     pub uptime_secs: u64,
+    /// 0 at start, +1 on every wake rebaseline (`DidWake`, safety net);
+    /// carried in disk-only republishes (SPEC-0007 §3.9).
+    pub epoch: u32,
+    /// The frontmost pid at the fast read plus every pid activated since the
+    /// previous fast read, deduplicated (SPEC-0007 §3.9).
+    pub front_pids: Vec<i32>,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -128,11 +136,14 @@ pub trait Publisher: Send + 'static {
 /// `setup()` calls it last. Must run on the main thread (observers, §3.8).
 pub fn spawn(app: &AppHandle, publisher: impl Publisher) -> std::io::Result<()> {
     let (tx, rx) = mpsc::channel();
+    let front = Arc::new(frontmost::FrontSource::default());
+    frontmost::seed(&front);
     let thread_app = app.clone();
+    let thread_front = Arc::clone(&front);
     std::thread::Builder::new()
         .name("breathbar-sampler".into())
-        .spawn(move || worker::run(thread_app, rx, publisher))?;
-    observers::register(&tx);
+        .spawn(move || worker::run(thread_app, rx, publisher, thread_front))?;
+    observers::register(&tx, &front);
     app.manage(SamplerHandle { tx });
     Ok(())
 }

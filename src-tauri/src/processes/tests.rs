@@ -276,6 +276,8 @@ fn top_helpers_with_fewer_than_five_apps() {
         system_bucket_bytes: totals.system_bucket_bytes,
         readable_count: totals.readable_count,
         unreadable_count: totals.unreadable_count,
+        logical_cpus: 10,
+        present_system: Vec::new(),
     };
     assert_eq!(snap.top_by_memory(5).len(), 2);
     assert_eq!(snap.top_by_memory(5)[0].key, "exe:/usr/bin/a");

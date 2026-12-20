@@ -91,6 +91,25 @@ panel's Quit button before the next one.
 - [ ] **Memory units (D6):** confirm memory is shown in Activity Monitor units
       (binary, "16 GB" for a 16 GiB Mac) and disk in Finder units (decimal).
 
+### SPEC-0007 / SPEC-0008 (M2), about 15 minutes
+
+- [ ] **Accept the disk-low substitution (D13), or run AC-24 with storage Ok.**
+      This Mac has ~13 GB available, so storage is Low and the verdict is already
+      "Pesado" before any stress test; the agent's CPU stress test (SPEC-0007 §7)
+      showed `health: cpu Ok → Strained` 134 s after starting `yes` × 10 and
+      `health: cpu Strained → Ok` 184 s after stopping it, with
+      `tray: process elevation on/off`, but the icon itself could not change.
+      Tick this to accept that as the M2 exit, or free disk space above 30 GB and
+      run AC-24 below.
+- [ ] **AC-24, real workload:** on a release bundle (`bun tauri build`), open many
+      browser tabs or do your usual heavy work. The icon turns amber/red when the
+      Mac feels slow and goes back about 3 minutes after it recovers. Report in
+      plain words whether that matched how the Mac felt.
+- [ ] **Optional, AC-23 (memory):** `/usr/bin/memory_pressure -l warn` in a
+      terminal with the debug app running; `health: memory Ok → Strained` about
+      60 s after the first `pressure=Warn` sample, back ~3 min after Ctrl-C. The
+      agent skipped it (SPEC-0007 §7).
+
 ## Signing identity (SPEC-0024, needed for M4 checks and the v1.0 release)
 
 - [ ] Once SPEC-0024 is merged, run `scripts/create-signing-identity.sh` (about

@@ -27,6 +27,7 @@ Entry template:
 
 | Date | Entry |
 | --- | --- |
+| 2026-12-20 | [SPEC-0007 + SPEC-0008: health engine and disk forecast](2026-12-20-spec-0007-0008.md) |
 | 2026-12-20 | [SPEC-0006: tray rendering and shared i18n](2026-12-20-spec-0006-tray.md) |
 | 2026-12-20 | [SPEC-0005: process snapshot](2026-12-20-spec-0005-processes.md) |
 | 2026-12-20 | [SPEC-0004: sampler and collectors](2026-12-20-spec-0004-sampler.md) |

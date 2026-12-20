@@ -1,13 +1,13 @@
 //! What the status item shows (SPEC-0006 §3.6): a pure function from the latest
-//! sample and process snapshot to a `TrayView`, and the per-property `diff`.
+//! sample and the health report (SPEC-0007 §3.10) to a `TrayView`, and the
+//! per-property `diff`.
 
-use super::provisional::{
-    ReasonKind, provisional_level, provisional_storage, real_free_case, with_forced,
+use crate::health::rules::{by_real_free, shown_free};
+use crate::health::{
+    CauseId, Certainty, Culprit, CulpritKey, HealthReport, Level, Reason, ReasonKind, StorageLevel,
 };
-use crate::health::Level;
 use crate::i18n::format::{format_disk, format_memory, format_percent};
 use crate::i18n::{Catalog, Locale};
-use crate::processes::ProcessSnapshot;
 use crate::sampler::Sample;
 
 /// Display modes before settings exist (FR-3). C and D: SPEC-0017.
@@ -77,17 +77,31 @@ pub const KEYS: &[&str] = &[
     "tray.tooltip.disk",
     "tray.tooltip.diskRealFree",
     "tray.tooltip.click",
+    "tray.tooltip.diskForecast",
+    "tray.tooltip.diskForecastOne",
     "tray.reason.memory",
     "tray.reason.memoryTopApp",
     "tray.reason.diskLow",
     "tray.reason.diskFull",
     "tray.reason.hot",
+    "tray.reason.cpuBusy",
+    "tray.reason.cpuBusyTopApp",
+    "tray.reason.runaway",
     "tray.short.memory",
+    "tray.short.cpu",
     "tray.short.diskLow",
     "tray.short.diskFull",
     "tray.short.hot",
     "tray.a11y.ok",
     "tray.a11y.issue",
+    "cause.spotlight",
+    "cause.photos",
+    "cause.icloud",
+    "cause.timeMachine",
+    "cause.macosUpdate",
+    "cause.temporary",
+    "cause.probable",
+    "app.system",
 ];
 
 /// UX spec §1: at most 12 characters of title.
@@ -148,35 +162,109 @@ pub fn starting_view(locale: Locale, catalog: &Catalog) -> TrayView {
     }
 }
 
+/// The display name of a culprit: the cause label (§3.10), `app.system` for
+/// System, else the app name cut to `APP_NAME_MAX`.
+pub fn culprit_name(c: &Culprit, locale: Locale, catalog: &Catalog) -> String {
+    let t = |key: &str, vars: &[(&str, &str)]| catalog.t(locale, key, vars);
+    if let Some(cause) = c.cause {
+        let label = t(cause_key(cause.id), &[]);
+        let label = match cause.certainty {
+            Certainty::Measured => label,
+            Certainty::Probable => t("cause.probable", &[("label", &label)]),
+        };
+        return t("cause.temporary", &[("label", &label)]);
+    }
+    match c.key {
+        CulpritKey::System => t("app.system", &[]),
+        CulpritKey::App(_) => fit_name(&c.name),
+    }
+}
+
+fn cause_key(id: CauseId) -> &'static str {
+    match id {
+        CauseId::Spotlight => "cause.spotlight",
+        CauseId::Photos => "cause.photos",
+        CauseId::ICloud => "cause.icloud",
+        CauseId::TimeMachine => "cause.timeMachine",
+        CauseId::MacosUpdate => "cause.macosUpdate",
+    }
+}
+
+/// Tooltip line 2 and the a11y short key for the top reason; `None` for the
+/// Info kinds (unreachable from the engine and `forced`, §3.10).
+fn reason_line(r: &Reason, locale: Locale, catalog: &Catalog) -> Option<(String, &'static str)> {
+    let t = |key: &str, vars: &[(&str, &str)]| catalog.t(locale, key, vars);
+    let first = r.culprits.first();
+    let name = first.map(|c| culprit_name(c, locale, catalog));
+    Some(match r.kind {
+        ReasonKind::MemoryPressure | ReasonKind::SwapGrowth | ReasonKind::Swapping => {
+            let line = match (first, &name) {
+                (Some(c), Some(app)) => {
+                    let size = format_memory(c.memory_bytes, locale);
+                    t("tray.reason.memoryTopApp", &[("app", app), ("size", &size)])
+                }
+                _ => t("tray.reason.memory", &[]),
+            };
+            (line, "tray.short.memory")
+        }
+        ReasonKind::CpuBusy => {
+            let line = match &name {
+                Some(app) => t("tray.reason.cpuBusyTopApp", &[("app", app)]),
+                None => t("tray.reason.cpuBusy", &[]),
+            };
+            (line, "tray.short.cpu")
+        }
+        ReasonKind::CpuRunaway { .. } => {
+            let line = match &name {
+                Some(app) => t("tray.reason.runaway", &[("app", app)]),
+                None => t("tray.reason.cpuBusy", &[]),
+            };
+            (line, "tray.short.cpu")
+        }
+        ReasonKind::Hot => (t("tray.reason.hot", &[]), "tray.short.hot"),
+        ReasonKind::DiskLow => (t("tray.reason.diskLow", &[]), "tray.short.diskLow"),
+        ReasonKind::DiskFull => (t("tray.reason.diskFull", &[]), "tray.short.diskFull"),
+        ReasonKind::Warm
+        | ReasonKind::LowPower
+        | ReasonKind::LongUptime
+        | ReasonKind::DiskForecast => {
+            return None;
+        }
+    })
+}
+
+/// What the status item shows for `report` (already forced, if forced).
 pub fn tray_view(
     sample: &Sample,
-    processes: Option<&ProcessSnapshot>,
-    forced: Option<Level>,
+    report: &HealthReport,
     mode: DisplayMode,
     locale: Locale,
     catalog: &Catalog,
 ) -> TrayView {
     let t = |key: &str, vars: &[(&str, &str)]| catalog.t(locale, key, vars);
-    let (level, reason) = with_forced(provisional_level(sample), forced);
-    let disk_badge = provisional_storage(sample.disk.as_ref()).is_some();
-    // Shown free space: `real_free` in the real-free case (§3.6), else Finder's number.
+    let level = report.verdict;
+    let storage = report.dims.storage.level;
+    let disk_badge = storage != StorageLevel::Ok;
+    // Shown free space: `real_free` in the real-free case (§3.5), else Finder's number.
     let disk = sample.disk.as_ref().map(|d| {
-        let real = real_free_case(d);
-        let free = format_disk(if real { d.real_free } else { d.available }, locale);
-        (free, real)
+        let real = by_real_free(storage, d);
+        (format_disk(shown_free(storage, d), locale), real)
     });
     let verdict = t(level_key(level), &[]);
     let heading = t("tray.tooltip.heading", &[("verdict", &verdict)]);
-    let disk_line = disk.as_ref().map(|(free, real)| {
-        let key = if *real {
-            "tray.tooltip.diskRealFree"
-        } else {
-            "tray.tooltip.disk"
-        };
-        t(key, &[("free", free)])
-    });
+    let disk_line = disk
+        .as_ref()
+        .map(|(free, real)| match (*real, report.forecast) {
+            (true, _) => t("tray.tooltip.diskRealFree", &[("free", free)]),
+            (false, Some(f)) if f.days == 1 => t("tray.tooltip.diskForecastOne", &[("free", free)]),
+            (false, Some(f)) => t(
+                "tray.tooltip.diskForecast",
+                &[("free", free), ("days", &f.days.to_string())],
+            ),
+            (false, None) => t("tray.tooltip.disk", &[("free", free)]),
+        });
 
-    let Some(reason) = reason.filter(|_| level != Level::Ok) else {
+    let Some(top) = report.reasons.first().filter(|_| level != Level::Ok) else {
         let cpu = format_percent(sample.cpu.total_pct);
         let lines = [
             Some(heading),
@@ -193,40 +281,26 @@ pub fn tray_view(
         };
     };
 
-    let reason_line = match reason {
-        ReasonKind::MemoryPressure => match processes.and_then(|p| p.apps.first()) {
-            Some(app) => {
-                let name = fit_name(&app.name);
-                let size = format_memory(app.memory_bytes, locale);
-                t(
-                    "tray.reason.memoryTopApp",
-                    &[("app", &name), ("size", &size)],
-                )
-            }
-            None => t("tray.reason.memory", &[]),
-        },
-        ReasonKind::DiskLow => t("tray.reason.diskLow", &[]),
-        ReasonKind::DiskFull => t("tray.reason.diskFull", &[]),
-        ReasonKind::Hot => t("tray.reason.hot", &[]),
-    };
-    let short = match reason {
-        ReasonKind::MemoryPressure => "tray.short.memory",
-        ReasonKind::DiskLow => "tray.short.diskLow",
-        ReasonKind::DiskFull => "tray.short.diskFull",
-        ReasonKind::Hot => "tray.short.hot",
-    };
+    let line = reason_line(top, locale, catalog);
     let title = match mode {
         DisplayMode::A => None,
-        DisplayMode::B => Some(match (reason, &disk) {
+        DisplayMode::B => Some(match (&top.kind, &disk) {
             (ReasonKind::DiskLow | ReasonKind::DiskFull, Some((free, _))) => {
                 fit_title(&t("tray.title.disk", &[("free", free)]))
             }
             _ => fit_title(&verdict),
         }),
     };
+    let a11y_label = match &line {
+        Some((_, short)) => t(
+            "tray.a11y.issue",
+            &[("verdict", &verdict), ("reason", &t(short, &[]))],
+        ),
+        None => t("tray.a11y.ok", &[("verdict", &verdict)]),
+    };
     let lines = [
         Some(heading),
-        Some(reason_line),
+        line.map(|(l, _)| l),
         disk_line,
         Some(t("tray.tooltip.click", &[])),
     ];
@@ -235,10 +309,7 @@ pub fn tray_view(
         glyph: glyph_of(level),
         title,
         tooltip: join(lines),
-        a11y_label: t(
-            "tray.a11y.issue",
-            &[("verdict", &verdict), ("reason", &t(short, &[]))],
-        ),
+        a11y_label,
         disk_badge,
     }
 }

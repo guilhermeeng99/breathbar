@@ -116,6 +116,8 @@ fn marked_snapshot(readable_count: usize) -> ProcessSnapshot {
         system_bucket_bytes: 0,
         readable_count,
         unreadable_count: 0,
+        logical_cpus: 10,
+        present_system: Vec::new(),
     }
 }
 
@@ -182,4 +184,37 @@ fn sample_line_has_the_documented_fields() {
     ] {
         assert!(line.contains(key), "{key} missing in {line}");
     }
+}
+
+/// SPEC-0007 §3.9: epoch 0 from start, +1 per later rebaseline, carried in
+/// disk-only republishes; front pids drained into the fast sample.
+#[test]
+fn epoch_and_front_pids() {
+    let (w, state, seen) = worker(false);
+    let front = Arc::new(super::frontmost::FrontSource::default());
+    let mut w = w.with_front(Arc::clone(&front));
+    let rebaseline = Plan {
+        rebaseline: true,
+        ..Plan::default()
+    };
+    w.execute(Event::Start, rebaseline, Duration::ZERO, &state);
+    front.lock().unwrap().push(42);
+    w.execute(Event::Due, plan(&[Job::Fast]), Duration::ZERO, &state);
+    w.execute(Event::DidWake, rebaseline, Duration::ZERO, &state);
+    w.execute(Event::Due, plan(&[Job::DiskFree]), Duration::ZERO, &state);
+    w.execute(Event::Due, plan(&[Job::Fast]), Duration::ZERO, &state);
+    let seen = seen.lock().unwrap();
+    let samples: Vec<(u32, Vec<i32>)> = seen
+        .published
+        .iter()
+        .map(|s| {
+            let s = s.latest.as_ref().unwrap();
+            (s.epoch, s.front_pids.clone())
+        })
+        .collect();
+    assert_eq!(
+        samples,
+        vec![(0, vec![42]), (1, vec![42]), (1, vec![42])],
+        "republish keeps the fast sample's pids; current pid stays"
+    );
 }

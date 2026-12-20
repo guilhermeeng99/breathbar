@@ -2,6 +2,7 @@
 //! from `setup`, on the main thread. Each block only sends a `Msg`.
 
 use std::ptr::NonNull;
+use std::sync::Arc;
 use std::sync::mpsc::Sender;
 
 use block2::RcBlock;
@@ -14,6 +15,7 @@ use objc2_foundation::{
 };
 
 use super::Msg;
+use super::frontmost::{self, FrontSource};
 
 fn observe(center: &NSNotificationCenter, name: &NSNotificationName, tx: &Sender<Msg>, msg: Msg) {
     let tx = tx.clone();
@@ -31,9 +33,9 @@ fn observe(center: &NSNotificationCenter, name: &NSNotificationName, tx: &Sender
     };
 }
 
-/// Registers the four observers. The notification centres keep them alive for
+/// Registers the four observers, plus the frontmost-app one (SPEC-0007). The notification centres keep them alive for
 /// the life of the app.
-pub fn register(tx: &Sender<Msg>) {
+pub fn register(tx: &Sender<Msg>, front: &Arc<FrontSource>) {
     if objc2::MainThreadMarker::new().is_none() {
         log::error!("sampler: observers registered off the main thread");
     }
@@ -52,5 +54,6 @@ pub fn register(tx: &Sender<Msg>) {
     let default = NSNotificationCenter::defaultCenter();
     observe(&default, thermal, tx, Msg::SystemChanged);
     observe(&default, power, tx, Msg::SystemChanged);
+    frontmost::register(front);
     log::debug!("sampler: observers registered");
 }
