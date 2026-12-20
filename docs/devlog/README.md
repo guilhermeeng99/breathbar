@@ -23,5 +23,6 @@ Entry template:
 
 | Date | Entry |
 | --- | --- |
+| 2026-12-20 | [M0 specs written and reviewed](2026-12-20-m0-specs.md) |
 | 2026-12-19 | [Release policy and free distribution](2026-12-19-release-policy-and-free-distribution.md) |
 | 2026-12-19 | [Project kickoff](2026-12-19-project-kickoff.md) |

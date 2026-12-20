@@ -1,0 +1,321 @@
+# SPEC-0003: Continuous integration and branch rules
+
+| Field | Value |
+| --- | --- |
+| Status | Approved (2026-12-20) |
+| Milestone | M0 |
+| Requirements | NFR-6 (locale check), NFR-7 |
+| Related ADRs | [ADR-0010](../architecture/decisions/0010-spec-driven-development.md) |
+| Depends on | [SPEC-0001](SPEC-0001-project-scaffold.md) (implemented right after it, before SPEC-0002) |
+| Branch / PR | `spec/0003-continuous-integration` / — |
+| Created / Done | 2026-12-20 / — |
+
+## 1. Summary
+
+Every pull request and every push to `main` runs the same checks a contributor runs
+locally:
+- formatting, lint, tests and type-checking for Rust and TypeScript;
+- a check that both languages have the same strings;
+- a full production compile of the app.
+
+Dependabot keeps dependencies and actions current, with a 7-day delay. `main` only
+changes through pull requests whose checks pass. All of it is free: standard
+GitHub-hosted runners cost nothing for public repositories.
+
+## 2. Scope
+
+**In scope**
+- `.github/workflows/ci.yml` with three jobs (§3.2).
+- `.github/dependabot.yml` (§3.4).
+- The locale key-parity test, `src/lib/locales.test.ts` (§3.5).
+- A repository ruleset for `main` (§3.6), kept as a file in the repo, plus the repo
+  merge settings it needs.
+- `CONTRIBUTING.md` and `AGENTS.md` updated with the exact commands each job runs.
+
+**Out of scope**
+- Release workflow, signing and `latest.json` (SPEC-0021, M6).
+- Coverage reporting and thresholds (added with the health engine in M2 if useful).
+- Security scanning beyond Dependabot, e.g. `cargo audit` (§6).
+
+## 3. Design
+
+### 3.1 Triggers and defaults
+
+```yaml
+name: CI
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+env:
+  CARGO_TERM_COLOR: always
+```
+
+- Each job sets `timeout-minutes: 30`.
+- Every `actions/checkout` step uses `persist-credentials: false`. The token is not
+  kept for later steps such as `bun install` scripts, Vite plugins or crate build
+  scripts.
+- No secrets are used, so pull requests from forks run safely with the default
+  read-only token.
+
+### 3.2 Jobs
+
+The job names are the required checks.
+
+| Job | Runner | Steps |
+| --- | --- | --- |
+| **Frontend** | `ubuntu-latest` | checkout<br>setup-bun (`bun-version-file: package.json`)<br>setup-node (`node-version-file: .node-version`)<br>`bun install --frozen-lockfile`<br>`bun run typecheck`<br>`bun run test`<br>`bun run build` |
+| **Rust** | `macos-26` | checkout<br>setup-rust-toolchain (inputs below)<br>`mkdir -p dist` at the repo root<br>then, with `working-directory: src-tauri`:<br>`cargo fmt --check`<br>`cargo clippy --all-targets --locked -- -D warnings`<br>`cargo test --locked` |
+| **App build** | `macos-26` | checkout<br>setup-bun (`bun-version-file: package.json`)<br>setup-node (`node-version-file: .node-version`)<br>setup-rust-toolchain (inputs below)<br>`bun install --frozen-lockfile`<br>`bun tauri build --debug --no-bundle -- --locked` |
+
+setup-rust-toolchain inputs, the same in both macOS jobs:
+
+```yaml
+with:
+  cache-workspaces: "src-tauri -> target"
+  cache-save-if: ${{ github.ref == 'refs/heads/main' }}
+  cache-on-failure: false
+  build-warnings: warn        # the action's default is "deny"; local builds only warn
+```
+
+Why the jobs are split this way:
+
+- **Frontend on Linux.** Nothing in it is macOS-specific, and Linux runners start
+  faster. Node comes from `setup-node` because Vitest and jsdom need Node ≥ 24.15.
+- **Rust on macOS.** The crate only builds for macOS (objc2/AppKit). The job uses
+  `macos-26` rather than `macos-latest`, because `macos-latest` moves during
+  GitHub's image migrations. The `macos-26` image already has Xcode and Rust 1.100.1.
+- **Why `mkdir -p dist`.** Plain `cargo` builds in dev mode and does not read
+  `frontendDist` (`../dist`). The empty folder at the repo root guards against a
+  future feature flag changing that.
+- **What App build catches.** It is the only job that compiles with Tauri's
+  production (`custom-protocol`) feature and embeds the real frontend bundle. It
+  catches:
+  - frontend build errors inside `tauri build`;
+  - a wrong `frontendDist`;
+  - asset and codegen problems.
+
+  Config schema errors (an unknown key where Tauri rejects unknown keys, a wrong
+  value type, a capability naming a permission that does not exist) fail **both**
+  Rust and App build. `build.rs` validates them in every cargo run.
+- **Why `-- --locked` on App build.** `tauri build` runs cargo without `--locked`, so
+  the flag is passed through. Both jobs then compile the reviewed lockfile.
+- **Toolchain action.** It is `actions-rust-lang/setup-rust-toolchain`, because it
+  reads `rust-toolchain.toml`, so local and CI use one source of truth.
+  `dtolnay/rust-toolchain` ignores that file by design.
+- **Warnings.** The action denies all rustc warnings by default. `build-warnings: warn`
+  keeps CI equal to local builds. Clippy's `-D warnings` still makes every warning
+  fail the **Rust** job.
+- **Caches.** Each job keeps its own cache (the default key). PR runs read the caches
+  but do not save, so the 10 GB repository quota holds `main`'s caches.
+
+### 3.3 Action pinning
+
+Actions are pinned to a full commit SHA with the version in a comment. Dependabot
+bumps both:
+
+```yaml
+- uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+```
+
+| Action | Version at writing | SHA |
+| --- | --- | --- |
+| `actions/checkout` | v7.0.1 | `3d3c42e5aac5ba805825da76410c181273ba90b1` |
+| `oven-sh/setup-bun` | v2.2.0 | `0c5077e51419868618aeaa5fe8019c62421857d6` |
+| `actions/setup-node` | v7.2.0 | `8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce` |
+| `actions-rust-lang/setup-rust-toolchain` | v2.0.2 | `3f76200202540b8520e0c156f4476e06c333d410` |
+
+- When implementing, re-check each SHA against its tag:
+  `gh api repos/<owner>/<repo>/git/ref/tags/<tag>`, and dereference annotated tags.
+- GitHub's workflow lockfile (`actions.lock`) is not adopted yet. Revisit once it
+  is clearly out of preview.
+
+### 3.4 Dependabot
+
+`.github/dependabot.yml`:
+
+| Ecosystem | Directory | Schedule | Cooldown | Groups |
+| --- | --- | --- | --- | --- |
+| `bun` | `/` | weekly | `default-days: 8` | minor + patch together |
+| `cargo` | `/src-tauri` | weekly | `default-days: 7` | minor + patch together |
+| `github-actions` | `/` | weekly | `default-days: 7` | all together |
+
+- **Why 8 days for `bun`.** Dependabot does not read `bunfig.toml` (its Bun support
+  fetches `package.json`, `bun.lock` and `.npmrc` only), so the cooldown is the
+  real guard for its PRs. The one-day margin over the 7-day `minimumReleaseAge`
+  means a local `bun install` accepts the same versions.
+- **Untested interaction.** How the two delays interact has not been tested. The
+  first real Dependabot PR is recorded in the devlog.
+- **No security PRs for npm packages.** Dependabot does not raise security PRs for
+  the `bun` ecosystem, so npm security alerts are handled by hand. Cooldowns do not
+  delay security updates in the ecosystems that support them.
+
+### 3.5 Locale key parity (NFR-6)
+
+`src/lib/locales.test.ts` runs in the **Frontend** job. It:
+
+1. loads `locales/pt-BR.json` and `locales/en.json`;
+2. flattens each to dotted key paths;
+3. fails with the list of keys missing on each side;
+4. fails if any value is empty, or if a key's `{placeholder}` names differ between
+   the two languages.
+
+The comparison logic is a small pure function with its own tests on in-memory
+fixtures. It is a Vitest test rather than a separate script, so it runs locally
+with the other tests and needs no extra tooling. Rust reads the same files from M1,
+and the check stays in one place.
+
+### 3.6 Branch rules for `main`
+
+`main` is protected by a **repository ruleset**. Classic branch protection cannot
+have bypass actors on a personal repo, and rulesets are GitHub's current
+recommendation. The JSON lives in `.github/rulesets/main.json`, so changes to the
+rules are reviewed like code:
+
+```json
+{
+  "name": "main",
+  "target": "branch",
+  "enforcement": "active",
+  "conditions": { "ref_name": { "include": ["~DEFAULT_BRANCH"], "exclude": [] } },
+  "bypass_actors": [],
+  "rules": [
+    { "type": "deletion" },
+    { "type": "non_fast_forward" },
+    { "type": "pull_request", "parameters": {
+        "required_approving_review_count": 0,
+        "dismiss_stale_reviews_on_push": false,
+        "require_code_owner_review": false,
+        "require_last_push_approval": false,
+        "required_review_thread_resolution": false,
+        "allowed_merge_methods": ["squash"] } },
+    { "type": "required_status_checks", "parameters": {
+        "strict_required_status_checks_policy": true,
+        "do_not_enforce_on_create": false,
+        "required_status_checks": [
+          { "context": "Frontend", "integration_id": 15368 },
+          { "context": "Rust", "integration_id": 15368 },
+          { "context": "App build", "integration_id": 15368 } ] } }
+  ]
+}
+```
+
+- **Creating and updating.** Create the ruleset with
+  `gh api --method POST repos/guilhermeeng99/breathbar/rulesets --input .github/rulesets/main.json`,
+  and record the returned `id` in §7. Update it with
+  `gh api --method PUT repos/guilhermeeng99/breathbar/rulesets/<id> --input .github/rulesets/main.json`.
+- **0 required approvals.** The owner works alone and cannot approve their own PR.
+  The PR still records what changed and why, and the checks must pass.
+- **No bypass actors.** Nobody pushes straight to `main`, owner and AI agents
+  included. In an emergency the owner can set the ruleset to "Disabled" in the
+  repository settings.
+- **Squash merge only**, so `main` gets one commit per PR. Matching repo settings:
+  allow squash merging only, default commit message "Pull request title and
+  description", delete head branches automatically.
+- **`integration_id` 15368** is the GitHub Actions app, so only Actions can satisfy
+  the checks.
+- **When it is created.** After the first CI run on `main` is green, so the check
+  names exist.
+
+From then on, every change, including docs, goes through a branch and a PR.
+`CONTRIBUTING.md` and `AGENTS.md` say so.
+
+### 3.7 Local parity
+
+`AGENTS.md` and `CONTRIBUTING.md` list each job's commands in the same order as
+`ci.yml`. Green locally then means green in CI. There is no extra task runner.
+
+### 3.8 Order of work
+
+1. SPEC-0001 lands through its own branch and PR, merged after local checks
+   (no CI or ruleset exists yet).
+2. This spec's PR adds `ci.yml`, `dependabot.yml`, `locales.test.ts`, the ruleset
+   file and the docs, and it must pass its own checks (AC-1).
+3. After the merge and a green run on `main`, the ruleset is created (§3.6).
+4. This spec's §7 results (run times, throwaway PR links, ruleset id) and its
+   status change to Done land in a small follow-up PR, the first one under the
+   ruleset.
+5. SPEC-0002 is implemented on its own branch, under CI and the ruleset.
+
+The roadmap and the M0 section list the same order.
+
+## 4. Acceptance criteria
+
+- [ ] AC-1: This spec's PR runs the three jobs, and all pass on the SPEC-0001
+      scaffold.
+- [ ] AC-2: Throwaway PRs fail the expected job:
+      - bad formatting fails **Rust**;
+      - a clippy warning fails **Rust**;
+      - a TypeScript error fails **Frontend**.
+- [ ] AC-3: A PR that adds a key only to `locales/en.json` fails **Frontend**, with
+      a message naming the key.
+- [ ] AC-4: A PR that sets `frontendDist` to a missing folder fails **App build**
+      while Frontend and Rust pass. This is the kind of mistake only that job
+      catches. (A broken frontend bundle fails both Frontend and App build.)
+- [ ] AC-5: A PR with a capability that names a permission that does not exist
+      fails **both** Rust and App build.
+- [ ] AC-6: With the ruleset active, `git push origin main` is rejected, and a PR
+      cannot be merged until all three checks pass.
+      `gh api repos/guilhermeeng99/breathbar/rulesets/<id>` matches
+      `.github/rulesets/main.json`.
+- [ ] AC-7: A second push to the same PR cancels the earlier run.
+- [ ] AC-8: Warm-cache run times are recorded in §7. Target: the whole workflow
+      takes under 10 minutes.
+- [ ] AC-9: Every `uses:` line is pinned to a 40-character SHA with a version
+      comment, and every checkout sets `persist-credentials: false`.
+- [ ] AC-10: Dependabot shows all three ecosystems under Insights › Dependency
+      graph › Dependabot, and its first PRs pass CI.
+- [ ] AC-11: `AGENTS.md` and `CONTRIBUTING.md` list exactly the commands of each
+      CI job, in job order (reviewed against `ci.yml`).
+- [ ] AC-12: The parity function's unit tests cover a missing key on each side, an
+      empty value and a placeholder mismatch.
+
+The failing PRs in AC-2 to AC-5 are throwaway branches, closed without merging. Their
+links go in §7.
+
+## 5. Test plan
+
+| AC | How verified | Automated? |
+| --- | --- | --- |
+| AC-1, AC-7, AC-8 | watch the runs on this PR and on `main` | no |
+| AC-2 … AC-5 | throwaway PRs | no |
+| AC-6 | try a direct push; screenshot of the blocked merge; `gh api` diff | no |
+| AC-9 | review of `ci.yml` | no |
+| AC-10 | repository UI and the first Dependabot PRs | no |
+| AC-11 | review | no |
+| AC-12 | `locales.test.ts` | yes |
+
+## 6. Risks and open questions
+
+- **macOS runner time** is free for public repos, but those runs are slower than
+  Linux. A cold Rust build probably takes 4–8 minutes (not measured yet). If runs
+  get slow, merge **Rust** and **App build** into one job.
+- **`cargo audit` / RustSec** is not added in M0. Today it would fail on an advisory
+  inherited through tauri-nspanel (RUSTSEC-2026-0543, chrono unmaintained).
+  Revisit in M6.
+- **Bun security alerts.** GitHub shows alerts from the dependency graph only if it
+  can parse `bun.lock`. This is checked during implementation and the result goes
+  in §7.
+- **Bun and Node.** Bun runs the scripts while Vitest runs on Node, so both must be
+  installed, locally and in CI. SPEC-0001 pins both.
+
+## 7. Verification
+
+*Filled when implementation is complete: run times, links to the throwaway PRs,
+ruleset id.*
+
+## 8. Implementation log
+
+*Filled during and after implementation.*
+
+## 9. Changes to this spec
+
+| Date | Change | Why |
+| --- | --- | --- |
+| 2026-12-20 | Second review: Node pin on App build, Dependabot does not read bunfig, SPEC-0001 lands by PR, follow-up PR for results | Second review |
+| 2026-12-20 | Revised after an independent review: owns `ci.yml`, Dependabot and the locale test; order of work; exact cache and warning inputs; `--locked` on the app build; `persist-credentials: false`; realistic App build failure examples; ruleset file path and update command; AC for the docs | Review found these gaps before implementation |
