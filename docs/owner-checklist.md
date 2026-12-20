@@ -71,7 +71,7 @@ and a server on `127.0.0.1`; nothing reaches GitHub.
       [SPEC-0021 section](#spec-0021-about-10-minutes) below (its AC-10) on
       2026-12-20; the pubkey is committed and `EXPECTED_KEYNUM` pins
       `99FFF3C4B8AFBF6C`. Backup complete in the Drive folder (2026-12-20).
-- [ ] **AC-12 / AC-13 (needs the signing identity):** from the repository
+- [x] **AC-12 / AC-13 (needs the signing identity):** done by the agent 2026-12-20, `PASS: AC-12/AC-13 (agent mode)` (RSS idle 91.3 MB → Ready 109.0 MB, 13.2 MB package). from the repository
       root, `scripts/updater-e2e.sh`. About 5 minutes: two signed debug builds,
       then the old 0.0.0 bundle (in a temp folder, never `/Applications`)
       checks 60 s after launch, downloads, installs itself and relaunches as

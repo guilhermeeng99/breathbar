@@ -36,7 +36,9 @@ if [[ "$mode" == owner && -e /Applications/Breathbar.app ]]; then
 fi
 command -v bun >/dev/null 2>&1 || die "bun not found (package.json → packageManager)"
 
-tmp="$(mktemp -d "${TMPDIR:-/tmp}/breathbar-updater-e2e.XXXXXX")"
+# Canonical path: TMPDIR ends with "/" on macOS (so "T//…"), and /var is a
+# link to /private/var; pgrep -f matches the running binary by this path.
+tmp="$(cd "$(mktemp -d "${TMPDIR:-/tmp}/breathbar-updater-e2e.XXXXXX")" && pwd -P)"
 srv="$tmp/srv" install="$tmp/install" data="$tmp/data"
 mkdir -p "$tmp/key" "$srv" "$install" "$data/home"
 server_pid=""
