@@ -62,7 +62,38 @@ From `src-tauri/`, with Activity Monitor open on **Memory**, View › All Proces
       lines: key, name, own row, bytes, CPU, pids). Add up the browser's processes in
       Activity Monitor; the sum matches its `ROW` bytes within ± 10% (AC-8).
 
+### SPEC-0006, about 15 minutes
+
+Build the debug app (`bun tauri build --debug`). `APP` below is
+`src-tauri/target/debug/bundle/macos/Breathbar.app`; quit each run from the
+panel's Quit button before the next one.
+
+- [ ] **Glyphs on a light and on a tinted / Liquid Glass menu bar:** run
+      `open -n --env BREATHBAR_GLYPH_PREVIEW=<value> "$APP"` for each of `ok`,
+      `ok-disk`, `strained`, `strained-disk`, `critical`, `critical-disk`. Each
+      glyph is recognisable and the three levels differ by shape alone (try
+      Accessibility › Display › Color Filters › Grayscale) (AC-17). The agent
+      could only check the amber glyph on this Mac's dark, transparent bar.
+- [ ] **Placeholder glyphs (Q2):** the shapes in `src-tauri/icons/source/tray/`
+      are acceptable for now, or tell the agent what to change.
+- [ ] **Tooltip:** hover the icon after launching with
+      `open -n "$APP" --args -AppleLanguages "(pt-BR, en-US)"` and again with
+      `"(en-US)"`. The tooltip shows the lines of the latest `tray: apply` line in
+      the log, in that language (AC-14). Is the native tooltip enough (Q6)?
+- [ ] **VoiceOver** (Cmd-F5) on the icon reads e.g. "Breathbar: Under strain —
+      disk almost full" in the launch language (AC-18).
+- [ ] **Finder:** Macintosh HD › Get Info › Available, rounded down, equals the
+      tooltip's disk number (AC-15).
+- [ ] **Activity Monitor:** launch with
+      `open -n --env BREATHBAR_FORCE_LEVEL=strained "$APP"`; the tooltip's
+      "{app} uses {size}" matches the app's Memory column (sum of its processes)
+      within ± 10% (AC-16).
+- [ ] **Memory units (D6):** confirm memory is shown in Activity Monitor units
+      (binary, "16 GB" for a 16 GiB Mac) and disk in Finder units (decimal).
+
 ## Decisions
 
-- [ ] **Q2:** the app icon and the menu bar glyph. The current ones are
-      placeholders (`src-tauri/icons/source/*.svg`).
+- [ ] **Q2:** the app icon and the menu bar glyphs. The current ones are
+      placeholders (`src-tauri/icons/source/app-icon.svg` and the six
+      `src-tauri/icons/source/tray/*.svg`; redraws keep the file names and the
+      palette test of SPEC-0006 AC-9).

@@ -17,8 +17,10 @@ How Breathbar looks, reads and behaves. Requirements IDs refer to
 
 Rules:
 
-- Max **12 characters** of title in modes B and C; tabular numbers; stable width
-  (no jitter). Mode D is exempt and opt-in; settings warn that long titles may be
+- Max **12 characters** of title in modes B and C; tabular numbers and a stable
+  width (no jitter) from mode C (SPEC-0017). Mode B in M1 uses plain digits: its
+  only number is the disk title, which changes at most once a minute (SPEC-0006
+  §3.6). Mode D is exempt and opt-in; settings warn that long titles may be
   hidden behind the notch on MacBooks.
 - A disk warning adds a small **disk badge** to the glyph in every mode.
 - Shapes differ per level so the icon is readable without color (NFR-5).
@@ -35,10 +37,15 @@ Native tooltip, set from Rust, at most 4 lines:
 
 ```text
 Breathbar — Pesado
-Pouca memória: o Chrome usa 6,1 GB
+Pouca memória: Google Chrome usa 6,1 GB
 Disco: 38 GB livres — enche em ~12 dias
 Clique para ver detalhes
 ```
+
+No article before the app name: its gender is unknown ("o Chrome", "a Música").
+When storage is critical because the *real* free space is below 5 GB and Finder
+shows more (purgeable space, snapshots), the disk line says so:
+"Disco: 3,0 GB realmente livres" / "Disk: only 3.0 GB actually free" (SPEC-0006).
 
 When OK:
 
@@ -104,7 +111,11 @@ Up to 3 reasons from the health model. Each: icon, one sentence, optional
   top reason; Memory when OK.
 - 5 rows: app icon (from the app bundle), name (truncate with tooltip), heat bar
   (relative to the top app), value:
-  - Memory: "6,1 GB" (decimal GB, 1 decimal).
+  - Memory: "6,1 GB" (1 decimal), in **binary units like Activity Monitor**
+    (2³⁰ bytes shown as "GB"), so the number matches Activity Monitor
+    (SPEC-0006 §3.3, decision D6). It must also match the tray tooltip: before
+    the panel shows bytes (M3), either the DTO carries Rust-formatted strings or
+    a TS port of `i18n/format.rs` shares its test vectors.
   - CPU: "Alto · 35%" — word (Baixo < 10%, Médio < 40%, Alto ≥ 40%) + % of the whole Mac.
 - Row hover reveals **Sair** (FR-30). Chevron expands helper processes (FR-15).
 - Rows "Outros apps", "macOS (sistema)", Breathbar itself and any deny-listed app
@@ -148,8 +159,10 @@ internet.
   expandable "Detalhes".
 - Every reason names a **cause** and, when possible, a **culprit**.
 - Never alarmist, never blame the user, never promise performance gains.
-- Numbers: `Intl.NumberFormat` / `Intl.RelativeTimeFormat`; pt-BR gives "6,1 GB",
-  "há 4 min". Bytes are base-10 (Finder style).
+- Numbers: pt-BR gives "6,1 GB", "há 4 min". **Disk** bytes are base-10 like
+  Finder (rounded down); **memory** bytes are binary like Activity Monitor
+  (2³⁰ B shown as "GB"). Rust formats the tray's numbers (`i18n/format.rs`,
+  SPEC-0006); the panel's numbers must match them (M3 follow-up, SPEC-0006 §3.3).
 
 ## 7. Notifications (FR-50, FR-51)
 

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 44" width="44" height="44">
+  <!-- OK glyph plus disk badge. Template image (black on transparent). -->
+  <defs>
+    <mask id="gap" maskUnits="userSpaceOnUse" x="0" y="0" width="44" height="44">
+      <rect x="0" y="0" width="44" height="44" fill="#FFFFFF"/>
+      <rect x="25" y="28" width="20" height="16" rx="4" fill="#000000"/>
+    </mask>
+  </defs>
+  <g mask="url(#gap)">
+  <circle cx="22" cy="22" r="15" fill="none" stroke="#000000" stroke-width="3.5"/>
+  <path d="M10 22 C14 14, 18 14, 22 22 S30 30, 34 22" fill="none" stroke="#000000"
+        stroke-width="3.5" stroke-linecap="round"/>
+  </g>
+  <!-- Disk badge: a drive (16 x 12) with a transparent dot, 2 px gap around it. -->
+  <path fill="#000000" fill-rule="evenodd"
+        d="M29.5 30 H40.5 A2.5 2.5 0 0 1 43 32.5 V39.5 A2.5 2.5 0 0 1 40.5 42 H29.5 A2.5 2.5 0 0 1 27 39.5 V32.5 A2.5 2.5 0 0 1 29.5 30 Z
+           M38.5 36 A1.5 1.5 0 1 0 38.51 36 Z"/>
+</svg>

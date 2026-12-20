@@ -2,6 +2,8 @@
 //! non-activating NSPanel shown under the status item.
 
 mod commands;
+mod health;
+mod i18n;
 mod panel;
 mod panel_geometry;
 mod processes;
@@ -15,7 +17,9 @@ use log::LevelFilter;
 use tauri::Manager;
 use tauri_plugin_log::{RotationStrategy, Target, TargetKind};
 
+use crate::i18n::I18n;
 use crate::state::SharedAppState;
+use crate::tray::{TrayPublisher, TrayState};
 
 /// UTC civil time of a Unix time in milliseconds: (year, month, day, hour,
 /// minute, second, millisecond). Days to civil date: Howard Hinnant's algorithm.
@@ -92,16 +96,22 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             commands::hide_panel,
             commands::set_panel_height,
-            commands::quit_breathbar
+            commands::quit_breathbar,
+            commands::get_locale
         ])
         .setup(|app| {
             log::info!("Breathbar {} started", env!("CARGO_PKG_VERSION"));
-            // Order (SPEC-0004 §3.3): state, panel, tray, then the sampler last,
-            // so everything it touches already exists.
+            // Order (SPEC-0006 §3.7): locale and overrides, managed state,
+            // panel, tray, then the sampler last, so everything it and
+            // `tray::render` touch already exists.
+            let locale = i18n::launch_locale();
+            let tray_state = TrayState::from_env(locale);
+            app.manage(I18n { locale });
             app.manage(SharedAppState::default());
+            app.manage(tray_state);
             panel::init(app.handle())?;
             tray::create(app.handle())?;
-            sampler::spawn(app.handle(), sampler::LogPublisher)?;
+            sampler::spawn(app.handle(), TrayPublisher::new(app.handle().clone()))?;
             Ok(())
         });
 

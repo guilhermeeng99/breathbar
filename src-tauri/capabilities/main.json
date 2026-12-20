@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "main",
-  "description": "Least privilege for the panel window: event listening plus the three app commands. No core:default; show, hide and resize happen in Rust.",
+  "description": "Least privilege for the panel window: event listening plus the four app commands. No core:default; show, hide and resize happen in Rust.",
   "windows": [
     "main"
   ],
@@ -10,6 +10,7 @@
     "core:event:allow-unlisten",
     "allow-hide-panel",
     "allow-set-panel-height",
-    "allow-quit-breathbar"
+    "allow-quit-breathbar",
+    "allow-get-locale"
   ]
 }

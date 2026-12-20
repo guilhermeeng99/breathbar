@@ -28,29 +28,29 @@ function emit(name: string, payload: unknown) {
 describe("PanelApp", () => {
   it("renders in Portuguese for pt-BR", () => {
     mockResizeObserver();
-    render(<PanelApp languages={["pt-BR"]} />);
+    render(<PanelApp locale="pt-BR" />);
     expect(screen.getByRole("heading", { name: "Breathbar" })).toBeInTheDocument();
     expect(screen.getByText("Em breve: como está o seu Mac.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Sair do Breathbar" })).toBeInTheDocument();
   });
 
-  it("renders in English for en-US", () => {
+  it("renders in English for en", () => {
     mockResizeObserver();
-    render(<PanelApp languages={["en-US"]} />);
+    render(<PanelApp locale="en" />);
     expect(screen.getByText("Coming soon: how your Mac is doing.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Quit Breathbar" })).toBeInTheDocument();
   });
 
   it("Esc hides the panel", () => {
     mockResizeObserver();
-    render(<PanelApp languages={["en"]} />);
+    render(<PanelApp locale="en" />);
     fireEvent.keyDown(document, { key: "Escape" });
     expect(invoke).toHaveBeenCalledWith("hide_panel");
   });
 
   it("Cmd-Q and the button quit", () => {
     mockResizeObserver();
-    render(<PanelApp languages={["en"]} />);
+    render(<PanelApp locale="en" />);
     fireEvent.keyDown(document, { key: "q", metaKey: true });
     fireEvent.click(screen.getByRole("button", { name: "Quit Breathbar" }));
     expect(vi.mocked(invoke).mock.calls.filter(([cmd]) => cmd === "quit_breathbar")).toHaveLength(2);
@@ -58,7 +58,7 @@ describe("PanelApp", () => {
 
   it("a plain q does not quit", () => {
     mockResizeObserver();
-    render(<PanelApp languages={["en"]} />);
+    render(<PanelApp locale="en" />);
     fireEvent.keyDown(document, { key: "q" });
     expect(invoke).not.toHaveBeenCalledWith("quit_breathbar");
   });
@@ -66,7 +66,7 @@ describe("PanelApp", () => {
   it("reports the card's border-box height", () => {
     const ro = mockResizeObserver();
     const raf = mockAnimationFrame();
-    render(<PanelApp languages={["en"]} />);
+    render(<PanelApp locale="en" />);
     ro.trigger(187.3);
     raf.flush();
     expect(invoke).toHaveBeenCalledWith("set_panel_height", { height: 188 });
@@ -74,7 +74,7 @@ describe("PanelApp", () => {
 
   it("places the arrow tip at arrowX and hides it for null", async () => {
     mockResizeObserver();
-    render(<PanelApp languages={["en"]} />);
+    render(<PanelApp locale="en" />);
     await vi.waitFor(() => expect(handlers.has("panel:will-show")).toBe(true));
     expect(screen.queryByTestId("panel-arrow")).toBeNull();
 
@@ -89,7 +89,7 @@ describe("PanelApp", () => {
 
   it("focuses the container on panel:shown", async () => {
     mockResizeObserver();
-    const { container } = render(<PanelApp languages={["en"]} />);
+    const { container } = render(<PanelApp locale="en" />);
     await vi.waitFor(() => expect(handlers.has("panel:shown")).toBe(true));
     emit("panel:shown", null);
     expect(document.activeElement).toBe(container.firstElementChild);

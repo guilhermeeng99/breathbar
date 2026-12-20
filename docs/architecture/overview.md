@@ -123,6 +123,7 @@ Initial command surface:
 | Command | Purpose |
 | --- | --- |
 | `get_snapshot` | Latest `HealthReport` + top apps + storage summary |
+| `get_locale` | The launch locale Rust picked (`"pt-BR"` or `"en"`), so panel and tooltip agree — M1 (SPEC-0006) |
 | `hide_panel` | Hide the panel (Esc) — M0 |
 | `set_panel_height { height }` | Panel height follows content; Rust clamps and keeps the top edge — M0 |
 | `quit_breathbar` | Quit the app (Quit button, Cmd-Q) — M0 |

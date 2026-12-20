@@ -5,5 +5,39 @@
   "panel": {
     "placeholder": "Em breve: como está o seu Mac.",
     "quit": "Sair do Breathbar"
+  },
+  "tray": {
+    "level": {
+      "ok": "Tudo certo",
+      "strained": "Pesado",
+      "critical": "Crítico"
+    },
+    "title": {
+      "disk": "Disco {free}"
+    },
+    "tooltip": {
+      "heading": "Breathbar — {verdict}",
+      "okLine": "Memória ok · Processador {cpu}",
+      "disk": "Disco: {free} livres",
+      "diskRealFree": "Disco: {free} realmente livres",
+      "click": "Clique para ver detalhes"
+    },
+    "reason": {
+      "memory": "Pouca memória",
+      "memoryTopApp": "Pouca memória: {app} usa {size}",
+      "diskLow": "Disco quase cheio",
+      "diskFull": "Disco cheio",
+      "hot": "O Mac está quente e reduziu a velocidade"
+    },
+    "short": {
+      "memory": "pouca memória",
+      "diskLow": "disco quase cheio",
+      "diskFull": "disco cheio",
+      "hot": "Mac quente"
+    },
+    "a11y": {
+      "ok": "Breathbar: {verdict}",
+      "issue": "Breathbar: {verdict} — {reason}"
+    }
   }
 }

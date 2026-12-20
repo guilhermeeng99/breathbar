@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 44" width="44" height="44">
+  <!-- Placeholder (Q2): Critical = filled disc with an exclamation mark cut out, red. -->
+  <path fill="#E5484D" fill-rule="evenodd"
+        d="M22 4 A18 18 0 1 1 21.99 4 Z
+           M20 10 H24 V26 H20 Z
+           M22 29 A2.75 2.75 0 1 0 22.01 29 Z"/>
+</svg>

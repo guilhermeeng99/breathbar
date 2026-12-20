@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 44" width="44" height="44">
+  <!-- Critical glyph plus disk badge. -->
+  <defs>
+    <mask id="gap" maskUnits="userSpaceOnUse" x="0" y="0" width="44" height="44">
+      <rect x="0" y="0" width="44" height="44" fill="#FFFFFF"/>
+      <rect x="25" y="28" width="20" height="16" rx="4" fill="#000000"/>
+    </mask>
+  </defs>
+  <g mask="url(#gap)">
+  <path fill="#E5484D" fill-rule="evenodd"
+        d="M22 4 A18 18 0 1 1 21.99 4 Z
+           M20 10 H24 V26 H20 Z
+           M22 29 A2.75 2.75 0 1 0 22.01 29 Z"/>
+  </g>
+  <!-- Disk badge: a drive (16 x 12) with a transparent dot, 2 px gap around it. -->
+  <path fill="#E5484D" fill-rule="evenodd"
+        d="M29.5 30 H40.5 A2.5 2.5 0 0 1 43 32.5 V39.5 A2.5 2.5 0 0 1 40.5 42 H29.5 A2.5 2.5 0 0 1 27 39.5 V32.5 A2.5 2.5 0 0 1 29.5 30 Z
+           M38.5 36 A1.5 1.5 0 1 0 38.51 36 Z"/>
+</svg>

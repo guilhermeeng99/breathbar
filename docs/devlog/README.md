@@ -25,6 +25,7 @@ Entry template:
 
 | Date | Entry |
 | --- | --- |
+| 2026-12-20 | [SPEC-0006: tray rendering and shared i18n](2026-12-20-spec-0006-tray.md) |
 | 2026-12-20 | [SPEC-0005: process snapshot](2026-12-20-spec-0005-processes.md) |
 | 2026-12-20 | [SPEC-0004: sampler and collectors](2026-12-20-spec-0004-sampler.md) |
 | 2026-12-20 | [M1 specs (autonomous mode)](2026-12-20-m1-specs.md) |

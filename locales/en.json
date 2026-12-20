@@ -5,5 +5,39 @@
   "panel": {
     "placeholder": "Coming soon: how your Mac is doing.",
     "quit": "Quit Breathbar"
+  },
+  "tray": {
+    "level": {
+      "ok": "All good",
+      "strained": "Under strain",
+      "critical": "Critical"
+    },
+    "title": {
+      "disk": "Disk {free}"
+    },
+    "tooltip": {
+      "heading": "Breathbar — {verdict}",
+      "okLine": "Memory OK · Processor {cpu}",
+      "disk": "Disk: {free} free",
+      "diskRealFree": "Disk: only {free} actually free",
+      "click": "Click for details"
+    },
+    "reason": {
+      "memory": "Low memory",
+      "memoryTopApp": "Low memory: {app} uses {size}",
+      "diskLow": "Disk almost full",
+      "diskFull": "Disk full",
+      "hot": "Your Mac is hot and slowed down"
+    },
+    "short": {
+      "memory": "low memory",
+      "diskLow": "disk almost full",
+      "diskFull": "disk full",
+      "hot": "Mac is hot"
+    },
+    "a11y": {
+      "ok": "Breathbar: {verdict}",
+      "issue": "Breathbar: {verdict} — {reason}"
+    }
   }
 }

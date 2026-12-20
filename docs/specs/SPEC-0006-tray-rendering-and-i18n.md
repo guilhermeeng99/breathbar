@@ -2,13 +2,13 @@
 
 | Field | Value |
 | --- | --- |
-| Status | Approved (autonomous mode, 2026-12-20) |
+| Status | In progress (owner checks pending) |
 | Milestone | M1 |
 | Requirements | FR-2, FR-3 (modes A and B), FR-4, FR-5, NFR-6; supports NFR-1, NFR-2, NFR-3, NFR-5 |
 | Related ADRs | [ADR-0003](../architecture/decisions/0003-rust-owns-sampling.md), [ADR-0006](../architecture/decisions/0006-storage-thresholds.md), [ADR-0007](../architecture/decisions/0007-languages.md) |
 | Depends on | SPEC-0004 (`Sample`, `AppState`, the `Publisher` trait, the scheduler's `set_elevated`) and SPEC-0005 (`ProcessSnapshot`). The i18n part (§3.1–§3.3, §3.9) does not depend on either and may land first. |
 | Branch / PR | `spec/0006-tray-rendering-and-i18n` / #? |
-| Created / Done | 2026-12-20 / — |
+| Created / Done | 2026-12-20 / — (agent checks done 2026-12-20) |
 
 ## 1. Summary
 
@@ -678,6 +678,8 @@ other doc now):
 - **UX spec §3.3 and §6**: memory in binary units like Activity Monitor (2³⁰ B
   shown as "GB"), disk in decimal units like Finder; note that the panel's
   numbers must match the tooltip's (M3 follow-up, §3.3).
+- **Vision principle 4 (Human units)**: disk in decimal GB like Finder, memory in
+  Activity Monitor units (binary, shown as GB), so it agrees with the UX spec (D6).
 - **UX spec §1**: "tabular numbers" applies from mode C (SPEC-0017); mode B in M1
   uses plain digits (§3.6).
 - **Overview "Sampling schedule"**: the process row becomes "every 30 s, or every
@@ -700,18 +702,18 @@ the owner can judge. Those go to the [owner checklist](../owner-checklist.md) an
 do not block the next spec.
 
 **i18n**
-- [ ] AC-1: `cargo test` parses both embedded catalogs without error. Every key in
+- [x] AC-1: `cargo test` parses both embedded catalogs without error. Every key in
       `tray::view::KEYS` resolves in pt-BR and in English with no missing-key
       fallback. A malformed catalog given to `Catalog::from_json` (invalid JSON, or
       a number leaf) returns `CatalogError`.
-- [ ] AC-2: `pick_locale` passes the same cases as `src/lib/i18n.test.ts`
+- [x] AC-2: `pick_locale` passes the same cases as `src/lib/i18n.test.ts`
       (`pt-BR`, `pt-PT`, `pt`, `PT-br`+`en` → pt-BR; `en-US`+`pt-BR`, `fr`, `ptx`,
       `[]` → en).
-- [ ] AC-3: A missing key returns the key, and `error!` is logged **once** for
+- [x] AC-3: A missing key returns the key, and `error!` is logged **once** for
       repeated lookups (test with a capturing logger or a counter seam). A key
       that points at a group counts as missing. `interpolate` passes the TS
       vectors: repeated placeholders, an unknown placeholder kept, and no vars.
-- [ ] AC-4: Debug app binary.
+- [x] AC-4: Debug app binary.
       - With `-AppleLanguages '(pt-BR, en-US)'` the log shows `i18n: locale PtBr`
         and the panel's button reads "Sair do Breathbar"; with `'(en-US)'` it shows
         `En` and "Quit Breathbar" (screenshot of the open panel).
@@ -721,12 +723,12 @@ do not block the next spec.
         `i18n: locale forced by BREATHBAR_LOCALE`, `i18n: locale PtBr` and
         `ipc: get_locale -> PtBr`, and the panel reads "Sair do Breathbar" even
         though the WebView's languages say `en-US`.
-- [ ] AC-5: Frontend tests: `loadLocale` returns `"pt-BR"` and `"en"` from
+- [x] AC-5: Frontend tests: `loadLocale` returns `"pt-BR"` and `"en"` from
       `get_locale`. For a rejected invoke or an unexpected value (`"fr"`, `null`),
       it logs `console.error` and falls back to `pickLocale`. `PanelApp` renders
       both languages from the `locale` prop. `get_locale` is not called from any
       React effect (`grep` in `src/`).
-- [ ] AC-6: Formatting table tests, both locales:
+- [x] AC-6: Formatting table tests, both locales:
       - disk: `0` → `0 MB`; `999_999_999` → `999 MB`; `1e9` → `1,0 GB` /
         `1.0 GB`; `9_999_999_999` → `9,9 GB`; `10e9` → `10 GB`;
         `24_999_999_999` → `24 GB`; `999_999_999_999` → `999 GB`;
@@ -734,12 +736,12 @@ do not block the next spec.
       - memory: `350 × 2²⁰` → `350 MB`; `999.4 × 2²⁰` → `999 MB`;
         `999.6 × 2²⁰` → `1,0 GB`; `6.1 × 2³⁰` → `6,1 GB` / `6.1 GB`;
       - percent: `11.5` → `12%`, `-3` → `0%`, `140` → `100%`, NaN → `0%`.
-- [ ] AC-7: The parity test in `src/lib/locales.test.ts` passes with the new
+- [x] AC-7: The parity test in `src/lib/locales.test.ts` passes with the new
       `tray.*` keys and is still the only key-parity check. No Rust test compares
       the two files' key sets (review).
 
 **Level, view and dedupe**
-- [ ] AC-8: `provisional_level`, `provisional_storage`, `elevate_processes` and
+- [x] AC-8: `provisional_level`, `provisional_storage`, `elevate_processes` and
       `with_forced` table tests. Boundary inputs are written from the
       `thresholds::*` constants (± 1), never as literals:
       - pressure `Warn` → Strained, `Critical` → Critical;
@@ -761,11 +763,11 @@ do not block the next spec.
         → `(Ok, None)` and elevation false; `Some(Strained)` and `Some(Critical)`
         on an all-OK sample → that level, `MemoryPressure`, elevation true; the
         disk badge still follows the real storage.
-- [ ] AC-9: Glyph tests: the six PNGs are 44×44 RGBA (`file` reports "8-bit/color
+- [x] AC-9: Glyph tests: the six PNGs are 44×44 RGBA (`file` reports "8-bit/color
       RGBA"). The three level glyphs' alpha masks differ pairwise in ≥ 40 pixels.
       The SVGs use only the palette colours. Amber and red each have ≥ 3:1 contrast
       against `#ECECEC` and `#333333`.
-- [ ] AC-10: Golden-string tests for `tray_view` in both locales. Inputs as in UX
+- [x] AC-10: Golden-string tests for `tray_view` in both locales. Inputs as in UX
       spec §2 (Chrome at 6.1 GiB, 38 GB free, pressure Warn) give exactly:
       - `Breathbar — Pesado\nPouca memória: Google Chrome usa 6,1 GB\nDisco: 38 GB livres\nClique para ver detalhes`;
       - the OK case gives `Breathbar — Tudo certo\nMemória ok · Processador 12%\nDisco: 210 GB livres`;
@@ -786,10 +788,10 @@ do not block the next spec.
       - `disk: None` drops the disk line;
       - `forced = Some(Critical)` on an all-OK sample gives `Crítico` (mode B) and
         the memory reason line.
-- [ ] AC-11: `diff` tests: identical views → `None`; only the tooltip changed →
+- [x] AC-11: `diff` tests: identical views → `None`; only the tooltip changed →
       only the tooltip is set; a title change also re-sends the label; `None` as
       previous → every field.
-- [ ] AC-12: Dedupe on the real app (debug build, which logs `debug!`). With the
+- [x] AC-12: Dedupe on the real app (debug build, which logs `debug!`). With the
       panel closed and the state steady for 5 minutes, the debug log shows **no**
       `apply` with `icon`, `title` or `label` after the first one, and at most one
       `tooltip` apply per sampler tick (count with `grep` on the log file in
@@ -842,10 +844,10 @@ do not block the next spec.
       not trigger a TCC prompt to get it.
 
 **Energy, threads, hygiene**
-- [ ] AC-19: `render` never calls a blocking `TrayIcon` setter or
+- [x] AC-19: `render` never calls a blocking `TrayIcon` setter or
       `with_inner_tray_icon` off the main thread. Review: every AppKit call sits
       inside the closure given to `run_on_main_thread`.
-- [ ] AC-20: The M1 exit measurement, shared with SPEC-0004 and recorded once:
+- [x] AC-20: The M1 exit measurement, shared with SPEC-0004 and recorded once:
       run `scripts/measure-idle.sh` (SPEC-0004 AC-7) **unchanged**, with the
       sampler and the tray running. Its procedure and pass marks are SPEC-0004
       AC-7's (release bundle launched with `open -n`, responsibility self-check,
@@ -854,16 +856,16 @@ do not block the next spec.
       run covers the storage-only Strained state, so process elevation is off (30 s
       cadence) per §3.5; §7 records the disk state and the
       `tray: process elevation` log lines next to the raw numbers.
-- [ ] AC-21: Thresholds appear only in `health::thresholds`:
+- [x] AC-21: Thresholds appear only in `health::thresholds`:
       `grep -rnE '(^|[^0-9_])(25|10|5)_000_000_000($|[^0-9_])' src-tauri/src`
       matches only that file. Golden inputs elsewhere are written in another form
       (e.g. `210 * GB`, or from the constants ± 1, AC-8).
-- [ ] AC-22: CI is green (`cargo fmt --check`, `clippy -D warnings`,
+- [x] AC-22: CI is green (`cargo fmt --check`, `clippy -D warnings`,
       `cargo test`, `bun run typecheck`, `bun run test`, `bun run build`, app
       build). Every touched source file is < 400 lines (`wc -l`). `cargo tree -d`
       still shows one copy of `objc2`, `objc2-foundation`, `objc2-app-kit` and
       `tray-icon`.
-- [ ] AC-23: Process elevation on the real app (debug build, panel closed, 3
+- [x] AC-23: Process elevation on the real app (debug build, panel closed, 3
       minutes each, `grep` on the log file):
       - no override, this disk-low Mac: the log shows `tray: process elevation
         off` (or no `on` line);
@@ -974,7 +976,36 @@ do not block the next spec.
 
 ## 7. Verification
 
-Filled when implementation is complete.
+Run on 2026-12-20 on this Mac (macOS 27, Apple Silicon, dark appearance,
+transparent menu bar), debug bundle from `bun tauri build --debug` launched with
+`open -n` (variables with `open -n --env`, languages with
+`--args -AppleLanguages`). Log times are UTC.
+
+| AC | Result | Evidence |
+| --- | --- | --- |
+| AC-1 | Pass | `i18n::tests::embedded_catalogs_parse`, `every_tray_key_resolves_in_both_locales` (21 keys × 2 locales, 0 missing), `malformed_catalogs_are_errors` (invalid JSON, number leaf, non-object) |
+| AC-2 | Pass | `pick_locale_matches_the_ts_cases`, the 8 cases of `i18n.test.ts` |
+| AC-3 | Pass | `missing_key_returns_the_key_and_logs_once` (counter seam `missing_logged()`: 2 lookups → 1; group key missing; per-locale pairs), `interpolate_ts_vectors`, `interpolate_edge_cases` |
+| AC-4 | Pass | `(pt-BR, en-US)`: `i18n: preferred languages ["pt-BR", "en-US"]`, `i18n: locale PtBr`, `ipc: get_locale -> PtBr`; panel (opened by reopening the bundle, FR-66) reads "Sair do Breathbar". `(en-US)`: `i18n: locale En`, `ipc: get_locale -> En`, panel reads "Quit Breathbar". Disagreement case (`--env BREATHBAR_LOCALE=pt-BR`, `-AppleLanguages "(en-US)"`): `preferred languages ["en-US"]`, `i18n: locale forced by BREATHBAR_LOCALE`, `i18n: locale PtBr`, `ipc: get_locale -> PtBr`, panel reads "Sair do Breathbar". Screenshots kept in the agent scratchpad |
+| AC-5 | Pass | `src/lib/locale.test.ts` (pt-BR/en from `get_locale`; rejection, `"fr"`, `null`, `42` → `console.error` + `pickLocale`); `panel-app.test.tsx` renders both languages from `locale`; a test scans every non-test source under `src/` (Vite `import.meta.glob`) and finds `"get_locale"` only in `src/lib/locale.ts`, which no component imports (`main.tsx` awaits it before `createRoot`) |
+| AC-6 | Pass | `i18n::format::tests::{disk_table, memory_table, percent_table}` with every listed vector in both locales |
+| AC-7 | Pass | `locales.test.ts` passes with the 21 new `tray.*` keys; no Rust test compares the two key sets (review: `every_tray_key_resolves_in_both_locales` only resolves `KEYS`) |
+| AC-8 | Pass | `tray::provisional::tests` (10 tests): boundaries from `thresholds::*` ± 1, swap ignored (`swapouts_per_sec = 1e9`), `disk: None`, thermal, ties, badge under a memory win, publisher outcome per reason, `with_forced` |
+| AC-9 | Pass | `file src-tauri/icons/tray/*.png`: all six "PNG image data, 44 x 44, 8-bit/color RGBA". `tray::glyph::tests`: masks differ pairwise ≥ 40 px, SVGs use only black/white (template, gap mask), `#C26A00`, `#E5484D`; contrast amber 3.32/3.22, red 3.31/3.23 (≥ 3) |
+| AC-10 | Pass | `tray::view::tests` (13 tests): the UX §2 goldens in both locales, labels, modes A/B, real-free case both locales and the `available = 4 GB, real_free = 4.5 GB` case, ≤ 4 lines, title limits, 40-character name → 32 + `…`, `processes: None`, `disk: None`, forced Critical |
+| AC-11 | Pass | `diff_rules`, `ok_tooltip_follows_cpu_only` |
+| AC-12 | Pass | No override, panel closed, 13:03:48–13:09:00 (5 min 12 s, 63 `sampler: ran` lines): exactly **1** `tray: apply` (`icon,tooltip,label`, the first). Steady OK state (`BREATHBAR_FORCE_LEVEL=ok`, 2 min, 24 ticks): 18 applies, the first `icon,tooltip,label`, then 17 `tooltip` only (CPU %), never more than one per tick. Each level change (forced Critical, forced Strained) showed exactly one `icon` apply |
+| AC-13 | Partly pass; screenshots pending | Disk recorded first: 13 899 120 640 B available (important usage), `df` 12 854 744 KiB real free → storage Low. Default run: `tray: level Ok → Strained (DiskLow)` with `icon=(Strained, true)`; the menu bar screenshot shows the amber half-filled ring with the badge. `BREATHBAR_TRAY_MODE=B`: `title=Some("Disk 13 GB")` (en). `BREATHBAR_FORCE_LEVEL=critical` + mode B: `tray: level forced to Critical by BREATHBAR_FORCE_LEVEL`, `icon=(Critical, true)`, `title="Critical"`. `=ok`: `icon=(Ok, true)` (template-disk glyph). `BREATHBAR_GLYPH_PREVIEW` for the six values: each logged `tray: glyph preview (<glyph>, <badge>)` and replaced the image. Screenshots for critical, ok and the six previews could not be taken: from 13:09 on the menu bar was not drawn (black capture: most likely a full-screen front app, later the Mac asleep); status items are drawn by the window server, not in a Breathbar window, so they cannot be captured alone → owner checklist |
+| AC-14 | Owner check | The pointer cannot be driven. Latest lines: en "Breathbar — Under strain\nDisk almost full\nDisk: 13 GB free\nClick for details", pt-BR "Breathbar — Pesado\nDisco quase cheio\nDisco: 13 GB livres\nClique para ver detalhes" |
+| AC-15 | Pass (agent part) | Available 13 899 120 640 B at launch → `format_disk` = "13 GB", the tooltip's "Disk: 13 GB free"; later runs showed "12 GB" with 12.x GB available (the release build used disk space). Finder comparison: owner check |
+| AC-16 | Owner check | With `BREATHBAR_FORCE_LEVEL=critical` the tooltip named "Claude uses 1.4 GB" / "1.5 GB" (it flips between the two as the footprint crosses 1.45 GiB) |
+| AC-17 | Partly (dark bar, amber only); rest owner check | Amber+badge glyph on this Mac's dark, transparent bar: readable. Other five assets and the light/tinted bars: owner checklist (see AC-13 for why) |
+| AC-18 | Owner check | Labels from the log: "Breathbar: Under strain — disk almost full", "Breathbar: Pesado — disco quase cheio", "Breathbar: Critical — low memory". System Events was not used (no Accessibility permission, no TCC prompt) |
+| AC-19 | Pass (review) | `render` calls only `try_state`, the pure functions, the `last` lock and `run_on_main_thread`; every `TrayIcon` setter and `with_inner_tray_icon` is in `apply` (posted closure) or in `create`/`on_event`/`icon_frame`/`clear_highlight`, which already run on the main thread |
+| AC-20 | Pass | `scripts/measure-idle.sh` unchanged on the release bundle (13:25–13:35 UTC), `responsibility(83401) == 83401`. Mean CPU of samples 2–121: breathbar **0.117%**, WebKit GPU/WebContent/Networking 0.000% each → sum **0.117%** (< 1%); footprint 21.7 + 10.3 + 15.7 + 5.2 = **52.9 MB** (< 150 MB). Drift: n=121, mean 78 ms, max 150 ms. Disk state at launch: 12 420 505 600 B available, 11 455 748 KiB real free → storage-only Strained (`tray: level Ok → Strained (DiskLow)`), `tray: process elevation off` (30 s process cadence) |
+| AC-21 | Pass | The `grep` matches only `src-tauri/src/health/thresholds.rs` (3 lines) |
+| AC-22 | Pass | `bun install --frozen-lockfile`, `typecheck`, `test` (46 tests), `build`; `cargo fmt --check`, `clippy --all-targets --locked -D warnings`, `cargo test --locked` (156 passed, 8 ignored); `bun tauri build --debug`. Largest touched files: `view_tests.rs` 368, `tray/mod.rs` 356, `provisional.rs` 319 lines (all < 400). `cargo tree -d`: one version each of `objc2` 0.6.5, `objc2-foundation` 0.3.2 (listed twice only for build/normal features), `objc2-app-kit`, `tray-icon` 0.27.0 |
+| AC-23 | Pass | No override (3 min, panel closed until an outside click at 13:19:53): `tray: process elevation off`, no `on` line, `Processes` at 13:18:26.160, 13:18:56.196, 13:19:26.213 (30 s). `BREATHBAR_FORCE_LEVEL=strained` (13:15:13–13:18:20): `tray: process elevation on`, `Processes` in 38 consecutive `ran` lines, 37 intervals 4.837–5.224 s. Also with `=critical` (13:11:42–13:14:47): 37 intervals 4.933–5.075 s. This is SPEC-0004 AC-6's `BREATHBAR_FORCE_LEVEL` sub-check, recorded there too |
 
 Commands to use (agent):
 
@@ -1002,9 +1033,43 @@ available and 12 302 652 KiB real free, so it was already Low (Strained) under
 
 Filled during and after implementation.
 
-- **Done:** …
-- **Problems → solutions:** …
-- **Follow-ups:** …
+- **Done:** `i18n/{mod,format,tests}.rs`, `health/{mod,thresholds}.rs`,
+  `tray/{mod,view,view_tests,provisional,glyph}.rs` (`tray.rs` moved to
+  `tray/mod.rs`), five new SVG + PNG pairs in `icons/source/tray/` and
+  `icons/tray/` (the template SVG moved into `source/tray/`), `get_locale`
+  (command, `build.rs`, capability), `src/lib/locale.ts` + test, `main.tsx`
+  awaits the locale, `PanelApp` takes `locale`. `TrayPublisher` replaces
+  `LogPublisher`, which is deleted. Cargo: feature `NSLocale` on
+  objc2-foundation (no new crate). 21 `tray.*` keys in both catalogs.
+- **Problems → solutions:** see the [devlog](../devlog/2026-12-20-spec-0006-tray.md):
+  no `@types/node` for the source-scan test (Vite `import.meta.glob` instead),
+  test-only constants behind `#[cfg(test)]`, the new `as_chunks` lint, the
+  glyph preview needing `create` to use it too, and the hidden menu bar that
+  stopped the screenshots.
+- **Colour fallback (§6):** not needed on the dark transparent bar the agent
+  could see; the tinted and light bars are owner checks.
+- **Tooltip overlay (§6):** not verified (needs the pointer); AC-14 is an owner
+  check, and the overlay call is the fallback if it shows no tooltip.
+- **Not run:** SPEC-0005 AC-13 at the 5 s cadence (release bundle with
+  `BREATHBAR_FORCE_LEVEL=strained`, 30 min). It was started at 13:38 UTC, but the
+  Mac went to idle sleep at 13:40:37 (`sampler: paused (will sleep)`), so no
+  `top` window completed. A second wait for a visible menu bar (to take the
+  remaining glyph screenshots) failed the same way (`screencapture`: "could not
+  create image from rect"). Both stay open: AC-13 for the next agent run on an
+  awake Mac, the screenshots in the owner checklist. The 5 s cadence itself is
+  verified by AC-23.
+- **Code review fixes (2026-12-20):** (1) `docs/product/vision.md` principle 4
+  said all GB are decimal, contradicting D6 (memory binary, disk decimal); it now
+  says disk in decimal GB, memory in Activity Monitor units, and vision.md is in
+  "Docs to update". Regression test `i18n::tests::vision_units_match_d6` reads
+  vision.md and fails on the old wording. (2) The English OK tooltip line used
+  "CPU", which UX spec §6 reserves for "Detalhes"; it is now "Memory OK ·
+  Processor {cpu}" (golden string in `tray::view_tests`), and
+  `i18n::tests::tray_strings_avoid_technical_words` checks every `tray.*` string
+  in both catalogs for swap, RAM, CPU and purgeable.
+- **Follow-ups:** SPEC-0007 deletes `tray/provisional.rs` and fills
+  `RenderOutcome` from `HealthReport`; the panel's number formatting (§3.3) before
+  M3 shows bytes; Q2 and Q6 with the owner.
 
 ## 9. Changes to this spec
 
@@ -1013,3 +1078,5 @@ Filled during and after implementation.
 | 2026-12-20 | Draft | M1 planning |
 | 2026-12-20 | Revised after independent review | `render` returns `RenderOutcome { level, elevate_processes }` and `TrayPublisher` implements SPEC-0004's `Publisher`; elevation only for memory/thermal (CPU from M2), never storage alone (NFR-1 on a disk-low Mac). `render` gets an unlocked `AppState` clone; lock-order text removed; explicit `setup` order with the sampler last. Swap dropped from the provisional level (its rule needs the M2 window); `Swapping` and the swap constants removed. `provisional_storage` added for the disk badge. Real-free disk wording for Critical storage. Memory in binary units, disk decimal (decision; owner to confirm). Tabular digits deferred to mode C (deviation from UX §1). `BREATHBAR_FORCE_LEVEL` (all builds) replaces `BREATHBAR_TRAY_PREVIEW`; debug-only `BREATHBAR_GLYPH_PREVIEW` covers all six assets. AC-4 uses a debug-only `BREATHBAR_LOCALE` because the WebView follows `-AppleLanguages`. Log ACs use the debug build; AC-20 defers to SPEC-0004 AC-7 (`top -l 121`, sample 1 dropped). AC-21 regex bounded. New AC-23 (elevation). tauri-utils citation fixed to 2.11.1 | Independent review findings #0–#11 and the M1 cross-spec decisions |
 | 2026-12-20 | Cross-spec consistency pass | AC-20 runs `scripts/measure-idle.sh` (SPEC-0004 AC-7) unchanged instead of its own `top`/`pgrep` command (§7 too); AC-23 keeps only the elevation log lines and points the cadence check to SPEC-0004 AC-6 (one property, one AC; duplicated tolerances removed; relies on SPEC-0004 §3.13's millisecond timestamps); `TrayPublisher` logs no sample line (the sampler worker does); setup calls `sampler::spawn(...)?`, which manages `SamplerHandle`; stale SPEC-0005 §3.8 docs item removed; overview wording "while `elevate_processes`" |
+| 2026-12-20 | Implementation deviations: (1) `tray/mod.rs` is 356 lines and `provisional.rs` 319 (estimates < 300 / < 240), both under the 400-line rule; (2) `TrayPublisher` has a second field (`elevated: Option<bool>`) for the change-only elevation log, and the first publish logs the initial state; (3) `TrayState` also stores the parsed glyph preview, and `tray::create` uses it for the first icon so a preview shows even when the real glyph never changes; (4) `TrayDiff` is public in `view.rs` and the `tray: apply` debug line lists the changed fields and their values; (5) `BREATHBAR_TRAY_MODE=A` is accepted silently, other values warn; (6) the palette constants and `KEYS` are `#[cfg(test)]` (only tests read them); (7) `real_free_case` lives in `provisional.rs` next to the storage thresholds; (8) the AC-5 "no React effect" check is an automated source scan with `import.meta.glob` | Found while implementing |
+| 2026-12-20 | Code review fixes | Vision principle 4 aligned with D6 (memory binary, disk decimal) and added to Docs to update; English OK tooltip line uses "Processor" instead of "CPU" (UX §6 everyday words), with a test that keeps technical words out of every `tray.*` string | Code review findings #0 and #1 |

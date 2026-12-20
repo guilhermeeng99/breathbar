@@ -118,19 +118,10 @@ pub fn notify(app: &AppHandle, msg: Msg) {
 }
 
 /// Called after each wake that ran a job, with an unlocked clone of `AppState`.
-/// Returns `RenderOutcome.elevate_processes` (§3.6 rule 9).
+/// Returns `RenderOutcome.elevate_processes` (§3.6 rule 9). Implemented by
+/// `tray::TrayPublisher` (SPEC-0006).
 pub trait Publisher: Send + 'static {
     fn publish(&mut self, state: &AppState) -> bool;
-}
-
-/// The M1 placeholder until SPEC-0006's `TrayPublisher`: the worker already logs
-/// every sample, so this does nothing and never elevates.
-pub struct LogPublisher;
-
-impl Publisher for LogPublisher {
-    fn publish(&mut self, _state: &AppState) -> bool {
-        false
-    }
 }
 
 /// Starts the thread, registers the observers and manages `SamplerHandle`.
