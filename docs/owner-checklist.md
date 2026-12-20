@@ -91,6 +91,24 @@ panel's Quit button before the next one.
 - [ ] **Memory units (D6):** confirm memory is shown in Activity Monitor units
       (binary, "16 GB" for a 16 GiB Mac) and disk in Finder units (decimal).
 
+### SPEC-0009 (M3 panel shell), about 10 minutes
+
+Build once: `bun tauri build --debug`, then
+`APP=src-tauri/target/debug/bundle/macos/Breathbar.app`. Open the panel by
+clicking the menu bar icon.
+
+- [ ] **AC-25, Web Inspector:** in the open panel, right-click › Inspect
+      Element › Console. Open, wait a few updates, scroll, press Esc, reopen.
+      There is no CSP violation and no `TypeError` (Zustand with
+      `freezePrototype`). The agent could not reach the context menu without
+      screen control; the panel rendered and updated live, which suggests none.
+- [ ] **AC-26, VoiceOver** (Cmd-F5): the heading ("Tudo certo" / "Pesado") is
+      read first, the Quit button by its name, and the updates every 2 s are
+      **not** announced.
+- [ ] **AC-27, look and feel:** light and dark (System Settings › Appearance),
+      then Accessibility › Display › Increase contrast and Reduce motion on.
+      The card, its border, the heading and the Quit button read well in each.
+
 ### SPEC-0007 / SPEC-0008 (M2), about 15 minutes
 
 - [ ] **Accept the disk-low substitution (D13), or run AC-24 with storage Ok.**

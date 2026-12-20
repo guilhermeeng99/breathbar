@@ -7,6 +7,13 @@ All notable user-facing changes. Format based on
 ## [Unreleased]
 
 ### Added
+- Panel shell (SPEC-0009): the panel now shows how the Mac is doing in one big
+  word ("Pesado", "Critical"…), updated every 2 seconds while it is open and
+  never while it is closed. It says "Reading your Mac's data…" for the first
+  second after launch, always reopens at the top, scrolls its body when it
+  reaches 80% of the screen while the footer (Quit Breathbar) stays put, and
+  follows light/dark, Increase contrast and Reduce motion. Groundwork for the
+  verdict, top apps and storage sections that follow in M3.
 - Health engine (SPEC-0007): the menu bar icon now follows the full health model
   instead of a single reading. Memory pressure must last a minute (30 s when
   critical), heavy swapping and swap growth count, a busy processor counts after

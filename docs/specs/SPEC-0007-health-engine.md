@@ -1214,6 +1214,7 @@ are numbered D1–D13 and referenced above.
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-20 | §3.10: `render`'s `match tray.forced { … }` is now `tray::shown_report(forced, report, processes)` (SPEC-0009 §3.2), shared with the panel feed; `TrayPublisher` moved to `tray/publisher.rs` and also bumps `AppState.panel_seq` and emits `health:update` while the panel is open | SPEC-0009 |
 | 2026-12-20 | Draft | M2 planning |
 | 2026-12-20 | D1: presence-only causes need a pid launched after Breathbar's first snapshot **and** the System row among the reason's culprits | `mds`, `mds_stores`, `backupd`, `softwareupdated` and root `cloudd` run from boot on this Mac (`ps`, 2026-12-20). Presence alone would blame them all the time |
 | 2026-12-20 | D2: "for N s" = a streak whose first sample is ≥ N s older than the latest, with no gap above the limit | The model's "oldest sample ≥ N s old" needs an anchor sample; a streak is the same property and O(1) |

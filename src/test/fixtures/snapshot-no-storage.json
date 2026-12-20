@@ -1,0 +1,12 @@
+{
+  "seq": 3,
+  "atUnix": 1797757200,
+  "health": {
+    "verdict": "ok",
+    "sinceUnix": 1797757190
+  },
+  "apps": {
+    "status": "pending"
+  },
+  "storage": null
+}

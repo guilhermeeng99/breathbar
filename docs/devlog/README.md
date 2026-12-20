@@ -27,6 +27,7 @@ Entry template:
 
 | Date | Entry |
 | --- | --- |
+| 2026-12-20 | [SPEC-0009: panel shell and design tokens](2026-12-20-spec-0009.md) |
 | 2026-12-20 | [SPEC-0024: self-signed signing identity tooling](2026-12-20-spec-0024.md) |
 | 2026-12-20 | [SPEC-0007 + SPEC-0008: health engine and disk forecast](2026-12-20-spec-0007-0008.md) |
 | 2026-12-20 | [SPEC-0006: tray rendering and shared i18n](2026-12-20-spec-0006-tray.md) |

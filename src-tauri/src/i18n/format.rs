@@ -61,27 +61,38 @@ pub fn format_percent(pct: f32) -> String {
 
 #[cfg(test)]
 mod tests {
+    use serde_json::Value;
+
     use super::*;
 
     const PT: Locale = Locale::PtBr;
     const EN: Locale = Locale::En;
 
+    /// SPEC-0006 AC-6 cases, shared with `src/lib/format.ts` (SPEC-0009 AC-4).
+    fn vectors(name: &str) -> Vec<Value> {
+        let all: Value =
+            serde_json::from_str(include_str!("../../../src/lib/format-vectors.json")).unwrap();
+        all[name].as_array().expect(name).clone()
+    }
+
+    fn byte_cases(name: &str) -> Vec<(u64, String, String)> {
+        let cases: Vec<_> = vectors(name)
+            .iter()
+            .map(|c| {
+                (
+                    c[0].as_u64().expect("integer bytes"),
+                    c[1].as_str().unwrap().to_owned(),
+                    c[2].as_str().unwrap().to_owned(),
+                )
+            })
+            .collect();
+        assert!(cases.len() >= 5, "{name}: too few vectors");
+        cases
+    }
+
     #[test]
     fn disk_table() {
-        let cases: &[(u64, &str, &str)] = &[
-            (0, "0 MB", "0 MB"),
-            (999_999_999, "999 MB", "999 MB"),
-            (GB, "1,0 GB", "1.0 GB"),
-            (10 * GB - 1, "9,9 GB", "9.9 GB"),
-            (10 * GB, "10 GB", "10 GB"),
-            (25 * GB - 1, "24 GB", "24 GB"),
-            (TB - 1, "999 GB", "999 GB"),
-            (TB, "1,0 TB", "1.0 TB"),
-            (1_300 * GB - 1, "1,2 TB", "1.2 TB"),
-            (850 * MB, "850 MB", "850 MB"),
-            (38 * GB + 900 * MB, "38 GB", "38 GB"),
-        ];
-        for &(bytes, pt, en) in cases {
+        for (bytes, pt, en) in byte_cases("disk") {
             assert_eq!(format_disk(bytes, PT), pt, "{bytes} pt-BR");
             assert_eq!(format_disk(bytes, EN), en, "{bytes} en");
         }
@@ -89,15 +100,7 @@ mod tests {
 
     #[test]
     fn memory_table() {
-        let cases: &[(u64, &str, &str)] = &[
-            (350 * MIB, "350 MB", "350 MB"),
-            (999 * MIB + MIB * 4 / 10, "999 MB", "999 MB"),
-            (999 * MIB + MIB * 6 / 10, "1,0 GB", "1.0 GB"),
-            (61 * GIB / 10, "6,1 GB", "6.1 GB"),
-            (16 * GIB, "16,0 GB", "16.0 GB"),
-            (0, "0 MB", "0 MB"),
-        ];
-        for &(bytes, pt, en) in cases {
+        for (bytes, pt, en) in byte_cases("memory") {
             assert_eq!(format_memory(bytes, PT), pt, "{bytes} pt-BR");
             assert_eq!(format_memory(bytes, EN), en, "{bytes} en");
         }
@@ -110,10 +113,12 @@ mod tests {
 
     #[test]
     fn percent_table() {
-        assert_eq!(format_percent(11.5), "12%");
-        assert_eq!(format_percent(-3.0), "0%");
-        assert_eq!(format_percent(140.0), "100%");
-        assert_eq!(format_percent(f32::NAN), "0%");
-        assert_eq!(format_percent(0.4), "0%");
+        let cases = vectors("percent");
+        assert!(cases.iter().any(|c| c[0].is_null()), "a NaN case");
+        for c in cases {
+            // JSON has no NaN: null stands for it.
+            let pct = c[0].as_f64().map_or(f32::NAN, |v| v as f32);
+            assert_eq!(format_percent(pct), c[1].as_str().unwrap(), "{c}");
+        }
     }
 }

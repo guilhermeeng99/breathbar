@@ -2,12 +2,12 @@
 
 | Field | Value |
 | --- | --- |
-| Status | Approved (autonomous mode, 2026-12-20) |
+| Status | In progress (owner checks pending: AC-25, AC-26, AC-27) |
 | Milestone | M3 |
 | Requirements | FR-18 (footer layout), FR-19, FR-20, FR-61 and FR-62 (mechanism; the controls are SPEC-0013's), FR-63, NFR-5 (baseline for every M3 section), NFR-6, NFR-1 (M3 exit memory check), NFR-4 (CSP unchanged) |
 | Related ADRs | [ADR-0003](../architecture/decisions/0003-rust-owns-sampling.md), [ADR-0005](../architecture/decisions/0005-no-telemetry.md) |
 | Depends on | SPEC-0002 (panel, `panel:*` events, height contract), SPEC-0004 (`AppState`, panel-open cadence), SPEC-0005 (`ProcessSnapshot`), SPEC-0006 (`get_locale`, `tray.level.*` keys, `format.rs` and its AC-6 vectors, `BREATHBAR_FORCE_LEVEL`), SPEC-0007 (`HealthReport`, `HealthReport::forced`, `AppState.health`, `TrayPublisher`), SPEC-0008 (`HealthReport.forecast`). Implemented **after** all of them are merged. **M3 merge order:** SPEC-0009 first; then SPEC-0010, 0011 and 0012 in any order (each adds fields to its own sub-DTO and the fixtures, and says which); then SPEC-0013 |
-| Branch / PR | `spec/0009-panel-shell-and-tokens` / #? |
+| Branch / PR | `spec/0009-panel-shell` / #? |
 | Created / Done | 2026-12-20 / — |
 
 ## 1. Summary
@@ -614,6 +614,7 @@ adds.
 | Spoken units | `spokenSize` in `format.ts`, `units.*` keys here | §3.6, §3.11 |
 | Chip | `tone: "neutral" \| "strained" \| "critical"`, tokens here | §3.9, §3.10 |
 | Data text | components that render snapshot strings (app and process names) put them in elements marked `data-user-data` | AC-13 |
+| Styling layer | shell and primitive rules live in `panel.css`, imported into `@layer components`; a token utility passed in `className` overrides them; no `!important` | §3.9, §3.10 |
 | Permissions | every new command in `build.rs`'s `AppManifest` and granted only to the window that calls it; CSP unchanged (`img-src 'self' data:` already allows icons); no remote origin | §3.2, §3.9 |
 
 ## 4. Acceptance criteria
@@ -624,7 +625,7 @@ bundle on this Mac, driven by the agent (screen automation and the log at
 **Owner** go to the [owner checklist](../owner-checklist.md).
 
 **Rust (`cargo test`)**
-- [ ] AC-1: `panel_dto::build`: JSON keys are camelCase (`atUnix`,
+- [x] AC-1: `panel_dto::build`: JSON keys are camelCase (`atUnix`,
       `systemBucketBytes`, `realFree`, `forecastDays`, `memoryBytes`, `cpuPct`,
       `sinceUnix`); `verdict` serialises as `"ok"`/`"strained"`/`"critical"`;
       without a process snapshot `apps` is exactly `{"status":"pending"}`;
@@ -634,59 +635,59 @@ bundle on this Mac, driven by the agent (screen automation and the log at
       where the CPU top 20 holds 5 apps outside the memory top 20 gives 25
       rows, those 5 included); `storage` is `null` when `disk` is `None`;
       `forecastDays` follows `report.forecast`.
-- [ ] AC-2: Every file in `src/test/fixtures/` deserialises into
+- [x] AC-2: Every file in `src/test/fixtures/` deserialises into
       `PanelSnapshot` and serialises back to equal JSON.
-- [ ] AC-3: Feed logic with a fake emitter: hidden → nothing is built or
+- [x] AC-3: Feed logic with a fake emitter: hidden → nothing is built or
       emitted; visible → one emit with the `seq` the publisher wrote; fixture
       mode → no emit, and `get_snapshot` returns the fixture even with a forced
       level set; no report → `get_snapshot` returns `None`. `seq` grows by one
       per publish. `shown_report(Some(Critical), ok_report, procs)` gives a
       Critical verdict whose culprits come from `procs`; with `None` it equals
       the report; `get_snapshot` and the emitted snapshot use it.
-- [ ] AC-4: `format.rs` tests read `src/lib/format-vectors.json` (SPEC-0006
+- [x] AC-4: `format.rs` tests read `src/lib/format-vectors.json` (SPEC-0006
       AC-6 cases) and still pass.
 
 **Frontend (Vitest)**
-- [ ] AC-5: Store: `accept(null)` keeps `loading`; a lower or equal `seq` is
+- [x] AC-5: Store: `accept(null)` keeps `loading`; a lower or equal `seq` is
       ignored; a higher one replaces; `fail()` with no snapshot → `error`, with
       one → stays `ready`; `accept` after `error` → `ready`; `resetView` bumps
       `viewEpoch`.
-- [ ] AC-6: Feed hook (mocked `invoke`/`listen`): `panel:will-show` calls
+- [x] AC-6: Feed hook (mocked `invoke`/`listen`): `panel:will-show` calls
       `get_snapshot`; a valid `health:update` reaches the store; an invalid one
       is dropped with `console.error`; `panel:hidden` bumps `viewEpoch`; all
       listeners are removed on unmount (StrictMode double mount included).
-- [ ] AC-7: Shell renders `loading`, `error` and `ready` in pt-BR and English;
+- [x] AC-7: Shell renders `loading`, `error` and `ready` in pt-BR and English;
       `ready` shows the `h1` with the level word ("Pesado" / "Under strain" for
       `snapshot-strained.json`); slots appear in the order verdict, why, apps,
       storage; the footer is outside `main` and present in every status; the
       Quit button calls `quit_breathbar`.
-- [ ] AC-8: Natural height: with mocked sizes (card 400, scroll client 300,
+- [x] AC-8: Natural height: with mocked sizes (card 400, scroll client 300,
       content 900) the reported height is 1000; one call per frame with the
       latest value. The computed style of `main.panel-scroll` has zero
       vertical padding (the formula's precondition).
-- [ ] AC-9: Home view: a test section with local "expanded" state and a
+- [x] AC-9: Home view: a test section with local "expanded" state and a
       scrolled body are reset after `panel:hidden` (state collapsed,
       `scrollTop` 0). After that hide, a change of `panel-content`'s size still
       produces a `set_panel_height` call with the new natural height (the
       observed node survives the remount).
-- [ ] AC-10: Focus: `panel:shown` focuses `main.panel-scroll`; when an update
+- [x] AC-10: Focus: `panel:shown` focuses `main.panel-scroll`; when an update
       removes the focused element, focus returns to `main.panel-scroll`, not
       `body`; a focused row whose key is still present keeps focus across an
       update.
-- [ ] AC-11: List navigation: ArrowDown/ArrowUp/Home/End move focus among
+- [x] AC-11: List navigation: ArrowDown/ArrowUp/Home/End move focus among
       `data-nav-item`s with no wrap; keys outside a list are not prevented.
-- [ ] AC-12: Primitives: `Button` renders `type="button"` with the hit-target
+- [x] AC-12: Primitives: `Button` renders `type="button"` with the hit-target
       class; `Section` links `aria-labelledby` to its `h2`; `Meter` exposes
       `role="meter"`, min/max/now, label and value text, and sets `--bb-fill`
       in its style; `Chip` renders text for each of the three tones (`neutral`,
       `strained`, `critical`) with the tone's token class.
-- [ ] AC-13: No hard-coded user text: rendering every status and fixture with a
+- [x] AC-13: No hard-coded user text: rendering every status and fixture with a
       translator that returns `⟦key⟧` leaves no text node that is not a key, a
       number or punctuation. Text inside an element marked `data-user-data`
       (snapshot strings such as app names, rendered by later sections) is
       skipped; section specs mark such elements so this test stays valid as the
       fixtures grow.
-- [ ] AC-14: Contrast (`tokens.test.ts` reads `tokens.css?raw`): every listed
+- [x] AC-14: Contrast (`tokens.test.ts` reads `tokens.css?raw`): every listed
       pair passes in light, dark, more-contrast light and more-contrast dark —
       text pairs ≥ 4.5:1 (fg, muted, link, level colours on card; fg on button,
       which is also the neutral chip pair; on-accent on accent; strained and
@@ -695,27 +696,27 @@ bundle on this Mac, driven by the agent (screen automation and the log at
       card). In the two more-contrast blocks, level colours and link on card
       are ≥ 7:1. Colour tokens are hex. No `.tsx`/`.css` file under `src/`
       other than `tokens.css` contains a hex colour literal.
-- [ ] AC-15: Scale: root sizes are 15 / 17.25 / 19.5 px for the three
+- [x] AC-15: Scale: root sizes are 15 / 17.25 / 19.5 px for the three
       `data-text-size` values; `text-secondary` ≥ 13 px at normal;
       `text-verdict` is 28–32 px at normal; `applyTextSize` sets the attribute;
       `--bb-duration` is `0ms` inside the reduced-motion block.
-- [ ] AC-16: `format.ts` passes every case in `format-vectors.json`, both
+- [x] AC-16: `format.ts` passes every case in `format-vectors.json`, both
       locales; `formatPercent` takes one argument. `spokenSize`: "6,1 GB" →
       "6,1 gigabytes", "350 MB" → "350 megabytes", "1,2 TB" → "1,2 terabytes",
       "1 MB" (`formatDisk(1 000 000)`) → "1 megabyte", en "6.1 GB" → "6.1
       gigabytes"; text without a known unit is returned unchanged and logs once.
-- [ ] AC-17: The parity test passes with §3.11's keys; `panel.placeholder` is
+- [x] AC-17: The parity test passes with §3.11's keys; `panel.placeholder` is
       gone from both catalogs and from `src/`.
 
 **On screen and build (agent)**
-- [ ] AC-18: Live: launched with `BREATHBAR_FORCE_LEVEL=strained`, the open
+- [x] AC-18: Live: launched with `BREATHBAR_FORCE_LEVEL=strained`, the open
       panel's heading reads "Pesado" (pt-BR) and the log shows `panel:
       health:update` about every 2 s while open (≥ 25 lines in 60 s), and none
       during 60 s closed; the first `panel: health:update` after an open comes
       within about 1 s of the `panel: toggle (visible false, …)` line that
       opened it (log timestamps in ms, SPEC-0004 §3.13). Relaunched with
       `critical`, it reads "Crítico".
-- [ ] AC-19: `bun run build` output contains no `preview` module and no fixture
+- [x] AC-19: `bun run build` output contains no `preview` module and no fixture
       JSON (`grep` in `dist/`), and `capabilities/main.json` lists only the M0
       permissions, `allow-get-snapshot` and later specs' own entries
       (`allow-get-locale` only while SPEC-0006's loader exists; SPEC-0013 may
@@ -727,12 +728,12 @@ bundle on this Mac, driven by the agent (screen automation and the log at
       not move while scrolling.
 - [ ] AC-21: Home view: scroll down, press Esc, reopen: the panel opens at the
       top. The first frame shows no jump (screenshot right after the click).
-- [ ] AC-22: Keyboard only: after opening, Tab visits every interactive element
+- [x] AC-22: Keyboard only: after opening, Tab visits every interactive element
       top to bottom with a visible focus ring, and Esc closes.
-- [ ] AC-23: Browser preview (`bun run dev`, Browser pane): screenshots of
+- [x] AC-23: Browser preview (`bun run dev`, Browser pane): screenshots of
       `?fixture=snapshot-strained` in light and dark (emulated) at the three
       text sizes; no clipped or overlapping text, the footer fits at `xlarge`.
-- [ ] AC-24: Memory (NFR-1, M3 exit): open and close the panel 5 times, then
+- [x] AC-24: Memory (NFR-1, M3 exit): open and close the panel 5 times, then
       leave it closed 10 minutes. `footprint` of Breathbar plus the WebKit
       processes that started with it (pids diffed before/after launch) is
       < 150 MB. Repeated at the M3 exit with every section in place.
@@ -793,12 +794,69 @@ bundle on this Mac, driven by the agent (screen automation and the log at
 
 ## 7. Verification
 
-Filled when implementation is complete.
+Run on 2026-12-20, branch `spec/0009-panel-shell`, macOS 27 (this Mac, dark
+appearance, storage Critical so the real verdict is Critical).
+
+| AC | Result |
+| --- | --- |
+| AC-1 … AC-4 | `cargo test --locked`: `panel_dto::tests` (JSON shape, verdict words, 30-app union → 25 rows in memory order, forecast days, fixtures round-trip), `panel_feed::tests` (8 cases with a fake sink), `i18n::format::tests` reading `format-vectors.json`. 223 passed, 11 ignored (agent checks). `cargo fmt --check` and `clippy --all-targets -D warnings` clean |
+| AC-5 … AC-17 | `bun run test`: 13 files, 219 tests pass (store, feed, shell statuses in both locales, natural height 400/300/900 → 1000 and zero `panel-scroll` padding, home view + observer survives remount, focus rescue, list navigation, primitives, AC-13 `⟦key⟧` walk over every status and fixture, contrast in four modes, scale, format vectors, parity) |
+| AC-18 | `open -n --env BREATHBAR_FORCE_LEVEL=strained --env BREATHBAR_LOCALE=pt-BR`; reopened with `open` (Reopen → show). Heading "Pesado" (screenshot). 31 `panel: health:update` lines in ~62 s open, at 2.000 s intervals (seq 2…32); after Esc, 0 in the next 60 s while the sampler logged 12 runs. The Reopen path logs no `panel: toggle` line, so timing was taken from the will-show `ipc: get_snapshot -> seq=1` at 16:43:15.968: first update at 16:43:15.996 (28 ms). Relaunched with `critical`: "Crítico" |
+| AC-19 | `bun run build`: `dist/assets` has one JS and one CSS file; no `startPreview`, `mockIPC` or fixture strings. `capabilities/main.json` = M0 permissions + `allow-get-locale` + `allow-get-snapshot`; `build.rs` lists `get_snapshot`; `tauri.conf.json` unchanged |
+| AC-20 | **Partial.** Fixture mode works on the bundle (`panel: fixture mode snapshot-critical-long.json`, `BREATHBAR_FORCE_LEVEL` warned as ignored, `get_snapshot -> seq=1`, no `health:update`), but this spec renders only the interim heading, so the real panel cannot reach the 80% cap. In the dev preview (420×400) with 40 injected rows the card stopped at the viewport, `main` scrolled (scrollHeight 1149, clientHeight 321) and the footer stayed at the bottom. The on-screen trackpad/Page Down check repeats with SPEC-0011's rows |
+| AC-21 | **Partial**, same reason (nothing to scroll on the real panel). Covered by AC-9's test (scrollTop 0 and remount on `panel:hidden`); the screenshot check repeats with SPEC-0011 |
+| AC-22 | System Events Tab after open: the focus ring is on "Sair do Breathbar" (the only interactive element now); Esc logged `panel: hide requested (Escape)` |
+| AC-23 | Dev server + Browser pane, `?fixture=snapshot-strained`: light normal/xlarge, dark normal/large(en)/xlarge; heading and footer fit, nothing clipped or overlapping; computed colours match the tokens |
+| AC-24 | Debug bundle, WebKit pids diffed before/after launch (3 new: WebContent, GPU, Networking). Opened (Reopen) and closed (Esc) 5 times, then 10 min closed. `footprint`: Breathbar 23 MB (peak 28), WebContent 18 MB, GPU 11 MB, Networking 5.2 MB — **57 MB total** < 150 MB. Repeat at the M3 exit with every section |
+| AC-25 | **Owner**: the agent cannot open Inspect Element without screen control. The panel rendered, accepted live updates and closed without visible breakage |
+| AC-26, AC-27 | **Owner** (owner checklist) |
 
 ## 8. Implementation log
 
-Filled during and after implementation.
-
+- **Dependencies:** `zustand ^5.1.0` (one store shared by four sections, in the
+  AGENTS.md stack, ~1 KB); `lucide-react 1.91.0` (icon set named by the
+  architecture overview, per-icon SVG components, no CSP change), the newest
+  1.x published ≥ 7 days before 2026-12-20 (2026-12-12).
+- **Deviations (all within the contract of §3.13):**
+  - `emit_live` builds from the `AppState` clone the sampler passes to
+    `publish` (same tick's sample and processes) instead of cloning
+    `processes` again inside the lock; the lock only writes `health` and bumps
+    `panel_seq`.
+  - `TrayPublisher` moved from `tray/mod.rs` to `tray/publisher.rs` (400-line
+    rule); `tray::TrayPublisher` still resolves.
+  - `panel_dto` declares `pub mod health; pub mod apps; pub mod storage;` so the
+    section types are reachable without unused re-exports.
+  - The light more-contrast block is `@media (prefers-contrast: more) and
+    (prefers-color-scheme: light)`, so its light values never leak into dark.
+  - `getSnapshot` runs `isPanelSnapshot` on the reply and rejects an invalid one
+    (→ `fail()`), the same guard as `health:update`.
+  - Test hooks: `PanelApp`/`PanelShell` accept optional `sections` (slot
+    content), `LocaleProvider` an optional `translate` (AC-13).
+  - The footer's status line is rendered now, empty, inside
+    `data-footer-slot="links"` (keyed by `viewEpoch`); SPEC-0012 replaces the
+    slot with `FooterLinks`. The gear slot is `data-footer-slot="settings"`.
+  - `format-vectors.json` adds `[1000000, "1 MB"]` and `[0.4, "0%"]` to
+    SPEC-0006's cases; `u64::MAX` stays a Rust-only test (not exact in JS).
+  - `vite.config.ts`: `test.css.include` so `?raw` CSS imports are not empty.
+- **Code review fixes (2026-12-20):**
+  - One `seq`, one set of data: `panel_feed::record` also stores the sample
+    and processes the report was computed from (`AppState.panel_source`), and
+    `get_snapshot` builds from those instead of `latest`/`processes`, which the
+    sampler writes before the report for them exists. Test:
+    `snapshot_pairs_the_report_with_its_own_sample`.
+  - Height: `usePanel` also observes `main.panel-scroll`, so a footer that
+    grows inside a capped card (the scroll area shrinks, card and content do
+    not) reports the larger natural height. The test `ResizeObserver` now
+    delivers only to observed targets. Test: "reports a taller natural height
+    when the footer grows inside a capped card".
+  - Cascade: `panel.css` is imported with `layer(components)`, below Tailwind's
+    `utilities`, so a utility in a primitive's `className` overrides the
+    primitive's own rule (unlayered rules beat every layer). Test:
+    `src/styles/layers.test.ts`.
+- **Docs updated:** overview (layout, IPC, flow), SPEC-0002/0006/0007 §9, UX
+  spec §3 footer mock, roadmap, specs README, owner checklist, CHANGELOG,
+  devlog [2026-12-20-spec-0009](../devlog/2026-12-20-spec-0009.md).
+- **Docs to update in the implementation PR:** overview (IPC table:
 - **Docs to update in the implementation PR:** overview (IPC table:
   `get_snapshot` payload, `health:update` = `PanelSnapshot`, fetch on
   `panel:will-show`; repository layout: `styles/`, `stores/`, `dev/`);
@@ -816,4 +874,6 @@ Filled during and after implementation.
 | --- | --- | --- |
 | 2026-12-20 | Draft | M3 planning. Decisions: `seq` in `PanelSnapshot` and `AppState.panel_seq`; `storage: Option`; shown (forced) report for the panel; fetch on `panel:will-show`; natural-height report; three text sizes; TS port of `format.rs` with shared vectors; footer outside the scroll area; home-view reset by remount on hide; Zustand 5 and lucide-react; no Base UI; debug fixture mode and dev browser preview |
 | 2026-12-20 | Revised after independent review | `apps` becomes tagged `AppsDto` (`pending`/`ready`, `systemBucketBytes` inside; SPEC-0011 adds `unavailable`); rows = union of memory and CPU top 20 (`TOP_PER_ORDER`, replaces `MAX_APP_ROWS`); `panel_dto/{health,apps,storage}.rs` submodules; `health` non-null, no-report → `None` snapshot; `shown_report(forced, report, processes)` with `tray::ForcedLevel` as the only forced path; debug-override precedence; ResizeObserver target kept stable (`key` on inner `panel-view`); zero padding on `panel-scroll`; staleness of the will-show reply restated; `format.ts` signatures and vector file format fixed, owned here; text-size rules only in `tokens.css`; footer keys and gear icon binding; all colour tokens only in `tokens.css`, more-contrast values (levels ≥ 7:1), always-on `--bb-meter-border`; AC-13 `data-user-data` exemption; AC-19 tolerates `get_locale` removal; §3.13 contract table; merge order 0009 → 0010/0011/0012 → 0013 |
+| 2026-12-20 | Implementation (§8): publisher in `tray/publisher.rs`; emit from the publish clone; `pub mod` sub-DTOs; light more-contrast media query scoped to light; guarded `getSnapshot`; `sections`/`translate` test hooks; footer slots; AC-20/AC-21 partial until SPEC-0011 adds rows | Implementation |
 | 2026-12-20 | Cross-spec consistency pass (M3) | Row order stated once for 0009 and 0011 (all rows in memory order; display order from `memoryOrder`/`cpuOrder`); `footer.openFailed` and the footer status-line slot moved here from SPEC-0012 (all `footer.*` keys owned here); `Chip` tone set fixed (`neutral`/`strained`/`critical`) with `--bb-chip-critical-*` tokens and the more-contrast chip border, pairs in AC-14; more-contrast `--bb-level-*` values stated as the only ones; `spokenSize` and `units.*` keys added as the single spoken-unit helper (replacing SPEC-0011's `units.*` and SPEC-0012's `storage.unit.*`); section folder convention `src/app/sections/<section>/`; shared `use-open-target.ts` hook named in the contract table |
+| 2026-12-20 | Code review fixes | `AppState.panel_source`: `get_snapshot` builds from the report's own sample and processes, so one `seq` names one set of data; `usePanel` also observes `main.panel-scroll` (footer growth in a capped card); `panel.css` in `@layer components` so utilities override primitives (§3.13 row) |

@@ -5,17 +5,32 @@ import { type RefObject, useEffect, useState } from "react";
 /** Payload of `panel:will-show` (SPEC-0002 §3.7). */
 export type WillShow = { arrowX: number | null };
 
+export type PanelRefs = {
+  /** `div.panel-card`. */
+  card: RefObject<HTMLElement | null>;
+  /** `main.panel-scroll`: zero padding, the focus target on open. */
+  scroll: RefObject<HTMLElement | null>;
+  /** `div.panel-content`: a stable node inside the scroll area. */
+  content: RefObject<HTMLElement | null>;
+};
+
 /**
- * Wires the panel to Rust (SPEC-0002 §3.8):
- * - `panel:will-show` → arrow position; `panel:shown` → focus the container;
+ * The card's natural (uncapped) height (SPEC-0009 §3.5): its border box minus
+ * the scroll area's visible height plus the content's full height. Valid
+ * because `main.panel-scroll` has no padding.
+ */
+export function naturalHeight(card: number, scrollClient: number, content: number): number {
+  return card - scrollClient + content;
+}
+
+/**
+ * Wires the panel to Rust (SPEC-0002 §3.8, SPEC-0009 §3.5/§3.7):
+ * - `panel:will-show` → arrow position; `panel:shown` → focus the scroll area;
  * - Esc hides the panel, Cmd-Q quits;
- * - the card's border-box height is reported to Rust, at most once per frame.
+ * - the card's natural height is reported to Rust, at most once per frame.
  * Returns the arrow's x (tip, from the card's left border edge), or null.
  */
-export function usePanel(
-  containerRef: RefObject<HTMLElement | null>,
-  cardRef: RefObject<HTMLElement | null>,
-): number | null {
+export function usePanel({ card, scroll, content }: PanelRefs): number | null {
   const [arrowX, setArrowX] = useState<number | null>(null);
 
   // Rust events. StrictMode-safe: a cancelled effect unlistens as soon as it can.
@@ -30,14 +45,15 @@ export function usePanel(
     add(listen<WillShow>("panel:will-show", (event) => setArrowX(event.payload.arrowX)));
     add(
       listen("panel:shown", () => {
-        containerRef.current?.focus({ preventScroll: true });
+        // Page Down and the arrows scroll the body; Esc still reaches document.
+        scroll.current?.focus({ preventScroll: true });
       }),
     );
     return () => {
       cancelled = true;
       for (const unlisten of unlisteners) unlisten();
     };
-  }, [containerRef]);
+  }, [scroll]);
 
   // Keyboard: Esc hides, Cmd-Q quits (there is no app menu).
   useEffect(() => {
@@ -56,30 +72,39 @@ export function usePanel(
     return () => document.removeEventListener("keydown", onKey);
   }, []);
 
-  // Height: report the card's border-box height, coalesced to one call per frame.
+  // Height: the natural height, coalesced to one call per frame.
   useEffect(() => {
-    const card = cardRef.current;
-    if (!card) return;
+    const cardEl = card.current;
+    const scrollEl = scroll.current;
+    const contentEl = content.current;
+    if (!cardEl || !scrollEl || !contentEl) return;
+    const sizes = new Map<Element, number>();
+    const size = (el: Element) => sizes.get(el) ?? el.getBoundingClientRect().height;
     let frame = 0;
-    let latest = 0;
     const observer = new ResizeObserver((entries) => {
-      const size = entries[entries.length - 1]?.borderBoxSize?.[0];
-      if (!size) return;
-      latest = size.blockSize;
+      for (const entry of entries) {
+        const box = entry.borderBoxSize?.[0];
+        if (box) sizes.set(entry.target, box.blockSize);
+      }
       if (frame) return;
       frame = requestAnimationFrame(() => {
         frame = 0;
-        invoke("set_panel_height", { height: Math.ceil(latest) }).catch((error: unknown) =>
+        const height = naturalHeight(size(cardEl), scrollEl.clientHeight, size(contentEl));
+        invoke("set_panel_height", { height: Math.ceil(height) }).catch((error: unknown) =>
           console.error("set_panel_height failed", error),
         );
       });
     });
-    observer.observe(card, { box: "border-box" });
+    observer.observe(cardEl, { box: "border-box" });
+    // A footer that grows inside a capped card changes neither the card nor
+    // the content; only the scroll area shrinks (code review fix).
+    observer.observe(scrollEl, { box: "border-box" });
+    observer.observe(contentEl, { box: "border-box" });
     return () => {
       observer.disconnect();
       if (frame) cancelAnimationFrame(frame);
     };
-  }, [cardRef]);
+  }, [card, scroll, content]);
 
   return arrowX;
 }

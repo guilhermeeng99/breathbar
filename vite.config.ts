@@ -19,6 +19,8 @@ export default defineConfig({
     environment: "jsdom",
     setupFiles: ["./src/test/setup.ts"],
     include: ["src/**/*.test.{ts,tsx}"],
+    // `?raw` CSS imports (tokens.test.ts) need CSS processing on.
+    css: { include: [/src\/.*\.css/] },
     clearMocks: true,
     restoreMocks: true,
   },

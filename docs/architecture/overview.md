@@ -25,19 +25,23 @@ Pacebar, whose polling lives in JavaScript (see
 breathbar/
 ├── src/                      # React (panel + settings windows)
 │   ├── main.tsx              # picks root component by window label
-│   ├── app/                  # panel shell, sections
+│   ├── app/                  # panel shell, footer; sections/<section>/ (SPEC-0009)
 │   ├── settings-window/
 │   ├── components/ui/        # small design-system primitives
 │   ├── hooks/                # one hook per domain (use-health, use-panel, ...)
 │   ├── lib/                  # pure logic: formatting, i18n, ipc types
-│   ├── stores/               # zustand stores
-│   └── test/setup.ts
+│   ├── stores/               # zustand stores (panel-store.ts)
+│   ├── styles/               # tokens.css (every colour token), panel.css, section CSS
+│   ├── dev/                  # browser preview (dev server only, never bundled)
+│   └── test/                 # setup.ts, fixtures/*.json (shared with Rust tests)
 ├── src-tauri/
 │   ├── src/
 │   │   ├── main.rs           # calls breathbar_lib::run()
 │   │   ├── lib.rs            # setup, plugin registration, command handler
 │   │   ├── panel.rs          # NSPanel creation, show/hide/toggle (adapted from Pacebar)
 │   │   ├── panel_geometry.rs # pure positioning maths (unit-tested)
+│   │   ├── panel_dto.rs      # PanelSnapshot envelope + panel_dto/{health,apps,storage}.rs (pure)
+│   │   ├── panel_feed.rs     # health:update while open, get_snapshot, debug fixture mode
 │   │   ├── tray.rs           # status item: icon, title, tooltip, a11y label
 │   │   ├── dock.rs           # activation policy switching for settings window
 │   │   ├── sampler/          # metric collectors (macOS-specific, thin)
@@ -100,8 +104,9 @@ flowchart LR
 5. The latest report + top-apps snapshot live in a `Mutex<AppState>`.
 6. Rust creates, positions, shows and hides the panel itself and tracks whether it
    is visible ([SPEC-0002](../specs/SPEC-0002-menu-bar-and-panel.md)). On
-   `panel:shown`, React calls `get_snapshot`; Rust emits `health:update` **only
-   while the panel is visible**.
+   `panel:will-show`, React calls `get_snapshot`; Rust emits `health:update` (a
+   `PanelSnapshot`) **only while the panel is visible**
+   ([SPEC-0009](../specs/SPEC-0009-panel-shell-and-tokens.md) §3.2).
 
 ## Sampling schedule
 
@@ -132,7 +137,7 @@ Initial command surface:
 
 | Command | Purpose |
 | --- | --- |
-| `get_snapshot` | Latest `HealthReport` + top apps + storage summary |
+| `get_snapshot` | `PanelSnapshot \| null`: `{ seq, atUnix, health, apps, storage }` from the shown (forced or real) report; `null` before the first report. Fetched on `panel:will-show`; `health:update` carries the same type — M3 (SPEC-0009) |
 | `get_locale` | The launch locale Rust picked (`"pt-BR"` or `"en"`), so panel and tooltip agree — M1 (SPEC-0006) |
 | `hide_panel` | Hide the panel (Esc) — M0 |
 | `set_panel_height { height }` | Panel height follows content; Rust clamps and keeps the top edge — M0 |

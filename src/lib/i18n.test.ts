@@ -18,12 +18,8 @@ describe("pickLocale", () => {
 
 describe("createTranslator", () => {
   it("returns the string for a nested key", () => {
-    expect(createTranslator("en")("panel.placeholder")).toBe(
-      "Coming soon: how your Mac is doing.",
-    );
-    expect(createTranslator("pt-BR")("panel.placeholder")).toBe(
-      "Em breve: como está o seu Mac.",
-    );
+    expect(createTranslator("en")("footer.storageSettings")).toBe("Storage Settings");
+    expect(createTranslator("pt-BR")("footer.storageSettings")).toBe("Ajustes de Armazenamento");
   });
 
   it("replaces placeholders through the translator", () => {

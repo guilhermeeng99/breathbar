@@ -1,5 +1,6 @@
 //! The shared application state (SPEC-0004 §3.3): the latest sample, and from
-//! SPEC-0005 the latest process snapshot, from SPEC-0007 the health report.
+//! SPEC-0005 the latest process snapshot, from SPEC-0007 the health report,
+//! from SPEC-0009 the panel's sequence number.
 
 use std::sync::{Mutex, MutexGuard};
 
@@ -11,8 +12,21 @@ use crate::sampler::Sample;
 pub struct AppState {
     pub latest: Option<Sample>,
     pub processes: Option<ProcessSnapshot>,
-    /// The latest report (SPEC-0007), for M3's `get_snapshot`.
+    /// The latest report (SPEC-0007), for `get_snapshot` (SPEC-0009).
     pub health: Option<HealthReport>,
+    /// +1 per published report, in the same lock that writes `health`; the
+    /// panel keeps only a higher `seq` (SPEC-0009 §3.2).
+    pub panel_seq: u64,
+    /// The sample and processes `health` was computed from, written in the
+    /// same lock: `get_snapshot` builds from these, never from `latest`, so
+    /// one `seq` always names one set of data (SPEC-0009 §3.2).
+    pub panel_source: Option<PanelSource>,
+}
+
+#[derive(Clone, Debug)]
+pub struct PanelSource {
+    pub sample: Sample,
+    pub processes: Option<ProcessSnapshot>,
 }
 
 pub type SharedAppState = Mutex<AppState>;
