@@ -1,5 +1,6 @@
 //! The FR-18 open targets (SPEC-0012 §3.8): System Settings on a fixed pane
-//! and Activity Monitor. The WebView passes an enum, never a URL; the URL is
+//! and Activity Monitor; plus the project page of the Settings window's
+//! "Sobre" group (SPEC-0016 §3.5). The WebView passes an enum, never a URL; the URL is
 //! built here and opened with `NSWorkspace` on the main thread. After a
 //! successful open the panel hides with `HideReason::Handoff`.
 
@@ -53,6 +54,10 @@ pub fn settings_url(pane: SettingsPane) -> &'static str {
 
 const ACTIVITY_MONITOR_ID: &str = "com.apple.ActivityMonitor";
 
+/// The source code page (`Cargo.toml` `repository`). Opened in the user's
+/// browser; Breathbar itself makes no network call (ADR-0005).
+pub const PROJECT_URL: &str = env!("CARGO_PKG_REPOSITORY");
+
 /// Why an open failed; serialised as a string for the WebView.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -66,7 +71,7 @@ pub enum OpenError {
 /// Runs `f` on the main thread and waits for its result: inline when already
 /// there, else queued with a 2 s timeout. The caller is then not the main
 /// thread, so waiting cannot deadlock.
-fn on_main_sync<T: Send + 'static>(
+pub fn on_main_sync<T: Send + 'static>(
     app: &AppHandle,
     f: impl FnOnce() -> T + Send + 'static,
 ) -> Result<T, OpenError> {
@@ -136,6 +141,13 @@ pub fn open_activity_monitor(app: AppHandle) -> Result<(), OpenError> {
     finish(&app, "activityMonitor", result)
 }
 
+/// Opens the project page ("Ver o código no GitHub" in Settings › Sobre).
+#[tauri::command(async)]
+pub fn open_project_page(app: AppHandle) -> Result<(), OpenError> {
+    let result = on_main_sync(&app, || open_url(PROJECT_URL));
+    finish(&app, "projectPage", result)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -202,8 +214,16 @@ mod tests {
         );
     }
 
-    /// AC-9: both commands are in the app manifest and the panel capability;
-    /// no other capability and no opener plugin.
+    /// SPEC-0016 AC-9.
+    #[test]
+    fn project_url_is_pinned() {
+        assert_eq!(PROJECT_URL, "https://github.com/guilhermeeng99/breathbar");
+        assert_eq!(PROJECT_URL, env!("CARGO_PKG_REPOSITORY"));
+    }
+
+    /// AC-9: both panel commands are in the app manifest and the panel
+    /// capability; the project page (SPEC-0016) only in the Settings
+    /// window's; no opener plugin.
     #[test]
     fn acl_lists_commands() {
         let build = include_str!("../build.rs");
@@ -215,14 +235,12 @@ mod tests {
             assert!(build.contains(&format!("\"{command}\"")), "{command}");
             assert!(main.contains(&format!("\"{permission}\"")), "{permission}");
         }
-        let settings = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("capabilities")
-            .join("settings.json");
-        if let Ok(text) = std::fs::read_to_string(settings) {
-            assert!(
-                !text.contains("allow-open-"),
-                "settings window must not open targets"
-            );
+        let settings = include_str!("../capabilities/settings.json");
+        assert!(build.contains("\"open_project_page\""));
+        assert!(settings.contains("\"allow-open-project-page\""));
+        assert!(!main.contains("allow-open-project-page"));
+        for panel_only in ["allow-open-system-settings", "allow-open-activity-monitor"] {
+            assert!(!settings.contains(panel_only), "{panel_only}");
         }
         assert!(!main.contains("opener:"));
         assert!(!include_str!("../Cargo.toml").contains("opener"));

@@ -7,9 +7,9 @@ use std::sync::atomic::{AtomicU8, Ordering};
 
 use tauri::WindowEvent;
 
-/// The normal windows whose focus makes Breathbar the active app. SPEC-0016
-/// extends this to `app_windows::LABELS` (adds the onboarding window).
-pub const TRACKED: &[&str] = &["settings"];
+/// The normal windows whose focus makes Breathbar the active app: SPEC-0016's
+/// `app_windows::LABELS` (onboarding and Settings).
+pub const TRACKED: &[&str] = &crate::app_windows::LABELS;
 
 /// A bitmask over a list of labels (at most 8).
 pub struct FocusMask(AtomicU8);
@@ -74,7 +74,7 @@ mod tests {
     #[test]
     fn other_labels_never_change_it() {
         let m = FocusMask::new();
-        for label in ["main", "onboarding"] {
+        for label in ["main", "panel"] {
             m.on_event(TRACKED, label, &WindowEvent::Focused(true));
         }
         assert!(!m.any());
@@ -96,6 +96,17 @@ mod tests {
         m.on_event(&tracked, "onboarding", &WindowEvent::Focused(false));
         assert!(m.any());
         m.on_event(&tracked, "settings", &WindowEvent::Destroyed);
+        assert!(!m.any());
+    }
+
+    /// The onboarding window is tracked too (SPEC-0015 §3.6 with SPEC-0016).
+    #[test]
+    fn onboarding_focus_counts() {
+        assert_eq!(TRACKED, crate::app_windows::LABELS);
+        let m = FocusMask::new();
+        m.on_event(TRACKED, "onboarding", &WindowEvent::Focused(true));
+        assert!(m.any());
+        m.on_event(TRACKED, "onboarding", &WindowEvent::Destroyed);
         assert!(!m.any());
     }
 

@@ -7,6 +7,12 @@ All notable user-facing changes. Format based on
 ## [Unreleased]
 
 ### Added
+- Launch at login and onboarding (SPEC-0016): a first-launch window explains
+  the three states, promises that nothing leaves your Mac, offers "Abrir ao
+  iniciar sessão" (off by default) and the language, and "Começar" opens the
+  panel under the icon. Ajustes gains the same switch, which follows what
+  macOS says (with a button to Login Items when macOS needs your approval), and
+  a "Sobre" group with the version and a link to the source code.
 - Notifications (SPEC-0015): Breathbar tells you, rarely and silently, when
   the disk is almost full or full, when your Mac has been overloaded for 2
   minutes, or when an app has been using the processor in the background for

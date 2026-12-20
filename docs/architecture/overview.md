@@ -47,12 +47,16 @@ breathbar/
 │   │   │                     #   apps.rs: top-apps rows, orders, processes, SPEC-0011)
 │   │   ├── icons/            # app icons for the panel: get_app_icons, cache, AppKit render (SPEC-0011)
 │   │   ├── panel_feed.rs     # health:update while open, get_snapshot, debug fixture mode
-│   │   ├── system_links.rs   # open_system_settings { pane } / open_activity_monitor (NSWorkspace, SPEC-0012)
+│   │   ├── system_links.rs   # open_system_settings { pane } / open_activity_monitor (NSWorkspace, SPEC-0012),
+│   │   │                     #   open_project_page (SPEC-0016)
 │   │   ├── tray/             # status item: icon, title, tooltip, a11y label (SPEC-0006/0013);
 │   │   │                     #   view.rs (pure TrayView), metric.rs (modes C/D titles, SPEC-0017),
 │   │   │                     #   palette.rs (glyph and title colours), title_style.rs (AppKit font
 │   │   │                     #   and coloured title), state.rs, glyph.rs, publisher.rs
-│   │   ├── dock.rs           # activation policy switching for settings window (SPEC-0013)
+│   │   ├── dock.rs           # activation policy switching for the settings and onboarding windows (SPEC-0013/0016)
+│   │   ├── app_windows.rs    # what the two normal windows share: Dock policy, Reopen, ready fallback (SPEC-0016)
+│   │   ├── login_item/       # launch at login: SMAppService status/register/unregister, debug fake (SPEC-0016)
+│   │   ├── onboarding.rs     # the first-launch `onboarding` window (SPEC-0016)
 │   │   ├── settings/         # Settings model, settings.json file, apply chain (SPEC-0013)
 │   │   ├── settings_window.rs # the `settings` window: open, ready, close, sizes (SPEC-0013)
 │   │   ├── atomic_file.rs    # write_atomic: tmp + sync_all + rename (settings, disk history)
@@ -171,6 +175,10 @@ Initial command surface:
 | `set_settings { patch }` | Strict partial change (`SettingsPatch`), saved atomically, then tray, windows and `settings:changed`; rejects with `"save"`. Settings window only — M3 (SPEC-0013) |
 | `set_app_muted { key, muted }` | Mutes or unmutes one app's notifications: the WebView sends only the row key; Rust takes the name from its own snapshot (muting a key not in it → `"unknown"`, 100 entries → `"full"`, save failure → `"save"`). Same apply chain as `set_settings`. Panel and Settings window — M4 (SPEC-0015) |
 | `open_settings` / `close_settings` / `settings_ready` | Open (panel gear, Cmd-,), close (Cmd-W) and show-after-first-render of the `settings` window; the Dock icon follows it — M3 (SPEC-0013) |
+| `get_login_item` / `set_login_item { enabled }` | `"on"`/`"off"`/`"needsApproval"`/`"unavailable"` read from `SMAppService.mainAppService` (macOS is the source of truth; nothing stored); set rejects with `"signature"`/`"failed"`/`"unavailable"`; event `login-item:changed`. Settings and onboarding windows — M4 (SPEC-0016) |
+| `open_login_items_settings` | System Settings › Login Items (`SMAppService.openSystemSettingsLoginItems`), from the approval note's button — M4 (SPEC-0016) |
+| `get_app_info` / `open_project_page` | The "Sobre" group: `{ version }`, and the repository page opened with `NSWorkspace` (constant URL in Rust). Settings window only — M4 (SPEC-0016) |
+| `onboarding_ready` / `finish_onboarding { showPanel }` | Show the `onboarding` window after its first render; close it ("Começar" also opens the panel). Closing in any way sets `settings.onboarded` — M4 (SPEC-0016) |
 
 ## Threads and energy
 

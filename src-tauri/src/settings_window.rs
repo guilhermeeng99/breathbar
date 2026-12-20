@@ -2,10 +2,9 @@
 //! first render, destroyed on close. All window work runs on the main thread,
 //! so two quick opens can't build two windows.
 
-use std::time::Duration;
-
 use tauri::{AppHandle, LogicalSize, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 
+use crate::app_windows::{self, bring_forward, post};
 use crate::dock;
 use crate::i18n::{Catalog, Locale};
 use crate::notify;
@@ -15,24 +14,23 @@ use crate::settings::{Settings, TextSize};
 
 pub const LABEL: &str = "settings";
 pub const SETTINGS_WIDTH: f64 = 440.0;
-/// The window shows itself after this long without `settings_ready`.
-const READY_FALLBACK: Duration = Duration::from_millis(1500);
 
 /// The content height for a text size: the pt-BR layout (the longer one) in
 /// its tallest state (mode C with its metric group, the mode D notch note,
-/// the notifications group with 3 muted apps, SPEC-0019's "Armazenamento"
-/// fieldset with its one-line notes) plus a two-line error line fits with no
-/// scrollbar (SPEC-0013 AC-15, SPEC-0017 AC-10, SPEC-0015 §3.8, SPEC-0019
-/// AC-20). Measured in the browser preview at 440 pt with a one-line error:
-/// 964 / 1176 / 1377 pt (SPEC-0015 §8, merge with SPEC-0019), plus one more
-/// line. Longer muted lists scroll; short
-/// screens clamp (`fitted_height`): on a 1440x900 screen with the Dock every
-/// size clamps to 772 pt and scrolls.
+/// the notifications group with 3 muted apps, the "Início de sessão" approval
+/// note and button, SPEC-0019's "Armazenamento" fieldset with its one-line
+/// notes, "Sobre") plus a two-line error line fits with no scrollbar
+/// (SPEC-0013 AC-15, SPEC-0017 AC-10, SPEC-0015 §3.8, SPEC-0016 AC-19,
+/// SPEC-0019 AC-20). Measured in the browser preview at 440 pt with a
+/// one-line error: 1261 / 1563 / 1815 pt (SPEC-0016 §8, merge with SPEC-0015
+/// and SPEC-0019), plus one more line. Taller than most work areas:
+/// `fitted_height` clamps it and the content scrolls (on a 1440x900 screen
+/// with the Dock every size clamps to 772 pt).
 pub fn height_for(size: TextSize) -> f64 {
     match size {
-        TextSize::Normal => 990.0,
-        TextSize::Large => 1205.0,
-        TextSize::Xlarge => 1410.0,
+        TextSize::Normal => 1290.0,
+        TextSize::Large => 1595.0,
+        TextSize::Xlarge => 1850.0,
     }
 }
 
@@ -47,7 +45,12 @@ const MIN_HEIGHT: f64 = 360.0;
 /// over; the window is not resizable, so AppKit would otherwise leave its
 /// bottom off-screen (code review fix, SPEC-0017 §8).
 pub fn fitted_height(size: TextSize, work_area: Option<f64>) -> f64 {
-    let wanted = height_for(size);
+    fit(height_for(size), work_area)
+}
+
+/// `wanted` clamped to `work_area` as `fitted_height` does (shared with the
+/// onboarding window).
+pub fn fit(wanted: f64, work_area: Option<f64>) -> f64 {
     match work_area {
         Some(h) if h.is_finite() && h > 0.0 => wanted.min(h - TITLEBAR).max(MIN_HEIGHT),
         _ => wanted,
@@ -55,7 +58,7 @@ pub fn fitted_height(size: TextSize, work_area: Option<f64>) -> f64 {
 }
 
 /// The visible height of `monitor` in logical pt.
-fn work_area_height(monitor: Option<tauri::Monitor>) -> Option<f64> {
+pub fn work_area_height(monitor: Option<tauri::Monitor>) -> Option<f64> {
     let m = monitor?;
     Some(f64::from(m.work_area().size.height) / m.scale_factor())
 }
@@ -97,34 +100,9 @@ fn window(app: &AppHandle) -> Option<WebviewWindow> {
     app.get_webview_window(LABEL)
 }
 
-/// Whether the window exists (open, maybe minimised or still hidden).
-pub fn is_open(app: &AppHandle) -> bool {
-    window(app).is_some()
-}
-
-/// Posts `f` to the main thread (the commands run on Tauri's thread pool).
-fn post(app: &AppHandle, what: &'static str, f: impl FnOnce(&AppHandle) + Send + 'static) {
-    let handle = app.clone();
-    if let Err(e) = app.run_on_main_thread(move || f(&handle)) {
-        log::error!("settings window: could not post {what} to the main thread: {e}");
-    }
-}
-
-fn bring_forward(w: &WebviewWindow) {
-    for (what, result) in [
-        ("unminimize", w.unminimize()),
-        ("show", w.show()),
-        ("focus", w.set_focus()),
-    ] {
-        if let Err(e) = result {
-            log::error!("settings window: {what} failed: {e}");
-        }
-    }
-}
-
-/// Reopen and a Dock click while Settings is open bring it forward (§3.7).
-/// Main thread (`RunEvent::Reopen`). Returns whether the window exists.
-pub fn focus_if_open(app: &AppHandle) -> bool {
+/// Brings the Settings window forward if it exists (the gear while it is
+/// open). Reopen goes through `app_windows::focus_first_open`.
+fn focus_if_open(app: &AppHandle) -> bool {
     let Some(w) = window(app) else {
         return false;
     };
@@ -149,7 +127,7 @@ fn open_on_main(app: &AppHandle) {
         Ok(w) => w,
         Err(e) => {
             log::error!("settings window: could not be built: {e}");
-            dock::hide(app);
+            dock::release(app, LABEL, false);
             return;
         }
     };
@@ -158,23 +136,11 @@ fn open_on_main(app: &AppHandle) {
         // SPEC-0015 §3.6: Breathbar is the active app while Settings is focused.
         notify::focus::on_window_event(LABEL, event);
         if let tauri::WindowEvent::Destroyed = event {
-            dock::hide(&handle);
+            dock::release(&handle, LABEL, false);
             log::info!("settings window: closed");
         }
     });
-    // A broken frontend must not leave an invisible window with a Dock icon.
-    let handle = app.clone();
-    std::thread::spawn(move || {
-        std::thread::sleep(READY_FALLBACK);
-        post(&handle, "the ready fallback", |app| {
-            if let Some(w) = window(app)
-                && !w.is_visible().unwrap_or(false)
-            {
-                log::warn!("settings window: no ready signal, shown anyway");
-                bring_forward(&w);
-            }
-        });
-    });
+    app_windows::arm_ready_fallback(app, LABEL);
 }
 
 fn build(app: &AppHandle, locale: Locale, text_size: TextSize) -> tauri::Result<WebviewWindow> {
@@ -204,10 +170,7 @@ pub fn ready(app: &AppHandle) {
         return;
     }
     post(app, "ready", |app| {
-        if let Some(w) = window(app)
-            && !w.is_visible().unwrap_or(false)
-        {
-            bring_forward(&w);
+        if app_windows::show_if_hidden(app, LABEL) {
             log::info!("settings window: opened");
         }
     });
@@ -230,7 +193,7 @@ pub fn on_settings_changed(app: &AppHandle, old: &Settings, new: &Settings, loca
     let language = old.language != new.language;
     let size = old.text_size != new.text_size;
     let new_size = new.text_size;
-    if !(language || size) || !is_open(app) {
+    if !(language || size) || window(app).is_none() {
         return;
     }
     post(app, "a settings change", move |app| {
@@ -258,7 +221,7 @@ mod tests {
     #[test]
     fn tall_screens_get_the_full_height() {
         for size in [TextSize::Normal, TextSize::Large, TextSize::Xlarge] {
-            assert_eq!(fitted_height(size, Some(1_600.0)), height_for(size));
+            assert_eq!(fitted_height(size, Some(2_000.0)), height_for(size));
             assert_eq!(fitted_height(size, None), height_for(size));
         }
     }
@@ -278,7 +241,7 @@ mod tests {
     #[test]
     fn a_tiny_or_bogus_work_area_keeps_a_usable_height() {
         assert_eq!(fitted_height(TextSize::Xlarge, Some(200.0)), MIN_HEIGHT);
-        assert_eq!(fitted_height(TextSize::Large, Some(0.0)), 1205.0);
-        assert_eq!(fitted_height(TextSize::Large, Some(f64::NAN)), 1205.0);
+        assert_eq!(fitted_height(TextSize::Large, Some(0.0)), 1595.0);
+        assert_eq!(fitted_height(TextSize::Large, Some(f64::NAN)), 1595.0);
     }
 }

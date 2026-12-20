@@ -1,15 +1,32 @@
 import { describe, expect, it } from "vitest";
 import buildRs from "../../src-tauri/build.rs?raw";
 import main from "../../src-tauri/capabilities/main.json";
+import onboarding from "../../src-tauri/capabilities/onboarding.json";
 import settings from "../../src-tauri/capabilities/settings.json";
 
 /**
- * SPEC-0013 AC-11: capability invariants, valid whatever later specs add.
+ * SPEC-0013 AC-11 and SPEC-0016 AC-10: capability invariants, valid
+ * whatever later specs add.
  * Coexists with SPEC-0012's `system_links::tests::acl_lists_commands`.
  */
 type Capability = { windows: string[]; permissions: string[] };
 
-const files: Record<string, Capability> = { "main.json": main, "settings.json": settings };
+const files: Record<string, Capability> = {
+  "main.json": main,
+  "settings.json": settings,
+  "onboarding.json": onboarding,
+};
+
+/** SPEC-0016 §3.5: the seven new commands. */
+const SPEC_0016 = [
+  "allow-get-login-item",
+  "allow-set-login-item",
+  "allow-open-login-items-settings",
+  "allow-get-app-info",
+  "allow-open-project-page",
+  "allow-onboarding-ready",
+  "allow-finish-onboarding",
+];
 
 /** The commands in build.rs's `AppManifest::new().commands(&[...])`. */
 function manifestCommands(): string[] {
@@ -21,7 +38,7 @@ function manifestCommands(): string[] {
 const permissionOf = (command: string) => `allow-${command.replaceAll("_", "-")}`;
 
 describe("capabilities (AC-11)", () => {
-  it("settings.json: the settings window and exactly its nine permissions", () => {
+  it("settings.json: the settings window and exactly its permissions", () => {
     expect(settings.windows).toEqual(["settings"]);
     expect(new Set(settings.permissions)).toEqual(
       new Set([
@@ -35,9 +52,36 @@ describe("capabilities (AC-11)", () => {
         // SPEC-0015 §3.10.
         "allow-set-app-muted",
         "notification:allow-is-permission-granted",
+        // SPEC-0016.
+        "allow-get-login-item",
+        "allow-set-login-item",
+        "allow-open-login-items-settings",
+        "allow-get-app-info",
+        "allow-open-project-page",
       ]),
     );
-    expect(settings.permissions).toHaveLength(9);
+    expect(settings.permissions).toHaveLength(14);
+  });
+
+  it("onboarding.json: the onboarding window and exactly its permissions (SPEC-0016)", () => {
+    expect(onboarding.windows).toEqual(["onboarding"]);
+    expect(new Set(onboarding.permissions)).toEqual(
+      new Set([
+        "core:event:allow-listen",
+        "core:event:allow-unlisten",
+        "allow-get-settings",
+        "allow-set-settings",
+        "allow-get-login-item",
+        "allow-set-login-item",
+        "allow-open-login-items-settings",
+        "allow-onboarding-ready",
+        "allow-finish-onboarding",
+        "allow-quit-breathbar",
+        // SPEC-0015 §3.10: the plugin's init script.
+        "notification:allow-is-permission-granted",
+      ]),
+    );
+    expect(onboarding.permissions).toHaveLength(11);
   });
 
   it("main.json grants the mute command (SPEC-0015 §3.10)", () => {
@@ -56,7 +100,7 @@ describe("capabilities (AC-11)", () => {
   it("main.json: the panel reads settings and opens the window, nothing more", () => {
     expect(main.windows).toEqual(["main"]);
     expect(main.permissions).toEqual(expect.arrayContaining(["allow-get-settings", "allow-open-settings"]));
-    for (const p of ["allow-set-settings", "allow-close-settings", "allow-settings-ready", "allow-get-locale"]) {
+    for (const p of ["allow-set-settings", "allow-close-settings", "allow-settings-ready", "allow-get-locale", ...SPEC_0016]) {
       expect(main.permissions).not.toContain(p);
     }
   });

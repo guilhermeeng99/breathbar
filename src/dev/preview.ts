@@ -5,6 +5,7 @@
  *   http://localhost:1420/?window=settings&lang=en   (layout only; saves fail)
  *   http://localhost:1420/?window=settings&mode=c    (a stored display mode, SPEC-0017)
  *   http://localhost:1420/?window=settings&muted=3   (that many muted apps, SPEC-0015)
+ *   http://localhost:1420/?window=onboarding&login=needsApproval   (SPEC-0016)
  * It seeds the settings store as `get_settings` would (SPEC-0013 §3.9).
  */
 import { mockIPC } from "@tauri-apps/api/mocks";
@@ -12,6 +13,7 @@ import { createElement, StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { type Locale, pickLocale } from "@/lib/i18n";
 import type { PanelSnapshot } from "@/lib/ipc";
+import { isLoginState } from "@/lib/login-item";
 import { DEFAULT_SETTINGS, DISPLAY_MODES, type SettingsView } from "@/lib/settings";
 import { isTextSize } from "@/lib/text-size";
 import { Root } from "@/root";
@@ -30,8 +32,9 @@ export async function startPreview(root: HTMLElement) {
   const lang = params.get("lang");
   const locale: Locale = lang === "en" || lang === "pt-BR" ? lang : pickLocale(navigator.languages);
   const mode = DISPLAY_MODES.find((m) => m === params.get("mode"));
-  const label = params.get("window") === "settings" ? "settings" : "main";
   const muted = Math.min(100, Math.max(0, Number(params.get("muted")) || 0));
+  const label = ["settings", "onboarding"].find((w) => w === params.get("window")) ?? "main";
+  const login = params.get("login");
   const view: SettingsView = {
     settings: {
       ...DEFAULT_SETTINGS,
@@ -45,7 +48,12 @@ export async function startPreview(root: HTMLElement) {
   };
 
   // No Rust here: answer the panel's commands and events locally.
-  mockIPC((cmd) => (cmd === "get_snapshot" ? snapshot : null), { shouldMockEvents: true });
+  const replies: Record<string, unknown> = {
+    get_snapshot: snapshot,
+    get_login_item: isLoginState(login) ? login : "off",
+    get_app_info: { version: "0.0.0" },
+  };
+  mockIPC((cmd) => replies[cmd] ?? null, { shouldMockEvents: true });
   usePanelStore.getState().accept(snapshot);
   useSettingsStore.getState().receive(view);
   applyDocumentPrefs(view, label);

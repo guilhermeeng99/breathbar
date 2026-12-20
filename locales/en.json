@@ -190,6 +190,35 @@
     "allowDownloadsLabel": "Let Breathbar measure the Downloads folder",
     "downloadsNote": "macOS will ask whether Breathbar can access your Downloads folder."
   },
+  "onboarding": {
+    "title": "Welcome to Breathbar",
+    "intro": "Breathbar lives in the menu bar at the top of your screen and tells you, in plain words, why your Mac feels slow.",
+    "statesIntro": "The icon changes with how your Mac is doing:",
+    "state": {
+      "ok": "All is well. Nothing heavy right now.",
+      "strained": "Something is heavy: memory, processor or disk. Click the icon to see what.",
+      "critical": "Your Mac is overloaded or the disk is almost full. The panel shows why and what you can do."
+    },
+    "privacy": "Everything stays on your Mac. Breathbar sends nothing about you or your Mac to the internet.",
+    "later": "You can change this later in Settings.",
+    "start": "Get started"
+  },
+  "loginItem": {
+    "legend": "Login",
+    "label": "Open at login",
+    "hint": "Breathbar opens by itself when you log in.",
+    "needsApproval": "macOS is keeping Breathbar from opening by itself. Turn it on in System Settings, under Login Items.",
+    "openSettings": "Open Login Items",
+    "unavailable": "Only available in the installed app.",
+    "error": "Couldn't change that. Try again, or turn it on in System Settings, under Login Items."
+  },
+  "about": {
+    "legend": "About",
+    "version": "Version {version}",
+    "license": "Open source, MIT license.",
+    "source": "View the source on GitHub",
+    "error": "Couldn't open the link."
+  },
   "storage": {
     "title": "Storage",
     "free": "{free} free",

@@ -473,6 +473,65 @@ Quit the instance between steps (`pkill -f "$PWD/$APP"`).
 - [ ] **Fallback:** if no banner ever shows (after `bundle id registered` and the
       tested copy is the one `lsregister -dump` lists for the id), tell the agent:
       SPEC-0025 (UNUserNotificationCenter) is the planned fallback.
+### SPEC-0016 (M4 launch at login and onboarding), about 30 minutes
+
+The agent saw its debug onboarding window appear (English title on this Mac,
+`type="Foreground"`, `onboarding: shown (first launch)`, fake login service)
+but could not click into it: the window sat on another Space behind a
+full-screen app and no full-screen control was taken. Use a throwaway settings
+file and the fake login service, never your real file or Login Items:
+
+```bash
+S=$(mktemp -d); APP=src-tauri/target/debug/bundle/macos/Breathbar.app
+open -n --env BREATHBAR_SETTINGS=$S/settings.json --env BREATHBAR_LOGIN_ITEM=off \
+  --env BREATHBAR_DISK_HISTORY=$S/disk-history.json --env BREATHBAR_SCAN_HOME=$S \
+  --env BREATHBAR_SCAN_CACHE=$S/cache "$APP"
+tail -f ~/Library/Logs/io.github.guilhermeeng99.breathbar/Breathbar.log | grep -E "login item|onboarding|dock:|panel: hidden"
+```
+
+- [ ] **AC-12/AC-13, Começar:** the window is centred, no white flash. Click
+      "Começar" (or Get started): the window closes, within 1 s the Dock icon
+      is gone (`lsappinfo … type="UIElement"`), the panel opens under the icon
+      and is still open 3 s later (no `panel: hidden (ResignedKey)`), and
+      `$S/settings.json` has `"onboarded":true`. Quit, relaunch with the same
+      `$S`: no onboarding.
+- [ ] **AC-14:** fresh `$S`: close with the red button → no panel,
+      `"onboarded":true`. Again with Cmd-W.
+- [ ] **AC-15:** choose English in onboarding: text and window title change at
+      once; the tray tooltip is English.
+- [ ] **AC-16, fake states:** `BREATHBAR_LOGIN_ITEM=off`: switch on → checked,
+      log `login item: Off → On`; open Settings from the panel while onboarding
+      is open → its switch is on too. `=approval`: note + "Abrir Itens de
+      Início de Sessão" opens System Settings at Login Items & Extensions
+      (record the pane's on-screen name). `=unavailable`: disabled with
+      "Disponível só no app instalado." `=fail`: the red error line + button.
+- [ ] **AC-17, two windows:** onboarding open, open Settings from the panel:
+      one Dock icon; close Settings → icon stays (`dock: kept Regular
+      (onboarding open)`); close onboarding → icon gone. `open "$APP"` with
+      onboarding open focuses it and shows no panel.
+- [ ] **AC-18, keyboard only:** Tab: switch → Sistema/Português/English →
+      Começar with a visible ring; Space toggles; arrows change the language;
+      Return on Começar finishes.
+- [ ] **AC-19, sizes:** onboarding and Settings at Normal / Grande / Muito
+      grande, pt-BR and English: no clipped text. Settings is now taller than
+      most laptop work areas (with notifications, login, storage and "Sobre":
+      measured 1261 / 1563 / 1815 pt), so it is clamped and scrolls there;
+      say whether that is acceptable or you want a wider/two-column Settings
+      window.
+- [ ] **AC-21, memory:** after closing onboarding and 60 s, WebContent count
+      back to the panel-only baseline, footprint within +10 MB.
+- [ ] **AC-23:** VoiceOver reads the onboarding top to bottom and the approval
+      note; light and dark look right; the §3.13 wording reads naturally.
+- [ ] **AC-20 (you present; changes your real Login Items):** the ad-hoc
+      re-signed debug bundle with the real SMAppService, steps 1–6 of SPEC-0016
+      AC-20 (`sfltool dumpbtm` before/after, `lsregister -u`, delete the copy).
+      Run it after AC-24–AC-26 when SPEC-0024's certificate exists.
+- [ ] **AC-24/AC-25 (needs SPEC-0024):** a certificate-signed build in
+      `/Applications`: switch on, log out and in → Breathbar starts; replace it
+      with a second signed build → still on and starts at login.
+- [ ] **AC-26:** with the item on, switch Breathbar off in System Settings ›
+      General › Login Items & Extensions, then focus Breathbar's Settings:
+      record whether it shows the approval note or "off".
 
 ### SPEC-0007 / SPEC-0008 (M2), about 15 minutes
 

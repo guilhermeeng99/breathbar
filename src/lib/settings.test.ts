@@ -20,6 +20,7 @@ const VIEW: SettingsView = {
     trayMetric: "cpu",
     notificationsEnabled: true,
     mutedApps: [{ key: "exe:/usr/bin/yes", name: "yes" }],
+    onboarded: true,
     scanDownloads: false,
     scanNodeModules: false,
   },
@@ -50,6 +51,8 @@ describe("loadSettings (AC-6)", () => {
     ["display mode e", { ...VIEW, settings: { ...VIEW.settings, displayMode: "e" } }],
     ["tray metric gpu", { ...VIEW, settings: { ...VIEW.settings, trayMetric: "gpu" } }],
     ["no tray metric", { ...VIEW, settings: { language: "en", textSize: "large", displayMode: "b" } }],
+    ["no onboarded (SPEC-0016)", { ...VIEW, settings: { ...VIEW.settings, onboarded: undefined } }],
+    ["onboarded not a boolean", { ...VIEW, settings: { ...VIEW.settings, onboarded: "yes" } }],
     ["no revision", { settings: VIEW.settings, locale: "en" }],
     ["unknown locale", { ...VIEW, locale: "fr" }],
     ["unknown text size", { ...VIEW, settings: { ...VIEW.settings, textSize: "huge" } }],
@@ -67,6 +70,12 @@ describe("saveSettings", () => {
     vi.mocked(invoke).mockResolvedValueOnce(VIEW);
     await expect(saveSettings({ displayMode: "b" })).resolves.toEqual(VIEW);
     expect(invoke).toHaveBeenCalledWith("set_settings", { patch: { displayMode: "b" } });
+  });
+
+  it("cannot send onboarded (SPEC-0016 §3.7, compile-time)", async () => {
+    vi.mocked(invoke).mockResolvedValueOnce(VIEW);
+    // @ts-expect-error `onboarded` is not a PatchKey: only Rust sets it.
+    await saveSettings({ onboarded: true });
   });
 
   it("sends a metric alone (SPEC-0017)", async () => {

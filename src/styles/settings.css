@@ -1,15 +1,19 @@
 /*
- * The Settings window (SPEC-0013 §3.8, §3.10): an opaque, normal window.
- * Colours only through tokens.css; sizes in rem so they follow the text size.
+ * The Settings and onboarding windows (SPEC-0013 §3.8, §3.10; SPEC-0016
+ * §3.9): opaque, normal windows. Colours only through tokens.css; sizes in
+ * rem so they follow the text size.
  */
 :root[data-window="settings"],
-:root[data-window="settings"] body {
+:root[data-window="settings"] body,
+:root[data-window="onboarding"],
+:root[data-window="onboarding"] body {
   height: 100%;
   background: var(--bb-card);
   color: var(--bb-fg);
 }
 
-:root[data-window="settings"] #root {
+:root[data-window="settings"] #root,
+:root[data-window="onboarding"] #root {
   height: 100%;
 }
 
@@ -114,4 +118,73 @@
 
 .settings-muted-empty {
   margin-inline-start: 0;
+}
+
+/* Launch at login (SPEC-0016 §3.10): the switch, its hint, the approval note. */
+.login-item .settings-note {
+  margin-inline-start: 1.75rem;
+}
+
+.login-item-note {
+  margin-top: 0.25rem;
+}
+
+.login-item-button {
+  margin: 0.5rem 0 0 1.75rem;
+}
+
+/* "Sobre" (SPEC-0016 §3.12). */
+.about-line {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.about-source {
+  align-self: flex-start;
+  padding-inline: 0;
+}
+
+/* The onboarding screen (SPEC-0016 §3.11). */
+.onboarding > p:not(.settings-note) {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.onboarding .onboarding-title {
+  margin: 0;
+  font-size: 1.375rem;
+  font-weight: 700;
+}
+
+.onboarding-title:focus {
+  outline: none;
+}
+
+.onboarding-states {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.onboarding-state {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  font-size: 1rem;
+}
+
+.onboarding-state svg {
+  align-self: center;
+}
+
+.onboarding .onboarding-later {
+  margin: 0;
+}
+
+.onboarding-actions {
+  display: flex;
+  justify-content: flex-end;
 }

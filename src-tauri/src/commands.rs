@@ -1,6 +1,10 @@
 //! IPC commands (SPEC-0002 §3.7). Each one must also be listed in build.rs and
-//! granted in capabilities/main.json or capabilities/settings.json.
+//! granted in a capabilities/*.json file.
 
+use serde::Serialize;
+
+use crate::login_item::{self, LoginItemError, LoginState};
+use crate::onboarding;
 use crate::panel::{self, HideReason};
 use crate::panel_dto::PanelSnapshot;
 use crate::panel_feed;
@@ -10,6 +14,7 @@ use crate::settings::mute::{self, MuteError};
 use crate::settings::{self, SettingsPatch, SettingsView};
 use crate::settings_window;
 use crate::state::SharedAppState;
+use crate::system_links::OpenError;
 
 /// Hides the panel (Esc in the panel).
 #[tauri::command]
@@ -107,4 +112,47 @@ pub async fn quit_app(
     force: bool,
 ) -> Result<QuitOutcome, QuitError> {
     quit::run(app, &state, &tracker, key, force).await
+}
+
+/// The launch-at-login state (SPEC-0016 §3.5). Settings and onboarding.
+#[tauri::command(async)]
+pub fn get_login_item(app: tauri::AppHandle) -> LoginState {
+    login_item::apply::get(&app)
+}
+
+/// Switches launch at login. Thread pool: `register` is synchronous XPC.
+#[tauri::command(async)]
+pub fn set_login_item(app: tauri::AppHandle, enabled: bool) -> Result<LoginState, LoginItemError> {
+    login_item::apply::set(&app, enabled)
+}
+
+/// The approval note's button: System Settings › Login Items.
+#[tauri::command(async)]
+pub fn open_login_items_settings(app: tauri::AppHandle) -> Result<(), OpenError> {
+    login_item::apply::open_login_items_settings(&app)
+}
+
+#[derive(Serialize)]
+pub struct AppInfo {
+    version: String,
+}
+
+/// The "Sobre" group's version line.
+#[tauri::command(async)]
+pub fn get_app_info(app: tauri::AppHandle) -> AppInfo {
+    AppInfo {
+        version: app.package_info().version.to_string(),
+    }
+}
+
+/// The onboarding rendered once: show it.
+#[tauri::command(async)]
+pub fn onboarding_ready(app: tauri::AppHandle) {
+    onboarding::ready(&app);
+}
+
+/// "Começar" (`showPanel: true`) or Cmd-W (`false`) in the onboarding.
+#[tauri::command(async)]
+pub fn finish_onboarding(app: tauri::AppHandle, show_panel: bool) {
+    onboarding::finish(&app, show_panel);
 }

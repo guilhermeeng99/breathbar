@@ -204,16 +204,23 @@ quits. In M3 (SPEC-0013) it has the first three rows; the others join in M4.
   default) with the hint "No máximo 3 avisos por dia. O macOS também controla
   os avisos em Ajustes do Sistema › Notificações."; "Apps silenciados", one row
   per muted app with **Voltar a avisar** ("Nenhum app silenciado." when empty)
-- Abrir ao iniciar sessão
+- Início de sessão: the "Abrir ao iniciar sessão" switch (SPEC-0016), off by
+  default; macOS is the source of truth. When macOS needs the user's approval,
+  a note and an "Abrir Itens de Início de Sessão" button; outside the installed
+  app it is disabled with "Disponível só no app instalado."
 - Armazenamento: medir a pasta Downloads; procurar pastas node_modules (both
   off by default, each with a short note; SPEC-0019)
-- Sobre: version, links, license
+- Sobre: "Breathbar", "Versão {version}", "Código aberto, licença MIT." and a
+  "Ver o código no GitHub" link (SPEC-0016)
 
 ## 5. Onboarding (FR-64)
 
 One screen on first launch: the three states with their icons, a sentence each,
 "Abrir ao iniciar sessão" toggle, and a note that Breathbar sends nothing to the
-internet.
+internet. As built (SPEC-0016): also the language choice (Sistema / Português /
+English, applied at once), then "Começar", which closes the window and opens
+the panel under the menu bar icon. Closing the window in any other way (red
+button, Cmd-W) also counts as seen; it does not come back.
 
 ## 6. Writing style
 

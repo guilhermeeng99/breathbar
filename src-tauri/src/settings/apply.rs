@@ -12,7 +12,7 @@ use tauri::{AppHandle, Emitter, Manager};
 use super::{Settings, SettingsPatch, SettingsView, effective_locale, file};
 use crate::i18n::{I18n, Locale};
 use crate::notify::NotifyPrefs;
-use crate::{settings_window, tray};
+use crate::{onboarding, settings_window, tray};
 
 pub const CHANGED_EVENT: &str = "settings:changed";
 
@@ -21,6 +21,14 @@ pub const CHANGED_EVENT: &str = "settings:changed";
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub enum SettingsError {
+    Save,
+}
+
+/// Why a shared `update` failed (SPEC-0015 §3.7 / SPEC-0016 §3.7): the
+/// closure refused the change, or the save failed. Either way nothing changed.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum UpdateError<E> {
+    Rejected(E),
     Save,
 }
 
@@ -39,15 +47,6 @@ pub enum Update {
         old: Settings,
         view: SettingsView,
     },
-}
-
-/// Why `update` failed (shared with SPEC-0016 §3.7): the closure rejected the
-/// change (nothing saved, emitted or logged), or the save failed (nothing
-/// changed).
-#[derive(Debug, PartialEq, Eq)]
-pub enum UpdateError<E> {
-    Rejected(E),
-    Save,
 }
 
 pub struct SettingsState {
@@ -193,6 +192,7 @@ fn app_steps(app: &AppHandle, old: &Settings, view: &SettingsView) {
     app.state::<I18n>().set_current(view.locale);
     tray::set_prefs(app, new.tray_display(), view.locale);
     settings_window::on_settings_changed(app, old, new, view.locale);
+    onboarding::on_settings_changed(app, old, new, view.locale);
     if let Err(e) = app.emit(CHANGED_EVENT, view) {
         log::error!("settings: could not emit {CHANGED_EVENT}: {e}");
     }
@@ -223,4 +223,17 @@ pub fn set_with(
     hook: impl FnOnce(&Settings, &Settings),
 ) -> Result<SettingsView, SettingsError> {
     update_with::<Infallible>(state, |s| Ok(s.merged(patch)), steps, hook).map_err(save_error)
+}
+
+/// The onboarding was closed (SPEC-0016 §3.8 step 5). Same value: nothing.
+pub fn mark_onboarded(app: &AppHandle) -> Result<SettingsView, SettingsError> {
+    update::<Infallible>(app, onboarded).map_err(save_error)
+}
+
+/// `mark_onboarded`'s change.
+pub fn onboarded(s: &Settings) -> Result<Settings, Infallible> {
+    Ok(Settings {
+        onboarded: true,
+        ..s.clone()
+    })
 }

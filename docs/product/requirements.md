@@ -11,7 +11,7 @@ The milestone column maps to the [roadmap](../roadmap.md).
 
 | ID | Requirement | Priority | Milestone |
 | --- | --- | --- | --- |
-| FR-1 | Breathbar runs as a menu bar–only app (no Dock icon, no Cmd-Tab entry), except while the Settings window is open | P0 | M0 |
+| FR-1 | Breathbar runs as a menu bar–only app (no Dock icon, no Cmd-Tab entry), except while the Settings or onboarding window is open | P0 | M0 |
 | FR-2 | The menu bar icon reflects the overall verdict with a distinct **shape and color** per level; monochrome template glyph when OK | P0 | M1 |
 | FR-3 | Display modes: (A) icon only — default; (B) icon + word when not OK; (C) icon + one number (user picks memory pressure, CPU or free disk); (D) compact text for power users | P0 (A, B) / P1 (C, D) | M1 / M4 |
 | FR-4 | The status item has an accessibility label stating the verdict and main reason | P0 | M1 |

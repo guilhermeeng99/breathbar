@@ -138,7 +138,9 @@ Specs:
 - [`SPEC-0015`](specs/SPEC-0015-notifications.md) Notification policy & delivery
   (plain notifications via plugin) — implemented; live delivery checks
   AC-14…AC-20 are owner checks (pending)
-- `SPEC-0016` Launch at login (`SMAppService`) and onboarding screen
+- [`SPEC-0016`](specs/SPEC-0016-launch-at-login-and-onboarding.md) Launch at
+  login (`SMAppService`) and onboarding screen — implemented; on-screen checks
+  AC-13…AC-19, AC-21 and owner checks AC-20, AC-23…AC-26 pending
 - [`SPEC-0017`](specs/SPEC-0017-display-modes-c-and-d.md) Display modes C and D
   — implemented (owner checks pending)
 - [`SPEC-0024`](specs/SPEC-0024-self-signed-identity.md) Self-signed code-signing
