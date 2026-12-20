@@ -678,6 +678,8 @@ other doc now):
 - **UX spec §3.3 and §6**: memory in binary units like Activity Monitor (2³⁰ B
   shown as "GB"), disk in decimal units like Finder; note that the panel's
   numbers must match the tooltip's (M3 follow-up, §3.3).
+- **Vision principle 4 (Human units)**: disk in decimal GB like Finder, memory in
+  Activity Monitor units (binary, shown as GB), so it agrees with the UX spec (D6).
 - **UX spec §1**: "tabular numbers" applies from mode C (SPEC-0017); mode B in M1
   uses plain digits (§3.6).
 - **Overview "Sampling schedule"**: the process row becomes "every 30 s, or every
@@ -1056,6 +1058,15 @@ Filled during and after implementation.
   create image from rect"). Both stay open: AC-13 for the next agent run on an
   awake Mac, the screenshots in the owner checklist. The 5 s cadence itself is
   verified by AC-23.
+- **Code review fixes (2026-12-20):** (1) `docs/product/vision.md` principle 4
+  said all GB are decimal, contradicting D6 (memory binary, disk decimal); it now
+  says disk in decimal GB, memory in Activity Monitor units, and vision.md is in
+  "Docs to update". Regression test `i18n::tests::vision_units_match_d6` reads
+  vision.md and fails on the old wording. (2) The English OK tooltip line used
+  "CPU", which UX spec §6 reserves for "Detalhes"; it is now "Memory OK ·
+  Processor {cpu}" (golden string in `tray::view_tests`), and
+  `i18n::tests::tray_strings_avoid_technical_words` checks every `tray.*` string
+  in both catalogs for swap, RAM, CPU and purgeable.
 - **Follow-ups:** SPEC-0007 deletes `tray/provisional.rs` and fills
   `RenderOutcome` from `HealthReport`; the panel's number formatting (§3.3) before
   M3 shows bytes; Q2 and Q6 with the owner.
@@ -1068,3 +1079,4 @@ Filled during and after implementation.
 | 2026-12-20 | Revised after independent review | `render` returns `RenderOutcome { level, elevate_processes }` and `TrayPublisher` implements SPEC-0004's `Publisher`; elevation only for memory/thermal (CPU from M2), never storage alone (NFR-1 on a disk-low Mac). `render` gets an unlocked `AppState` clone; lock-order text removed; explicit `setup` order with the sampler last. Swap dropped from the provisional level (its rule needs the M2 window); `Swapping` and the swap constants removed. `provisional_storage` added for the disk badge. Real-free disk wording for Critical storage. Memory in binary units, disk decimal (decision; owner to confirm). Tabular digits deferred to mode C (deviation from UX §1). `BREATHBAR_FORCE_LEVEL` (all builds) replaces `BREATHBAR_TRAY_PREVIEW`; debug-only `BREATHBAR_GLYPH_PREVIEW` covers all six assets. AC-4 uses a debug-only `BREATHBAR_LOCALE` because the WebView follows `-AppleLanguages`. Log ACs use the debug build; AC-20 defers to SPEC-0004 AC-7 (`top -l 121`, sample 1 dropped). AC-21 regex bounded. New AC-23 (elevation). tauri-utils citation fixed to 2.11.1 | Independent review findings #0–#11 and the M1 cross-spec decisions |
 | 2026-12-20 | Cross-spec consistency pass | AC-20 runs `scripts/measure-idle.sh` (SPEC-0004 AC-7) unchanged instead of its own `top`/`pgrep` command (§7 too); AC-23 keeps only the elevation log lines and points the cadence check to SPEC-0004 AC-6 (one property, one AC; duplicated tolerances removed; relies on SPEC-0004 §3.13's millisecond timestamps); `TrayPublisher` logs no sample line (the sampler worker does); setup calls `sampler::spawn(...)?`, which manages `SamplerHandle`; stale SPEC-0005 §3.8 docs item removed; overview wording "while `elevate_processes`" |
 | 2026-12-20 | Implementation deviations: (1) `tray/mod.rs` is 356 lines and `provisional.rs` 319 (estimates < 300 / < 240), both under the 400-line rule; (2) `TrayPublisher` has a second field (`elevated: Option<bool>`) for the change-only elevation log, and the first publish logs the initial state; (3) `TrayState` also stores the parsed glyph preview, and `tray::create` uses it for the first icon so a preview shows even when the real glyph never changes; (4) `TrayDiff` is public in `view.rs` and the `tray: apply` debug line lists the changed fields and their values; (5) `BREATHBAR_TRAY_MODE=A` is accepted silently, other values warn; (6) the palette constants and `KEYS` are `#[cfg(test)]` (only tests read them); (7) `real_free_case` lives in `provisional.rs` next to the storage thresholds; (8) the AC-5 "no React effect" check is an automated source scan with `import.meta.glob` | Found while implementing |
+| 2026-12-20 | Code review fixes | Vision principle 4 aligned with D6 (memory binary, disk decimal) and added to Docs to update; English OK tooltip line uses "Processor" instead of "CPU" (UX §6 everyday words), with a test that keeps technical words out of every `tray.*` string | Code review findings #0 and #1 |

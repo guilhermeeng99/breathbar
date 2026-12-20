@@ -86,7 +86,7 @@ fn ux_example_ok() {
     let en = view(&s, None, DisplayMode::B, EN);
     assert_eq!(
         en.tooltip,
-        "Breathbar — All good\nMemory OK · CPU 12%\nDisk: 210 GB free"
+        "Breathbar — All good\nMemory OK · Processor 12%\nDisk: 210 GB free"
     );
     assert_eq!(en.a11y_label, "Breathbar: All good");
 }

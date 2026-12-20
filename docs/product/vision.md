@@ -74,8 +74,9 @@ A small, native-feeling menu bar app that:
    thermal state and free disk — never "RAM % used" as a problem signal.
 3. **Apps, not processes.** Group helpers under the app responsible for them.
    Translate system daemons into friendly explanations.
-4. **Human units.** Decimal GB (like Finder), CPU as 0–100% *of the whole Mac*, plus
-   a word (Low / Medium / High).
+4. **Human units.** Disk in decimal GB (like Finder), memory in Activity Monitor
+   units (binary, shown as GB), CPU as 0–100% *of the whole Mac*, plus a word
+   (Low / Medium / High).
 5. **Honest actions only.**
 6. **Quiet by default.** Monochrome icon when OK. Rare, hysteretic, actionable
    notifications.

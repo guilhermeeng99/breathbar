@@ -127,3 +127,71 @@ fn interpolate_edge_cases() {
     assert_eq!(interpolate("é {a}!", &[("a", "ç")]), "é ç!");
     assert_eq!(interpolate("{a", &[("a", "x")]), "{a");
 }
+
+/// UX spec §6: technical words only inside "Detalhes", never in tray strings.
+#[test]
+fn tray_strings_avoid_technical_words() {
+    fn walk(prefix: &str, v: &serde_json::Value, out: &mut Vec<(String, String)>) {
+        match v {
+            serde_json::Value::Object(m) => {
+                for (k, v) in m {
+                    walk(&format!("{prefix}.{k}"), v, out);
+                }
+            }
+            serde_json::Value::String(s) => out.push((prefix.to_string(), s.clone())),
+            _ => {}
+        }
+    }
+    for (name, src) in [
+        ("pt-BR", include_str!("../../../locales/pt-BR.json")),
+        ("en", include_str!("../../../locales/en.json")),
+    ] {
+        let root: serde_json::Value = serde_json::from_str(src).unwrap();
+        let mut strings = Vec::new();
+        walk("tray", &root["tray"], &mut strings);
+        assert!(!strings.is_empty(), "{name}: no tray strings");
+        for (key, text) in strings {
+            // Drop `{placeholder}` names: only the visible words count.
+            let visible: String = text
+                .split('{')
+                .enumerate()
+                .map(|(i, part)| {
+                    if i == 0 {
+                        part
+                    } else {
+                        part.split_once('}').map_or(part, |(_, rest)| rest)
+                    }
+                })
+                .collect();
+            for word in visible.split(|c: char| !c.is_alphanumeric()) {
+                let lower = word.to_lowercase();
+                assert!(
+                    !["swap", "ram", "cpu", "purgeable"].contains(&lower.as_str()),
+                    "{name} {key}: technical word {word:?} in {text:?}"
+                );
+            }
+        }
+    }
+}
+
+/// Decision D6: vision principle 4 must agree with UX spec §3.3/§6 (memory in
+/// binary Activity Monitor units, disk in decimal like Finder).
+#[test]
+fn vision_units_match_d6() {
+    let vision = include_str!("../../../docs/product/vision.md");
+    let line: String = vision
+        .split("4. **Human units.**")
+        .nth(1)
+        .expect("principle 4 present")
+        .split("5. **")
+        .next()
+        .unwrap()
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ");
+    assert!(line.contains("Disk in decimal GB"), "{line}");
+    assert!(
+        line.contains("memory in Activity Monitor units (binary"),
+        "{line}"
+    );
+}

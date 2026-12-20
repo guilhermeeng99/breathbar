@@ -17,7 +17,7 @@
     },
     "tooltip": {
       "heading": "Breathbar — {verdict}",
-      "okLine": "Memory OK · CPU {cpu}",
+      "okLine": "Memory OK · Processor {cpu}",
       "disk": "Disk: {free} free",
       "diskRealFree": "Disk: only {free} actually free",
       "click": "Click for details"
