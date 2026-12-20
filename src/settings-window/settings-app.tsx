@@ -67,7 +67,8 @@ export function SettingsApp() {
   const settings = useSettingsStore(selectSettings);
   const degraded = useSettingsStore(selectDegraded);
   const [pending, setPending] = useState<SettingsPatch>({});
-  const [saveFailed, setSaveFailed] = useState(false);
+  /** Failures since the last success; also the alert's `key`, so each failure remounts it and VoiceOver announces it again. */
+  const [saveFailures, setSaveFailures] = useState(0);
   const queue = useRef<Promise<void>>(Promise.resolve());
   const inFlight = useRef(0);
   const firstChecked = useRef<HTMLInputElement | null>(null);
@@ -81,7 +82,7 @@ export function SettingsApp() {
       .then(
         (view) => {
           useSettingsStore.getState().receive(view);
-          setSaveFailed(false);
+          setSaveFailures(0);
         },
         (error: unknown) => {
           console.error("set_settings failed", error);
@@ -89,7 +90,7 @@ export function SettingsApp() {
             const { [field]: _dropped, ...rest } = p;
             return rest;
           });
-          setSaveFailed(true);
+          setSaveFailures((n) => n + 1);
         },
       )
       .finally(() => {
@@ -138,7 +139,7 @@ export function SettingsApp() {
   const soon = (key: string) => t("settings.display.soon", { option: t(key) });
   let alert: ReactNode = null;
   if (degraded) alert = t("settings.error.load");
-  else if (saveFailed) alert = t("settings.error.save");
+  else if (saveFailures > 0) alert = t("settings.error.save");
 
   return (
     <main className="settings-scroll">
@@ -180,7 +181,7 @@ export function SettingsApp() {
           ]}
         />
         {alert !== null && (
-          <p role="alert" className="settings-alert">
+          <p key={saveFailures} role="alert" className="settings-alert">
             {alert}
           </p>
         )}

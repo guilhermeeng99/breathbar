@@ -123,6 +123,24 @@ describe("SettingsApp (AC-7)", () => {
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
+  it("a second failure in a row remounts the alert so it is announced again (AC-24)", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const saves = deferSaves();
+    show();
+    fireEvent.click(radio("Ícone e uma palavra quando algo pesa"));
+    await act(async () => {});
+    await act(async () => saves[0]?.reject("save"));
+    const first = screen.getByRole("alert");
+    fireEvent.click(radio("Grande"));
+    await act(async () => {});
+    await act(async () => saves[1]?.reject("save"));
+    expect(radio("Normal")).toBeChecked();
+    const second = screen.getByRole("alert");
+    expect(second).toHaveTextContent("Não consegui salvar essa mudança. Tente de novo.");
+    expect(second).not.toBe(first);
+    expect(first.isConnected).toBe(false);
+  });
+
   it("a degraded view disables every radio and says so", () => {
     resetSettingsStore();
     seed(-1, BASE, "en");

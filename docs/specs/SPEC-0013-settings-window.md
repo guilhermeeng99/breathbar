@@ -902,6 +902,13 @@ trigger. They are in the owner checklist with the exact commands.
     moved to the owner checklist.
   - `git checkout -B … origin/main` failed to write upstream config (shared
     `.git/config` locked by another worktree) → `--no-track`.
+- **Code review fixes (2026-12-20):** a second failed save in a row was not
+  announced (the `role="alert"` node stayed mounted with the same text, so no
+  live-region update fired; §3.10/AC-24). `SettingsApp` now counts failures
+  since the last success (`saveFailures`) and uses the count as the alert's
+  `key`, so every failure remounts the node. Regression test: "a second
+  failure in a row remounts the alert so it is announced again (AC-24)" in
+  `settings-app.test.tsx`.
 - **Follow-ups:** the on-screen ACs above; SPEC-0015 reads `I18n::current()`;
   SPEC-0016 adds rows to this window; SPEC-0017 enables C and D.
 
@@ -913,3 +920,4 @@ trigger. They are in the owner checklist with the exact commands.
 | 2026-12-20 | Revised after independent review | Tray `epoch` drops stale diffs and settings commands run off the main thread (`#[tauri::command(async)]`); `set_settings` takes a strict `SettingsPatch`, saves serialised in the window, degraded load disables controls; locale through SPEC-0009's `LocaleProvider` fed by the settings store, `preview.ts` and `i18n-context` listed; text size via `applyTextSize`, new `settings.css`, `panel.css` scoped to `data-window="main"`; gear uses `Button`, `icons.ts` and `footer.settings` (`settings.open` removed, `settings.error.load` added); AC-11 as invariants; panel re-reads settings on `panel:will-show`; new ACs for the ready/build guards (AC-20), memory after close (AC-21) and keyboard-only use (AC-22); initial focus; merge order (0009 → 0010/0011/0012 → 0013) |
 | 2026-12-20 | Cross-spec consistency pass (M3) | Hide-the-app predicate keeps SPEC-0012's `Handoff`: `reason ∉ {ResignedKey, OpenSettings, Handoff}`, with a `panel::tests` check and SPEC-0012 AC-8/AC-15 as regressions in AC-17; new owner AC-25 covers the roadmap's M3 checkpoint (a local release `bun tauri build` bundle runs on the owner's Mac) |
 | 2026-12-20 | Implemented; status In progress (owner checks pending) | AC-1–AC-11 and AC-23 verified, AC-14/15/16/17/18 in part (§7); the click-driven on-screen ACs and AC-24/AC-25 are in the owner checklist. Deviations in §8 (tray split into `tray/state.rs`, `PostedDiff`, `hides_app(settings_open)`, heights 450/540/610). Same branch: SPEC-0010's two diskFull fixtures made engine-consistent |
+| 2026-12-20 | Code review fixes | Repeated save failures re-announce the error: failure count as the alert `key` (§8), with a regression test |
