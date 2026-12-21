@@ -43,7 +43,7 @@ Verdicts:
 | Verdict | P0/P1 rows |
 | --- | --- |
 | Covered | 1 (FR-43) |
-| Covered — owner checks pending | 43 (4 of them also have an open agent check, †) |
+| Covered — owner checks pending | 43 (1 of them also has an open agent check, †) |
 | Covered — after publishing only | 1 (FR-65) |
 | Gap | **0** |
 | Total | 45 (34 FR rows, FR-3 split into its P0 and P1 parts; 11 NFR) |
@@ -53,12 +53,14 @@ Changes since 2026-12-20: NFR-8 moved from Covered to "owner checks pending"
 "after publishing only" (SPEC-0022 AC-12, AC-13, AC-15 and SPEC-0021 AC-12
 pass; what is left is SPEC-0021 AC-13 and SPEC-0022 AC-16, both ⏭); † rows
 went from 8 to 4 (the O-7 agent follow-up closed or handed to the owner every
-agent check but the three in the table below).
+agent check but three), then to 1 on 2026-12-21 (SPEC-0011 AC-13 and AC-15's
+agent part pass on a debug bundle; only SPEC-0003 AC-10's agent part is left,
+table below).
 
 **No P0/P1 requirement lacks an implementing spec.** What stands between
 today and O-7 is verification, not implementation: 22 of 24 specs are "In
 progress". Two of them (SPEC-0021, SPEC-0022) are open only for ⏭ ACs; the
-others for pre-publish owner checks (plus three agent re-checks, below).
+others for pre-publish owner checks (plus one agent re-check, below).
 Done today: SPEC-0008, SPEC-0024.
 
 The four "decision needed" items of 2026-12-20 are settled (see
@@ -142,12 +144,15 @@ to the owner checks:
 
 | Spec | AC | What is missing | Affects |
 | --- | --- | --- | --- |
-| SPEC-0011 | AC-13 | On-screen open with CpuBusy first (Processador), then reopen idle (Memória). Rust side and frontend logic pass (2026-12-20 follow-up: `verdict Ok → Strained (top=CpuBusy)` under `yes` × 10). Needs a session with no other Breathbar running (or the owner), with `BREATHBAR_FAKE_DISK=494:200:200`: this Mac's real disk is at DiskFull, which outranks CpuBusy, so without it Memória is the correct default | FR-14 |
-| SPEC-0011 | AC-15 (agent part) | Top 3 memory rows: each expanded process within ± 10 % of `top -l 1 -pid <pid> -stats pid,mem` in the same 2 s window; never run (the owner part is in item 5) | FR-15, NFR-3 |
 | SPEC-0003 | AC-10 (agent part) | Dependabot's first PR passes the three CI checks (`gh pr checks`). None opened yet: six update runs on 2026-12-20 succeeded with no PR; weekly schedule with a 7–8 day cooldown. The Insights page half is owner item 14 | NFR-7 |
 
 Closed by the O-7 agent follow-up (2026-12-20/21, no code changes):
 - SPEC-0023 AC-5 ✓ (CI on `main`, run 50695919052, `23 passed, 0 failed`).
+- SPEC-0011 AC-13 ✓ (2026-12-21, debug bundle opened with `open <bundle path>`,
+  `BREATHBAR_FAKE_DISK=494:200:200`: **Processador** selected under `yes` × 10
+  with `top=CpuBusy`, **Memória** after `Strained → Ok`) and AC-15 agent part ✓
+  (top 3 memory rows, 28 expanded processes within ± 10 % of `top -l 1 …
+  -stats pid,mem`; the owner part stays in item 5).
 - SPEC-0011 AC-18 ✓ (xlarge, contrast ≥ 7.5:1) and AC-19 ✓ (two clean 5-minute
   closed-panel windows; 0.168 % → 0.178 % CPU, 23 → 24 MB).
 - SPEC-0009 AC-21 ✓; AC-20 agent half passes (80 % cap, Page Down scroll),
@@ -173,7 +178,7 @@ Closed by the O-7 agent follow-up (2026-12-20/21, no code changes):
 | [SPEC-0008][s08] | M2 | Done |
 | [SPEC-0009][s09] | M3 | In progress (owner checks pending: AC-20 trackpad half, AC-25, AC-26, AC-27) |
 | [SPEC-0010][s10] | M3 | In progress (owner checks pending) |
-| [SPEC-0011][s11] | M3 | In progress (owner: AC-11 hover, AC-15 owner part, AC-20, AC-21; agent: AC-13, AC-15 agent part) |
+| [SPEC-0011][s11] | M3 | In progress (owner: AC-11 hover, AC-15 owner part, AC-20, AC-21) |
 | [SPEC-0012][s12] | M3 | In progress (owner checks pending: AC-12, AC-15, AC-16, AC-19, AC-20) |
 | [SPEC-0013][s13] | M3 | In progress (owner checks pending) |
 | [SPEC-0014][s14] | M4 | In progress (owner checks pending) |
@@ -209,8 +214,8 @@ Closed by the O-7 agent follow-up (2026-12-20/21, no code changes):
 | FR-11 | Panel opens over full-screen apps and on every Space | P0 | [0002][s02] (In progress) | AC-7 ✓; AC-8 ☐ | Covered — owner checks pending | 0002 AC-8 (second desktop) |
 | FR-12 | Verdict card: word, sentence, "since N min" | P0 | [0010][s10] (In progress); supports: [0012][s12], [0020][s20] | AC-1…AC-10, AC-16 ✓; AC-17 ☐ | Covered — owner checks pending | 0010 AC-17, AC-18 |
 | FR-13 | Why: up to 3 ranked reasons, "temporary" tag, "Nothing heavy" when OK | P0 | [0010][s10], [0007][s07] (In progress) | 0010 AC-7, AC-13 ✓, AC-17 ☐; 0007 AC-13…AC-15 ✓ | Covered — owner checks pending | 0010 AC-17; 0007 AC-24/D13 |
-| FR-14 | Top apps with Memory/CPU switch, top 5 + "Other apps" + "macOS (system)" | P0 | [0011][s11] (In progress); data: [0005][s05] | AC-1…AC-9, AC-12, AC-16, AC-17, AC-18 ✓; AC-11, AC-13 ☐ | Covered — owner checks pending † | 0011 AC-11 (tooltip), AC-20, AC-21; agent AC-13 |
-| FR-15 | Expanding an app shows its processes | P1 | [0011][s11] (In progress); data: [0005][s05] | AC-1, AC-3, AC-14 ✓; AC-15 ☐ | Covered — owner checks pending † | 0011 AC-15 (accuracy: owner part; agent part never run) |
+| FR-14 | Top apps with Memory/CPU switch, top 5 + "Other apps" + "macOS (system)" | P0 | [0011][s11] (In progress); data: [0005][s05] | AC-1…AC-9, AC-12, AC-13, AC-16, AC-17, AC-18 ✓; AC-11 ☐ | Covered — owner checks pending | 0011 AC-11 (tooltip), AC-20, AC-21 |
+| FR-15 | Expanding an app shows its processes | P1 | [0011][s11] (In progress); data: [0005][s05] | AC-1, AC-3, AC-14 ✓; AC-15 ☐ (agent part ✓) | Covered — owner checks pending | 0011 AC-15 (accuracy: owner part) |
 | FR-16 | Storage: stacked bar, "X GB free of Y GB", forecast line | P0 | [0012][s12] (In progress); supports: [0008][s08] (Done), [0010][s10] | AC-1…AC-7, AC-14, AC-17 ✓; AC-12, AC-16 ☐ | Covered — owner checks pending | 0012 AC-12 (light), AC-16 (keyboard on the bundle; dev preview passes), AC-19, AC-20 |
 | FR-17 | Storage lists top space consumers by category | P1 | [0020][s20] (In progress); data: [0018][s18]; supports: [0019][s19] | 0020 AC-1, AC-5…AC-7, AC-11 ✓; AC-12a, AC-13a, AC-15 ☐ | Covered — owner checks pending | 0020 AC-12a, AC-13a/b, AC-15 |
 | FR-18 | Footer: Activity Monitor, Storage settings, settings, quit | P0 | [0009][s09], [0012][s12], [0013][s13] (In progress) | 0009 AC-7 ✓; 0012 AC-7, AC-8 ✓, AC-15 ☐; 0013 AC-9 ✓; 0002 AC-12 ✓ | Covered — owner checks pending | 0012 AC-15 (icon-click path, footer storage link: owner); 0013 owner set |
@@ -260,7 +265,7 @@ Closed by the O-7 agent follow-up (2026-12-20/21, no code changes):
 | --- | --- | --- | --- | --- | --- | --- |
 | NFR-1 | CPU < 1 %, memory < 150 MB with the panel closed | req. | [0004][s04], [0005][s05], [0007][s07], [0009][s09], [0011][s11], [0013][s13], [0014][s14], [0015][s15], [0016][s16], [0018][s18], [0022][s22] (In progress); supports: [0006][s06], [0017][s17] | 0004 AC-7 ✓ (0.007 %, 51.8 MB); 0006 AC-20 ✓ (0.117 %, 52.9 MB); 0009 AC-24 ✓; 0011 AC-19 ✓ (0.178 %, 24 MB); 0005 AC-13 ☐ (debug run ✓); 0013 AC-21, 0016 AC-21, 0015 AC-18 ☐ | Covered — owner checks pending | 0013 AC-21, 0016 AC-21, 0015 AC-18; 0005 AC-13 release run or amendment (item 7) |
 | NFR-2 | No App Nap defeat; utility QoS; WebView not kept awake | req. | [0002][s02], [0004][s04], [0005][s05], [0015][s15], [0018][s18], [0022][s22] (In progress); supports: [0006][s06] | 0004 AC-8 (drift and grep ✓; App Nap column ☐); 0002 AC-15 ✓ | Covered — owner checks pending | 0004 AC-8 (App Nap column) |
-| NFR-3 | Per-process footprint ± 10 % of Activity Monitor; "available" matches Finder | req. | [0004][s04], [0005][s05], [0011][s11], [0018][s18] (In progress); supports: [0006][s06], [0012][s12], [0020][s20] | 0004 AC-4 ✓, AC-5 ☐; 0005 AC-7 ✓, AC-8 ☐; 0011 AC-15 ☐; 0012 AC-12 (agent part) ✓; 0018 AC-14 (agent part) ✓ | Covered — owner checks pending † | accuracy session (item 5 above); agent 0011 AC-15 |
+| NFR-3 | Per-process footprint ± 10 % of Activity Monitor; "available" matches Finder | req. | [0004][s04], [0005][s05], [0011][s11], [0018][s18] (In progress); supports: [0006][s06], [0012][s12], [0020][s20] | 0004 AC-4 ✓, AC-5 ☐; 0005 AC-7 ✓, AC-8 ☐; 0011 AC-15 ☐ (agent part ✓); 0012 AC-12 (agent part) ✓; 0018 AC-14 (agent part) ✓ | Covered — owner checks pending | accuracy session (item 5 above) |
 | NFR-4 | Private: no telemetry, no network except the updater; CSP denies other origins | req. | [0001][s01], [0009][s09], [0013][s13], [0015][s15], [0016][s16], [0018][s18], [0022][s22] (In progress); supports: [0008][s08] (Done), [0012][s12], [0019][s19], [0020][s20] | 0001 AC-8, AC-12 ✓, AC-6, AC-7 ☐ (partly: probe saw CSP blocks; baked CSP and `withGlobalTauri: false` checked with `strings`); 0022 AC-8, AC-9 ✓ | Covered — owner checks pending | 0001 AC-6/7 = 0002 AC-19 Web Inspector |
 | NFR-5 | VoiceOver labels, keyboard, WCAG AA contrast, never colour alone | req. | [0002][s02], [0009][s09] (baseline), [0010][s10], [0011][s11], [0013][s13], [0014][s14], [0015][s15], [0016][s16], [0022][s22], [0023][s23] (In progress); supports: [0006][s06], [0012][s12], [0017][s17], [0020][s20] | 0009 AC-10…AC-14, AC-22 ✓; 0002 AC-14 ✓; 0010 AC-10 ✓ | Covered — owner checks pending | VoiceOver session (item 2), keyboard checks in 0013/0014/0016/0020 |
 | NFR-6 | Bilingual; one shared catalog for Rust and React; CI check | req. | [0001][s01], [0003][s03], [0006][s06], [0009][s09], [0010][s10], [0011][s11], [0013][s13], [0014][s14], [0015][s15], [0016][s16], [0022][s22], [0023][s23] (In progress); supports: [0012][s12], [0017][s17], [0020][s20] | 0003 AC-3, AC-12 ✓; 0006 AC-1, AC-7 ✓; parity test in every UI spec ✓ | Covered — owner checks pending | 0006 owner checks (none about i18n); English on-screen checks in 0013 AC-16, 0014 AC-16 |
@@ -293,8 +298,8 @@ decided by the owner ("pode fazer" to all) and applied:
    [Agent checks still open](#agent-checks-still-open-not-in-the-owner-checklist)):
    five closed or passed, the on-screen remainder of SPEC-0005 AC-13,
    SPEC-0009 AC-20 and SPEC-0012 AC-15/AC-16 moved to the owner checklist;
-   three agent items stay open (SPEC-0011 AC-13, AC-15 agent part; SPEC-0003
-   AC-10 agent part).
+   three agent items stayed open; SPEC-0011 AC-13 and AC-15's agent part
+   passed on 2026-12-21, so only SPEC-0003 AC-10's agent part is left.
 4. **Status bookkeeping.** SPEC-0001 and SPEC-0003 are back to "In progress"
    (open boxes); SPEC-0012's Status and "Created / Done" lines list every
    open AC; SPEC-0011's header lists AC-11's hover as an owner check (as the
