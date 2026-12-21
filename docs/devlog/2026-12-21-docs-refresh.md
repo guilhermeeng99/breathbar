@@ -30,11 +30,11 @@ Docs only, plus one release-script string (below).
   the label example carries the verdict.
 - **Installer troubleshooting row** "not configured yet": the installer on
   `main` is configured, so the advice is now "download the script again".
-- **CHANGELOG**: the rc.1 Install guide entry described the DMG and
-  "Open Anyway" while Unreleased said the opposite; both fold into the 1.0.0
-  notes. One entry now describes the terminal installer (with the why); the
-  Unreleased "Changed" entry is merged into it. Added the release format and
-  signing entry (SPEC-0021, SPEC-0024).
+- **CHANGELOG**: added the release format and signing entry (SPEC-0021,
+  SPEC-0024) under rc.1, where it belongs (it predates the tag). The rc.1
+  Install guide entry keeps its DMG / "Open Anyway" wording, because that is
+  what rc.1 shipped; the terminal-first change (#46, after the tag) stays
+  under Unreleased "Changed". `scripts/release.sh` folds both into 1.0.0.
 - **Contributing**: README and CONTRIBUTING still said "early development
   (M0)"; README.pt-BR had no Contributing section and said the app "will
   have" pt-BR.
@@ -64,6 +64,12 @@ Docs only, plus one release-script string (below).
   metrics-collection icons; health-model runaway unit; ux-spec format port
   and Settings history; requirements priority legend; releasing.md "four
   version files".
+- **Review fixes**: SPEC-0002 (§2, §6, §8) and SPEC-0006 §2 still said the
+  VoiceOver press was planned for M1 / moved to SPEC-0009; now "not in v1.0,
+  roadmap Later, workaround: reopen the app (AC-6)", with history rows. The
+  owner checklist's SPEC-0019 AC-20 line dropped the stale "~1180 pt" and now
+  says the window fits the screen and scrolls. Roadmap SPEC-0023 line lists
+  O-3 as the publish step, not after publishing.
 - **Release script**: `scripts/release/assemble.sh`'s fallback install text
   (used only without `packaging/release-notes-install.md`) still said
   "Open Anyway"; now it points at the one-line installer (SPEC-0021 §3.7
