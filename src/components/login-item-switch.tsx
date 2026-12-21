@@ -5,8 +5,8 @@ import { useT } from "@/lib/i18n-context";
 import { SwitchRow } from "@/settings-window/rows";
 
 /**
- * "Abrir ao iniciar sessão" (FR-60, SPEC-0016 §3.10), shared by the Settings
- * and onboarding windows: a switch row (SPEC-0025 §3.3; put it in a `bb-rows`
+ * "Abrir ao iniciar sessão" (FR-60, SPEC-0016 §3.10), in the Settings
+ * window: a switch row (SPEC-0025 §3.3; put it in a `bb-rows`
  * card) whose subtitle is the hint. Checked only when macOS says the item is
  * enabled; when macOS wants the user's approval, a note and a button to Login
  * Items under the hint.

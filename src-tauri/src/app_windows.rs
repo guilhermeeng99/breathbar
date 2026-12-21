@@ -1,13 +1,14 @@
-//! What the two normal windows share (SPEC-0016 §3.8): the onboarding and
-//! Settings windows each bring a Dock icon, keep the panel from hiding the
-//! app, and take Reopen. Main thread unless noted.
+//! What the normal windows share (SPEC-0013 §3.6–3.7): the Settings window
+//! (the only one since the onboarding window was removed) brings a Dock icon,
+//! keeps the panel from hiding the app, and takes Reopen. Main thread unless
+//! noted.
 
 use std::time::Duration;
 
 use tauri::{AppHandle, Manager, WebviewWindow};
 
-/// Focus order: onboarding first.
-pub const LABELS: [&str; 2] = ["onboarding", "settings"];
+/// The normal windows, in focus order.
+pub const LABELS: [&str; 1] = ["settings"];
 
 /// A window shows itself after this long without its ready signal.
 const READY_FALLBACK: Duration = Duration::from_millis(1500);
@@ -98,16 +99,35 @@ pub fn arm_ready_fallback(app: &AppHandle, label: &'static str) {
 mod tests {
     use super::*;
 
-    /// SPEC-0016 AC-5.
+    /// The Dock stays while another normal window is open, and goes when
+    /// the last one closes.
     #[test]
     fn the_dock_stays_while_another_window_is_open() {
-        let both = ["onboarding", "settings"];
+        let both = ["other", "settings"];
         assert_eq!(policy_after_close(&both, "settings"), Policy::Regular);
-        assert_eq!(policy_after_close(&both, "onboarding"), Policy::Regular);
+        assert_eq!(policy_after_close(&both, "other"), Policy::Regular);
         assert_eq!(
             policy_after_close(&["settings"], "settings"),
             Policy::Accessory
         );
-        assert_eq!(policy_after_close(&[], "onboarding"), Policy::Accessory);
+        assert_eq!(policy_after_close(&[], "settings"), Policy::Accessory);
+    }
+
+    /// The first-launch onboarding window was removed (owner, 2026-12-21):
+    /// Settings is the only normal window.
+    #[test]
+    fn settings_is_the_only_normal_window() {
+        assert_eq!(LABELS, ["settings"]);
+        // Neither its commands nor its capability are left behind.
+        let build = include_str!("../build.rs");
+        for command in ["onboarding_ready", "finish_onboarding"] {
+            assert!(!build.contains(command), "{command}");
+        }
+        for capability in [
+            include_str!("../capabilities/main.json"),
+            include_str!("../capabilities/settings.json"),
+        ] {
+            assert!(!capability.contains("onboarding"));
+        }
     }
 }

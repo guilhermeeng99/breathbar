@@ -106,7 +106,6 @@ function seedMutedView(): SettingsView {
       trayMetric: "memory",
       notificationsEnabled: true,
       mutedApps: [{ key: YES, name: "yes" }],
-      onboarded: false,
       scanDownloads: false,
       scanNodeModules: false,
       autoCheckUpdates: true,

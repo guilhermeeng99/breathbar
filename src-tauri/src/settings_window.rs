@@ -55,9 +55,8 @@ pub fn fitted_height(size: TextSize, work_area: Option<f64>) -> f64 {
     fit(height_for(size), work_area)
 }
 
-/// `wanted` clamped to `work_area` as `fitted_height` does (shared with the
-/// onboarding window).
-pub fn fit(wanted: f64, work_area: Option<f64>) -> f64 {
+/// `wanted` clamped to `work_area`, as `fitted_height` does.
+fn fit(wanted: f64, work_area: Option<f64>) -> f64 {
     match work_area {
         Some(h) if h.is_finite() && h > 0.0 => wanted.min(h - TITLEBAR).max(MIN_HEIGHT),
         _ => wanted,
@@ -134,7 +133,7 @@ fn open_on_main(app: &AppHandle) {
         Ok(w) => w,
         Err(e) => {
             log::error!("settings window: could not be built: {e}");
-            dock::release(app, LABEL, false);
+            dock::release(app, LABEL);
             return;
         }
     };
@@ -143,7 +142,7 @@ fn open_on_main(app: &AppHandle) {
         // SPEC-0015 §3.6: Breathbar is the active app while Settings is focused.
         notify::focus::on_window_event(LABEL, event);
         if let tauri::WindowEvent::Destroyed = event {
-            dock::release(&handle, LABEL, false);
+            dock::release(&handle, LABEL);
             log::info!("settings window: closed");
         }
     });

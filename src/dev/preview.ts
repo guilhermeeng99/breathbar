@@ -6,7 +6,7 @@
  *   http://localhost:1420/?window=settings&mode=c    (a stored display mode, SPEC-0017)
  *   http://localhost:1420/?window=settings&muted=3   (that many muted apps, SPEC-0015)
  *   http://localhost:1420/?window=settings&page=menubar   (the page it opens on, SPEC-0025)
- *   http://localhost:1420/?window=onboarding&login=needsApproval   (SPEC-0016)
+ *   http://localhost:1420/?window=settings&login=needsApproval   (the login item's state, SPEC-0016)
  *   http://localhost:1420/?fixture=snapshot-scan-ready&lang=pt-BR   (SPEC-0020)
  *   http://localhost:1420/?update=ready            (SPEC-0022: ready | installing | error | idle | devBuild …)
  * It seeds the settings store as `get_settings` would (SPEC-0013 §3.9).
@@ -39,7 +39,7 @@ export async function startPreview(root: HTMLElement) {
   const locale: Locale = lang === "en" || lang === "pt-BR" ? lang : pickLocale(navigator.languages);
   const mode = DISPLAY_MODES.find((m) => m === params.get("mode"));
   const muted = Math.min(100, Math.max(0, Number(params.get("muted")) || 0));
-  const label = ["settings", "onboarding"].find((w) => w === params.get("window")) ?? "main";
+  const label = params.get("window") === "settings" ? "settings" : "main";
   const login = params.get("login");
   const update = previewUpdate(params.get("update"));
   const page = params.get("page");

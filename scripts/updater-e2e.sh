@@ -173,7 +173,6 @@ fi
 # 5. Agent mode: a user-owned install dir (never /Applications).
 ditto "$tmp/old/Breathbar.app" "$install/Breathbar.app"
 dr_before="$(codesign -d -r- "$install/Breathbar.app" 2>&1 | sed -n 's/^.*designated => //p')"
-echo '{"version":1,"onboarded":true}' >"$data/settings.json"
 pkg_kb=$(($(stat -f %z "$srv/$asset") / 1024))
 
 launch() { # launch <stdout file> [extra open args]: every data override in the temp folder

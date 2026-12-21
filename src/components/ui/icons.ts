@@ -4,8 +4,7 @@
  * `AppWindow` (rows without a bundle) and `Ellipsis` ("Outros apps") are
  * SPEC-0011's; `EyeOff` (the "places I can't see" row) is SPEC-0019's.
  * SPEC-0025 adds the footer's icon buttons, the Settings sidebar's icons and
- * the onboarding's privacy line (`Lock`), and one glyph per storage category
- * (`Trash2` … `Mail`, the Storage card's rows).
+ * one glyph per storage category (`Trash2` … `Mail`, the Storage card's rows).
  */
 export {
   Activity,
@@ -25,7 +24,6 @@ export {
   HardDrive,
   History,
   Info,
-  Lock,
   Mail,
   Package,
   PanelTop,

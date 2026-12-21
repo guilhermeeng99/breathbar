@@ -9,8 +9,7 @@ type Props = {
 };
 
 /**
- * The language choice (FR-61), in the Settings window and the onboarding
- * (SPEC-0016 §3.9): a row with a segmented control (SPEC-0025 §3.3); put it
+ * The language choice (FR-61), in the Settings window: a row with a segmented control (SPEC-0025 §3.3); put it
  * in a `bb-rows` card. Saving `{ language }` re-renders every window in place
  * through `settings:changed`.
  */

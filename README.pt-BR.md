@@ -177,8 +177,9 @@ Breathbar para Aplicativos, ejete e faça os passos 4 e 5.
 <a id="first-launch"></a>
 ## Primeira abertura
 
-O Breathbar não tem ícone no Dock: procure por ele na **barra de menus**. Na
-primeira vez, uma janela de boas-vindas explica o ícone.
+O Breathbar não tem ícone no Dock: procure por ele na **barra de menus**.
+Clique no ícone para ver o que está deixando o Mac lento; o resto fica em
+**Ajustes**.
 
 Se, em vez disso, o macOS disser que o "Breathbar" não foi aberto e movê-lo
 para o Lixo, ele foi aberto ainda em quarentena: veja a última linha da tabela

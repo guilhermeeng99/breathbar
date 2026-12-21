@@ -249,14 +249,9 @@ Atualizações in M6 (SPEC-0022).
 - Sobre: "Breathbar", "Versão {version}", "Código aberto, licença MIT." and a
   "Ver o código no GitHub" link (SPEC-0016)
 
-## 5. Onboarding (FR-64)
+## 5. Onboarding (removed)
 
-One screen on first launch: the three states with their icons, a sentence each,
-"Abrir ao iniciar sessão" toggle, and a note that Breathbar sends nothing to the
-internet. As built (SPEC-0016): also the language choice (Sistema / Português /
-English, applied at once), then "Começar", which closes the window and opens
-the panel under the menu bar icon. Closing the window in any other way (red
-button, Cmd-W) also counts as seen; it does not come back.
+Removed by owner decision on 2026-12-21 ([SPEC-0026](../specs/SPEC-0026-remove-onboarding.md)): on first launch Breathbar only appears in the menu bar; everything to configure is in Settings.
 
 ## 6. Writing style
 

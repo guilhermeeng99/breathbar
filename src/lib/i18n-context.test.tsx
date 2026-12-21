@@ -37,7 +37,6 @@ describe("LocaleProvider fed by the settings store (SPEC-0013 AC-8)", () => {
       trayMetric: "memory",
       notificationsEnabled: true,
       mutedApps: [],
-      onboarded: false,
       scanDownloads: false,
       scanNodeModules: false,
       autoCheckUpdates: true,

@@ -75,8 +75,8 @@ Merged across specs (one session can tick several boxes) and grouped by
 what you do. Exact steps: [owner checklist](../owner-checklist.md), section
 of each spec.
 
-1. **One Web Inspector session** (debug bundle, panel, Settings,
-   onboarding): SPEC-0001 AC-6, AC-7 · SPEC-0002 AC-19 · SPEC-0009 AC-25 ·
+1. **One Web Inspector session** (debug bundle, panel,
+   Settings): SPEC-0001 AC-6, AC-7 · SPEC-0002 AC-19 · SPEC-0009 AC-25 ·
    SPEC-0015 AC-19.
 2. **One VoiceOver session**: SPEC-0002 AC-13 · SPEC-0006 AC-18 · SPEC-0009
    AC-26 · SPEC-0010 AC-17 · SPEC-0011 AC-20 · SPEC-0012 AC-19 · SPEC-0013
@@ -138,8 +138,7 @@ glyphs and Q6 native tooltip and D6 memory units (SPEC-0006); keep both
 obsolete since SPEC-0017 enabled them (SPEC-0013 AC-24); copy tone and
 primary vs secondary quit (SPEC-0014 AC-19); colour per dimension and the
 mode C label (SPEC-0017 §6); Settings height on laptops (SPEC-0016 AC-19);
-reveal window cap 3 or 1 (SPEC-0020); onboarding mention of the update check
-(SPEC-0022, non-blocking); SPEC-0005 AC-13 release run or amend (item 7).
+reveal window cap 3 or 1 (SPEC-0020); SPEC-0005 AC-13 release run or amend (item 7).
 
 ### Agent checks still open (not in the owner checklist)
 
@@ -203,7 +202,7 @@ Closed by the O-7 agent follow-up (2026-12-20/21, no code changes):
 
 | ID | Requirement | Pri | Spec (status) | Proving ACs | Verdict | Open items |
 | --- | --- | --- | --- | --- | --- | --- |
-| FR-1 | Menu bar–only app; Dock icon only while Settings/onboarding is open | P0 | [0002][s02], [0013][s13], [0016][s16] (all In progress) | 0002 AC-1 ✓; 0013 AC-12, AC-13 ☐; 0016 AC-5 ✓, AC-17 ☐ | Covered — owner checks pending | 0013 AC-12/13, 0016 AC-17 |
+| FR-1 | Menu bar–only app; Dock icon only while Settings is open | P0 | [0002][s02], [0013][s13] (In progress) | 0002 AC-1 ✓; 0013 AC-12, AC-13 ☐ | Covered — owner checks pending | 0013 AC-12/13 (0016 AC-17 dropped with the onboarding, SPEC-0026) |
 | FR-2 | Icon shape and colour per level; template glyph when OK | P0 | [0006][s06], [0007][s07], [0017][s17] (In progress) | 0006 AC-8, AC-9, AC-23 ✓, AC-17 ☐; 0007 AC-12, AC-22 ✓; 0017 AC-5 ✓; 0002 AC-2 ☐ | Covered — owner checks pending | 0006 AC-17, 0002 AC-2, Q2 glyph decision |
 | FR-3 (A, B) | Display modes A (icon only, default) and B (icon + word when not OK) | P0 | [0006][s06], [0013][s13] (In progress) | 0006 AC-10, AC-13 (log part) ✓; 0013 AC-1, AC-7 ✓, AC-14 ☐ | Covered — owner checks pending | 0013 AC-14 |
 | FR-3 (C, D) | Display modes C (icon + one number) and D (compact text) | P1 | [0017][s17] (In progress) | AC-1…AC-8, AC-11 ✓; AC-9, AC-10 (agent parts ✓, on-screen owner parts ☐), AC-12 ☐ | Covered — owner checks pending | 0017 AC-9 (on screen), AC-10 (click), AC-12, §6 decisions |
@@ -259,7 +258,7 @@ Closed by the O-7 agent follow-up (2026-12-20/21, no code changes):
 | FR-61 | Language: system, pt-BR, English | P0 | [0009][s09], [0013][s13], [0016][s16] (In progress); supports: [0010][s10] | 0009 —; 0013 AC-1, AC-2, AC-7 ✓, AC-16 ☐; 0016 AC-15 ☐ | Covered — owner checks pending | 0013 AC-16, 0016 AC-15 |
 | FR-62 | Text size: Normal / Large / Extra large | P0 | [0009][s09], [0013][s13] (In progress); supports: [0010][s10], [0012][s12], [0020][s20] | 0009 AC-15 ✓; 0011 AC-18 ✓; 0012 AC-17 ✓; 0013 AC-15 ☐ | Covered — owner checks pending | 0013 AC-15, 0016 AC-19 |
 | FR-63 | Theme follows the system (light/dark) | P0 | [0009][s09], [0013][s13] (In progress); supports: [0012][s12] | 0009 AC-14, AC-23 ✓, AC-27 ☐ | Covered — owner checks pending | 0009 AC-27, appearance session |
-| FR-64 | First-run onboarding explaining the three states | P1 | [0016][s16] (In progress) | AC-8, AC-11 ✓; AC-12…AC-14, AC-19, AC-23 ☐ | Covered — owner checks pending | 0016 AC-12…AC-19, AC-23 (shown and done on 2026-12-20, steps not followed exactly) |
+| FR-64 | ~~First-run onboarding explaining the three states~~ | — | [0026][s26] (Done) | — | Removed (owner decision 2026-12-21) | — |
 | FR-65 | Automatic updates: minisign, background download, "restart to update" | P1 | [0022][s22], [0021][s21] (In progress) | 0022 AC-1…AC-15 ✓, AC-16 ⏭; 0021 AC-8, AC-10, AC-11, AC-12 ✓, AC-13 ⏭ | **Covered — after publishing only** | none before publishing; ⏭ 0021 AC-13 (O-3), 0022 AC-16 (O-5b) |
 | FR-66 | Reopening the app opens the panel (notch fallback) | P0 | [0002][s02], [0013][s13], [0016][s16], [0017][s17] (In progress) | 0002 AC-6, AC-11 ☐ (reopen via `open` seen); 0013 AC-17 ☐; 0016 AC-17 ☐; 0017 AC-12 ☐ (notch fallback wording); 0010 AC-16 ✓ | Covered — owner checks pending | 0002 AC-6, AC-11; 0013 AC-17; 0016 AC-17 |
 
@@ -341,6 +340,7 @@ None of these is implemented; SPEC-0020 states it is **not** FR-34.
 [s14]: ../specs/SPEC-0014-quit-and-force-quit.md
 [s15]: ../specs/SPEC-0015-notifications.md
 [s16]: ../specs/SPEC-0016-launch-at-login-and-onboarding.md
+[s26]: ../specs/SPEC-0026-remove-onboarding.md
 [s17]: ../specs/SPEC-0017-display-modes-c-and-d.md
 [s18]: ../specs/SPEC-0018-category-scanner.md
 [s19]: ../specs/SPEC-0019-full-disk-access.md

@@ -3,7 +3,10 @@
 //!
 //! `{ "version": 1, "language": "system", "textSize": "normal", "displayMode": "a",
 //!   "trayMetric": "memory", "notificationsEnabled": true, "mutedApps": [],
-//!   "onboarded": false, "scanDownloads": false, "scanNodeModules": false }`
+//!   "scanDownloads": false, "scanNodeModules": false, "autoCheckUpdates": true }`
+//!
+//! Fields this build no longer knows (such as the removed `onboarded`) are
+//! ignored on load and dropped on the next save.
 
 use std::fmt;
 use std::fs;
@@ -66,7 +69,6 @@ struct OnDisk<'a> {
     tray_metric: TrayMetric,
     notifications_enabled: bool,
     muted_apps: &'a [MutedApp],
-    onboarded: bool,
     scan_downloads: bool,
     scan_node_modules: bool,
     auto_check_updates: bool,
@@ -82,7 +84,6 @@ pub fn to_json(s: &Settings) -> String {
         tray_metric: s.tray_metric,
         notifications_enabled: s.notifications_enabled,
         muted_apps: &s.muted_apps,
-        onboarded: s.onboarded,
         scan_downloads: s.scan_downloads,
         scan_node_modules: s.scan_node_modules,
         auto_check_updates: s.auto_check_updates,

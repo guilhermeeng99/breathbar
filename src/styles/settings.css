@@ -1,42 +1,17 @@
 /*
- * The Settings and onboarding windows (SPEC-0013 §3.8, §3.10; SPEC-0016
- * §3.9): opaque, normal windows. Settings is a sidebar and pages (SPEC-0025
+ * The Settings window (SPEC-0013 §3.8, §3.10): an opaque, normal window. Settings is a sidebar and pages (SPEC-0025
  * §3.3). Colours only through tokens.css; sizes in rem so they follow the
  * text size. Rows, switches and segmented controls are panel.css's.
  */
 :root[data-window="settings"],
-:root[data-window="settings"] body,
-:root[data-window="onboarding"],
-:root[data-window="onboarding"] body {
+:root[data-window="settings"] body {
   height: 100%;
   background: var(--bb-card);
   color: var(--bb-fg);
 }
 
-:root[data-window="settings"] #root,
-:root[data-window="onboarding"] #root {
+:root[data-window="settings"] #root {
   height: 100%;
-}
-
-/* Onboarding: the scroll container and its content column. */
-.settings-scroll {
-  box-sizing: border-box;
-  height: 100%;
-  overflow-y: auto;
-}
-
-.settings-content {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  padding: 1rem 1.25rem;
-}
-
-/* Muted notes (onboarding). */
-.settings-note {
-  margin: 0;
-  font-size: 0.875rem;
-  color: var(--bb-muted);
 }
 
 .settings-alert {

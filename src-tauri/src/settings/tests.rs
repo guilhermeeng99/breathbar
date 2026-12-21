@@ -1,4 +1,5 @@
-//! SPEC-0013 AC-1–AC-4; SPEC-0017 AC-7; SPEC-0019 AC-9; SPEC-0016 AC-4. SPEC-0015 AC-8 is in `tests_notify.rs`.
+//! SPEC-0013 AC-1–AC-4; SPEC-0017 AC-7; SPEC-0019 AC-9; the removed
+//! `onboarded` field. SPEC-0015 AC-8 is in `tests_notify.rs`.
 
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
@@ -9,7 +10,7 @@ use super::file::{self, BAD_FILE_NAME, FILE_NAME, SettingsFileError, from_json, 
 use super::*;
 
 /// SPEC-0013 AC-1's full golden (SPEC-0022 §3.6/AC-7: merged after SPEC-0019).
-const DEFAULT_JSON: &str = r#"{"version":1,"language":"system","textSize":"normal","displayMode":"a","trayMetric":"memory","notificationsEnabled":true,"mutedApps":[],"onboarded":false,"scanDownloads":false,"scanNodeModules":false,"autoCheckUpdates":true}"#;
+const DEFAULT_JSON: &str = r#"{"version":1,"language":"system","textSize":"normal","displayMode":"a","trayMetric":"memory","notificationsEnabled":true,"mutedApps":[],"scanDownloads":false,"scanNodeModules":false,"autoCheckUpdates":true}"#;
 
 fn temp_dir(name: &str) -> PathBuf {
     let dir = std::env::temp_dir().join(format!("bb-settings-{name}-{}", std::process::id()));
@@ -51,7 +52,6 @@ fn round_trip_and_lenient_fields() {
             key: "exe:/usr/bin/yes".into(),
             name: "yes".into(),
         }],
-        onboarded: true,
         scan_downloads: true,
         scan_node_modules: false,
         auto_check_updates: false,
@@ -59,7 +59,7 @@ fn round_trip_and_lenient_fields() {
     assert_eq!(from_json(&to_json(&s)), Ok(s.clone()));
     assert_eq!(
         to_json(&s),
-        r#"{"version":1,"language":"en","textSize":"xlarge","displayMode":"b","trayMetric":"cpu","notificationsEnabled":false,"mutedApps":[{"key":"exe:/usr/bin/yes","name":"yes"}],"onboarded":true,"scanDownloads":true,"scanNodeModules":false,"autoCheckUpdates":false}"#
+        r#"{"version":1,"language":"en","textSize":"xlarge","displayMode":"b","trayMetric":"cpu","notificationsEnabled":false,"mutedApps":[{"key":"exe:/usr/bin/yes","name":"yes"}],"scanDownloads":true,"scanNodeModules":false,"autoCheckUpdates":false}"#
     );
     assert_eq!(from_json(r#"{"version":1}"#), Ok(Settings::default()));
     let with_unknown = r#"{"version":1,"language":"pt-BR","theme":"dark"}"#;
@@ -197,7 +197,7 @@ fn set_saves_only_real_changes() {
     assert!(matches!(state.update(large), Ok(Update::Changed { view, .. }) if view.revision == 2));
     assert_eq!(
         fs::read_to_string(&path).unwrap(),
-        r#"{"version":1,"language":"system","textSize":"large","displayMode":"b","trayMetric":"memory","notificationsEnabled":true,"mutedApps":[],"onboarded":false,"scanDownloads":false,"scanNodeModules":false,"autoCheckUpdates":true}"#
+        r#"{"version":1,"language":"system","textSize":"large","displayMode":"b","trayMetric":"memory","notificationsEnabled":true,"mutedApps":[],"scanDownloads":false,"scanNodeModules":false,"autoCheckUpdates":true}"#
     );
 
     // Language → locale.
@@ -256,7 +256,7 @@ fn view_serialises_for_the_frontend() {
     };
     assert_eq!(
         serde_json::to_string(&view).unwrap(),
-        r#"{"settings":{"language":"system","textSize":"normal","displayMode":"a","trayMetric":"memory","notificationsEnabled":true,"mutedApps":[],"onboarded":false,"scanDownloads":false,"scanNodeModules":false,"autoCheckUpdates":true},"locale":"pt-BR","revision":3}"#
+        r#"{"settings":{"language":"system","textSize":"normal","displayMode":"a","trayMetric":"memory","notificationsEnabled":true,"mutedApps":[],"scanDownloads":false,"scanNodeModules":false,"autoCheckUpdates":true},"locale":"pt-BR","revision":3}"#
     );
 }
 
@@ -319,15 +319,15 @@ fn a_metric_patch_keeps_the_mode() {
 // --- SPEC-0019 AC-9 ---
 
 #[test]
-fn storage_opt_ins_default_off_and_follow_onboarded() {
+fn storage_opt_ins_default_off_and_follow_muted_apps() {
     let d = Settings::default();
     assert!(!d.scan_downloads && !d.scan_node_modules);
     assert_eq!(from_json(r#"{"version":1}"#), Ok(d.clone()));
     // Canonical order (SPEC-0019 §3.7): scanDownloads right after
-    // SPEC-0016's `onboarded`, then scanNodeModules (SPEC-0022's field follows).
+    // SPEC-0015's `mutedApps`, then scanNodeModules (SPEC-0022's field follows).
     let json = to_json(&d);
     assert!(
-        json.contains(r#""onboarded":false,"scanDownloads":false,"scanNodeModules":false,"#),
+        json.contains(r#""mutedApps":[],"scanDownloads":false,"scanNodeModules":false,"#),
         "{json}"
     );
     let file = from_json(r#"{"version":1,"scanDownloads":true,"scanNodeModules":true}"#).unwrap();
@@ -362,63 +362,55 @@ fn storage_opt_in_patches_change_only_their_field() {
 #[path = "tests_notify.rs"]
 mod notify;
 
-// --- SPEC-0016 AC-4 ---
+// --- The removed `onboarded` field (owner, 2026-12-21) ---
 
+/// A v1 file written while the onboarding existed still loads: `onboarded`
+/// is ignored, every other field kept, and the next save drops it.
 #[test]
-fn onboarded_defaults_false_and_follows_muted_apps() {
-    assert!(!Settings::default().onboarded);
-    // Canonical order: `onboarded` after SPEC-0015's `mutedApps`, before
-    // SPEC-0019's storage opt-ins (SPEC-0019 §3.7).
-    assert!(
-        to_json(&Settings::default())
-            .contains(r#""mutedApps":[],"onboarded":false,"scanDownloads""#)
-    );
-    // Every M3 file has no `onboarded`: it loads as false (onboarding shows once).
-    let m3 = from_json(r#"{"version":1,"language":"en","displayMode":"b"}"#).unwrap();
-    assert!(!m3.onboarded);
-    assert!(
-        from_json(r#"{"version":1,"onboarded":true}"#)
-            .unwrap()
-            .onboarded
-    );
-}
-
-#[test]
-fn no_patch_can_set_onboarded() {
-    assert!(patch(r#"{"onboarded":true}"#).is_err());
-    // A patch keeps the flag as it is.
-    let seen = Settings {
-        onboarded: true,
-        ..Settings::default()
+fn old_file_with_onboarded_loads_and_is_rewritten_without_it() {
+    let old = r#"{"version":1,"language":"en","textSize":"large","displayMode":"b","trayMetric":"cpu","notificationsEnabled":false,"mutedApps":[{"key":"exe:/usr/bin/yes","name":"yes"}],"onboarded":true,"scanDownloads":true,"scanNodeModules":true,"autoCheckUpdates":false}"#;
+    let expected = Settings {
+        language: LanguagePref::En,
+        text_size: TextSize::Large,
+        display_mode: DisplayMode::B,
+        tray_metric: TrayMetric::Cpu,
+        notifications_enabled: false,
+        muted_apps: vec![MutedApp {
+            key: "exe:/usr/bin/yes".into(),
+            name: "yes".into(),
+        }],
+        scan_downloads: true,
+        scan_node_modules: true,
+        auto_check_updates: false,
     };
-    assert!(
-        seen.merged(patch(r#"{"language":"en"}"#).unwrap())
-            .onboarded
-    );
-}
+    assert_eq!(from_json(old), Ok(expected.clone()));
 
-#[test]
-fn mark_onboarded_saves_once() {
-    let dir = temp_dir("onboarded");
+    // Through the real file and apply chain: the next accepted change saves
+    // the file without `onboarded`, still version 1.
+    let dir = temp_dir("old-onboarded");
     let path = dir.join(FILE_NAME);
-    let state = SettingsState::new(Settings::default(), Some(path.clone()), Locale::En);
-    let Ok(Update::Changed { view, .. }) = state.apply(super::apply::onboarded) else {
+    fs::write(&path, old).unwrap();
+    let (loaded, saved_path) = file::open(Some(path.clone()));
+    assert_eq!(loaded, expected);
+    assert_eq!(names(&dir), vec![FILE_NAME.to_string()], "not moved aside");
+    let state = SettingsState::new(loaded, saved_path, Locale::En);
+    let Ok(Update::Changed { view, .. }) = state.update(patch(r#"{"textSize":"normal"}"#).unwrap())
+    else {
         panic!("expected a change");
     };
-    assert!(view.settings.onboarded);
-    assert_eq!(view.revision, 1);
-    assert!(
-        fs::read_to_string(&path)
-            .unwrap()
-            .contains(r#""onboarded":true,"#)
+    let written = fs::read_to_string(&path).unwrap();
+    assert!(!written.contains("onboarded"), "{written}");
+    assert!(written.starts_with(r#"{"version":1,"#), "{written}");
+    assert_eq!(
+        from_json(&written),
+        Ok(Settings {
+            text_size: TextSize::Normal,
+            ..expected
+        })
     );
-    // The second call: same value, no save, no revision bump (so no emit).
-    fs::remove_file(&path).unwrap();
-    assert!(matches!(
-        state.apply(super::apply::onboarded),
-        Ok(Update::Unchanged(v)) if v.revision == 1
-    ));
-    assert!(!path.exists());
+    assert_eq!(view.settings.text_size, TextSize::Normal);
+    // Not a field any more: a patch naming it is still rejected.
+    assert!(patch(r#"{"onboarded":true}"#).is_err());
     fs::remove_dir_all(&dir).unwrap();
 }
 

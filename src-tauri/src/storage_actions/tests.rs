@@ -160,13 +160,12 @@ fn reveal_signature_has_no_path_argument() {
 }
 
 /// AC-4: both commands are in the app manifest and the panel capability,
-/// not in the Settings or onboarding windows'.
+/// not in the Settings window's.
 #[test]
 fn acl_lists_commands() {
     let build = include_str!("../../build.rs");
     let main = include_str!("../../capabilities/main.json");
     let settings = include_str!("../../capabilities/settings.json");
-    let onboarding = include_str!("../../capabilities/onboarding.json");
     for (command, permission) in [
         ("reveal_in_finder", "allow-reveal-in-finder"),
         ("rescan_storage", "allow-rescan-storage"),
@@ -174,6 +173,5 @@ fn acl_lists_commands() {
         assert!(build.contains(&format!("\"{command}\"")), "{command}");
         assert!(main.contains(&format!("\"{permission}\"")), "{permission}");
         assert!(!settings.contains(permission), "{permission}");
-        assert!(!onboarding.contains(permission), "{permission}");
     }
 }

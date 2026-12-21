@@ -11,7 +11,6 @@ mod i18n;
 mod icons;
 mod login_item;
 mod notify;
-mod onboarding;
 mod panel;
 mod panel_dto;
 mod panel_feed;
@@ -140,8 +139,6 @@ pub fn run() {
             commands::open_login_items_settings,
             commands::get_app_info,
             system_links::open_project_page,
-            commands::onboarding_ready,
-            commands::finish_onboarding,
             storage_actions::reveal_in_finder,
             storage_actions::rescan_storage,
             updater::get_update_status,
@@ -165,7 +162,6 @@ pub fn run() {
                 login_service,
                 forced_unavailable,
             ));
-            app.manage(onboarding::OnboardingState::default());
             // Order (SPEC-0006 §3.7, SPEC-0013 §3.4): system locale and
             // overrides, settings, managed state, panel, tray, then the
             // sampler last, so everything it and `tray::render` touch exists.
@@ -239,9 +235,6 @@ pub fn run() {
             privacy::refresh(app.handle(), privacy::Trigger::Launch);
             // SPEC-0022 §3.3: `Unavailable` starts no thread and no timer.
             updater::start(app.handle(), availability)?;
-            // SPEC-0016 §3.8: last, once the tray and the panel exist.
-            // `settings` moved into the managed state (not `Copy` since SPEC-0015).
-            onboarding::open_if_first_launch(app.handle(), &settings::apply::get(app.handle()).settings);
             Ok(())
         });
 
@@ -253,8 +246,7 @@ pub fn run() {
     app.run(|handle, event| {
         if let tauri::RunEvent::Reopen { .. } = event {
             // Finder, Spotlight or the Dock icon opened the app again (FR-66).
-            // With onboarding or Settings open, that window comes forward
-            // (SPEC-0013 §3.7, SPEC-0016 §3.8).
+            // With Settings open, that window comes forward (SPEC-0013 §3.7).
             if !app_windows::focus_first_open(handle) {
                 panel::reopen(handle);
             }

@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 import buildRs from "../../src-tauri/build.rs?raw";
 import main from "../../src-tauri/capabilities/main.json";
-import onboarding from "../../src-tauri/capabilities/onboarding.json";
 import settings from "../../src-tauri/capabilities/settings.json";
 
 /**
  * SPEC-0013 AC-11 and SPEC-0016 AC-10: capability invariants, valid
- * whatever later specs add.
+ * whatever later specs add. The onboarding window and its capability were
+ * removed (owner decision 2026-12-21).
  * Coexists with SPEC-0012's `system_links::tests::acl_lists_commands`.
  */
 type Capability = { windows: string[]; permissions: string[] };
@@ -14,18 +14,15 @@ type Capability = { windows: string[]; permissions: string[] };
 const files: Record<string, Capability> = {
   "main.json": main,
   "settings.json": settings,
-  "onboarding.json": onboarding,
 };
 
-/** SPEC-0016 §3.5: the seven new commands. */
+/** SPEC-0016 §3.5: its commands that remain (the onboarding ones were removed). */
 const SPEC_0016 = [
   "allow-get-login-item",
   "allow-set-login-item",
   "allow-open-login-items-settings",
   "allow-get-app-info",
   "allow-open-project-page",
-  "allow-onboarding-ready",
-  "allow-finish-onboarding",
 ];
 
 /** The commands in build.rs's `AppManifest::new().commands(&[...])`. */
@@ -67,25 +64,13 @@ describe("capabilities (AC-11)", () => {
     expect(settings.permissions).toHaveLength(17);
   });
 
-  it("onboarding.json: the onboarding window and exactly its permissions (SPEC-0016)", () => {
-    expect(onboarding.windows).toEqual(["onboarding"]);
-    expect(new Set(onboarding.permissions)).toEqual(
-      new Set([
-        "core:event:allow-listen",
-        "core:event:allow-unlisten",
-        "allow-get-settings",
-        "allow-set-settings",
-        "allow-get-login-item",
-        "allow-set-login-item",
-        "allow-open-login-items-settings",
-        "allow-onboarding-ready",
-        "allow-finish-onboarding",
-        "allow-quit-breathbar",
-        // SPEC-0015 §3.10: the plugin's init script.
-        "notification:allow-is-permission-granted",
-      ]),
-    );
-    expect(onboarding.permissions).toHaveLength(11);
+  it("only the main and settings capabilities exist (onboarding removed 2026-12-21)", () => {
+    const names = Object.keys(import.meta.glob("../../src-tauri/capabilities/*.json")).map((f) => f.split("/").pop());
+    expect(names.sort()).toEqual(["main.json", "settings.json"]);
+  });
+
+  it("build.rs lists no onboarding command (removed 2026-12-21)", () => {
+    expect(manifestCommands().filter((c) => c.includes("onboarding"))).toEqual([]);
   });
 
   it("main.json grants the mute command (SPEC-0015 §3.10)", () => {
@@ -115,7 +100,6 @@ describe("capabilities (AC-11)", () => {
     expect(has(main, "allow-check-for-updates")).toBe(false);
     for (const p of ["allow-get-update-status", "allow-check-for-updates", "allow-apply-update"]) {
       expect(has(settings, p), p).toBe(true);
-      expect(has(onboarding, p), p).toBe(false);
     }
   });
 
