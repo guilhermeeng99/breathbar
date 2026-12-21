@@ -6,6 +6,8 @@ All notable user-facing changes. Format based on
 
 ## [Unreleased]
 
+## [1.0.0-rc.1] - 2026-12-21
+
 ### Changed
 - New look (SPEC-0025): the panel's sections are rounded cards, with the main
   number large and less text around it; memory and processor have their own
@@ -25,8 +27,6 @@ All notable user-facing changes. Format based on
   `xattr -dr com.apple.quarantine /Applications/Breathbar.app` before the first
   open. Never turn off Gatekeeper. Updates are unchanged: they install with no
   prompt.
-
-## [0.1.0-rc.1] - 2026-12-20
 
 ### Added
 - Releases (SPEC-0021, SPEC-0024): each version is published on GitHub
