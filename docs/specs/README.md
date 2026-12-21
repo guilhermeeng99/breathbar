@@ -6,9 +6,9 @@ milestone are listed in the [roadmap](../roadmap.md).
 
 | Spec | Title | Milestone | Status |
 | --- | --- | --- | --- |
-| [SPEC-0001](SPEC-0001-project-scaffold.md) | Project scaffold | M0 | Done |
+| [SPEC-0001](SPEC-0001-project-scaffold.md) | Project scaffold | M0 | In progress (owner checks pending: AC-6, AC-7; reopened, was Done) |
 | [SPEC-0002](SPEC-0002-menu-bar-and-panel.md) | Menu bar item and panel window | M0 | In progress (owner checks pending) |
-| [SPEC-0003](SPEC-0003-continuous-integration.md) | Continuous integration and branch rules | M0 | Done |
+| [SPEC-0003](SPEC-0003-continuous-integration.md) | Continuous integration and branch rules | M0 | In progress (owner checks pending: AC-10; reopened, was Done) |
 | [SPEC-0004](SPEC-0004-sampler-and-collectors.md) | Sampler and collectors | M1 | In progress (owner checks pending) |
 | [SPEC-0005](SPEC-0005-process-snapshot.md) | Process snapshot | M1 | In progress (owner checks pending) |
 | [SPEC-0006](SPEC-0006-tray-rendering-and-i18n.md) | Tray rendering and shared i18n | M1 | In progress (owner checks pending) |
@@ -26,7 +26,7 @@ milestone are listed in the [roadmap](../roadmap.md).
 | [SPEC-0018](SPEC-0018-category-scanner.md) | Category scanner | M5 | In progress (owner checks pending) |
 | [SPEC-0019](SPEC-0019-full-disk-access.md) | Full Disk Access flow | M5 | In progress (owner checks pending) |
 | [SPEC-0020](SPEC-0020-storage-section-v2.md) | Storage section v2 | M5 | In progress (owner checks pending) |
-| [SPEC-0021](SPEC-0021-release-workflow.md) | Release workflow | M6 | In progress (owner step pending) |
-| [SPEC-0022](SPEC-0022-updater.md) | In-app updater | M6 | In progress (owner checks pending) |
-| [SPEC-0023](SPEC-0023-install-guide.md) | Install guide | M6 | In progress (owner step pending) |
+| [SPEC-0021](SPEC-0021-release-workflow.md) | Release workflow | M6 | In progress (pre-publish ACs pass; only AC-13, after publishing) |
+| [SPEC-0022](SPEC-0022-updater.md) | In-app updater | M6 | In progress (pre-publish ACs pass; only AC-16, after publishing) |
+| [SPEC-0023](SPEC-0023-install-guide.md) | Install guide | M6 | In progress (pre-publish owner steps pending: AC-3, AC-10, AC-17; after publishing: AC-11, AC-12, AC-13, AC-15 owner part) |
 | [SPEC-0024](SPEC-0024-self-signed-identity.md) | Self-signed code-signing identity | M4 | Done |

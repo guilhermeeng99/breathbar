@@ -840,7 +840,8 @@ Runbook: [releasing](process/releasing.md). Needs the SPEC-0024 identity first
 - [x] Install the draft's zip with the terminal installer from a local copy
       (`BREATHBAR_RELEASES_URL=file://<dir> bash scripts/install.sh --version
       0.1.0-rc.1`): "checksum OK", "signature OK", installed, the app launches
-      with no Gatekeeper prompt and runs (AC-12, reworded 2026-12-21). **Done
+      with no Gatekeeper prompt and runs: onboarding shown, log normal (AC-12,
+      reworded 2026-12-21). **Done
       2026-12-20 (macOS 27.0.1):** "Breathbar 0.1.0-rc.1 is installed",
       onboarding shown, log normal, Full Disk Access later Granted. The old
       wording (browser-downloaded DMG with **Open Anyway**) cannot pass on

@@ -746,6 +746,9 @@ bundle on this Mac, driven by the agent (screen automation and the log at
       scroll is **Owner**, see §7.)*
 - [x] AC-21: Home view: scroll down, press Esc, reopen: the panel opens at the
       top. The first frame shows no jump (screenshot right after the click).
+      *(Verified 2026-12-20 through the Reopen path (`open <bundle>`, the same
+      `panel::show` the click calls) instead of a status-item click, as AC-20's
+      agent half; see §7.)*
 - [x] AC-22: Keyboard only: after opening, Tab visits every interactive element
       top to bottom with a visible focus ring, and Esc closes.
 - [x] AC-23: Browser preview (`bun run dev`, Browser pane): screenshots of
@@ -900,3 +903,4 @@ appearance, storage Critical so the real verdict is Critical).
 | 2026-12-20 | Changed by SPEC-0014 | §3.1: `build` gains a last argument `quit: &QuitInputs` (tracker phases and the deny context), passed to `apps::build`; `get_snapshot` and the visible `health:update` path build it outside the `AppState` lock, never while hidden or in fixture mode. §3.10: `Button` gains `variant: "danger"` (`--bb-chip-critical-bg`/`-fg`, 1 px `--bb-fg` border under more contrast), a dimmed `:disabled` look, and takes `ref` (React 19 `ComponentPropsWithRef`). `panel-store.resetView()` also resets `quit-store` | Quit and force quit (SPEC-0014 §3.2, §3.7) |
 | 2026-12-20 | Changed by SPEC-0022 | §3.8 gains the update slot above the links (`footer-update.tsx`, `update.*` keys owned by SPEC-0022); `PanelFooter` mounts `useUpdateFeed` | In-app updater (SPEC-0022 §3.7) |
 | 2026-12-20 | O-7 follow-up: AC-20 and AC-21 re-run with SPEC-0010/0011/0012/0020's sections on an own debug bundle in fixture mode (`snapshot-critical-long.json`). AC-20: 80 % cap (786 of 982 pt), Page Down after open, fixed footer and fixed top edge pass; the trackpad half is moved to the owner (a synthetic wheel event cannot be routed without moving the owner's cursor). AC-21 passes (opens at the top on the first captured frame, no frame change after the show animation). Status header lists AC-20's trackpad half as an owner check | Requirements sweep O-7 (`docs/process/requirements-sweep-v1.0.md`) |
+| 2026-12-21 | AC-21 box notes that it was verified through the Reopen path (`open <bundle>` → `panel::show`) instead of a status-item click | Review finding: the box was ticked without saying the click was substituted |

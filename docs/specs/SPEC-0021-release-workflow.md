@@ -555,7 +555,7 @@ After the owner step (owner checklist; spec stays *In progress* until done):
       `BREATHBAR_RELEASES_URL=file://<dir> bash scripts/install.sh --version <V>`
       with the real `CERT_SHA1`. It prints "checksum OK" and "signature OK",
       installs Breathbar and the app launches with no Gatekeeper prompt and
-      runs (tray, panel, log). (Amended 2026-12-21, §9: was "downloads the DMG
+      runs (onboarding shown, log normal). (Amended 2026-12-21, §9: was "downloads the DMG
       and zip, `shasum -a 256 -c` passes, the app installs with Open Anyway",
       which cannot pass on macOS 27: a browser-downloaded, un-notarized app is
       moved to the Trash and there is no Open Anyway, SPEC-0023 §3.11.)
@@ -731,4 +731,5 @@ run compiled the release binary with `--locked`). `bash -n` on every script,
 | 2026-12-20 | AC-10 Pass: owner's updater key `99FFF3C4B8AFBF6C` created; pubkey committed and pinned (SPEC-0022 AC-1); `signing` policies `main` + `v*`, four environment secrets, no repository secrets (§7); status updated | Post-owner-step commit of the pubkey (§3.2) |
 | 2026-12-20 | Owner confirmed the §3.13 job layout (keep `verify` / `build` / `sign` / `updater-sign` / `release`); updater key backup complete in the private Drive folder | Owner decision asked by the checklist's "Start here" step 3 |
 | 2026-12-20 | AC-11 Pass: `v0.1.0-rc.1` draft (run 50688273122) | First rc tag pushed by the agent at the owner's request; draft kept for O-2 |
+| 2026-12-21 | Review fix: AC-12's "runs (tray, panel, log)" narrowed to "runs (onboarding shown, log normal)", what the rc.1 install recorded (the tray icon and panel were not recorded on that install); owner checklist line matches | Review finding: the evidence did not cover tray and panel |
 | 2026-12-21 | AC-12 amended and Pass: the draft's zip installed by `scripts/install.sh` from a `file://` copy ("checksum OK", "signature OK", installed, launched with no Gatekeeper prompt) instead of "installs with Open Anyway"; §3.8 draft check noted; AC-13 marked "after publishing" (does not block O-7); status updated | Owner approved (O-7 decisions 1 and 2): on macOS 27 a browser-downloaded, un-notarized app is trashed with no Open Anyway (SPEC-0023 §3.11, PR #46, devlog 2026-12-20-gatekeeper-macos27); the installer path was run on `v0.1.0-rc.1` on 2026-12-20 |

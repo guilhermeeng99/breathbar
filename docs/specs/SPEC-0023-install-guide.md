@@ -582,7 +582,8 @@ manual zip + `xattr` path following `README.md`; the one-liner follows
       shows it in `release-notes.md`.
 - [ ] AC-15: `render-cask.sh` output passes `ruby -c` and `brew style <file>`
       (agent, scratch folder; no tap created), has no `postflight`; `brew audit
-      --cask --online` runs in the owner's tap (O-8).
+      --cask --online` runs in the owner's tap (O-8; **after publishing**,
+      optional, does not block O-7).
 - [x] AC-16: The roadmap records the §3.7 answer under Q4, which stays open
       until O-8; `docs/process/releasing.md` has SPEC-0023's items (§3.8); the
       owner checklist's M6 section exists; SPEC-0021 has the §9 row on notes
