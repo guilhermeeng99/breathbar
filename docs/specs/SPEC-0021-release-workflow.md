@@ -105,14 +105,17 @@ and with scratch runs of `tauri signer` 2.13.1 and `cargo update`.
 | Commit the pubkey the owner's run wrote into `tauri.conf.json` | agent |
 | Add the `v*` tag rule to the `signing` environment and upload the two updater secrets (same run's flag, or the printed `gh` commands) | **owner** (widens who gets secrets) |
 | Bump: `scripts/release.sh X.Y.Z` on a branch, PR, merge | agent or owner |
-| `scripts/release.sh --tag X.Y.Z` (creates and pushes the tag) | **owner** |
+| `scripts/release.sh --tag X.Y.Z` (creates and pushes the tag) | **agent** (owner decision, 2026-12-21; the owner can too) |
 | Check the draft (§3.8 list), download, install; then delete or keep the draft (before v1.0.0) or **Publish** (v1.0.0 and later) | **owner** |
 
-The agent **never** pushes a `v*` tag, publishes or edits a published release,
-uploads or reads a secret, or runs the owner modes except under the dry-run
-guards of §3.4 and §3.5. This rule is enforced by this section and AGENTS.md,
-not by GitHub: the owner's admin `gh` account is also in the keyring on the
-agent's Mac (§3.10).
+The agent pushes `v*` tags with `scripts/release.sh --tag` (owner decision,
+2026-12-21), using the owner's admin account and, since it has no terminal for
+the prompt, `BREATHBAR_RELEASE_CONFIRM=vX.Y.Z` naming the same tag (§3.4). The
+agent **never** publishes or edits a published release, uploads or reads a
+secret, or runs the other owner modes except under the dry-run guards of §3.4
+and §3.5. This rule is enforced by this section and AGENTS.md, not by GitHub:
+the owner's admin `gh` account is also in the keyring on the agent's Mac
+(§3.10).
 
 ### 3.3 Version sync: `scripts/release/check-version-sync.sh [--tag vX.Y.Z]`
 
@@ -163,7 +166,9 @@ CI builds a signed draft release; nothing is published"), asks
 `Push tag vX.Y.Z? [y/N]`, then `git tag -a vX.Y.Z -m "Breathbar X.Y.Z"` and
 `git push origin vX.Y.Z`. Guards, as SPEC-0024 §3.4: with
 `BREATHBAR_RELEASE_DRY_RUN=1` it stops after the preflight whatever the answer,
-and it never treats a missing or non-tty stdin as "y".
+and it never treats a missing or non-tty stdin as "y". Without a terminal (the
+agent, §3.2) `BREATHBAR_RELEASE_CONFIRM=vX.Y.Z` naming the same tag stands for
+the "y"; any other value stops it.
 
 ### 3.5 The updater key: `scripts/create-updater-key.sh`
 
@@ -445,7 +450,7 @@ mistake.
 | Endpoint: `https://github.com/guilhermeeng99/breathbar/releases/latest/download/latest.json`, format of §3.7, keys `darwin-aarch64-app` and `darwin-aarch64` | SPEC-0022 |
 | Assets `Breathbar_<v>_aarch64.{dmg,zip,app.tar.gz,app.tar.gz.sig}`, `latest.json`, `SHA256SUMS.txt`; the version is read from `latest.json` | SPEC-0023 |
 | Secrets `TAURI_SIGNING_PRIVATE_KEY`, `…_PASSWORD` only in the `signing` environment, which allows `main` and tag `v*`; `v*` tags restricted by `release-tags.json` | SPEC-0024 (amended) |
-| Releases are drafts; only the owner tags and publishes; nothing is published before v1.0.0 (rc drafts are deleted or kept as drafts, never published); v1.0.0 is published after M6 exits 2–4 pass, exit 1 is checked on the published release (AC-13) | process, SPEC-0022, SPEC-0023 |
+| Releases are drafts; the agent tags (owner decision, 2026-12-21), only the owner publishes; nothing is published before v1.0.0 (rc drafts are deleted or kept as drafts, never published); v1.0.0 is published after M6 exits 2–4 pass, exit 1 is checked on the published release (AC-13) | process, SPEC-0022, SPEC-0023 |
 | `verify` refuses a release unless `plugins.updater.pubkey` is present, non-empty and decodes (§3.6) | SPEC-0022 |
 | `assemble.sh` is the only generator of `release-notes.md`; it includes `packaging/release-notes-install.md` verbatim when present (else a minimal pointer) | SPEC-0023 (supplies the fragment) |
 | The `verify` job runs `bash scripts/check-install-script.sh --release` when the file exists | SPEC-0023 (supplies the script) |
@@ -735,4 +740,5 @@ run compiled the release binary with `--locked`). `bash -n` on every script,
 | 2026-12-20 | AC-11 Pass: `v0.1.0-rc.1` draft (run 50688273122) | First rc tag pushed by the agent at the owner's request; draft kept for O-2 |
 | 2026-12-21 | Review fix: AC-12's "runs (tray, panel, log)" narrowed to "runs (onboarding shown, log normal)", what the rc.1 install recorded (the tray icon and panel were not recorded on that install); owner checklist line matches | Review finding: the evidence did not cover tray and panel |
 | 2026-12-21 | AC-12 amended and Pass: the draft's zip installed by `scripts/install.sh` from a `file://` copy ("checksum OK", "signature OK", installed, launched with no Gatekeeper prompt) instead of "installs with Open Anyway"; §3.8 draft check noted; AC-13 marked "after publishing" (does not block O-7); status updated | Owner approved (O-7 decisions 1 and 2): on macOS 27 a browser-downloaded, un-notarized app is trashed with no Open Anyway (SPEC-0023 §3.11, PR #46, devlog 2026-12-20-gatekeeper-macos27); the installer path was run on `v0.1.0-rc.1` on 2026-12-20 |
+| 2026-12-21 | §3.2: the agent pushes `v*` tags (`release.sh --tag` with the owner's admin account); without a terminal `release.sh --tag` pushes only with `BREATHBAR_RELEASE_CONFIRM` equal to the tag (§3.4); publishing and secrets stay the owner's | Owner decision: the agent tags every release (first used for `v1.0.0-rc.1`) |
 | 2026-12-21 | §3.7 `assemble.sh` fallback install text points at the README's one-line installer instead of "Open Anyway" (script string changed to match) | Docs refresh: open Next item of the 2026-12-20 gatekeeper devlog; macOS 27 shows no Open Anyway |

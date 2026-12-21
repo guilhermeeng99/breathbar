@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
-# SPEC-0021 §3.4: version bump and (owner only) release tag.
+# SPEC-0021 §3.4: version bump and release tag (owner or agent, §3.2).
 # Usage: scripts/release.sh X.Y.Z[-rc.N]         bump on a branch (agent or owner)
-#        scripts/release.sh --tag X.Y.Z[-rc.N]   OWNER: create and push tag vX.Y.Z
+#        scripts/release.sh --tag X.Y.Z[-rc.N]   create and push tag vX.Y.Z (admin account)
 # Bump rewrites package.json, tauri.conf.json, Cargo.toml, Cargo.lock and
 # CHANGELOG.md; it never commits. --tag stops after the preflight when
-# BREATHBAR_RELEASE_DRY_RUN=1 and never reads a missing or non-tty stdin as "y".
+# BREATHBAR_RELEASE_DRY_RUN=1 and never reads a missing or non-tty stdin as "y";
+# without a terminal (an agent) it pushes only with BREATHBAR_RELEASE_CONFIRM=vX.Y.Z
+# naming the same tag.
 # Runbook: docs/process/releasing.md
 set -euo pipefail
 # shellcheck source=release/lib.sh
@@ -87,7 +89,7 @@ bump() {
   git commit -m "Release $new"
   git push -u origin $branch
   gh pr create --title "Release $new" --body "Version bump (scripts/release.sh $new)."
-After the merge the OWNER runs: scripts/release.sh --tag $new
+After the merge (admin account): scripts/release.sh --tag $new
 EOF
 }
 
@@ -123,9 +125,15 @@ Nothing is published: you check the draft and publish it yourself (v1.0.0 and
 later), or delete/keep it (before v1.0.0). A pushed tag is public.
 EOF
   dry_run_guard
-  [[ -t 0 ]] || die "stdin is not a terminal: refusing to read an answer; nothing done"
-  read -r -p "Push tag $t? [y/N] " answer || answer=""
-  [[ "$answer" == y || "$answer" == Y || "$answer" == yes ]] || { echo "Nothing done."; exit 1; }
+  if [[ "${BREATHBAR_RELEASE_CONFIRM:-}" == "$t" ]]; then
+    # An agent has no terminal; naming the exact tag is its "y" (§3.2).
+    echo "Confirmed by BREATHBAR_RELEASE_CONFIRM=$t."
+  else
+    [[ -z "${BREATHBAR_RELEASE_CONFIRM:-}" ]] || die "BREATHBAR_RELEASE_CONFIRM names another tag than $t; nothing done"
+    [[ -t 0 ]] || die "stdin is not a terminal: refusing to read an answer (an agent sets BREATHBAR_RELEASE_CONFIRM=$t); nothing done"
+    read -r -p "Push tag $t? [y/N] " answer || answer=""
+    [[ "$answer" == y || "$answer" == Y || "$answer" == yes ]] || { echo "Nothing done."; exit 1; }
+  fi
   dry_run_guard
   git tag -a "$t" -m "$release_product $new"
   git push origin "$t"

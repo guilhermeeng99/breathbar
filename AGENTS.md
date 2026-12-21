@@ -24,9 +24,11 @@ Guidance for AI coding agents (and humans) working on Breathbar.
   ones. No silent fallbacks (except documented graceful degradation, e.g. private
   API via `dlsym`).
 - Never delete user data or kill processes without explicit confirmation flows.
-- Releases are the owner's: agents never push a `v*` tag, publish or edit a
-  GitHub release, or upload or read a secret, even with the owner's `gh`
-  account in the keyring ([SPEC-0021](docs/specs/SPEC-0021-release-workflow.md) §3.2,
+- Release tags are the agent's job (owner decision, 2026-12-21): after the
+  version-bump PR is merged, the agent runs `scripts/release.sh --tag X.Y.Z`
+  with the owner's admin account and `BREATHBAR_RELEASE_CONFIRM=vX.Y.Z`. Agents
+  still never publish or edit a GitHub release, and never upload or read a
+  secret ([SPEC-0021](docs/specs/SPEC-0021-release-workflow.md) §3.2,
   [releasing](docs/process/releasing.md)).
 - No telemetry, no new network calls ([ADR-0005](docs/architecture/decisions/0005-no-telemetry.md)).
 - No new dependency without a one-line justification in the PR.
@@ -53,7 +55,7 @@ bun install            # first time; CI uses: bun install --frozen-lockfile
 bun tauri dev          # run the app (no CSP in dev; check CSP on `bun tauri build --debug`)
 scripts/sign-local.sh  # build signed with the project identity (needs it in your keychain; docs/process/code-signing.md)
 scripts/release/dry-run-local.sh  # whole release path, no secret, output in a temp dir (docs/process/releasing.md)
-scripts/release.sh X.Y.Z          # version bump on a branch; never `--tag` (owner only, SPEC-0021 §3.2)
+scripts/release.sh X.Y.Z          # version bump on a branch; after its merge, `--tag X.Y.Z` (SPEC-0021 §3.2)
 ```
 
 The same checks CI runs (`.github/workflows/ci.yml`), job by job, in order:
