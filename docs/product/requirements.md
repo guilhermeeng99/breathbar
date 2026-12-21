@@ -1,7 +1,8 @@
 # Requirements
 
 Numbered so specs, issues, PRs and tests can reference them (`FR-12`, `NFR-3`).
-Priority: **P0** = core, built first (M0–M4); **P1** = also required for v1.0 (M5–M6); **P2** = later.
+Priority: **P0** = core, built first (M0–M4); **P1** = also required for v1.0 (built in M3–M6); **P2** = later.
+The milestone column says when each one was built.
 There are no public releases before v1.0: P0 and P1 together are the first usable version.
 The milestone column maps to the [roadmap](../roadmap.md).
 

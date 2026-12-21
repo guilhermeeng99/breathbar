@@ -624,8 +624,10 @@ Still to edit in this spec's implementation PR:
       equals the real value.
 - [ ] AC-20 (part: heights measured in the preview, §7; on screen: owner): Settings window (screen; agent through an already-granted
       screen tool, else owner, §5): at text size "Muito grande" in pt-BR
-      every fieldset ("Armazenamento" included) shows unclipped with no
-      scrollbar; SPEC-0013 AC-15 re-run at all three sizes.
+      every fieldset ("Armazenamento" included) shows unclipped; the window
+      fits the work area (`fitted_height`) and, where `height_for` exceeds
+      it, the content scrolls and every group is reachable; SPEC-0013 AC-15
+      re-run at all three sizes.
 - [x] AC-21: Debug override, scanner side (`access_context`, table): real
       `Granted` + fake `denied` or `unknown` (real home) → context `fda` is
       the fake, `gate(~/.Trash)` and `gate(~/Library/Containers/x)` are
@@ -717,7 +719,8 @@ Results (2026-12-20, macOS 27.0.1, ad-hoc debug bundle):
 | AC-12 | Pass. Locale parity test; the bundle's `Info.plist` has `NSDownloadsFolderUsageDescription`; `Contents/Resources/{en,pt-BR}.lproj/InfoPlist.strings` exist with both texts (`plutil -p`). `privacy::tests::downloads_purpose_string_in_both_languages` pins the sources. |
 | AC-13 | Part. The agent may not scan the real home (session rule), so it ran its own bundle with `BREATHBAR_SCAN_HOME` on a fixture tree, temp settings, history and cache: log `privacy: fda=Denied (was Unknown, Launch)` 26 ms after start, then `scan: Daily done … fullDiskAccess=false, 6 categories, 4 blocked` (Trash, Downloads, DeviceBackups, MailMessages). TCC log for that pid: one `kTCCServiceSystemPolicyAllFiles` request from sandboxd with `preflight=no`, `authValue=0`, `authReason=5` (the Launch probe; same as SPEC-0018's observation in §9), and WebKit's `preflight=yes` checks (Camera, Microphone, ListenEvent, DeveloperTool); **no `AUTHREQ_PROMPTING`**, no prompt on screen. The real-home full scan and the before/after FDA-list check (whether the probe adds a switched-off row, §3.1-4) are owner checks. |
 | AC-14 | Owner (the agent never opens the privacy panes on this Mac). |
-| AC-15–AC-17 | Owner (§3.9). |
+| AC-15, AC-17 | Owner (§3.9). |
+| AC-16 | Pass (2026-12-20, owner's Mac): FDA granted to 0.0.0 in /Applications kept after the in-app update to 0.0.1 (`privacy: fda=Granted` after relaunch), SPEC-0022 AC-15 run (`updater-e2e.sh --owner`). |
 | AC-18 | Pass. Largest new file `privacy/hooks.rs` 270 lines (after the code review split of `hooks_tests.rs`); clippy `-D warnings`, `cargo test` (408 passed, 16 ignored), Vitest (40 files, 662 tests), typecheck, build and `bun tauri build --debug --no-bundle` clean. |
 | AC-19 | Pass. `panel_dto::storage::access_tests::ui_follows_the_debug_fake`. |
 | AC-20 | Part. Dev preview (`?window=settings&mode=c`, 440 pt, one-line error shown), after the code review fix (one-line storage notes): pt-BR 744 / 900 / 1065 pt (en 724 / 900 / 1018) → `height_for` 765 / 925 / 1092 (one more error line). On a 900 pt screen with the Dock (work area 800) Normal is not clamped (765 + 28 ≤ 800, `settings_window::tests::the_default_size_is_not_clamped_on_a_900_pt_screen`); Grande and Muito grande clamp to 772 and scroll there. On-screen check: owner. |
@@ -812,3 +815,4 @@ the real settings, disk history and home were never touched.
 | 2026-12-20 | Code review fixes | (1) The blocked places are cached as ids and restored at launch, so the row is not hidden after a relaunch (§3.10 `scanned` comment, §8). (2) A Downloads denial is re-checked on panel show and at scan start while consent is on (§3.7). (3) AC-10 runs `allow_downloads_patch()` through `apply::set_with` (§7). (4) Storage notes shortened to one line (§3.8), `height_for` 765 / 925 / 1092, Normal fits a 900 pt screen with the Dock (§7 AC-20); each with a regression test |
 | 2026-12-20 | Changed by SPEC-0020 | §3.6: `<AccessRow access={storage.access} />` moved from the section end to SPEC-0020's slot (after the category list, before the scan line and Detalhes); the component is unchanged. `access-row.test.tsx`'s placement test asserts the new slot | Storage section v2 (SPEC-0020 §3.3) |
 | 2026-12-20 | AC-16 Pass: Full Disk Access granted to 0.0.0 in /Applications survived the in-app update to 0.0.1 (log `fda=Granted` after the relaunch; SPEC-0022 AC-15 run) | Owner run of `updater-e2e.sh --owner` |
+| 2026-12-21 | AC-20: "no scrollbar" replaced by "fits the work area, content scrolls where `height_for` exceeds it, every group reachable"; §7 records AC-16's pass (was only in §9) | Docs refresh: Grande and Muito grande clamp and scroll (§7 AC-20 row); §7 and §4 disagreed on AC-16 |

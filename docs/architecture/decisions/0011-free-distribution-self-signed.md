@@ -93,9 +93,11 @@ updater opens without a Gatekeeper prompt"):
 - `requireSignedVersion: true`: the minisign trusted comment must carry
   `version:<v>` equal to the manifest's version, so a tampered `latest.json`
   cannot pair a new version number with an older signed package.
-- Still to confirm on real bundles: SPEC-0022 AC-15 (owner, before v1.0.0;
-  includes whether macOS App Management asks to allow Breathbar to modify an
-  app, since a self-signed bundle has no Team ID) and AC-16 (after v1.0.1).
+- Confirmed on real bundles: SPEC-0022 AC-15 passed 2026-12-20 on the
+  owner's Mac (macOS 27.0.1): an update installed by the updater opened with
+  no Gatekeeper, App Management or password prompt, and Full Disk Access and
+  the designated requirement were kept. AC-16 (after v1.0.1 is public, O-5b)
+  remains as the post-release confirmation.
 
 ## Consequences update (2026-12-20)
 

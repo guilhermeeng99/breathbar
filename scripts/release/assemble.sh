@@ -77,7 +77,7 @@ assemble() {
     install="$(cat "$release_root/packaging/release-notes-install.md")"
     echo "NOTE  install part: packaging/release-notes-install.md"
   else
-    install="Install: see the [README]($repo#install). The first install needs **Open Anyway** once (System Settings › Privacy & Security).
+    install="Install: run the one-line installer from the [README]($repo#install) (macOS 27 trashes a browser-downloaded copy of this un-notarized app).
 Requires macOS 14 or later on Apple silicon."
     echo "NOTE  install part: minimal fallback (no packaging/release-notes-install.md)"
   fi

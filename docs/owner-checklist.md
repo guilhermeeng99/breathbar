@@ -64,17 +64,17 @@ The open decisions (icon, Homebrew, …) are under [Decisions](#decisions).
 
 ### SPEC-0022 (M6 in-app updater), about 45 minutes
 
-The agent ran the unit, mock-server and Vitest tests, AC-9 on a debug bundle
-and a check → download → verify → `ready` run against a local server (spec
-§7). It could not run the signed end-to-end test: the signing identity
-(SPEC-0024) is not set up yet. Every step below uses a throwaway minisign key
-and a server on `127.0.0.1`; nothing reaches GitHub.
+The agent ran the unit, mock-server and Vitest tests, AC-9, and (after
+SPEC-0024's identity was created, 2026-12-20) AC-12/AC-13 with
+`scripts/updater-e2e.sh`; the owner ran AC-15. Those runs use a throwaway
+minisign key and a server on `127.0.0.1`; only AC-16 (after v1.0.1) uses the
+real endpoint.
 
 - [x] **AC-14:** the updater key, done in the
       [SPEC-0021 section](#spec-0021-about-10-minutes) below (its AC-10) on
       2026-12-20; the pubkey is committed and `EXPECTED_KEYNUM` pins
       `99FFF3C4B8AFBF6C`. Backup complete in the Drive folder (2026-12-20).
-- [x] **AC-12 / AC-13 (needs the signing identity):** done by the agent 2026-12-20, `PASS: AC-12/AC-13 (agent mode)` (RSS idle 91.3 MB → Ready 109.0 MB, 13.2 MB package). from the repository
+- [x] **AC-12 / AC-13 (needs the signing identity):** from the repository
       root, `scripts/updater-e2e.sh`. About 5 minutes: two signed debug builds,
       then the old 0.0.0 bundle (in a temp folder, never `/Applications`)
       checks 60 s after launch, downloads, installs itself and relaunches as
@@ -85,8 +85,9 @@ and a server on `127.0.0.1`; nothing reaches GitHub.
       (read, not rewritten unless they change); the script stops it before
       the scanner's 120 s launch delay. If a system prompt (App Management,
       password) appears, do not answer it in this mode: note it; it belongs to
-      AC-15.
-- [x] **AC-15 (before v1.0.0 is published; M6 exit criteria 2 and 3):** done 2026-12-20, all six checks PASS, no Gatekeeper, App Management or password prompt. move
+      AC-15. Done by the agent 2026-12-20: `PASS: AC-12/AC-13 (agent mode)`
+      (RSS idle 91.3 MB → Ready 109.0 MB, 13.2 MB package).
+- [x] **AC-15 (before v1.0.0 is published; M6 exit criteria 2 and 3):** Move
       any `/Applications/Breathbar.app` away, then run
       `scripts/updater-e2e.sh --owner` and follow its prompts. No browser,
       DMG or `xattr`: the script copies the old 0.0.0 into `/Applications`
@@ -106,7 +107,8 @@ and a server on `127.0.0.1`; nothing reaches GitHub.
       does neither). The agent runs this only if you are present and ask it
       to; then it sets `BREATHBAR_E2E_AUTOCONTINUE_FILE` and you tell it when
       each step is done and the Gatekeeper y/n. You still do every System
-      Settings click and authentication yourself.
+      Settings click and authentication yourself. Done 2026-12-20: all six
+      checks PASS, no Gatekeeper, App Management or password prompt.
 - [ ] **On screen (any debug run of AC-12/AC-15):** the footer row reads
       "Versão 0.0.1 pronta." with a blue **Reiniciar para atualizar** above
       the links; Ajustes › Atualizações shows the switch (on), its hint,
@@ -135,6 +137,10 @@ and a server on `127.0.0.1`; nothing reaches GitHub.
       - The Console shows no red errors.
       - Network → the document → the `Content-Security-Policy` header matches
         SPEC-0001 §3.5 (AC-19, and SPEC-0001 AC-6/AC-7).
+- [ ] **Hidden icon:** crowd the menu bar (notched MacBook) or hide the icon
+      with a menu bar manager, then open Breathbar from Finder: the panel
+      shows at the top-right of the screen under the pointer, without an
+      arrow (AC-11).
 - [ ] **Optional, external display:** the panel opens under the icon on it (AC-9).
 
 ### SPEC-0003 (CI), about 2 minutes
@@ -209,7 +215,8 @@ panel's Quit button before the next one.
       `open -n --env BREATHBAR_GLYPH_PREVIEW=<value> "$APP"` for each of `ok`,
       `ok-disk`, `strained`, `strained-disk`, `critical`, `critical-disk`. Each
       glyph is recognisable and the three levels differ by shape alone (try
-      Accessibility › Display › Color Filters › Grayscale) (AC-17). The agent
+      Accessibility › Display › Color Filters › Grayscale) (AC-17; the
+      screenshots also close AC-13's glyph-preview step). The agent
       could only check the amber glyph on this Mac's dark, transparent bar.
 - [ ] **Placeholder glyphs (Q2):** the shapes in `src-tauri/icons/source/tray/`
       are acceptable for now, or tell the agent what to change.
@@ -361,7 +368,8 @@ lsappinfo info -only name "$(lsappinfo front)"
       `{"version":1,…,"displayMode":"b"}`.
 - [ ] **AC-15, text size:** Grande / Muito grande make the window and the panel
       text visibly larger; the panel grows and keeps its top edge; the window
-      shows no scrollbar or clipped text in pt-BR and English.
+      shows no clipped text in pt-BR and English (it fits the screen and
+      scrolls where it is taller; every group is reachable).
 - [ ] **AC-16, language:** English changes the window text and title at once;
       the tooltip is English; the next panel opening is English on its first
       frame. "Sistema" with `--env BREATHBAR_LOCALE=pt-BR` brings all three back.
@@ -384,14 +392,18 @@ lsappinfo info -only name "$(lsappinfo front)"
       focus on the checked display radio; with Tab / Shift-Tab / arrows / Space
       change all three groups (each applies, focus ring visible, focus stays in
       the group); Cmd-W closes and the previous app is frontmost again.
-- [ ] **AC-24, VoiceOver and look:** legends and options are read, C and D read
-      as dimmed, the error line is announced; light and dark look right; the
-      Dock icon looks right. **Decide:** keep C/D greyed with "em breve", or hide
-      them until SPEC-0017.
+- [ ] **AC-24, VoiceOver and look:** legends and options are read (C and D
+      included, enabled since SPEC-0017), the error line is announced; light
+      and dark look right; the Dock icon looks right.
 - [ ] **AC-25, M3 checkpoint:** build a release bundle locally (`bun tauri
       build`, do not publish), open it from `src-tauri/target/release/bundle/macos/`:
       the icon appears, the panel has live data in every section, and the gear
-      opens Settings, where a change applies.
+      opens Settings, where a change applies. Possible evidence already: your
+      SPEC-0024 AC-10 run on 2026-12-20 (signed `sign-local.sh` release bundle
+      from `/Applications`: icon, panel with verdict, top apps and storage,
+      Settings, modes A/B/C applied live; SPEC-0013 §7). If you accept that run
+      as covering AC-25, tick this and tell the agent.
+
 ### SPEC-0018 (M5 category scanner), about 15 minutes
 
 - [ ] **A prompt you may have seen (2026-12-20, ~18:07 UTC):** the agent's
@@ -401,8 +413,7 @@ lsappinfo info -only name "$(lsappinfo front)"
       grant belongs to an ad-hoc debug build that no longer exists; you may
       remove the "Breathbar" row in System Settings › Privacy & Security ›
       Media & Apple Music (the agent never changes privacy settings).
-- [ ] **AC-13, no prompt without opt-in:** once the SPEC-0024 identity exists,
-      `scripts/sign-local.sh --debug`, then
+- [ ] **AC-13, no prompt without opt-in:** `scripts/sign-local.sh --debug`, then
       `open -n --env BREATHBAR_SCAN_DELAY_SECS=20 --env BREATHBAR_SCAN_CACHE=/tmp/bb-scan.json src-tauri/target/debug/bundle/macos/Breathbar.app`.
       Wait for `scan: Daily done` in
       `~/Library/Logs/io.github.guilhermeeng99.breathbar/Breathbar.log`. No
@@ -478,8 +489,7 @@ selects or opens folders; it never moves or deletes anything.
 
 ### SPEC-0019 (M5 Full Disk Access), about 20 minutes
 
-Needs the SPEC-0024 identity (`scripts/sign-local.sh` passes its keychain
-probe); until then AC-15/AC-16 wait. The agent never opens the privacy panes,
+Needs the SPEC-0024 identity (created 2026-12-20; `scripts/sign-local.sh`). The agent never opens the privacy panes,
 never grants or revokes access and never answers a prompt.
 `LOG=~/Library/Logs/io.github.guilhermeeng99.breathbar/Breathbar.log`.
 
@@ -506,10 +516,12 @@ never grants or revokes access and never answers a prompt.
       shows `privacy: relaunch requested` then `privacy: fda=Granted`, the FDA
       places leave the row, and about 2 minutes later `scan: … fullDiskAccess=true`
       with Trash/Mail measured.
-- [ ] **AC-16, FDA survives an update (M5 exit):** SPEC-0019 §3.9 steps 1–4
+- [x] **AC-16, FDA survives an update (M5 exit):** SPEC-0019 §3.9 steps 1–4
       (build A, grant, build B from a later commit or a local version bump,
       replace `/Applications/Breathbar.app`, open: `fda=Granted` with no visit
       to System Settings). Record both `codesign -d -r-` and CDHashes for §7.
+      Done 2026-12-20 through SPEC-0022 AC-15 / O-6 (`fda=Granted` after the
+      in-app update 0.0.0 → 0.0.1; SPEC-0019 §7).
       Then you may turn Full Disk Access off again.
 - [ ] **AC-17, Downloads opt-in:** in the row's "Quais lugares" press
       **Permitir**: the macOS Downloads prompt appears right away with the
@@ -521,7 +533,7 @@ never grants or revokes access and never answers a prompt.
       scan.
 - [ ] **AC-20, Settings height:** Ajustes at "Muito grande" in Português on a
       screen taller than ~1180 pt (or an external display): every group,
-      "Armazenamento" included, shows without clipping or a scrollbar; repeat
+      "Armazenamento" included, shows without clipping; repeat
       at Normal and Grande. On a 13–14" laptop the window is clamped to the
       screen and scrolls (known).
 
@@ -559,9 +571,7 @@ open -n "$APP"; open "$APP"             # second `open` shows the panel
       expands it, Tab to "Sair do …", Enter: focus is on **Cancelar** (take a
       screenshot); Esc closes the confirmation and the panel stays open; a
       second Esc closes the panel.
-- [ ] **AC-14, hardened runtime, no Automation prompt:** this Mac had no
-      project identity when the agent ran, so do it once the SPEC-0024
-      identity exists: `scripts/sign-local.sh`, open the signed release bundle
+- [ ] **AC-14, hardened runtime, no Automation prompt:** `scripts/sign-local.sh`, open the signed release bundle
       and repeat AC-11's graceful step. No "Breathbar wants to control
       QuitFixture" prompt may appear (if one does, answer **Don't Allow** and
       tell the agent; SPEC-0014 §6 then needs your decision on the fallback).
@@ -602,8 +612,9 @@ open -n --env BREATHBAR_SETTINGS=/tmp/bb-settings.json --env BREATHBAR_FORCE_LEV
       coloured, `CPU` plain (the disk part is coloured only if your disk is
       nearly full). Back to "Só o ícone": the text goes away.
 - [ ] **AC-10, click:** in mode C, click on the number (not the glyph): the
-      panel toggles. With C chosen, Ajustes shows no scrollbar at Normal,
-      Grande and Muito grande in Português.
+      panel toggles. With C chosen, Ajustes shows no clipped text at Normal,
+      Grande and Muito grande in Português (it fits the screen and scrolls
+      where it is taller; every group is reachable).
 - [ ] **AC-12, colours:** the coloured numbers are readable on a light bar, a
       dark bar, a tinted bar and Liquid Glass (switch System Settings ›
       Appearance yourself; the agent never changes it).
@@ -738,7 +749,7 @@ tail -f ~/Library/Logs/io.github.guilhermeeng99.breathbar/Breathbar.log | grep -
       started" was clipped at 610 pt, English, Normal; fixed with a footer
       and 665 / 780 / 990 pt heights, SPEC-0016 §8. Check it again.) Settings is now taller than
       most laptop work areas (with notifications, login, storage and "Sobre":
-      measured 1261 / 1563 / 1815 pt), so it is clamped and scrolls there;
+      1500 / 1860 / 2170 pt (`height_for`, with "Atualizações", SPEC-0022)), so it is clamped and scrolls there;
       say whether that is acceptable or you want a wider/two-column Settings
       window.
 - [ ] **AC-21, memory:** after closing onboarding and 60 s, WebContent count
@@ -748,8 +759,8 @@ tail -f ~/Library/Logs/io.github.guilhermeeng99.breathbar/Breathbar.log | grep -
 - [ ] **AC-20 (you present; changes your real Login Items):** the ad-hoc
       re-signed debug bundle with the real SMAppService, steps 1–6 of SPEC-0016
       AC-20 (`sfltool dumpbtm` before/after, `lsregister -u`, delete the copy).
-      Run it after AC-24–AC-26 when SPEC-0024's certificate exists.
-- [ ] **AC-24/AC-25 (needs SPEC-0024):** a certificate-signed build in
+      Run it after AC-24–AC-26.
+- [ ] **AC-24/AC-25 (signed build):** a certificate-signed build in
       `/Applications`: switch on, log out and in → Breathbar starts; replace it
       with a second signed build → still on and starts at login.
 - [ ] **AC-26:** with the item on, switch Breathbar off in System Settings ›
@@ -785,10 +796,12 @@ Needed for the M4 checks and the v1.0 release. Runbook:
 - [x] From the repository root with the screen unlocked, run `scripts/create-signing-identity.sh --set-github-secrets`
       (or without the flag, see the third item). About 3 minutes; answer
       **Always Allow** if the keychain asks (AC-8).
-- [ ] Store `breathbar-codesign.p12` and `p12-password.txt` in your password
+- [x] Store `breathbar-codesign.p12` and `p12-password.txt` in your password
       manager (one entry, "Breathbar code signing"), then delete the output
       folder `~/Breathbar-signing-YYYYMMDD/`. The script prints the paths
-      (AC-12).
+      (AC-12). Done 2026-12-20: stored in the private Google Drive folder
+      Projetos/Breathbar instead of a password manager (owner choice);
+      `~/Breathbar-signing-20261220/` moved to the Trash (SPEC-0024 §7).
 - [x] Create the `signing` environment on GitHub (branch policy: `main` only)
       and upload the two secrets into it: `--set-github-secrets` on the same
       run, or the `gh` commands the script prints, environment first (AC-13).
@@ -847,10 +860,13 @@ Runbook: [releasing](process/releasing.md). Needs the SPEC-0024 identity first
       wording (browser-downloaded DMG with **Open Anyway**) cannot pass on
       macOS 27: the DMG and the zip's app were moved to the Trash on open and
       there was no Open Anyway (SPEC-0023 §3.11).
-- [x] Then **do not publish** (kept as a draft for O-2): delete the draft and its tag
-      (`gh release delete v0.1.0-rc.1 --cleanup-tag`, then
-      `git tag -d v0.1.0-rc.1`) or keep the draft.
-- [ ] Switch `gh` back to the agent's account (`gh auth switch`).
+- [x] Then **do not publish**: the `v0.1.0-rc.1` draft is kept as a draft (O-2
+      no longer needs it, since its Gatekeeper shots were dropped). Delete it
+      and its tag whenever you like (`gh release delete v0.1.0-rc.1
+      --cleanup-tag`, then `git tag -d v0.1.0-rc.1`, admin account active), or
+      keep it.
+- [x] Switch `gh` back to the agent's account (`gh auth switch`). Done (agent
+      account active on 2026-12-21).
 
 ### Each release from v1.0.0
 
@@ -909,14 +925,15 @@ upgrade, not a first install, and the checks below do not test what they claim.
       Settings shows no Open Anyway, only the "Not Opened" dialog; they are
       dropped (SPEC-0023 §3.11). Check each shot for personal data; commit
       them and uncomment their README lines (AC-3, AC-10). **Reset O-1.**
-- [x] **O-5, updater:** done 2026-12-20 (SPEC-0022 AC-15 PASS). SPEC-0022 AC-15 (`updater-e2e.sh --owner`: the
+- [x] **O-5, updater:** SPEC-0022 AC-15 (`updater-e2e.sh --owner`: the
       script installs 0.0.0 in `/Applications` as the terminal installer does,
       no quarantine (SPEC-0023 §3.11); update from the local server; `PASS`
       for installed 0.0.1, no quarantine, signature, same DR, no Gatekeeper
-      prompt). M6 exit 2.
-- [x] **O-6, Full Disk Access** done 2026-12-20 (`fda=Granted` before and after the update; SPEC-0019 AC-16). granted before that update is still granted
+      prompt). M6 exit 2. Done 2026-12-20 (SPEC-0022 AC-15 PASS).
+- [x] **O-6, Full Disk Access** granted before that update is still granted
       after it, in the same run: the script's `PASS: Full Disk Access kept`
-      line (SPEC-0022 AC-15, SPEC-0019 AC-16). M6 exit 3.
+      line (SPEC-0022 AC-15, SPEC-0019 AC-16). M6 exit 3. Done 2026-12-20
+      (`fda=Granted` before and after the update; SPEC-0019 AC-16).
       **Reset O-1** afterwards.
 - [ ] **O-7, requirements sweep:** every P0/P1 row of `requirements.md` maps to
       a spec whose **pre-publish** ACs pass; post-publish ACs (SPEC-0021
@@ -924,11 +941,12 @@ upgrade, not a first install, and the checks below do not test what they claim.
       are marked "after publishing" and tracked under O-4/O-9/O-5b (and O-8).
       The agent prepares the table, you sign off. M6 exit 4.
       **Table updated (2026-12-21):** [requirements sweep](process/requirements-sweep-v1.0.md)
-      (45 P0/P1 rows: 1 Covered, 43 Covered with owner checks pending (4 also
-      with an agent re-check), 1 Covered after publishing only (FR-65), 0
-      gaps). Its four 2026-12-20 decisions are taken (you approved all three
+      (45 P0/P1 rows: 1 Covered, 43 Covered with owner checks pending (1 also
+      with an agent re-check, SPEC-0003 AC-10), 1 Covered after publishing
+      only (FR-65), 0 gaps). Its four 2026-12-20 decisions are taken (you approved all three
       proposals; bookkeeping fixed). What is left is its "Owner checks that
-      block O-7" list and three agent re-checks.
+      block O-7" list and one agent re-check (Dependabot's first PR, SPEC-0003
+      AC-10).
 - [ ] **O-3, publish v1.0.0** (only after every item above): merge the
       release-prep PR; `scripts/release.sh --tag 1.0.0`; SPEC-0021's draft check
       (six assets); **Publish**, not prerelease, set as Latest; check that

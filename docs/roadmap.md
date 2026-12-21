@@ -3,7 +3,8 @@
 Milestones are small and end in something you can run. Each milestone lists its
 **specs** (written before code, see [process](process/spec-driven-development.md)),
 the requirements it covers, and **exit criteria** that must be checked before it
-is marked done. Progress is tracked here and in GitHub milestones.
+is marked done. Progress is tracked here, in each spec's Status line
+([spec index](specs/README.md)) and in the [owner checklist](owner-checklist.md).
 
 **Release policy.** The owner will start using Breathbar only when the whole
 roadmap is done, so there are **no public releases before v1.0.0**. M0–M5 end in
@@ -13,10 +14,14 @@ GitHub Releases ([ADR-0011](architecture/decisions/0011-free-distribution-self-s
 
 Status legend: ⬜ not started · 🟨 in progress · ✅ done
 
-**Where things stand (2026-12-20).** Every spec of M0–M6 is implemented and
+**Where things stand (2026-12-21).** Every spec of M0–M6 is implemented and
 merged (the conditional SPEC-0025 is not needed so far): Breathbar is
-feature-complete for v1.0. What is left is owner work: the checks on a real
-Mac, the signing identity and updater key, and the release itself. In the exit criteria below, ticked boxes are done and every
+feature-complete for v1.0. What is left is owner work: the pre-publish checks
+on a real Mac (Web Inspector, VoiceOver, appearance, accuracy and the rest; see
+the [requirements sweep](process/requirements-sweep-v1.0.md)), the release
+sequence O-1, O-3a, O-2, the O-7 sign-off, and publishing v1.0.0 (O-3). The
+signing identity, the updater key, the `v0.1.0-rc.1` draft and the updater
+end-to-end test (SPEC-0022 AC-15) are done. In the exit criteria below, ticked boxes are done and every
 open box is marked **owner step**; the order to do them in is the "Start
 here" list at the top of the [owner checklist](owner-checklist.md).
 
@@ -41,13 +46,18 @@ guarding every PR.
 Specs (implemented in the order 0001 → 0003 → 0002, one PR each):
 - [`SPEC-0001`](specs/SPEC-0001-project-scaffold.md) Project scaffold (Tauri 2 +
   React + Bun, `rust-toolchain.toml`, strict TS, Vitest, strict CSP, `bunfig.toml`
-  with 7-day `minimumReleaseAge`)
+  with 7-day `minimumReleaseAge`) — implemented; reopened 2026-12-21, owner
+  checks AC-6, AC-7 pending (one Web Inspector session on a `--debug` bundle,
+  with SPEC-0002 AC-19)
 - [`SPEC-0003`](specs/SPEC-0003-continuous-integration.md) CI (frontend checks on
   `ubuntu-latest`; `cargo fmt`, `clippy -D warnings`, `cargo test` and a production
   app build on `macos-26`; locale key parity), Dependabot, ruleset on `main`
+  — implemented; AC-10 pending (Insights › Dependabot page, owner; Dependabot's
+  first PR passing CI, agent re-check)
 - [`SPEC-0002`](specs/SPEC-0002-menu-bar-and-panel.md) Menu bar item and panel
   window (NSPanel via `tauri-nspanel`, positioning under the icon, hide on
-  blur/Esc, accessory activation policy, reopen-opens-panel)
+  blur/Esc, accessory activation policy, reopen-opens-panel) — implemented;
+  owner checks pending (§7)
 
 Covers: FR-1, FR-10, FR-11, FR-66, NFR-2 (no keep-alive hacks), NFR-4 (strict CSP),
 NFR-5 (baseline), NFR-6 (first slice), NFR-7, NFR-8, NFR-10 (standing rule for all
@@ -60,6 +70,9 @@ Exit criteria:
       verified) — **owner step** (SPEC-0002 owner checks)
 - [ ] No Dock icon; reopening the app from Finder opens the panel — **owner
       step** (SPEC-0002 AC-6)
+- [ ] Strict CSP verified in Web Inspector on a `--debug` bundle (no CSP
+      violation, `window.__TAURI__` undefined) — **owner step** (SPEC-0001
+      AC-6, AC-7; SPEC-0002 AC-19)
 - [x] CI green on a PR; ruleset on `main`
 - [x] Devlog entry with setup problems and solutions
       ([SPEC-0001](devlog/2026-12-20-spec-0001-scaffold.md),
@@ -121,16 +134,17 @@ Goal: the panel from the [UX spec](product/ux-spec.md) with live data.
 Specs:
 - [`SPEC-0009`](specs/SPEC-0009-panel-shell-and-tokens.md) Panel shell & design
   tokens (light/dark, text sizes, a11y baseline) — implemented; owner checks
-  AC-25…AC-27 pending
+  AC-20 (trackpad half), AC-25…AC-27 pending
 - [`SPEC-0010`](specs/SPEC-0010-verdict-and-reasons.md) Verdict card + reasons —
   implemented; owner checks AC-17, AC-18 pending
 - [`SPEC-0011`](specs/SPEC-0011-top-apps.md) Top apps (Memory/CPU switch,
   grouping, expand to processes; app icons and their cache, moved from
-  SPEC-0005) — implemented; AC-13 after SPEC-0010, owner checks AC-15, AC-20,
-  AC-21 pending
+  SPEC-0005) — implemented; owner checks AC-11 (hover tooltip), AC-15 (owner
+  part; the agent part passed 2026-12-21), AC-20, AC-21 pending
 - [`SPEC-0012`](specs/SPEC-0012-storage-summary.md) Storage summary (bar, free,
   forecast line, footer links, `open_system_settings` / `open_activity_monitor`)
-  — implemented; owner checks AC-19, AC-20 pending
+  — implemented; owner checks AC-12 (light, on the device), AC-15 (icon-click
+  path, footer link), AC-16 (keyboard on the bundle), AC-19, AC-20 pending
 - [`SPEC-0013`](specs/SPEC-0013-settings-window.md) Settings window v1 (language,
   text size, display mode) — implemented; on-screen checks AC-12…AC-22 (part)
   and owner checks AC-24, AC-25 pending
@@ -182,9 +196,8 @@ Exit criteria:
       designated requirement, SPEC-0024 AC-9); fallbacks applied or, for
       notifications, SPEC-0025 started — **owner step** (needs the SPEC-0024
       identity; SPEC-0015 and SPEC-0016 owner checks)
-- [ ] Two builds signed with the same certificate report the same designated
-      requirement (`codesign -d -r-`) — **owner step** (SPEC-0024 AC-9, after
-      the identity exists)
+- [x] Two builds signed with the same certificate report the same designated
+      requirement (`codesign -d -r-`) (SPEC-0024 AC-9, 2026-12-20)
 
 ## M5 — Storage insights
 
@@ -203,9 +216,9 @@ Exit criteria:
       Apple Music incident in the [M6 wrap-up devlog](devlog/2026-12-20-m6-wrap-up.md))
 - [ ] Accuracy checklist (NFR-3) repeated, including category sizes vs Finder —
       **owner step** (SPEC-0020 AC-13a/AC-13b)
-- [ ] Full Disk Access granted to one signed build is still granted after
-      installing a newer build signed with the same certificate — **owner step**
-      (SPEC-0019 AC-16)
+- [x] Full Disk Access granted to one signed build is still granted after
+      installing a newer build signed with the same certificate (SPEC-0019
+      AC-16 = O-6, passed 2026-12-20 through SPEC-0022 AC-15)
 
 ## M6 — First public release → **v1.0.0**
 
@@ -213,13 +226,17 @@ Specs:
 - [`SPEC-0021`](specs/SPEC-0021-release-workflow.md) Release workflow:
   tag-driven CI, aarch64 DMG + zip signed with the project certificate, SHA-256
   checksums, `latest.json`, version-sync check. No notarization (runbook:
-  [releasing](process/releasing.md)) — implemented; updater key created and committed (AC-10); first rc tag pending
-- [`SPEC-0022`](specs/SPEC-0022-updater.md) In-app updater (minisign) — implemented; owner checks pending
-  (AC-15 answers exit criteria 2 and 3 before v1.0.0)
+  [releasing](process/releasing.md)) — implemented; every pre-publish AC passes (updater key AC-10; `v0.1.0-rc.1` draft AC-11, kept unpublished; terminal install of the draft AC-12); only AC-13 is left, met by publishing v1.0.0 (O-3)
+- [`SPEC-0022`](specs/SPEC-0022-updater.md) In-app updater (minisign) — implemented; every pre-publish AC
+  passes (AC-12, AC-13 `updater-e2e.sh`; AC-15 on the owner's Mac 2026-12-20,
+  which met exit criteria 2 and 3); only AC-16 is left, after v1.0.1 is public
+  (O-5b)
 - [`SPEC-0023`](specs/SPEC-0023-install-guide.md) Install guide (pt-BR + English) led by the
   one-line terminal install script (macOS 27 trashes browser downloads with no "Open
   Anyway", §3.11), a manual zip + `xattr` path, optional Homebrew tap (Q4)
-  — implemented (owner steps O-1…O-9 pending)
+  — implemented; pre-publish owner steps O-1, O-2, O-3a (AC-3, AC-10, AC-17)
+  and O-7 pending; O-5 and O-6 done; after publishing: O-3, O-4, O-9 (AC-11,
+  AC-12, AC-13), optional O-8 (AC-15 owner part), O-5b
 
 Covers: FR-65, NFR-9.
 
@@ -228,9 +245,10 @@ Exit criteria:
       `xattr` before the first open, which replaced DMG + "Open Anyway" after
       macOS 27 trashed the browser download, SPEC-0023 §3.11) work by
       following only the README — **owner step** (SPEC-0023 O-4)
-- [ ] An update installed by the updater opens with no Gatekeeper prompt —
-      **owner step** (SPEC-0022 AC-15, O-5)
-- [ ] Full Disk Access survives an update — **owner step** (SPEC-0022 AC-15, O-6)
+- [x] An update installed by the updater opens with no Gatekeeper prompt
+      (SPEC-0022 AC-15 = O-5, 2026-12-20; confirmed with real releases after
+      v1.0.1 by AC-16, O-5b)
+- [x] Full Disk Access survives an update (SPEC-0022 AC-15 = O-6, 2026-12-20)
 - [ ] Every P0 and P1 requirement is done (this is the first version the owner
       uses) — **owner step** (O-7 sign-off; table ready:
       [requirements sweep](process/requirements-sweep-v1.0.md))
@@ -242,6 +260,7 @@ Exit criteria:
 - Safe cleanups to Trash (FR-34)
 - GPU utilization, battery health, Intel support, user-tunable thresholds
 - Global shortcut to open the panel
+- VoiceOver press on the status item (SPEC-0002 §6)
 
 ## Open questions
 

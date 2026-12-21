@@ -26,6 +26,6 @@ it does not.
 **SPEC-0016 (implemented 2026-12-20):** the switch drives
 `SMAppService.mainAppService` through `objc2-service-management` 0.3.2
 (`login_item/`). The signature check is still open: the ad-hoc check (AC-20)
-needs the owner present, and the self-signed checks (AC-24, AC-25) need
-SPEC-0024's certificate. The LaunchAgent fallback stays specified but not
-built until one of them fails.
+and the self-signed checks (AC-24, AC-25; SPEC-0024's certificate now exists)
+are owner checks that have not run yet. The LaunchAgent fallback stays
+specified but not built until one of them fails.

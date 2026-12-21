@@ -16,8 +16,10 @@ behind it, and **one honest action**.
 
 > [!NOTE]
 > **Status: feature-complete for v1.0, awaiting the owner's release steps.**
-> Every milestone of the [roadmap](docs/roadmap.md) is implemented; what is
-> left is checks on a real Mac, the signing keys and the release itself. There
+> Every milestone of the [roadmap](docs/roadmap.md) is implemented, and the
+> signing identity and updater key are in place. What is left is the owner's
+> final checks on a real Mac (VoiceOver and the other pre-publish checks),
+> approving the requirements sweep (O-7), and publishing v1.0.0. There
 > is no app to download yet: the first public release will be **v1.0.0**. The
 > current app icon is a placeholder until a real one is designed. The project
 > is built in the open following a [spec-driven process](docs/process/spec-driven-development.md).
@@ -87,7 +89,7 @@ not the script's:
 | cannot write to /Applications | Use an admin account, or add `--dir ~/Applications`. |
 | checksum mismatch / not signed by the Breathbar project certificate | Nothing was installed. Try again later; if it repeats, [open an issue](https://github.com/guilhermeeng99/breathbar/issues). |
 | a newer Breathbar is installed | You already have a newer version; nothing to do. |
-| this copy of the installer is not configured yet | No signed release exists yet; wait for v1.0.0. |
+| this copy of the installer is not configured yet | You have an old copy of the script. Download it again with the command above. |
 | could not reach GitHub Releases / could not download … | Check your connection (and any proxy or VPN) and run the command again. |
 | needs a Mac with Apple silicon / needs macOS 14 Sonoma or later | Breathbar does not run on this Mac. |
 | … is not Breathbar …; move it away first | Another app is named `Breathbar.app` in that folder. Rename it or move it to the Trash, then run the command again. |
@@ -289,14 +291,15 @@ Everything is documented before it is built. Start at the
 
 ## Known limitations
 
-- **VoiceOver cannot open the panel from the menu bar icon yet.** The icon is
-  announced as "Breathbar", but pressing it does nothing. Workaround: open
-  Breathbar again from Finder or Spotlight, which shows the panel. Planned for M1.
+- **VoiceOver cannot open the panel from the menu bar icon.** The icon is
+  announced (e.g. "Breathbar: Under strain — …"), but pressing it does nothing.
+  Workaround: open Breathbar again from Finder or Spotlight, which shows the
+  panel. Not fixed in v1.0.
 - The app icon and the menu bar glyph are placeholders until a real design.
 
 ## Contributing
 
-Contributions are welcome once the foundation (milestone M0) lands. Please read
+Contributions are welcome. Please read
 [CONTRIBUTING.md](CONTRIBUTING.md) — in short: **no code without a spec**.
 
 ## License

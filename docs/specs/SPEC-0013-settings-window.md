@@ -708,8 +708,10 @@ use, and the log at `~/Library/Logs/io.github.guilhermeeng99.breathbar/`.
 - [ ] AC-15: Text size (screen): Grande and Muito grande make the Settings
       window and the panel text visibly larger (screenshots: body text height
       ratio 1.15 and 1.3 ± 0.05 against Normal); the panel grows in height and
-      keeps its top edge; the Settings window shows no scrollbar and no clipped
-      text at any size in pt-BR and in English.
+      keeps its top edge; the Settings window shows no clipped text at any
+      size in pt-BR and in English; the window fits the work area
+      (`fitted_height`) and, where `height_for` exceeds it, the content
+      scrolls and every group is reachable.
 - [ ] AC-16: Language (screen): choosing English changes the window text and
       title at once; hovering the icon shows the English tooltip; the next panel
       opening is English **on its first frame** (screenshot right after the
@@ -751,9 +753,9 @@ use, and the log at `~/Library/Logs/io.github.guilhermeeng99.breathbar/`.
       pass; no new crate in `Cargo.toml` and no new npm package (Zustand,
       lucide-react come from SPEC-0009); every file in §3.13 under 400 lines.
 - [ ] AC-24 (**owner check**): VoiceOver in Settings: each legend and option is
-      read, C and D read as dimmed, the error line is announced; light and dark
-      look right; the Dock icon while open looks right; whether greyed C/D
-      "em breve" should be shown at all (design choice).
+      read (C and D included, enabled since SPEC-0017), the error line is
+      announced; light and dark look right; the Dock icon while open looks
+      right.
 - [ ] AC-25 (**owner check**, M3 exit checkpoint, roadmap M3): a release
       (non-debug) `bun tauri build` bundle, built locally and not published,
       launches on the owner's Mac from `src-tauri/target/release/bundle/macos/`;
@@ -861,6 +863,7 @@ open -n --env BREATHBAR_SETTINGS=<scratchpad>/settings.json --env BREATHBAR_FORC
 | AC-18 (part) | File `{` → log `ERROR settings: file unreadable (invalid settings: EOF while parsing …), moved aside`, `settings.bad.json` next to it, defaults loaded. "The next change writes a valid file": covered by `settings::tests`, not on screen |
 | AC-15 (part) | Window heights tuned in the dev-server preview (`?window=settings`, 440 pt wide): content incl. a two-line error line measures 443 / 533 / 602 pt in pt-BR (English is the same or shorter), so `height_for` is 450 / 540 / 610. On-screen ratios: **not run** |
 | AC-23 | All checks above pass; no new crate or npm package; largest touched file `panel.rs` 383 lines |
+| AC-25 (evidence, owner to confirm) | Evidence 2026-12-20: SPEC-0024 AC-10 (release `sign-local.sh` bundle run from /Applications on the owner's Mac: icon, panel with verdict, top apps and storage, Settings, modes A/B/C applied live). Differences from the AC's wording: run from `/Applications`, not `src-tauri/target/release/bundle/macos/`, and signed. The owner decides whether that run covers AC-25; until then it stays open |
 
 **Not run on screen (AC-12, AC-13, AC-14 clicks, AC-15 ratios, AC-16 switching,
 AC-17 interplay, AC-19–AC-22).** They need a click on the status item or the
@@ -942,3 +945,4 @@ trigger. They are in the owner checklist with the exact commands.
 | 2026-12-20 | Changed by SPEC-0016 | `Settings.onboarded` (declared last; not in `SettingsPatch`), AC-1 golden `{"version":1,"language":"system","textSize":"normal","displayMode":"a","trayMetric":"memory","onboarded":false}`; §3.3 generalised to `apply::update<E>(app, f)` with `UpdateError<E>` (`set` and `mark_onboarded` use `Infallible`; `SettingsState::change` under the lock); `dock::hide` → `dock::release(app, closing, panel_next)`; `settings_window::{is_open, focus_if_open}` → `app_windows::{any_open, focus_first_open}` (the gear still focuses Settings itself); the ready fallback lives in `app_windows`; the save queue moved to `src/hooks/use-settings-editor.ts`, the radio group to `radio-group.tsx`, the language group to `language-fieldset.tsx`; `capabilities/settings.json` gains five permissions; `height_for` retuned to 860 / 1010 / 1165 pt (login and "Sobre" groups) |
 | 2026-12-20 | SPEC-0016 merged after SPEC-0015 and SPEC-0019 | Golden `{"version":1,"language":"system","textSize":"normal","displayMode":"a","trayMetric":"memory","notificationsEnabled":true,"mutedApps":[],"onboarded":false,"scanDownloads":false,"scanNodeModules":false}` (`onboarded` before SPEC-0019's opt-ins); fieldsets display, text size, language, "Notificações", "Início de sessão", "Armazenamento", "Sobre", save error line after "Armazenamento"; `height_for` 1290 / 1595 / 1850 (clamped and scrolling on most screens). See SPEC-0016 §8 |
 | 2026-12-20 | Changed by SPEC-0022 (merged after SPEC-0019) | Full golden `{"version":1,"language":"system","textSize":"normal","displayMode":"a","trayMetric":"memory","notificationsEnabled":true,"mutedApps":[],"onboarded":false,"scanDownloads":false,"scanNodeModules":false,"autoCheckUpdates":true}` (`autoCheckUpdates` last, default true, patchable); fieldset "Atualizações" between "Armazenamento" and "Sobre", the save error line now after it; `capabilities/settings.json` gains `allow-get-update-status`, `allow-check-for-updates`, `allow-apply-update` (17); `height_for` 1500 / 1860 / 2170. See SPEC-0022 §8 |
+| 2026-12-21 | AC-15: "no scrollbar" replaced by "fits the work area (`fitted_height`), content scrolls where `height_for` exceeds it, every group reachable"; AC-24 follows SPEC-0017 (C/D enabled; the greyed "em breve" design choice removed); §7 points AC-25 at SPEC-0024 AC-10's release-bundle run for the owner to confirm | Docs refresh: `height_for` (1500 / 1860 / 2170 since SPEC-0022) clamps on most screens; SPEC-0017 removed the disabled options and `settings.display.soon` |

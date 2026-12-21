@@ -61,7 +61,7 @@ Reason example: *"Falta memória — o Mac está usando o disco como memória ex
 | Level | Condition |
 | --- | --- |
 | `Strained` | `cpu_total ≥ 85%` for **2 min** |
-| `Strained` (runaway) | a single app ≥ **90% of one core** (raw `cpu_usage()`, 100% = one core) for **5 min** and it was **never frontmost during that window** (tracked via `NSWorkspaceDidActivateApplicationNotification`) |
+| `Strained` (runaway) | a single app ≥ **90% of one core** (one-core units: the app's whole-Mac CPU % × logical CPUs, so 100% = one core; see below) for **5 min** and it was **never frontmost during that window** (tracked via `NSWorkspaceDidActivateApplicationNotification`) |
 
 CPU alone never produces `Critical`. High CPU + thermal `Serious` is covered by the
 thermal dimension.
