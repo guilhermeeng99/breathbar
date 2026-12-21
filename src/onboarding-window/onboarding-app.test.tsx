@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { StrictMode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Locale } from "@/lib/i18n";
-import settingsCss from "@/styles/settings.css?raw";
+import onboardingCss from "@/styles/onboarding.css?raw";
 import { DEFAULT_SETTINGS, type SettingsView } from "@/lib/settings";
 import { Root } from "@/root";
 import { resetSettingsStore, useSettingsStore } from "@/stores/settings-store";
@@ -13,7 +13,8 @@ const TEXT = {
   "pt-BR": {
     h1: "Bem-vindo ao Breathbar",
     words: ["Tudo certo", "Pesado", "Crítico"],
-    privacy: "Tudo fica no seu Mac. O Breathbar não envia nada sobre você nem sobre o seu Mac para a internet.",
+    privacy: "Tudo fica no seu Mac. Nada vai para a internet.",
+    language: "Idioma",
     switch: "Abrir ao iniciar sessão",
     start: "Começar",
     english: "English",
@@ -21,7 +22,8 @@ const TEXT = {
   en: {
     h1: "Welcome to Breathbar",
     words: ["All good", "Under strain", "Critical"],
-    privacy: "Everything stays on your Mac. Breathbar sends nothing about you or your Mac to the internet.",
+    privacy: "Everything stays on your Mac. Nothing goes to the internet.",
+    language: "Language",
     switch: "Open at login",
     start: "Get started",
     english: "English",
@@ -66,6 +68,22 @@ describe("OnboardingApp (SPEC-0016 AC-8)", () => {
     expect(screen.getByRole("radio", { name: locale === "en" ? "System" : "Sistema" })).toBeChecked();
   });
 
+  // SPEC-0025: the states and the settings are cards of rows; the language is
+  // a segmented control named by its row title; the states keep a region.
+  it.each(["pt-BR", "en"] as const)("%s: cards of rows, a named segmented language control", async (locale) => {
+    const text = TEXT[locale];
+    await show(locale);
+    const list = screen.getByRole("list");
+    expect(list).toHaveClass("bb-rows");
+    for (const li of within(list).getAllByRole("listitem")) expect(li).toHaveClass("bb-row");
+    expect(screen.getByRole("region", { name: locale === "en" ? "The icon" : "O ícone" })).toContainElement(list);
+    const group = screen.getByRole("group", { name: text.language });
+    expect(group).toHaveClass("bb-segmented");
+    expect(within(group).getAllByRole("radio")).toHaveLength(3);
+    const card = group.closest(".bb-rows");
+    expect(card).toContainElement(screen.getByRole("switch", { name: text.switch }));
+  });
+
   it("choosing English saves only the language and re-renders in English", async () => {
     await show("pt-BR");
     vi.mocked(invoke).mockClear();
@@ -104,11 +122,11 @@ describe("OnboardingApp (SPEC-0016 AC-8)", () => {
     expect(focusedAtReady).toBe(screen.getByRole("heading", { level: 1 }));
   });
 
-  it("tab order: switch, language radios, Começar", async () => {
+  it("tab order: language radios, switch, Começar", async () => {
     await show();
     const order = [
-      screen.getByRole("switch"),
       ...screen.getAllByRole("radio"),
+      screen.getByRole("switch"),
       screen.getByRole("button", { name: "Começar" }),
     ];
     const all = [...document.querySelectorAll("input, button")];
@@ -130,14 +148,15 @@ describe("OnboardingApp (SPEC-0016 AC-8)", () => {
     expect(scroll).toContainElement(screen.getByRole("heading", { level: 1 }));
   });
 
-  it("the footer never shrinks and the content scrolls above it", () => {
+  it("the footer never shrinks, has no rule, and the content scrolls above it", () => {
     const rule = (selector: string) => {
-      const start = settingsCss.indexOf(`${selector} {`);
-      return start < 0 ? "" : settingsCss.slice(start, settingsCss.indexOf("}", start));
+      const start = onboardingCss.indexOf(`${selector} {`);
+      return start < 0 ? "" : onboardingCss.slice(start, onboardingCss.indexOf("}", start));
     };
     expect(rule(".onboarding-window")).toMatch(/flex-direction: column/);
     expect(rule(".onboarding-window > .settings-scroll")).toMatch(/min-height: 0/);
     expect(rule(".onboarding-actions")).toMatch(/flex: none/);
-    expect(rule(".onboarding-actions")).toMatch(/padding: \S+ \S+ 1rem/);
+    expect(rule(".onboarding-actions")).toMatch(/padding: \S+ \S+ 1(\.\d+)?rem/);
+    expect(rule(".onboarding-actions")).not.toMatch(/border/);
   });
 });

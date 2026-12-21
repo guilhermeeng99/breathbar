@@ -1,10 +1,10 @@
 import { elapsed, formatDuration } from "@/lib/duration";
 import { formatDisk, formatMemory } from "@/lib/format";
 import type { Locale, Translate } from "@/lib/i18n";
-import type { AppsDto, CulpritDto, HealthReportDto, ReasonDto, ReasonKind } from "@/lib/ipc";
+import type { CulpritDto, HealthReportDto, ReasonDto, ReasonKind } from "@/lib/ipc";
 
 /**
- * The verdict card's and the Why list's sentences (SPEC-0010 §3.5). Pure:
+ * The verdict's sentences (SPEC-0010 §3.5; spoken only since SPEC-0025). Pure:
  * components only render what these return. Bytes come from `format.ts`.
  */
 
@@ -22,13 +22,6 @@ export const VERDICT_KEYS: readonly string[] = [
   "verdict.sentence.diskLow",
   "verdict.sentence.diskFull",
   "verdict.sentence.diskFullRealFree",
-  "verdict.action.storage",
-  "why.title",
-  "why.nothing",
-  "why.temporary",
-  "why.severity.critical",
-  "why.severity.strained",
-  "why.severity.info",
   "reason.approx",
   "reason.probable",
   "reason.memory.low",
@@ -216,24 +209,4 @@ export function verdictSentence(report: HealthReportDto, t: Translate, locale: L
       // Info kinds are never first (SPEC-0007 §3.8): fall back to the list text.
       return reasonText(r, t, locale, r.sinceUnix) ?? t("verdict.sentence.ok");
   }
-}
-
-export type Suggestion = { kind: "storage" } | { kind: "quit"; key: string; name: string };
-
-/**
- * The card's one action (SPEC-0010 §3.6 slot): storage when the top reason is
- * the disk; "Sair do {app}" (SPEC-0014 §3.1 item 8) when it is memory or CPU
- * and its culprit is a quittable row with no known system cause.
- */
-export function suggestionFor(report: HealthReportDto, apps?: AppsDto): Suggestion | null {
-  const top = report.reasons[0];
-  if (top === undefined) return null;
-  if (top.kind === "diskLow" || top.kind === "diskFull") return { kind: "storage" };
-  if (top.dimension !== "memory" && top.dimension !== "cpu") return null;
-  const key = top.appKey ?? top.culprits[0]?.key ?? null;
-  if (key === null || apps?.status !== "ready") return null;
-  const culprit = top.culprits.find((c) => c.key === key);
-  if (culprit?.cause) return null;
-  const row = apps.rows.find((r) => r.key === key);
-  return row?.canQuit ? { kind: "quit", key, name: row.name } : null;
 }

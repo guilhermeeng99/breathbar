@@ -4,12 +4,6 @@
     "system": "macOS (sistema)"
   },
   "apps": {
-    "title": "Quem mais usa",
-    "switch": {
-      "label": "Mostrar por",
-      "memory": "Memória",
-      "cpu": "Processador"
-    },
     "cpu": {
       "low": "Baixo",
       "medium": "Médio",
@@ -46,6 +40,14 @@
       "errorSave": "Não consegui salvar. Tente de novo.",
       "errorUnknown": "Este app não está mais aberto.",
       "errorFull": "Limite de 100 apps silenciados. Libere algum em Ajustes."
+    },
+    "title": {
+      "memory": "Memória",
+      "cpu": "Processador"
+    },
+    "usage": {
+      "memory": "{used} de {total} em uso, {level}",
+      "cpu": "{pct} do processador em uso, {level}"
     }
   },
   "quit": {
@@ -121,7 +123,7 @@
       "title": "Ajustes do Breathbar"
     },
     "display": {
-      "legend": "Exibição na barra de menus",
+      "legend": "Exibição",
       "a": "Só o ícone",
       "b": "Ícone e uma palavra quando algo pesa",
       "c": "Ícone e um número",
@@ -149,7 +151,7 @@
     "notifications": {
       "legend": "Notificações",
       "enabled": "Avisar quando algo precisar de atenção",
-      "hint": "No máximo 3 avisos por dia. O macOS também controla os avisos em Ajustes do Sistema › Notificações.",
+      "hint": "Até 3 por dia. O macOS também controla isso em Ajustes do Sistema › Notificações.",
       "muted": "Apps silenciados",
       "mutedEmpty": "Nenhum app silenciado.",
       "unmute": "Voltar a avisar",
@@ -165,6 +167,10 @@
       "downloadsNote": "Permissão: Privacidade e Segurança › Arquivos e Pastas.",
       "nodeModules": "Procurar pastas node_modules nos projetos",
       "nodeModulesNote": "Exceto em Mesa, Documentos e Downloads; demora mais."
+    },
+    "page": {
+      "general": "Geral",
+      "menuBar": "Barra de menus"
     }
   },
   "access": {
@@ -192,19 +198,18 @@
   },
   "onboarding": {
     "title": "Bem-vindo ao Breathbar",
-    "intro": "O Breathbar fica na barra de menus, no alto da tela, e diz em palavras simples por que o Mac está lento.",
-    "statesIntro": "O ícone muda conforme o Mac está:",
+    "intro": "O Breathbar fica na barra de menus e mostra por que o Mac está lento.",
+    "statesIntro": "O ícone",
     "state": {
-      "ok": "Está tudo bem. Nada pesando agora.",
-      "strained": "Algo está pesando: memória, processador ou disco. Clique no ícone para ver o quê.",
-      "critical": "O Mac está sobrecarregado ou o disco está quase cheio. O painel mostra o motivo e o que você pode fazer."
+      "ok": "Nada pesando agora.",
+      "strained": "Algo está pesando. Clique para ver o quê.",
+      "critical": "Mac sobrecarregado ou disco quase cheio."
     },
-    "privacy": "Tudo fica no seu Mac. O Breathbar não envia nada sobre você nem sobre o seu Mac para a internet.",
-    "later": "Você pode mudar isso depois em Ajustes.",
+    "privacy": "Tudo fica no seu Mac. Nada vai para a internet.",
+    "later": "Dá para mudar isso depois em Ajustes.",
     "start": "Começar"
   },
   "loginItem": {
-    "legend": "Início de sessão",
     "label": "Abrir ao iniciar sessão",
     "hint": "O Breathbar abre sozinho quando você entra no Mac.",
     "needsApproval": "O macOS está impedindo que o Breathbar abra sozinho. Ative-o nos Ajustes do Sistema, em Itens de Início de Sessão.",
@@ -216,7 +221,7 @@
     "legend": "Sobre",
     "version": "Versão {version}",
     "license": "Código aberto, licença MIT.",
-    "source": "Ver o código no GitHub",
+    "source": "Código no GitHub",
     "error": "Não consegui abrir o link."
   },
   "update": {
@@ -228,8 +233,8 @@
     },
     "legend": "Atualizações",
     "auto": {
-      "label": "Procurar e baixar atualizações automaticamente",
-      "hint": "Uma vez por dia, o Breathbar pergunta ao GitHub se há uma versão nova. Nada sobre você ou o seu Mac é enviado."
+      "label": "Procurar e baixar automaticamente",
+      "hint": "Uma vez por dia, pergunta ao GitHub se há versão nova. Nada sobre você ou seu Mac é enviado."
     },
     "checkNow": "Procurar agora",
     "status": {
@@ -245,86 +250,60 @@
   },
   "storage": {
     "title": "Armazenamento",
-    "free": "{free} livres",
-    "freeReal": "{free} realmente livres",
-    "of": "de {capacity}",
-    "forecast": "enche em ~{days} dias",
-    "forecastOne": "enche em ~1 dia",
-    "realFreeNote": "O Finder conta {available} livres, mas parte disso o macOS ainda precisa liberar.",
     "reading": "Lendo o disco…",
     "unavailable": "Não consegui ler o disco.",
-    "manage": "Gerenciar armazenamento",
     "openFailed": "Não consegui abrir os Ajustes do Sistema.",
-    "details": "Detalhes",
-    "legend": {
-      "used": "Usado",
-      "purgeable": "O macOS libera sozinho se precisar (purgeable)",
-      "free": "Livre agora"
-    },
-    "meterLabel": "Uso do disco",
-    "meterText": "{used} usados ({percent}), {purgeable} que o macOS libera sozinho, {free} livres agora, de {capacity}",
     "scan": {
-      "heading": "O que mais ocupa espaço",
       "reveal": "Mostrar no Finder",
-      "showAll": "Mostrar todas ({n})",
-      "showFewer": "Mostrar menos",
       "atLeast": "pelo menos {size}",
-      "copies": "{n} cópias",
-      "copiesOne": "1 cópia",
       "lastChecked": "Verificado há {duration}",
       "rescan": "Verificar de novo",
       "scanNow": "Verificar agora",
       "retry": "Tentar de novo",
       "running": "Verificando as pastas…",
       "done": "Pastas verificadas.",
-      "never": "Ainda não verifiquei as pastas.",
+      "never": "Ainda não verifiquei.",
       "failed": "Não consegui verificar as pastas.",
       "failedKeep": "A última verificação falhou; estes são os números anteriores.",
-      "nothingBig": "Nada grande nas pastas que verifiquei.",
-      "revealFailed": "Não consegui mostrar {category} no Finder. Verifique de novo."
+      "revealFailed": "Não consegui mostrar {category} no Finder. Verifique de novo.",
+      "atLeastShort": "≥ {size}"
     },
     "category": {
       "trash": {
-        "name": "Lixeira",
-        "about": "Arquivos que você apagou. Só liberam espaço quando a Lixeira é esvaziada."
+        "name": "Lixeira"
       },
       "downloads": {
-        "name": "Downloads",
-        "about": "Arquivos baixados da internet e de outros apps."
+        "name": "Downloads"
       },
       "appCaches": {
-        "name": "Arquivos temporários dos apps",
-        "about": "Cópias que os apps refazem quando precisam."
+        "name": "Arquivos temporários dos apps"
       },
       "deviceBackups": {
-        "name": "Backups de iPhone e iPad",
-        "about": "Cópias dos seus aparelhos guardadas neste Mac."
+        "name": "Backups de iPhone e iPad"
       },
       "docker": {
-        "name": "Docker",
-        "about": "Imagens e contêineres do Docker, guardados num único arquivo."
+        "name": "Docker"
       },
       "xcode": {
-        "name": "Xcode",
-        "about": "Arquivos de compilação, arquivos de apps e simuladores."
+        "name": "Xcode"
       },
       "nodeModules": {
-        "name": "Pastas node_modules",
-        "about": "Dependências de projetos JavaScript; o projeto baixa de novo se precisar."
+        "name": "Pastas node_modules"
       },
       "packageCaches": {
-        "name": "Downloads de ferramentas",
-        "about": "Pacotes guardados por npm, Cargo, Gradle e Homebrew."
+        "name": "Downloads de ferramentas"
       },
       "mailMessages": {
-        "name": "Anexos do Mail e do Mensagens",
-        "about": "Arquivos recebidos em e-mails e mensagens."
+        "name": "Anexos do Mail e do Mensagens"
       },
       "localSnapshots": {
-        "name": "Cópias locais do Time Machine",
-        "about": "O macOS apaga essas cópias sozinho quando precisa de espaço."
+        "name": "Cópias locais do Time Machine"
       }
-    }
+    },
+    "figureLabel": "{used} de {total} em uso, {level}",
+    "others": "Outros",
+    "othersValue": "cerca de {size}",
+    "othersNote": "Inclui o macOS, os apps e os arquivos que não verifiquei. O valor é aproximado."
   },
   "tray": {
     "level": {
@@ -401,19 +380,6 @@
       "diskLow": "O disco está quase cheio: restam {free} livres.",
       "diskFull": "O disco está cheio: restam só {free}. O Mac pode travar e não consegue se atualizar.",
       "diskFullRealFree": "O disco está cheio: só {free} estão realmente livres."
-    },
-    "action": {
-      "storage": "Ver o que ocupa o disco"
-    }
-  },
-  "why": {
-    "title": "Por que está assim",
-    "nothing": "Nada pesando agora",
-    "temporary": "temporário",
-    "severity": {
-      "critical": "Crítico:",
-      "strained": "Pesado:",
-      "info": "Informação:"
     }
   },
   "reason": {

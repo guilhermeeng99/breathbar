@@ -205,6 +205,20 @@ export type StorageDto = {
   scan: StorageScanDto;
 };
 
+/** `panel_dto/usage.rs` (SPEC-0025): "used / total" in the card headers. */
+export type UsageDto = {
+  /** Activity Monitor's "Memory Used" (app + wired + compressed), bytes. */
+  memoryUsedBytes: number;
+  /** `hw.memsize`, bytes. */
+  memoryTotalBytes: number;
+  /** The engine's held memory level. */
+  memoryLevel: Level;
+  /** 0..=100 of the whole Mac. */
+  cpuPct: number;
+  /** The engine's held CPU level. */
+  cpuLevel: Level;
+};
+
 export type PanelSnapshot = {
   /** Strictly increasing; the store keeps only a higher one. */
   seq: number;
@@ -213,6 +227,7 @@ export type PanelSnapshot = {
   apps: AppsDto;
   /** `null` until the first disk reading. */
   storage: StorageDto | null;
+  usage: UsageDto;
 };
 
 const LEVELS: readonly string[] = ["ok", "strained", "critical"];
@@ -225,7 +240,8 @@ function isObject(value: unknown): value is Record<string, unknown> {
 /**
  * A light guard for `health:update` payloads: `seq` is a number, the verdict
  * a known level, `health.reasons` an array, `apps.status` a known status and,
- * when ready, `rows` and both orders arrays.
+ * when ready, `rows` and both orders arrays; `usage` an object with numeric
+ * memory and CPU figures (SPEC-0025).
  */
 export function isPanelSnapshot(value: unknown): value is PanelSnapshot {
   if (!isObject(value) || typeof value.seq !== "number") return false;
@@ -234,6 +250,15 @@ export function isPanelSnapshot(value: unknown): value is PanelSnapshot {
     return false;
   }
   if (!Array.isArray(health.reasons)) return false;
+  const { usage } = value;
+  if (
+    !isObject(usage) ||
+    typeof usage.memoryUsedBytes !== "number" ||
+    typeof usage.memoryTotalBytes !== "number" ||
+    typeof usage.cpuPct !== "number"
+  ) {
+    return false;
+  }
   if (!isObject(apps) || typeof apps.status !== "string" || !APP_STATUSES.includes(apps.status)) {
     return false;
   }

@@ -22,11 +22,11 @@ afterEach(() => vi.mocked(invoke).mockImplementation(() => Promise.resolve()));
 
 describe("AboutSection (SPEC-0016 AC-9)", () => {
   it.each([
-    ["pt-BR", "Sobre", "Versão 0.4.0", "Código aberto, licença MIT.", "Ver o código no GitHub"],
-    ["en", "About", "Version 0.4.0", "Open source, MIT license.", "View the source on GitHub"],
-  ] as const)("%s: name, version, license and the source button", async (locale, legend, version, license, source) => {
+    ["pt-BR", "Versão 0.4.0", "Código aberto, licença MIT.", "Código no GitHub"],
+    ["en", "Version 0.4.0", "Open source, MIT license.", "Source on GitHub"],
+  ] as const)("%s: name, version, license and the source button in one card", async (locale, version, license, source) => {
     await show(locale);
-    expect(screen.getByRole("group", { name: legend })).toBeInTheDocument();
+    expect(document.querySelector(".bb-rows.about")).toContainElement(screen.getByRole("button", { name: source }));
     expect(screen.getByText("Breathbar")).toBeInTheDocument();
     expect(screen.getByText(version)).toBeInTheDocument();
     expect(screen.getByText(license)).toBeInTheDocument();
@@ -47,7 +47,7 @@ describe("AboutSection (SPEC-0016 AC-9)", () => {
     await show("pt-BR");
     vi.mocked(invoke).mockImplementation(() => Promise.reject("notOpened"));
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Ver o código no GitHub" }));
+      fireEvent.click(screen.getByRole("button", { name: "Código no GitHub" }));
     });
     expect(screen.getByRole("alert")).toHaveTextContent("Não consegui abrir o link.");
   });

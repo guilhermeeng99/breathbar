@@ -2,12 +2,15 @@ import { create } from "zustand";
 import { type QuitPhase, quitApp } from "@/lib/ipc";
 import { IDLE, type Local, type QuitEvent, reduce } from "@/lib/quit-flow";
 
-/** Where the confirmation was opened: the row or the verdict card. */
-export type Origin = "row" | "verdict";
+/**
+ * Where the confirmation was opened: the memory or the processor card. An
+ * app can be in both (SPEC-0025), so only the card that opened it shows it.
+ */
+export type Origin = "memory" | "cpu";
 
 export type QuitEntry = Local & { origin: Origin };
 
-const IDLE_ENTRY: QuitEntry = { ...IDLE, origin: "row" };
+const IDLE_ENTRY: QuitEntry = { ...IDLE, origin: "memory" };
 
 type QuitStore = {
   entries: Readonly<Record<string, QuitEntry>>;
@@ -31,7 +34,9 @@ export const useQuitStore = create<QuitStore>()((set, get) => ({
     set((s) => {
       const current = s.entries[key] ?? IDLE_ENTRY;
       const next = reduce(current, event);
-      const withOrigin = origin !== undefined && next.step !== current.step ? { ...next, origin } : next;
+      // The origin follows a new step, or the first local entry for the key.
+      const owns = next.step !== current.step || s.entries[key] === undefined;
+      const withOrigin = origin !== undefined && owns ? { ...next, origin } : next;
       if (withOrigin === current) return s;
       return { entries: { ...s.entries, [key]: { ...current, ...withOrigin } } };
     }),

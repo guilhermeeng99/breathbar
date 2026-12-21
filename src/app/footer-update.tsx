@@ -42,7 +42,7 @@ export function InstallError({ status }: { status: UpdateStatus }) {
 /**
  * The panel footer's update slot (SPEC-0022 §3.7, amends SPEC-0009 §3.8): a
  * row above the links, rendered only in `ready` and `installing`, before the
- * links in Tab order.
+ * links in Tab order. Compact since SPEC-0025: muted text and the button.
  *
  *   Versão 1.0.1 pronta.                 [Reiniciar para atualizar]
  */

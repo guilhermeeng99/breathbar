@@ -2,11 +2,14 @@ import { useId } from "react";
 import { Button } from "@/components/ui/button";
 import { useLoginItem } from "@/hooks/use-login-item";
 import { useT } from "@/lib/i18n-context";
+import { SwitchRow } from "@/settings-window/rows";
 
 /**
  * "Abrir ao iniciar sessão" (FR-60, SPEC-0016 §3.10), shared by the Settings
- * and onboarding windows. Checked only when macOS says the item is enabled;
- * when macOS wants the user's approval, a note and a button to Login Items.
+ * and onboarding windows: a switch row (SPEC-0025 §3.3; put it in a `bb-rows`
+ * card) whose subtitle is the hint. Checked only when macOS says the item is
+ * enabled; when macOS wants the user's approval, a note and a button to Login
+ * Items under the hint.
  */
 export function LoginItemSwitch() {
   const t = useT();
@@ -16,27 +19,20 @@ export function LoginItemSwitch() {
   const noteId = `${id}-note`;
   const approval = state === "needsApproval";
   const unavailable = state === "unavailable";
-  const describedBy = approval ? `${hintId} ${noteId}` : hintId;
 
   return (
-    <div className="login-item">
-      <label className="settings-option bb-hit">
-        <input
-          type="checkbox"
-          role="switch"
-          checked={state === "on"}
-          disabled={busy || unavailable}
-          aria-busy={busy}
-          aria-describedby={describedBy}
-          onChange={toggle}
-        />
-        <span>{t("loginItem.label")}</span>
-      </label>
-      <p id={hintId} className="settings-note">
-        {t(unavailable ? "loginItem.unavailable" : "loginItem.hint")}
-      </p>
+    <SwitchRow
+      label={t("loginItem.label")}
+      sub={t(unavailable ? "loginItem.unavailable" : "loginItem.hint")}
+      subId={hintId}
+      describedBy={approval ? `${hintId} ${noteId}` : hintId}
+      checked={state === "on"}
+      disabled={busy || unavailable}
+      busy={busy}
+      onChange={toggle}
+    >
       {approval && (
-        <p id={noteId} className="settings-note login-item-note">
+        <p id={noteId} className="bb-row-sub login-item-note">
           {t("loginItem.needsApproval")}
         </p>
       )}
@@ -51,6 +47,6 @@ export function LoginItemSwitch() {
           {t("loginItem.openSettings")}
         </Button>
       )}
-    </div>
+    </SwitchRow>
   );
 }

@@ -20,3 +20,26 @@ describe("storage.css scan line (SPEC-0011 no layout shift)", () => {
     );
   });
 });
+
+describe("storage.css card look (SPEC-0025 §3.2)", () => {
+  it("has no bar, legend, headline or old category-list rules left (the app rows' grid instead)", () => {
+    for (const gone of [
+      ".storage-bar",
+      ".storage-seg",
+      ".storage-legend",
+      ".storage-swatch",
+      ".storage-details-toggle",
+      ".storage-headline",
+      ".cat-",
+      ".cat {",
+    ]) {
+      expect(css).not.toContain(gone);
+    }
+  });
+
+  it("puts the Finder button in the chevron column without widening it", () => {
+    const reveal = rule(".storage-reveal");
+    expect(reveal).toMatch(/grid-column:\s*5;/);
+    expect(reveal).toMatch(/margin-inline:\s*calc\(\(0\.875rem - var\(--bb-hit\)\) \/ 2\);/);
+  });
+});

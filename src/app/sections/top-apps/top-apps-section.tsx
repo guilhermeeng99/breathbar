@@ -6,38 +6,37 @@ import type { AppRowDto } from "@/lib/ipc";
 import {
   barMax,
   type Dimension,
-  defaultDimension,
   iconKeys,
   others,
   othersCountText,
   othersText,
   systemText,
-  topRows,
   visibleRows,
 } from "@/lib/top-apps";
 import { useAppIconsStore } from "@/stores/app-icons-store";
 import { usePanelStore } from "@/stores/panel-store";
 import { AggregateRow, AppRow, isExpandable } from "./app-row";
-import { DimensionSwitch } from "./dimension-switch";
+import { UsageHeader } from "./usage-header";
 
-/** Rule 8: the rows and automatic dimension captured when the freeze began. */
-type Freeze = { rows: AppRowDto[]; auto: Dimension };
+/** Rule 8: the rows captured when the freeze began. */
+type Freeze = { rows: AppRowDto[] };
 
 /**
- * "Quem mais usa" (FR-14, FR-15, SPEC-0011). Local state (pick, expansion,
- * freeze) resets with SPEC-0009's home-view remount.
+ * The apps that use the most of one dimension (FR-14, FR-15, SPEC-0011). The
+ * panel shows two of these cards, Memória and Processador (SPEC-0025 §3.2),
+ * in place of one card with a switch, each with its "used / total" in the
+ * header. Local state (expansion, freeze) resets
+ * with SPEC-0009's home-view remount.
  */
-export function TopAppsSection() {
+export function TopAppsSection({ dim }: { dim: Dimension }) {
   const t = useT();
   const locale = useLocale();
   const uid = useId();
   const apps = usePanelStore((s) => s.snapshot?.apps);
-  const health = usePanelStore((s) => s.snapshot?.health);
   const icons = useAppIconsStore((s) => s.icons);
   const requestIcons = useAppIconsStore((s) => s.requestIcons);
   const onListKeyDown = useListNavigation();
 
-  const [pick, setPick] = useState<Dimension | null>(null);
   const [freeze, setFreeze] = useState<Freeze | null>(null);
   const [hover, setHover] = useState(false);
   const [focusInside, setFocusInside] = useState(false);
@@ -49,11 +48,9 @@ export function TopAppsSection() {
   const droppedFocus = useRef<string | null>(null);
 
   const ready = apps?.status === "ready" ? apps : null;
-  const auto = freeze?.auto ?? (health ? defaultDimension(health) : "memory");
-  const dim = pick ?? auto;
   const rows = ready ? visibleRows(ready, dim, freeze?.rows ?? null) : [];
-  const latest = useRef({ rows, auto });
-  latest.current = { rows, auto };
+  const latest = useRef({ rows });
+  latest.current = { rows };
 
   // Freeze while the pointer or focus is inside; catch up when both leave.
   const frozen = hover || focusInside;
@@ -75,7 +72,7 @@ export function TopAppsSection() {
   }, [ready, requestIcons]);
 
   // After the freeze, a focused row that dropped out hands focus to the next
-  // row button (or the switch), before SPEC-0009's rescue to panel-scroll.
+  // row button, before SPEC-0009's rescue to panel-scroll.
   useLayoutEffect(() => {
     const dropped = droppedFocus.current;
     droppedFocus.current = null;
@@ -87,17 +84,10 @@ export function TopAppsSection() {
     const active = document.activeElement;
     if (active !== null && active !== document.body) return;
     const buttons = [...root.querySelectorAll<HTMLElement>("[data-nav-item]")];
-    const target =
-      buttons[Math.min(last.index, buttons.length - 1)] ??
-      root.querySelector<HTMLElement>("[data-apps-switch]:checked");
+    const target = buttons[Math.min(last.index, buttons.length - 1)];
     lastFocus.current = null;
     target?.focus();
   });
-
-  const choose = (next: Dimension) => {
-    setPick(next);
-    setFreeze((f) => (f && ready ? { rows: topRows(ready, next), auto: f.auto } : f));
-  };
 
   const toggle = (key: string, open: boolean) =>
     setExpanded((prev) => {
@@ -141,7 +131,7 @@ export function TopAppsSection() {
       onFocus={() => setFocusInside(true)}
       onBlur={onBlur}
     >
-      <Section id={titleId} title={t("apps.title")} actions={<DimensionSwitch value={dim} onChange={choose} />}>
+      <Section id={titleId} title={t(`apps.title.${dim}`)} actions={<UsageHeader dim={dim} />}>
         {apps?.status === "pending" && <p className="apps-status text-secondary">{t("apps.pending")}</p>}
         {apps?.status === "unavailable" && (
           <p className="apps-status text-secondary">{t("apps.unavailable")}</p>

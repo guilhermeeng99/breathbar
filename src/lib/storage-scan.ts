@@ -12,8 +12,8 @@ export type ScanPhase = "running" | "failedNoResult" | "readyAfterFailure" | "re
 /** A rescan click's ack, held in the component with the local time it arrived. */
 export type HeldAck = RescanAck & { heldAtMs: number };
 
-/** Rows shown while the list is collapsed. */
-export const COLLAPSED_ROWS = 3;
+/** Category rows the Storage card lists before "Outros" (SPEC-0025 §3.2). */
+export const SHOWN_ROWS = 5;
 
 /** A held ack with no newer attempt and `running: false` is dropped after this. */
 export const ACK_TIMEOUT_MS = 10_000;
@@ -52,17 +52,35 @@ export function scanPhase(scan: StorageScanDto, ack: HeldAck | null, nowMs: numb
   return "never";
 }
 
-/** The first 3 rows while collapsed, all when expanded. */
-export function visibleRows<T>(rows: readonly T[], expanded: boolean): readonly T[] {
-  return expanded ? rows : rows.slice(0, COLLAPSED_ROWS);
+/**
+ * The rows the Storage card lists (SPEC-0025 §3.2): the first 5 with a size,
+ * in Rust's order. Count-only rows (`localSnapshots`, `bytes: null`) are not
+ * listed; their space is part of "Outros".
+ */
+export function shownRows(rows: readonly CategoryDto[]): (CategoryDto & { bytes: number })[] {
+  return rows.filter((r): r is CategoryDto & { bytes: number } => r.bytes !== null).slice(0, SHOWN_ROWS);
 }
 
-/** "30 GB", "pelo menos 12 GB", "3 cópias" / "1 cópia". */
-export function rowSizeText(row: CategoryDto, t: Translate, locale: Locale): string {
-  if (row.bytes === null) {
-    const n = row.count ?? 0;
-    return n === 1 ? t("storage.scan.copiesOne") : t("storage.scan.copies", { n });
-  }
+/**
+ * "Outros": the header's used bytes minus the listed rows, never below 0, so
+ * the rows and "Outros" add up to the header (SPEC-0025 §3.2). Approximate:
+ * the scan is older than the disk sample and some rows are lower bounds.
+ */
+export function othersBytes(used: number, shown: readonly { bytes: number }[]): number {
+  return Math.max(0, used - shown.reduce((sum, r) => sum + r.bytes, 0));
+}
+
+/** "30 GB" or "pelo menos 12 GB" for a listed (sized) row: the spoken form. */
+export function rowSizeText(row: { bytes: number; complete: boolean }, t: Translate, locale: Locale): string {
   const size = formatDisk(row.bytes, locale);
   return row.complete ? size : t("storage.scan.atLeast", { size });
+}
+
+/**
+ * The visible form: "30 GB" or "≥ 12 GB" (SPEC-0025), so the value column
+ * stays as narrow as the app cards' and the names are not cut.
+ */
+export function rowSizeShort(row: { bytes: number; complete: boolean }, t: Translate, locale: Locale): string {
+  const size = formatDisk(row.bytes, locale);
+  return row.complete ? size : t("storage.scan.atLeastShort", { size });
 }

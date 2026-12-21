@@ -7,9 +7,11 @@ import {
   ACK_TIMEOUT_MS,
   ackDone,
   type HeldAck,
+  othersBytes,
+  rowSizeShort,
   rowSizeText,
   scanPhase,
-  visibleRows,
+  shownRows,
 } from "./storage-scan";
 
 const RESULT = { finishedAtUnix: 1_000, categories: [], hiddenCount: 0 };
@@ -69,32 +71,52 @@ describe("scanPhase (AC-5)", () => {
     expect(ackDone(s, null, NOW)).toBe(false);
   });
 
-  it("visibleRows: 3 collapsed, all expanded", () => {
-    const rows = [1, 2, 3, 4, 5, 6, 7, 8];
-    expect(visibleRows(rows, false)).toEqual([1, 2, 3]);
-    expect(visibleRows(rows, true)).toEqual(rows);
-    expect(visibleRows([1, 2], false)).toEqual([1, 2]);
+});
+
+describe("shownRows and othersBytes (SPEC-0025 §3.2)", () => {
+  const sized = (id: CategoryDto["id"], bytes: number | null): CategoryDto => ({
+    id,
+    bytes,
+    count: bytes === null ? 3 : null,
+    complete: true,
+    revealable: false,
+  });
+  const rows = [
+    sized("downloads", 30),
+    sized("localSnapshots", null),
+    sized("xcode", 22),
+    sized("appCaches", 12),
+    sized("docker", 9),
+    sized("packageCaches", 6),
+    sized("nodeModules", 1),
+  ];
+
+  it("the first 5 rows with a size, in Rust's order; count-only rows are left out", () => {
+    expect(shownRows(rows).map((r) => r.id)).toEqual(["downloads", "xcode", "appCaches", "docker", "packageCaches"]);
+    expect(shownRows([])).toEqual([]);
+  });
+
+  it("Others is used minus the shown rows, never below 0", () => {
+    expect(othersBytes(100, shownRows(rows))).toBe(21);
+    expect(othersBytes(50, shownRows(rows))).toBe(0);
+    expect(othersBytes(100, [])).toBe(100);
   });
 });
 
 describe("rowSizeText", () => {
-  const row = (extra: Partial<CategoryDto>): CategoryDto => ({
-    id: "downloads",
-    bytes: 30_000_000_000,
-    count: null,
-    complete: true,
-    revealable: true,
-    ...extra,
-  });
   it.each([
-    ["pt-BR", "30 GB", "pelo menos 12 GB", "3 cópias", "1 cópia"],
-    ["en", "30 GB", "at least 12 GB", "3 copies", "1 copy"],
-  ] as const)("%s", (locale, size, atLeast, copies, one) => {
+    ["pt-BR", "30 GB", "pelo menos 12 GB"],
+    ["en", "30 GB", "at least 12 GB"],
+  ] as const)("%s", (locale, size, atLeast) => {
     const t = createTranslator(locale);
-    expect(rowSizeText(row({}), t, locale)).toBe(size);
-    expect(rowSizeText(row({ bytes: 12_400_000_000, complete: false }), t, locale)).toBe(atLeast);
-    expect(rowSizeText(row({ id: "localSnapshots", bytes: null, count: 3 }), t, locale)).toBe(copies);
-    expect(rowSizeText(row({ id: "localSnapshots", bytes: null, count: 1 }), t, locale)).toBe(one);
+    expect(rowSizeText({ bytes: 30_000_000_000, complete: true }, t, locale)).toBe(size);
+    expect(rowSizeText({ bytes: 12_400_000_000, complete: false }, t, locale)).toBe(atLeast);
+  });
+
+  it.each(["pt-BR", "en"] as const)("%s: the visible form is short", (locale) => {
+    const t = createTranslator(locale);
+    expect(rowSizeShort({ bytes: 30_000_000_000, complete: true }, t, locale)).toBe("30 GB");
+    expect(rowSizeShort({ bytes: 12_400_000_000, complete: false }, t, locale)).toBe("≥ 12 GB");
   });
 });
 
@@ -102,27 +124,21 @@ describe("catalog (AC-10)", () => {
   const get = (catalog: object, key: string) =>
     key.split(".").reduce<unknown>((node, part) => (node as Record<string, unknown>)?.[part], catalog);
   const scanKeys: [string, string, string][] = [
-    ["heading", "O que mais ocupa espaço", "What takes up the most space"],
     ["reveal", "Mostrar no Finder", "Show in Finder"],
-    ["showAll", "Mostrar todas ({n})", "Show all ({n})"],
-    ["showFewer", "Mostrar menos", "Show fewer"],
     ["atLeast", "pelo menos {size}", "at least {size}"],
-    ["copies", "{n} cópias", "{n} copies"],
-    ["copiesOne", "1 cópia", "1 copy"],
     ["lastChecked", "Verificado há {duration}", "Checked {duration} ago"],
     ["rescan", "Verificar de novo", "Check again"],
     ["scanNow", "Verificar agora", "Check now"],
     ["retry", "Tentar de novo", "Try again"],
     ["running", "Verificando as pastas…", "Checking folders…"],
     ["done", "Pastas verificadas.", "Folders checked."],
-    ["never", "Ainda não verifiquei as pastas.", "I haven't checked the folders yet."],
+    ["never", "Ainda não verifiquei.", "Not checked yet."],
     ["failed", "Não consegui verificar as pastas.", "Couldn't check the folders."],
     [
       "failedKeep",
       "A última verificação falhou; estes são os números anteriores.",
       "The last check failed; these are the previous numbers.",
     ],
-    ["nothingBig", "Nada grande nas pastas que verifiquei.", "Nothing big in the folders I checked."],
     [
       "revealFailed",
       "Não consegui mostrar {category} no Finder. Verifique de novo.",
@@ -134,22 +150,21 @@ describe("catalog (AC-10)", () => {
     expect(get(en.storage.scan, key)).toBe(enText);
   });
 
-  const categories: [string, string, string, string, string][] = [
-    ["trash", "Lixeira", "Arquivos que você apagou. Só liberam espaço quando a Lixeira é esvaziada.", "Trash", "Files you deleted. They free space only when the Trash is emptied."],
-    ["downloads", "Downloads", "Arquivos baixados da internet e de outros apps.", "Downloads", "Files downloaded from the internet and other apps."],
-    ["appCaches", "Arquivos temporários dos apps", "Cópias que os apps refazem quando precisam.", "Temporary app files", "Copies apps rebuild when they need them."],
-    ["deviceBackups", "Backups de iPhone e iPad", "Cópias dos seus aparelhos guardadas neste Mac.", "iPhone and iPad backups", "Copies of your devices kept on this Mac."],
-    ["docker", "Docker", "Imagens e contêineres do Docker, guardados num único arquivo.", "Docker", "Docker images and containers, kept in one file."],
-    ["xcode", "Xcode", "Arquivos de compilação, arquivos de apps e simuladores.", "Xcode", "Build files, app archives and simulators."],
-    ["nodeModules", "Pastas node_modules", "Dependências de projetos JavaScript; o projeto baixa de novo se precisar.", "node_modules folders", "JavaScript project dependencies; a project downloads them again when needed."],
-    ["packageCaches", "Downloads de ferramentas", "Pacotes guardados por npm, Cargo, Gradle e Homebrew.", "Developer tool downloads", "Packages kept by npm, Cargo, Gradle and Homebrew."],
-    ["mailMessages", "Anexos do Mail e do Mensagens", "Arquivos recebidos em e-mails e mensagens.", "Mail and Messages attachments", "Files received in email and messages."],
-    ["localSnapshots", "Cópias locais do Time Machine", "O macOS apaga essas cópias sozinho quando precisa de espaço.", "Local Time Machine copies", "macOS deletes these copies on its own when it needs space."],
+  // SPEC-0025: names only; the description sentences are gone.
+  const categories: [string, string, string][] = [
+    ["trash", "Lixeira", "Trash"],
+    ["downloads", "Downloads", "Downloads"],
+    ["appCaches", "Arquivos temporários dos apps", "Temporary app files"],
+    ["deviceBackups", "Backups de iPhone e iPad", "iPhone and iPad backups"],
+    ["docker", "Docker", "Docker"],
+    ["xcode", "Xcode", "Xcode"],
+    ["nodeModules", "Pastas node_modules", "node_modules folders"],
+    ["packageCaches", "Downloads de ferramentas", "Developer tool downloads"],
+    ["mailMessages", "Anexos do Mail e do Mensagens", "Mail and Messages attachments"],
+    ["localSnapshots", "Cópias locais do Time Machine", "Local Time Machine copies"],
   ];
-  it.each(categories)("storage.category.%s", (id, ptName, ptAbout, enName, enAbout) => {
-    expect(get(ptBR.storage.category, `${id}.name`)).toBe(ptName);
-    expect(get(ptBR.storage.category, `${id}.about`)).toBe(ptAbout);
-    expect(get(en.storage.category, `${id}.name`)).toBe(enName);
-    expect(get(en.storage.category, `${id}.about`)).toBe(enAbout);
+  it.each(categories)("storage.category.%s", (id, ptName, enName) => {
+    expect(get(ptBR.storage.category, id)).toEqual({ name: ptName });
+    expect(get(en.storage.category, id)).toEqual({ name: enName });
   });
 });

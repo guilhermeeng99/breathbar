@@ -1,48 +1,61 @@
 import { invoke } from "@tauri-apps/api/core";
-import { type ReactNode, useCallback, useEffect, useRef } from "react";
-import { LoginItemSwitch } from "@/components/login-item-switch";
+import { type ReactNode, useCallback, useEffect, useId, useRef, useState } from "react";
 import { useSettingsEditor } from "@/hooks/use-settings-editor";
 import { useT } from "@/lib/i18n-context";
-import { TRAY_METRICS } from "@/lib/settings";
-import { TEXT_SIZES } from "@/lib/text-size";
 import { AboutSection } from "./about-section";
-import { LanguageFieldset } from "./language-fieldset";
+import { GeneralPage } from "./general-page";
+import { MenuBarPage } from "./menu-bar-page";
 import { NotificationsGroup } from "./notifications-group";
-import { RadioGroup as Group } from "./radio-group";
+import { PAGES, type PageId, Sidebar } from "./sidebar";
 import { StorageFieldset } from "./storage-fieldset";
 import { UpdatesGroup } from "./updates-group";
 
 /** `settings_ready` is called once per WebView, also under StrictMode. */
 let readySent = false;
+/** The page a new window opens on; only the dev preview changes it. */
+let firstPage: PageId = "general";
 
 /** Tests: a fresh WebView. */
 export function resetSettingsReady() {
   readySent = false;
+  firstPage = "general";
+}
+
+/** Dev preview (`?page=`) and tests: the page the next window opens on. */
+export function setFirstSettingsPage(page: PageId) {
+  firstPage = page;
 }
 
 function command(name: string) {
   invoke(name).catch((error: unknown) => console.error(`${name} failed`, error));
 }
 
-/** The id of the notch note under mode D (SPEC-0017 §3.6). */
-const D_NOTE_ID = "settings-d-note";
-
 /**
- * The Settings window (SPEC-0013 §3.10, UX §4): display (with the mode C
- * metric and the mode D notch note, SPEC-0017), text size, language,
- * notifications (SPEC-0015), launch at login (SPEC-0016), "Armazenamento"
- * (SPEC-0019 §3.7), "Atualizações" (SPEC-0022 §3.7) and "Sobre" (SPEC-0016).
- * A choice applies at once through the shared save queue
- * (`useSettingsEditor`); the save error line follows the last group that
- * saves through it ("Atualizações").
+ * The Settings window (SPEC-0013 §3.10, UX §4), laid out as a sidebar and
+ * pages (SPEC-0025 §3.3): General (text size, language, launch at login,
+ * SPEC-0016), Menu bar (display mode, the mode C metric and the mode D notch
+ * note, SPEC-0017), Notifications (SPEC-0015), Storage (SPEC-0019 §3.7),
+ * Updates (SPEC-0022 §3.7) and About (SPEC-0016). Only the selected page is
+ * rendered, under its `h1`. A choice applies at once through the shared save
+ * queue (`useSettingsEditor`); the load or save error line sits at the top of
+ * the content. Initial focus: the selected sidebar item.
  */
 export function SettingsApp() {
   const t = useT();
   const { shown, degraded, saveFailures, pick } = useSettingsEditor();
-  const firstChecked = useRef<HTMLInputElement | null>(null);
+  const [page, setPage] = useState<PageId>(firstPage);
+  const selected = useRef<HTMLButtonElement | null>(null);
+  const content = useRef<HTMLElement | null>(null);
+  const titleId = useId();
+
+  /** A new page starts at its top. */
+  const select = (next: PageId) => {
+    setPage(next);
+    if (content.current) content.current.scrollTop = 0;
+  };
 
   const focusFirst = useCallback(() => {
-    firstChecked.current?.focus();
+    selected.current?.focus();
   }, []);
 
   // Initial focus, then show the window (once per WebView).
@@ -80,86 +93,63 @@ export function SettingsApp() {
   if (degraded) alert = t("settings.error.load");
   else if (saveFailures > 0) alert = t("settings.error.save");
 
-  return (
-    <main className="settings-scroll">
-      <div className="settings-content">
-        <Group
-          field="displayMode"
-          legend={t("settings.display.legend")}
-          checked={shown.displayMode}
-          disabled={degraded}
-          onPick={pick}
-          checkedRef={(el) => {
-            firstChecked.current = el;
-          }}
-          options={[
-            { value: "a", label: t("settings.display.a") },
-            { value: "b", label: t("settings.display.b") },
-            {
-              value: "c",
-              label: t("settings.display.c"),
-              // Only while C is the shown mode; the stored metric applies.
-              after: shown.displayMode === "c" && (
-                <Group
-                  nested
-                  field="trayMetric"
-                  legend={t("settings.display.metric.legend")}
-                  checked={shown.trayMetric}
-                  disabled={degraded}
-                  onPick={pick}
-                  options={TRAY_METRICS.map((m) => ({ value: m, label: t(`settings.display.metric.${m}`) }))}
-                />
-              ),
-            },
-            {
-              value: "d",
-              label: t("settings.display.d"),
-              describedBy: D_NOTE_ID,
-              after: (
-                <p id={D_NOTE_ID} className="settings-note">
-                  {t("settings.display.dNote")}
-                </p>
-              ),
-            },
-          ]}
-        />
-        <Group
-          field="textSize"
-          legend={t("settings.textSize.legend")}
-          checked={shown.textSize}
-          disabled={degraded}
-          onPick={pick}
-          options={TEXT_SIZES.map((size) => ({ value: size, label: t(`settings.textSize.${size}`) }))}
-        />
-        <LanguageFieldset checked={shown.language} disabled={degraded} onPick={pick} />
+  let body: ReactNode;
+  switch (page) {
+    case "general":
+      body = <GeneralPage shown={shown} disabled={degraded} onPick={pick} />;
+      break;
+    case "menubar":
+      body = <MenuBarPage shown={shown} disabled={degraded} onPick={pick} />;
+      break;
+    case "notifications":
+      body = (
         <NotificationsGroup
           enabled={shown.notificationsEnabled}
           muted={shown.mutedApps}
           disabled={degraded}
           onEnabled={(on) => pick("notificationsEnabled", on)}
         />
-        <fieldset className="settings-group" data-field="loginItem">
-          <legend className="settings-legend">{t("loginItem.legend")}</legend>
-          <LoginItemSwitch />
-        </fieldset>
+      );
+      break;
+    case "storage":
+      body = (
         <StorageFieldset
           scanDownloads={shown.scanDownloads}
           scanNodeModules={shown.scanNodeModules}
           disabled={degraded}
           onToggle={pick}
         />
+      );
+      break;
+    case "updates":
+      body = (
         <UpdatesGroup
           autoCheck={shown.autoCheckUpdates}
           disabled={degraded}
           onAutoCheck={(on) => pick("autoCheckUpdates", on)}
         />
+      );
+      break;
+    case "about":
+      body = <AboutSection />;
+      break;
+  }
+  const title = PAGES.find((p) => p.id === page)?.title ?? "settings.page.general";
+
+  return (
+    <div className="settings-window">
+      <Sidebar page={page} onSelect={select} selectedRef={selected} />
+      <main ref={content} className="settings-main" aria-labelledby={titleId}>
         {alert !== null && (
           <p key={saveFailures} role="alert" className="settings-alert">
             {alert}
           </p>
         )}
-        <AboutSection />
-      </div>
-    </main>
+        <h1 id={titleId} className="settings-title">
+          {t(title)}
+        </h1>
+        {body}
+      </main>
+    </div>
   );
 }

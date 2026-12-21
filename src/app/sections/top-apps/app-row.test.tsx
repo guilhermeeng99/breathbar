@@ -1,4 +1,4 @@
-import { fireEvent, screen, within } from "@testing-library/react";
+import { fireEvent, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { AppRowDto } from "@/lib/ipc";
 import { resetAppIconsStore } from "@/stores/app-icons-store";
@@ -6,7 +6,7 @@ import { resetPanelStore } from "@/stores/panel-store";
 import { resetQuitStore } from "@/stores/quit-store";
 import { resetSettingsStore } from "@/stores/settings-store";
 import { mockMute, seedMuted } from "@/test/mute-data";
-import { accept, quittable, readyApps, snapshotWith } from "@/test/quit-data";
+import { accept, card, quittable, readyApps, rowIn, snapshotWith } from "@/test/quit-data";
 import { captureListeners, renderPanel } from "@/test/render-panel";
 import { mockResizeObserver } from "@/test/resize-observer";
 import { apps, MB, row } from "@/test/top-apps-data";
@@ -25,7 +25,9 @@ const ROWS: AppRowDto[] = [
   row("d1", 100 * MB, 1),
 ];
 
-const li = (key: string) => document.querySelector(`li[data-key="${key}"]`) as HTMLElement;
+// SPEC-0025: these rows are in both cards; the tests drive the Memory card.
+const li = (key: string) => rowIn("memory", key);
+const mem = () => within(card("memory"));
 const region = (key: string) => li(key).querySelector(".apps-region") as HTMLElement;
 
 /** What a region holds, in order. */
@@ -50,15 +52,20 @@ beforeEach(() => {
 afterEach(() => resetSettingsStore());
 
 describe("app rows (SPEC-0015 AC-11)", () => {
-  it("every app row is a disclosure; the aggregate rows are not", () => {
+  it("every app row is a disclosure in both cards; the aggregate rows are not", () => {
     renderPanel();
     accept(snapshotWith(1, { status: "ready", ...apps() }));
-    for (const key of "abcde") {
-      expect(screen.getByRole("button", { name: key })).toHaveAttribute("aria-expanded", "false");
-    }
-    for (const kind of ["others", "system"]) {
-      const agg = document.querySelector(`.apps-row--${kind}`) as HTMLElement;
-      expect(agg.querySelector("button, [aria-expanded]")).toBeNull();
+    for (const dim of ["memory", "cpu"] as const) {
+      const c = card(dim);
+      // Memory falls and CPU rises with the letter: each card has its own top 5.
+      const keys = dim === "memory" ? "abcde" : "hgfed";
+      for (const key of keys) {
+        expect(within(c).getByRole("button", { name: key })).toHaveAttribute("aria-expanded", "false");
+      }
+      for (const kind of ["others", "system"]) {
+        const agg = c.querySelector(`.apps-row--${kind}`) as HTMLElement;
+        expect(agg.querySelector("button, [aria-expanded]")).toBeNull();
+      }
     }
   });
 
@@ -66,32 +73,33 @@ describe("app rows (SPEC-0015 AC-11)", () => {
     seedMuted([]);
     renderPanel();
     accept(snapshotWith(1, readyApps(ROWS)));
-    for (const r of ROWS) fireEvent.click(screen.getByRole("button", { name: r.key }));
+    for (const r of ROWS) fireEvent.click(mem().getByRole("button", { name: r.key }));
     expect(parts("q2")).toEqual(["actions", "processes", "toggle"]);
     expect(parts("q1")).toEqual(["actions", "toggle"]);
     expect(parts("d2")).toEqual(["processes", "toggle"]);
     expect(parts("d1")).toEqual(["toggle"]);
     // The toggle is outside the "q1 actions" group.
     const group = within(li("q1")).getByRole("group", { name: "q1 actions" });
-    expect(within(group).queryByRole("checkbox")).toBeNull();
+    expect(within(group).queryByRole("switch")).toBeNull();
     // aria-controls names the whole region.
-    const button = screen.getByRole("button", { name: "d1" });
+    const button = mem().getByRole("button", { name: "d1" });
     expect(document.getElementById(button.getAttribute("aria-controls") ?? "")).toBe(region("d1"));
   });
 
-  it("focus order: row button → quit control → checkbox → next row button", () => {
+  it("focus order: row button → quit control → mute switch → next row button", () => {
     seedMuted([]);
     renderPanel();
     accept(snapshotWith(1, readyApps([quittable("a"), row("b", 100 * MB, 1)])));
-    fireEvent.click(screen.getByRole("button", { name: "a" }));
-    const list = document.querySelector("[data-nav-list]") as HTMLElement;
+    fireEvent.click(mem().getByRole("button", { name: "a" }));
+    const list = card("memory").querySelector("[data-nav-list]") as HTMLElement;
     const focusables = [...list.querySelectorAll<HTMLElement>("button, input")].filter(
       (el) => !el.closest("[hidden]") && el.getAttribute("aria-hidden") !== "true",
     );
     const names = focusables.map((el) => el.getAttribute("aria-label") ?? el.closest("label")?.textContent ?? el.textContent);
     expect(names).toEqual(["a", "Quit a", "Don't notify me about this app", "b"]);
-    // The checkbox is a normal Tab stop, not a row for Up/Down.
-    const box = within(li("a")).getByRole("checkbox");
+    // The switch is a native checkbox and a normal Tab stop, not a row for Up/Down.
+    const box = within(li("a")).getByRole("switch");
+    expect(box).toHaveAttribute("type", "checkbox");
     expect(box.tabIndex).toBe(0);
     expect(box.hasAttribute("data-nav-item")).toBe(false);
   });

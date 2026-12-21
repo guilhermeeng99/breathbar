@@ -7,6 +7,15 @@ All notable user-facing changes. Format based on
 ## [Unreleased]
 
 ### Changed
+- New look (SPEC-0025): the panel's sections are rounded cards, with the main
+  number large and less text around it; memory and processor have their own
+  cards, storage lists its largest folders the same way with an "Others" row
+  that makes the list add up to the used space (no disk bar, forecast or
+  details), the verdict card is gone (the menu bar icon shows the level; VoiceOver
+  still reads it); the footer is a row of icon buttons.
+  Settings is now a sidebar with pages (General, Menu bar, Notifications,
+  Storage, Updates, About), segmented controls and switches. The onboarding
+  window uses the same style.
 - Install guide (SPEC-0023): the READMEs and the release notes now lead with
   the one-line terminal installer. Why: Breathbar is free, so it is signed but
   not notarized by Apple, and on macOS 27 an app like that downloaded in a

@@ -3,12 +3,14 @@ import { useT } from "@/lib/i18n-context";
 import { usePanelStore } from "@/stores/panel-store";
 import { PanelFooter } from "./panel-footer";
 import { VerdictCard } from "./sections/verdict/verdict-card";
-import { WhySection } from "./sections/verdict/why-section";
 import { TopAppsSection } from "./sections/top-apps/top-apps-section";
 import { StorageSection } from "./sections/storage/storage-section";
 
-/** Slot order is fixed (UX §3); a section spec replaces its slot's child. */
-export const SLOTS = ["verdict", "why", "apps", "storage"] as const;
+/**
+ * Slot order is fixed (UX §3); a section spec replaces its slot's child.
+ * SPEC-0025: no "why" slot, and memory and processor are separate cards.
+ */
+export const SLOTS = ["verdict", "memory", "cpu", "storage"] as const;
 export type SlotName = (typeof SLOTS)[number];
 export type Sections = Partial<Record<SlotName, ReactNode>>;
 
@@ -45,8 +47,8 @@ export function PanelShell({ cardRef, scrollRef, contentRef, sections = {} }: Pr
 
   const content: Record<SlotName, ReactNode> = {
     verdict: <VerdictCard />,
-    why: <WhySection />,
-    apps: <TopAppsSection />,
+    memory: <TopAppsSection dim="memory" />,
+    cpu: <TopAppsSection dim="cpu" />,
     storage: <StorageSection />,
     ...sections,
   };

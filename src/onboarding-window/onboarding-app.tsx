@@ -3,10 +3,11 @@ import { useCallback, useEffect, useRef } from "react";
 import { LevelShape } from "@/app/sections/verdict/level-shape";
 import { LoginItemSwitch } from "@/components/login-item-switch";
 import { Button } from "@/components/ui/button";
+import { Lock } from "@/components/ui/icons";
 import { useSettingsEditor } from "@/hooks/use-settings-editor";
 import type { Level } from "@/lib/ipc";
 import { useT } from "@/lib/i18n-context";
-import { LanguageFieldset } from "@/settings-window/language-fieldset";
+import { LanguageRow } from "./language-row";
 
 /** `onboarding_ready` is called once per WebView, also under StrictMode. */
 let readySent = false;
@@ -25,8 +26,9 @@ const LEVELS: readonly Level[] = ["ok", "strained", "critical"];
 /**
  * The first-launch screen (FR-64, SPEC-0016 §3.11, UX §5): what Breathbar
  * does, the three states by shape and word (never colour alone, NFR-5), the
- * privacy promise, launch at login, the language, and "Começar", which closes
- * the window and opens the panel under the menu bar icon.
+ * language and launch at login, the privacy promise, and "Começar", which
+ * closes the window and opens the panel under the menu bar icon. Laid out as
+ * cards of rows with little text (SPEC-0025 §3.1).
  */
 export function OnboardingApp() {
   const t = useT();
@@ -72,30 +74,42 @@ export function OnboardingApp() {
     <main className="onboarding-window">
       <div className="settings-scroll">
         <div className="settings-content onboarding">
-          <h1 ref={heading} tabIndex={-1} className="onboarding-title">
-            {t("onboarding.title")}
-          </h1>
-          <p>{t("onboarding.intro")}</p>
-          <p>{t("onboarding.statesIntro")}</p>
-          <ul className="onboarding-states">
-            {LEVELS.map((level) => (
-              <li key={level} className="onboarding-state">
-                <LevelShape level={level} />
-                <span>
-                  <strong>{t(`tray.level.${level}`)}</strong> {t(`onboarding.state.${level}`)}
-                </span>
-              </li>
-            ))}
-          </ul>
-          <p>{t("onboarding.privacy")}</p>
-          <LoginItemSwitch />
-          <LanguageFieldset checked={shown.language} disabled={degraded} onPick={pick} />
+          <header className="onboarding-header">
+            <h1 ref={heading} tabIndex={-1} className="onboarding-title">
+              {t("onboarding.title")}
+            </h1>
+            <p className="onboarding-intro">{t("onboarding.intro")}</p>
+          </header>
+          <section aria-labelledby="onboarding-states-label">
+            <h2 id="onboarding-states-label" className="bb-group-label">
+              {t("onboarding.statesIntro")}
+            </h2>
+            <ul className="bb-rows onboarding-states">
+              {LEVELS.map((level) => (
+                <li key={level} className="bb-row onboarding-state">
+                  <LevelShape level={level} />
+                  <span className="bb-row-text">
+                    <strong className="bb-row-title">{t(`tray.level.${level}`)}</strong>
+                    <span className="bb-row-sub">{t(`onboarding.state.${level}`)}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
+          <div className="bb-rows onboarding-settings">
+            <LanguageRow checked={shown.language} disabled={degraded} onPick={pick} />
+            <LoginItemSwitch />
+          </div>
           {saveFailures > 0 && (
             <p key={saveFailures} role="alert" className="settings-alert">
               {t("settings.error.save")}
             </p>
           )}
-          <p className="settings-note onboarding-later">{t("onboarding.later")}</p>
+          <p className="onboarding-note">
+            <Lock aria-hidden="true" className="onboarding-note-icon" />
+            <span>{t("onboarding.privacy")}</span>
+          </p>
+          <p className="onboarding-note">{t("onboarding.later")}</p>
         </div>
       </div>
       <div className="onboarding-actions">

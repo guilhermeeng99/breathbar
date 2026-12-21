@@ -1,22 +1,18 @@
 import { useEffect, useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
-import { Chip } from "@/components/ui/chip";
 import { Section } from "@/components/ui/section";
-import { useOpenTarget } from "@/hooks/use-open-target";
-import { formatDisk } from "@/lib/format";
+import { UsageFigure } from "@/components/ui/usage-figure";
 import { useLocale, useT } from "@/lib/i18n-context";
-import { type CategoryId, openSystemSettings, type StorageDto } from "@/lib/ipc";
-import { levelWordsKey, storageHeadline, storageSegments } from "@/lib/storage";
+import type { CategoryId, StorageDto } from "@/lib/ipc";
+import { storageFigure, storageUsedBytes } from "@/lib/storage";
 import { usePanelStore } from "@/stores/panel-store";
 import { AccessRow } from "./access-row";
 import { CategoryList } from "./category-list";
 import { ScanStatus, useRescan } from "./scan-status";
-import { StorageBar } from "./storage-bar";
 
 /** How long after `panel:shown` a missing disk sample counts as unreadable. */
 export const UNAVAILABLE_AFTER_MS = 15_000;
 
-const openStorage = () => openSystemSettings("storage");
+const TITLE_ID = "storage-title";
 
 /**
  * While `waiting` and the panel is open, a timer runs to 15 s after the last
@@ -43,145 +39,79 @@ function useUnavailable(waiting: boolean): boolean {
   return waiting && timedOut;
 }
 
-function Details({ storage }: { storage: StorageDto }) {
-  const t = useT();
-  const locale = useLocale();
-  const [open, setOpen] = useState(false);
-  const seg = storageSegments(storage);
-  return (
-    <>
-      <Button
-        variant="link"
-        aria-expanded={open}
-        aria-controls="storage-details"
-        onClick={() => setOpen((o) => !o)}
-      >
-        {t("storage.details")}
-      </Button>
-      {open && (
-        <dl id="storage-details" className="storage-legend text-secondary">
-          {(["used", "purgeable", "free"] as const).map((name) => (
-            <div key={name} className="storage-legend-row">
-              <dt>
-                <span aria-hidden="true" className={`storage-swatch storage-swatch--${name}`} />
-                {t(`storage.legend.${name}`)}
-              </dt>
-              <dd className="tabular">{formatDisk(seg[name], locale)}</dd>
-            </div>
-          ))}
-        </dl>
-      )}
-    </>
-  );
-}
+type BodyProps = { storage: StorageDto; onRevealFailed: (id: CategoryId) => void };
 
 /**
- * SPEC-0020 §3.3: what takes the most space, SPEC-0019's "places I can't
- * see" row in its slot, then when the folders were last checked.
+ * SPEC-0025 §3.2: the category list in the app cards' format (5 rows and
+ * "Outros"), then compact muted lines: the last check's failure,
+ * SPEC-0019's "places I can't see" row and the scan line.
  */
-function ScanArea({ storage, onRevealFailed }: BodyProps) {
+function Body({ storage, onRevealFailed }: BodyProps) {
+  const t = useT();
   const atUnix = usePanelStore((s) => s.snapshot?.atUnix ?? 0);
   const rescan = useRescan(storage.scan);
+  const logged = useRef(false);
+
+  useEffect(() => {
+    if (storage.capacity === 0 && !logged.current) {
+      logged.current = true;
+      console.error("storage: capacity is 0, list not drawn");
+    }
+  }, [storage.capacity]);
+
   return (
     <>
-      <CategoryList scan={storage.scan} phase={rescan.phase} onRevealFailed={onRevealFailed} />
+      {storage.capacity > 0 && (
+        <CategoryList
+          scan={storage.scan}
+          phase={rescan.phase}
+          used={storageUsedBytes(storage)}
+          labelledBy={TITLE_ID}
+          onRevealFailed={onRevealFailed}
+        />
+      )}
+      {rescan.phase === "readyAfterFailure" && (
+        <p className="storage-note text-secondary">{t("storage.scan.failedKeep")}</p>
+      )}
       <AccessRow access={storage.access} />
       <ScanStatus scan={storage.scan} atUnix={atUnix} rescan={rescan} />
     </>
   );
 }
 
-type BodyProps = { storage: StorageDto; onRevealFailed: (id: CategoryId) => void };
-
-function Body({ storage, onRevealFailed }: BodyProps) {
+/** "used / total" in the header (SPEC-0025 §3.2); nothing until the disk is read. */
+function Figure({ storage }: { storage: StorageDto | null }) {
   const t = useT();
   const locale = useLocale();
-  const logged = useRef(false);
-  const headline = storageHeadline(storage);
-  const words = levelWordsKey(storage.level);
-  const free = formatDisk(headline.bytes, locale);
-  const days = storage.byRealFree ? null : storage.forecastDays;
-
-  useEffect(() => {
-    if (storage.capacity === 0 && !logged.current) {
-      logged.current = true;
-      console.error("storage: capacity is 0, bar not drawn");
-    }
-  }, [storage.capacity]);
-
-  return (
-    <>
-      <div className="storage-row">
-        {storage.capacity > 0 && <StorageBar storage={storage} />}
-        <p className="storage-headline text-body tabular">
-          <span>{t(headline.kind === "realFree" ? "storage.freeReal" : "storage.free", { free })}</span>
-          {words && (
-            <Chip tone={storage.level === "low" ? "strained" : "critical"}>{t(words)}</Chip>
-          )}
-        </p>
-      </div>
-      <p className="storage-secondary text-secondary tabular">
-        <span>{t("storage.of", { capacity: formatDisk(storage.capacity, locale) })}</span>
-        {days !== null && days > 0 && (
-          <>
-            {" · "}
-            <span>
-              {days === 1 ? t("storage.forecastOne") : t("storage.forecast", { days })}
-            </span>
-          </>
-        )}
-      </p>
-      {headline.kind === "realFree" && (
-        <p className="storage-secondary text-secondary">
-          {t("storage.realFreeNote", { available: formatDisk(storage.available, locale) })}
-        </p>
-      )}
-      <ScanArea storage={storage} onRevealFailed={onRevealFailed} />
-      <Details storage={storage} />
-    </>
-  );
+  if (!storage || storage.capacity <= 0) return null;
+  return <UsageFigure {...storageFigure(storage, locale, t)} />;
 }
 
 /**
- * The Armazenamento section (SPEC-0012 §3.4): bar, Finder's free number (or
- * the real one when that is what keeps the disk Critical), size and forecast,
- * the level in words, Detalhes and the manage button; SPEC-0020's category
- * list, SPEC-0019's "Lugares que não consigo ver" row and the scan line
- * before Detalhes. The status line carries the last open or reveal failure.
+ * The Armazenamento section (SPEC-0012 §3.4) as a SPEC-0025 card, laid out
+ * like Memória and Processador (owner, 2026-12-21): the header holds
+ * "used / total" coloured by level (Finder's free, or the real one when that
+ * keeps the disk Critical); the body is the category list with "Outros",
+ * then the muted scan lines. No bar, forecast or Detalhes (owner,
+ * 2026-12-21: one standard look). The status line carries the last reveal
+ * failure.
  */
 export function StorageSection() {
   const t = useT();
   const storage = usePanelStore((s) => s.snapshot?.storage ?? null);
   const unavailable = useUnavailable(storage === null);
-  // "manage" or the category of the last failed reveal: the last failure wins.
-  const [lastFailure, setLastFailure] = useState<"manage" | CategoryId | null>(null);
-  const manage = useOpenTarget(() =>
-    openStorage().catch((error: unknown) => {
-      setLastFailure("manage");
-      throw error;
-    }),
-  );
-  let status = "";
-  if (lastFailure === "manage") {
-    if (manage.failed) status = t("storage.openFailed");
-  } else if (lastFailure !== null) {
-    status = t("storage.scan.revealFailed", { category: t(`storage.category.${lastFailure}.name`) });
-  }
+  const [lastFailure, setLastFailure] = useState<CategoryId | null>(null);
+  const status =
+    lastFailure === null
+      ? ""
+      : t("storage.scan.revealFailed", { category: t(`storage.category.${lastFailure}.name`) });
   return (
     <div className="storage" data-level={storage?.level}>
-      <Section
-        id="storage-title"
-        title={t("storage.title")}
-        actions={
-          <Button variant="link" onClick={manage.trigger}>
-            {t("storage.manage")}
-          </Button>
-        }
-      >
+      <Section id={TITLE_ID} title={t("storage.title")} actions={<Figure storage={storage} />}>
         {storage ? (
           <Body storage={storage} onRevealFailed={setLastFailure} />
         ) : (
-          <p className="storage-secondary text-secondary">
+          <p className="storage-note text-secondary">
             {t(unavailable ? "storage.unavailable" : "storage.reading")}
           </p>
         )}

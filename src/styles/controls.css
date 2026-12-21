@@ -1,0 +1,188 @@
+/*
+ * Shared controls (SPEC-0025 §3.4), used by the panel, Settings and
+ * onboarding. Colours only through tokens.css; sizes in rem.
+ */
+/* An iOS-style switch on a native checkbox (`role="switch"`). */
+.bb-switch {
+  appearance: none;
+  flex: none;
+  position: relative;
+  box-sizing: border-box;
+  width: 2.6rem;
+  height: 1.5rem;
+  margin: 0;
+  border-radius: 999px;
+  background: var(--bb-switch-off);
+  transition: background-color var(--bb-duration);
+}
+
+/* Grows the hit area to --bb-hit (NFR-5) without changing the look. */
+.bb-switch::before {
+  content: "";
+  position: absolute;
+  inset: calc((1.5rem - var(--bb-hit)) / 2) 0;
+}
+
+.bb-switch::after {
+  content: "";
+  position: absolute;
+  top: 0.125rem;
+  left: 0.125rem;
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: 999px;
+  background: var(--bb-knob);
+  box-shadow: 0 1px 2px var(--bb-shadow);
+  transition: transform var(--bb-duration);
+}
+
+.bb-switch:checked {
+  background: var(--bb-accent);
+}
+
+.bb-switch:checked::after {
+  transform: translateX(1.1rem);
+}
+
+.bb-switch:disabled {
+  opacity: 0.5;
+}
+
+.bb-switch:focus-visible {
+  outline: 2px solid var(--bb-focus);
+  outline-offset: 2px;
+}
+
+@media (prefers-contrast: more) {
+  .bb-switch {
+    border: 1px solid var(--bb-fg);
+  }
+}
+
+/* A segmented control: a fieldset of labels around visually hidden radios. */
+.bb-segmented {
+  display: inline-flex;
+  flex: none;
+  flex-wrap: nowrap;
+  gap: 2px;
+  margin: 0;
+  padding: 2px;
+  min-inline-size: 0;
+  border: 0;
+  border-radius: 9px;
+  background: var(--bb-button);
+}
+
+.bb-segmented-option {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--bb-hit);
+  padding: 0 0.75rem;
+  border-radius: 7px;
+  color: var(--bb-muted);
+  font-size: 0.875rem;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: background-color var(--bb-duration);
+}
+
+.bb-segmented-option input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.bb-segmented-option:has(input:checked) {
+  background: var(--bb-segment);
+  color: var(--bb-fg);
+  font-weight: 600;
+  box-shadow: 0 1px 2px var(--bb-shadow);
+}
+
+.bb-segmented-option:has(input:disabled) {
+  opacity: 0.6;
+}
+
+.bb-segmented-option:focus-within {
+  outline: 2px solid var(--bb-focus);
+  outline-offset: 1px;
+}
+
+@media (prefers-contrast: more) {
+  .bb-segmented-option:has(input:checked) {
+    outline: 1px solid var(--bb-fg);
+  }
+}
+
+/* Grouped rows (Settings, onboarding): an uppercase label above a card of
+   rows; each row is text on the left and a control on the right. */
+.bb-group-label {
+  margin: 0 0 0.375rem 0.25rem;
+  color: var(--bb-muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.bb-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  background: var(--bb-surface);
+  border: 1px solid var(--bb-border);
+  border-radius: var(--bb-radius);
+}
+
+.bb-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 3rem;
+  padding: 0.625rem 1rem;
+}
+
+.bb-row + .bb-row {
+  border-top: 1px solid var(--bb-separator);
+}
+
+.bb-row-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  min-width: 0;
+}
+
+.bb-row-title {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.bb-row-sub {
+  margin: 0;
+  color: var(--bb-muted);
+  font-size: 0.875rem;
+}
+
+/* "used / total" in a card header (SPEC-0025 §3.2, usage-figure.tsx): the
+   used amount large and coloured by level, the total muted. */
+.bb-usage {
+  margin: 0;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.bb-usage-used {
+  font-size: 1.0667rem;
+  font-weight: 700;
+}
+
+.bb-usage-total {
+  color: var(--bb-muted);
+  font-size: 0.875rem;
+  font-weight: 500;
+}

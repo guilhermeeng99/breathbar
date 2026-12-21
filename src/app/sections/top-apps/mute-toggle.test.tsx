@@ -1,4 +1,4 @@
-import { fireEvent, screen, within } from "@testing-library/react";
+import { fireEvent, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { SettingsView } from "@/lib/settings";
 import { resetAppIconsStore } from "@/stores/app-icons-store";
@@ -6,7 +6,7 @@ import { resetPanelStore } from "@/stores/panel-store";
 import { resetQuitStore } from "@/stores/quit-store";
 import { resetSettingsStore } from "@/stores/settings-store";
 import { mockMute, seedMuted } from "@/test/mute-data";
-import { accept, readyApps, snapshotWith } from "@/test/quit-data";
+import { accept, card, readyApps, rowIn, snapshotWith } from "@/test/quit-data";
 import { captureListeners, renderPanel } from "@/test/render-panel";
 import { mockResizeObserver } from "@/test/resize-observer";
 import { row } from "@/test/top-apps-data";
@@ -16,13 +16,14 @@ import { muteErrorKey } from "./mute-toggle";
 const YES = "exe:/usr/bin/yes";
 const LABEL = "Don't notify me about this app";
 
-const li = () => document.querySelector(`li[data-key="${YES}"]`) as HTMLElement;
-const box = () => within(li()).getByRole("checkbox", { name: LABEL });
+// SPEC-0025: the row is in both cards; the tests drive the Memory card.
+const li = () => rowIn("memory", YES);
+const box = () => within(li()).getByRole("switch", { name: LABEL });
 
 function open() {
   renderPanel();
   accept(snapshotWith(1, readyApps([row(YES, 1, 99)])));
-  fireEvent.click(screen.getByRole("button", { name: YES }));
+  fireEvent.click(within(card("memory")).getByRole("button", { name: YES }));
 }
 
 beforeEach(() => {
@@ -43,6 +44,18 @@ describe("MuteToggle (SPEC-0015 AC-11)", () => {
     expect(box()).not.toBeChecked();
     seedMuted([{ key: YES, name: "yes" }], 1);
     expect(box()).toBeChecked();
+  });
+
+  it("the toggle in the other card follows the same setting (SPEC-0025)", () => {
+    mockMute(async () => null);
+    seedMuted([]);
+    open();
+    fireEvent.click(within(card("cpu")).getByRole("button", { name: YES }));
+    const other = within(rowIn("cpu", YES)).getByRole("switch", { name: LABEL });
+    expect(other).not.toBeChecked();
+    seedMuted([{ key: YES, name: "yes" }], 1);
+    expect(box()).toBeChecked();
+    expect(other).toBeChecked();
   });
 
   it("a change sends one set_app_muted with key and muted, then takes the reply", async () => {

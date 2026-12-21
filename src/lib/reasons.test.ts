@@ -2,14 +2,12 @@ import { describe, expect, it, vi } from "vitest";
 import en from "../../locales/en.json";
 import ptBR from "../../locales/pt-BR.json";
 import { type Catalog, createTranslator, type Locale } from "@/lib/i18n";
-import type { AppRowDto, AppsDto, CulpritDto, HealthReportDto, Level, ReasonDto } from "@/lib/ipc";
+import type { CulpritDto, HealthReportDto, Level, ReasonDto } from "@/lib/ipc";
 import golden from "@/test/fixtures/health-dto.json";
-import { apps, row } from "@/test/top-apps-data";
 import {
   culpritSize,
   displayName,
   reasonText,
-  suggestionFor,
   VERDICT_KEYS,
   verdictSentence,
 } from "./reasons";
@@ -303,46 +301,6 @@ describe("displayName and culpritSize", () => {
     const name = "é".repeat(32);
     expect(displayName(culprit({ name }), tr.en)).toBe(name);
     expect(displayName(culprit({ name: `${name}x` }), tr.en)).toBe(`${name}…`);
-  });
-});
-
-describe("suggestionFor (AC-8; SPEC-0014 AC-9)", () => {
-  const appsWith = (...rows: AppRowDto[]): AppsDto => ({ status: "ready", ...apps({ rows }) });
-  const chrome = row("com.google.Chrome", GIB, 1, { name: "Google Chrome", canQuit: true });
-  const ready = appsWith(chrome, row("com.docker.docker", GIB, 1, { canQuit: false }));
-  const quitChrome = { kind: "quit", key: "com.google.Chrome", name: "Google Chrome" };
-  it.each([
-    ["diskLow top", report("strained", [reason({ kind: "diskLow", value: 1 })]), { kind: "storage" }],
-    ["diskFull top", report("critical", [reason({ kind: "diskFull", value: 1 })]), { kind: "storage" }],
-    ["memory top, no culprit", report("strained", [reason({ kind: "swapping" })]), null],
-    ["memory top, quittable culprit", report("strained", [reason({ kind: "swapping", culprits: [culprit()] })]), quitChrome],
-    [
-      "cpu runaway uses appKey",
-      report("strained", [reason({ kind: "cpuRunaway", dimension: "cpu", appKey: "com.google.Chrome" })]),
-      quitChrome,
-    ],
-    [
-      "culprit with a cause",
-      report("strained", [reason({ kind: "swapping", culprits: [{ ...culprit(), cause: { id: "photos", certainty: "measured" } }] })]),
-      null,
-    ],
-    ["system bucket", report("strained", [reason({ kind: "swapping", culprits: [system] })]), null],
-    ["denied row", report("strained", [reason({ kind: "swapping", culprits: [docker] })]), null],
-    ["thermal top", report("critical", [reason({ kind: "hot", dimension: "thermal", culprits: [culprit()] })]), null],
-    ["ok", report("ok", []), null],
-    [
-      "storage second",
-      report("strained", [reason({ kind: "swapping" }), reason({ kind: "diskLow", value: 1 })]),
-      null,
-    ],
-  ] as const)("%s", (_, r, expected) => {
-    expect(suggestionFor(r, ready)).toEqual(expected);
-  });
-
-  it("needs ready apps", () => {
-    const r = report("strained", [reason({ kind: "swapping", culprits: [culprit()] })]);
-    expect(suggestionFor(r)).toBeNull();
-    expect(suggestionFor(r, { status: "pending" })).toBeNull();
   });
 });
 

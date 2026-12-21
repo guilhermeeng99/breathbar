@@ -1,6 +1,6 @@
 import { formatMemory, formatPercent, spokenSize } from "@/lib/format";
 import type { Locale, Translate } from "@/lib/i18n";
-import type { AppRowDto, HealthReportDto, ProcessRowDto, TopAppsDto } from "@/lib/ipc";
+import type { AppRowDto, ProcessRowDto, TopAppsDto } from "@/lib/ipc";
 
 /**
  * Pure logic of the "Quem mais usa" section (SPEC-0011 §3.1, §3.5). Text
@@ -14,11 +14,6 @@ export type CpuLevel = "low" | "medium" | "high";
 export const VISIBLE_ROWS = 5;
 /** Processes listed in an expanded row. */
 export const VISIBLE_PROCESSES = 10;
-
-/** Rule 1: `cpu` when the top reason is about the processor, else `memory`. */
-export function defaultDimension(health: HealthReportDto): Dimension {
-  return health.reasons[0]?.dimension === "cpu" ? "cpu" : "memory";
-}
 
 /** Rule 5, on the rounded % so word and number agree: < 10, < 40, ≥ 40. */
 export function cpuLevel(pct: number): CpuLevel {

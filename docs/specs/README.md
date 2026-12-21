@@ -30,3 +30,4 @@ milestone are listed in the [roadmap](../roadmap.md).
 | [SPEC-0022](SPEC-0022-updater.md) | In-app updater | M6 | In progress (pre-publish ACs pass; only AC-16, after publishing) |
 | [SPEC-0023](SPEC-0023-install-guide.md) | Install guide | M6 | In progress (pre-publish owner steps pending: AC-3, AC-10, AC-17; after publishing: AC-11, AC-12, AC-13, AC-15 owner part) |
 | [SPEC-0024](SPEC-0024-self-signed-identity.md) | Self-signed code-signing identity | M4 | Done |
+| [SPEC-0025](SPEC-0025-visual-refresh.md) | Visual refresh (cards, less text) | Post-M6 | In progress |

@@ -1,7 +1,8 @@
 /*
  * The Settings and onboarding windows (SPEC-0013 §3.8, §3.10; SPEC-0016
- * §3.9): opaque, normal windows. Colours only through tokens.css; sizes in
- * rem so they follow the text size.
+ * §3.9): opaque, normal windows. Settings is a sidebar and pages (SPEC-0025
+ * §3.3). Colours only through tokens.css; sizes in rem so they follow the
+ * text size. Rows, switches and segmented controls are panel.css's.
  */
 :root[data-window="settings"],
 :root[data-window="settings"] body,
@@ -17,7 +18,7 @@
   height: 100%;
 }
 
-/* A safety net: the window height is tuned so this never scrolls (AC-15). */
+/* Onboarding: the scroll container and its content column. */
 .settings-scroll {
   box-sizing: border-box;
   height: 100%;
@@ -31,56 +32,10 @@
   padding: 1rem 1.25rem;
 }
 
-.settings-group {
-  margin: 0;
-  padding: 0;
-  border: 0;
-  min-inline-size: 0;
-}
-
-.settings-legend {
-  padding: 0;
-  margin-bottom: 0.25rem;
-  font-size: 1rem;
-  font-weight: 600;
-}
-
-.settings-option {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  min-height: var(--bb-hit);
-  font-size: 1rem;
-}
-
-.settings-option input {
-  margin: 0;
-  accent-color: var(--bb-accent);
-}
-
-.settings-option input:focus-visible {
-  outline: 2px solid var(--bb-focus);
-  outline-offset: 2px;
-}
-
-/* The mode C metric (SPEC-0017 §3.6): nested under its radio. */
-.settings-subgroup {
-  margin-inline-start: 1.75rem;
-}
-
-.settings-sublegend {
-  font-size: 0.875rem;
-  font-weight: 600;
-}
-
-/* The notch note under mode D: muted, aligned with the option text. */
+/* Muted notes (onboarding). */
 .settings-note {
-  margin: 0 0 0 1.75rem;
+  margin: 0;
   font-size: 0.875rem;
-  color: var(--bb-muted);
-}
-
-.settings-option:has(input:disabled) {
   color: var(--bb-muted);
 }
 
@@ -90,135 +45,250 @@
   color: var(--bb-fg);
 }
 
-/* Notifications (SPEC-0015 §3.8): the hint under the checkbox, the muted list. */
-.settings-muted-title {
-  margin: 0.5rem 0 0.25rem;
+/* The Settings window: the sidebar, then the selected page, which scrolls
+   on its own when it is taller than the window. */
+.settings-window {
+  display: grid;
+  grid-template-columns: 14rem minmax(0, 1fr);
+  height: 100%;
 }
 
-.settings-muted {
+.settings-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1.25rem 0.75rem;
+  overflow-y: auto;
+  background: var(--bb-sidebar);
+  border-right: 1px solid var(--bb-border);
+}
+
+.settings-brand {
+  padding: 0 0.5rem;
+}
+
+.settings-brand-name {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+.settings-brand-version {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--bb-muted);
+}
+
+.settings-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.settings-muted-row {
+.settings-nav-item {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  min-height: var(--bb-hit);
+  gap: 0.625rem;
+  width: 100%;
+  min-height: max(var(--bb-hit), 2.25rem);
+  padding: 0.25rem 0.5rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background: transparent;
+  color: var(--bb-fg);
+  font: inherit;
   font-size: 1rem;
+  text-align: start;
+  cursor: default;
 }
 
+.settings-nav-item[aria-current="page"] {
+  background: var(--bb-nav-selected);
+  font-weight: 600;
+}
+
+.settings-nav-item:focus-visible {
+  outline: 2px solid var(--bb-focus);
+  outline-offset: -2px;
+}
+
+@media (prefers-contrast: more) {
+  .settings-nav-item[aria-current="page"] {
+    outline: 1px solid var(--bb-fg);
+  }
+}
+
+/* The page's icon tile: a white glyph on its colour. */
+.settings-tile {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 0.375rem;
+  color: var(--bb-on-tile);
+}
+
+.settings-tile svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+.settings-tile--general {
+  background: var(--bb-tile-general);
+}
+
+.settings-tile--menubar {
+  background: var(--bb-tile-menubar);
+}
+
+.settings-tile--notifications {
+  background: var(--bb-tile-notifications);
+}
+
+.settings-tile--storage {
+  background: var(--bb-tile-storage);
+}
+
+.settings-tile--updates {
+  background: var(--bb-tile-updates);
+}
+
+.settings-tile--about {
+  background: var(--bb-tile-about);
+}
+
+/* The page: a large title, then groups (a label above a card of rows). */
+.settings-main {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  min-height: 0;
+  padding: 1.5rem 2rem 2rem;
+  overflow-y: auto;
+}
+
+.settings-title {
+  margin: 0;
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.settings-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: 0;
+}
+
+.settings-group > .bb-group-label {
+  margin-bottom: 0;
+}
+
+/* A card of radio rows (display mode): the native radio is visually hidden
+   but focusable; the whole row is its label; a check marks the chosen one. */
+.settings-choices {
+  min-inline-size: 0;
+}
+
+.settings-choice {
+  position: relative;
+}
+
+.settings-choice-label::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.settings-choice-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.settings-choice:has(.settings-choice-input:focus-visible) {
+  outline: 2px solid var(--bb-focus);
+  outline-offset: -2px;
+  border-radius: 0.5rem;
+}
+
+.settings-choice:has(.settings-choice-input:disabled) {
+  color: var(--bb-muted);
+}
+
+.settings-choice-check {
+  flex: none;
+  width: 1.125rem;
+  height: 1.125rem;
+  color: var(--bb-accent);
+}
+
+/* The mode C metric, right under C. */
+.settings-choice-detail {
+  flex-wrap: wrap;
+  padding-inline-start: 2rem;
+}
+
+/* Notifications: a long muted app name is cut, not wrapped. */
 .settings-muted-name {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.settings-muted-empty {
-  margin-inline-start: 0;
-}
-
-/* Launch at login (SPEC-0016 §3.10): the switch, its hint, the approval note. */
-.login-item .settings-note {
-  margin-inline-start: 1.75rem;
-}
-
+/* Launch at login: the approval note, alert and button under the hint. */
 .login-item-note {
   margin-top: 0.25rem;
 }
 
 .login-item-button {
-  margin: 0.5rem 0 0 1.75rem;
-}
-
-/* "Sobre" (SPEC-0016 §3.12). */
-.about-line {
-  margin: 0;
-  font-size: 1rem;
-}
-
-.about-source {
   align-self: flex-start;
-  padding-inline: 0;
+  margin-top: 0.5rem;
 }
 
-/* The onboarding screen (SPEC-0016 §3.11). */
-.onboarding > p:not(.settings-note) {
-  margin: 0;
-  font-size: 1rem;
+/* "Sobre": the name, version, license and link, centred in one card. */
+.about {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 1.5rem 1rem;
+  text-align: center;
 }
 
-.onboarding .onboarding-title {
+.about-name {
   margin: 0;
   font-size: 1.375rem;
   font-weight: 700;
 }
 
-.onboarding-title:focus {
-  outline: none;
-}
-
-.onboarding-states {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.onboarding-state {
-  display: flex;
-  align-items: baseline;
-  gap: 0.5rem;
-  font-size: 1rem;
-}
-
-.onboarding-state svg {
-  align-self: center;
-}
-
-.onboarding .onboarding-later {
-  margin: 0;
-}
-
-/* The window: the content scrolls, the footer with "Get started" never does,
-   so the button is always whole and keeps its bottom padding (SPEC-0016 §8). */
-.onboarding-window {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-}
-
-.onboarding-window > .settings-scroll {
-  flex: 1 1 auto;
-  min-height: 0;
-  height: auto;
-}
-
-.onboarding-actions {
-  flex: none;
-  display: flex;
-  justify-content: flex-end;
-  padding: 0.75rem 1.25rem 1rem;
-  border-top: 1px solid var(--bb-separator);
-}
-
-/* "Atualizações" (SPEC-0022 §3.7): the buttons under the hint, the status line. */
-.updates-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  margin: 0.5rem 0 0 1.75rem;
-}
-
-.updates-status {
+.about-source {
   margin-top: 0.25rem;
 }
 
+/* "Atualizações": the status line beside the buttons, the install error. */
+.updates-actions {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.updates-status {
+  min-width: 0;
+}
+
 .updates .footer-update-error {
-  margin: 0.25rem 0 0 1.75rem;
+  margin: 0 0 0 0.25rem;
   font-size: 0.875rem;
 }

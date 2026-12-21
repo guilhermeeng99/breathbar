@@ -4,7 +4,8 @@ import type { Translate } from "@/lib/i18n";
 import { useT } from "@/lib/i18n-context";
 import type { AppRowDto, ProcessRowDto } from "@/lib/ipc";
 import { type Display, display, statusKey } from "@/lib/quit-flow";
-import { moreText } from "@/lib/top-apps";
+import { moreText, VISIBLE_ROWS } from "@/lib/top-apps";
+import { usePanelStore } from "@/stores/panel-store";
 import { entryOf, type Origin, useQuitStore } from "@/stores/quit-store";
 
 /** Lines listed in a confirmation before "e mais N processos" (§3.1 item 3). */
@@ -19,14 +20,30 @@ export function useQuit(row: AppRowDto, missing: boolean) {
   return { entry, dispatch, shown: display(entry, row.quit, missing) };
 }
 
+/**
+ * Whether this card shows the row's flow (SPEC-0025: an app can be in both
+ * cards). The card that opened it; with no local entry (a phase that only
+ * comes from Rust, e.g. after a hide), the Memory card when the app is in its
+ * top rows, else the Processor card, so the offer is never lost.
+ */
+function useOwns(key: string, origin: Origin): boolean {
+  const entryOrigin = useQuitStore((s) => s.entries[key]?.origin);
+  const inMemory = usePanelStore((s) => {
+    const apps = s.snapshot?.apps;
+    return apps?.status === "ready" && apps.memoryOrder.slice(0, VISIBLE_ROWS).includes(key);
+  });
+  if (entryOrigin !== undefined) return entryOrigin === origin;
+  return origin === (inMemory ? "memory" : "cpu");
+}
+
 /** The pointer shortcut (§3.1 item 2): hidden from the keyboard and VoiceOver. */
-export function QuitHoverButton({ row, onOpen }: { row: AppRowDto; onOpen: () => void }) {
+export function QuitHoverButton({ row, origin, onOpen }: { row: AppRowDto; origin: Origin; onOpen: () => void }) {
   const t = useT();
   const { shown, dispatch } = useQuit(row, false);
   if (!row.canQuit || shown !== "idle") return null;
   const open = () => {
     onOpen();
-    dispatch(row.key, { type: "open" }, "row");
+    dispatch(row.key, { type: "open" }, origin);
   };
   return (
     <button type="button" className="quit-hover text-secondary" tabIndex={-1} aria-hidden="true" onClick={open}>
@@ -39,10 +56,11 @@ export function QuitHoverButton({ row, onOpen }: { row: AppRowDto; onOpen: () =>
 export function QuitStatus({ row, missing, origin }: { row: AppRowDto; missing: boolean; origin: Origin }) {
   const t = useT();
   const { entry, shown, dispatch } = useQuit(row, missing);
+  const mine = useOwns(row.key, origin);
   useEffect(() => {
     if (row.quit !== null && entry.sent) dispatch(row.key, { type: "seen", phase: row.quit });
   }, [row.quit, entry.sent, row.key, dispatch]);
-  const key = entry.origin === origin ? statusKey(shown, entry.notice) : null;
+  const key = mine ? statusKey(shown, entry.notice) : null;
   return (
     <p role="status" className="quit-status text-secondary" data-failed={shown === "failed" || undefined}>
       {key === null ? "" : t(key, { app: row.name })}
@@ -107,7 +125,7 @@ export function QuitActions({ row, missing, origin, triggerClass }: ActionsProps
   const triggerRef = useRef<HTMLButtonElement>(null);
   const cancelRef = useRef<HTMLButtonElement>(null);
   const prev = useRef<Display>(shown);
-  const mine = entry.origin === origin;
+  const mine = useOwns(row.key, origin);
   const confirming = mine && CONFIRMING.has(shown);
 
   useLayoutEffect(() => {
@@ -183,7 +201,7 @@ export function QuitActions({ row, missing, origin, triggerClass }: ActionsProps
           {t("quit.force.open")}
         </Button>
         {shown === "stillRunning" && (
-          <Button onClick={() => dispatch(row.key, { type: "dismiss" })}>{t("quit.force.keepOpen")}</Button>
+          <Button onClick={() => dispatch(row.key, { type: "dismiss" }, origin)}>{t("quit.force.keepOpen")}</Button>
         )}
       </div>
     );

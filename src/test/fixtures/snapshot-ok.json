@@ -191,5 +191,12 @@
       "failed": false,
       "result": null
     }
+  },
+  "usage": {
+    "memoryUsedBytes": 9448928051,
+    "memoryTotalBytes": 17179869184,
+    "memoryLevel": "ok",
+    "cpuPct": 18.0,
+    "cpuLevel": "ok"
   }
 }

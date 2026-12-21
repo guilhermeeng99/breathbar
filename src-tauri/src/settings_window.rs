@@ -13,26 +13,31 @@ use crate::settings::apply::SettingsState;
 use crate::settings::{Settings, TextSize};
 
 pub const LABEL: &str = "settings";
-pub const SETTINGS_WIDTH: f64 = 440.0;
 
-/// The content height for a text size: the pt-BR layout (the longer one) in
-/// its tallest state (mode C with its metric group, the mode D notch note,
-/// the notifications group with 3 muted apps, the "Início de sessão" approval
-/// note and button, SPEC-0019's "Armazenamento" fieldset with its one-line
-/// notes, SPEC-0022's "Atualizações" in `ready` with its install error,
-/// "Sobre") plus a two-line error line fits with no scrollbar (SPEC-0013
-/// AC-15, SPEC-0017 AC-10, SPEC-0015 §3.8, SPEC-0016 AC-19, SPEC-0019 AC-20,
-/// SPEC-0022 §3.7). Measured in the browser preview at 440 pt with a one-line
-/// error: 1261 / 1563 / 1815 pt (SPEC-0016 §8, merge with SPEC-0015 and
-/// SPEC-0019), plus one more line, plus the "Atualizações" group and its gap
-/// (207 / 261 / 317 pt, SPEC-0022 §8). Taller than most work areas:
-/// `fitted_height` clamps it and the content scrolls (on a 1440x900 screen
-/// with the Dock every size clamps to 772 pt).
+/// The window width for a text size (SPEC-0025 §3.3): a 14 rem sidebar and
+/// the pages, so it follows the root rem (× 1.0 / 1.15 / 1.3, FR-62). At every
+/// size the content column keeps at least 33 rem, room for the widest row
+/// (the language's segmented control beside its title).
+pub fn width_for(size: TextSize) -> f64 {
+    match size {
+        TextSize::Normal => 720.0,
+        TextSize::Large => 820.0,
+        TextSize::Xlarge => 920.0,
+    }
+}
+
+/// The content height for a text size (SPEC-0025 §3.3): the window shows one
+/// page at a time, so it is wide and short. The tallest page (pt-BR "Barra de
+/// menus" in mode C, with the metric row and the two-line notch note under D)
+/// is about 31 rem with the title and padding, which fits 520 / 580 / 640 pt
+/// at 15 / 17.25 / 19.5 px; a longer page (many muted apps, a load or save
+/// error on top) scrolls inside the page, never the sidebar. `fitted_height`
+/// still clamps it to a short screen's work area.
 pub fn height_for(size: TextSize) -> f64 {
     match size {
-        TextSize::Normal => 1500.0,
-        TextSize::Large => 1860.0,
-        TextSize::Xlarge => 2170.0,
+        TextSize::Normal => 520.0,
+        TextSize::Large => 580.0,
+        TextSize::Xlarge => 640.0,
     }
 }
 
@@ -43,7 +48,7 @@ const MIN_HEIGHT: f64 = 360.0;
 
 /// `height_for(size)` clamped so the whole window (content plus title bar)
 /// fits in `work_area` (the monitor's visible height in pt, without the menu
-/// bar and the Dock). On a short screen the content's scroll container takes
+/// bar and the Dock). On a short screen the page's scroll container takes
 /// over; the window is not resizable, so AppKit would otherwise leave its
 /// bottom off-screen (code review fix, SPEC-0017 §8).
 pub fn fitted_height(size: TextSize, work_area: Option<f64>) -> f64 {
@@ -153,7 +158,7 @@ fn build(app: &AppHandle, locale: Locale, text_size: TextSize) -> tauri::Result<
     let work_area = work_area_height(app.primary_monitor().ok().flatten());
     WebviewWindowBuilder::new(app, LABEL, WebviewUrl::App("index.html".into()))
         .title(title(locale))
-        .inner_size(SETTINGS_WIDTH, fitted_height(text_size, work_area))
+        .inner_size(width_for(text_size), fitted_height(text_size, work_area))
         .resizable(false)
         .maximizable(false)
         .minimizable(true)
@@ -189,8 +194,8 @@ pub fn close(app: &AppHandle) {
     });
 }
 
-/// Steps 6–7 of SPEC-0013 §3.3: title in the new language, height for the
-/// new text size.
+/// Steps 6–7 of SPEC-0013 §3.3: title in the new language, size (width and
+/// height, SPEC-0025 §3.3) for the new text size.
 pub fn on_settings_changed(app: &AppHandle, old: &Settings, new: &Settings, locale: Locale) {
     let language = old.language != new.language;
     let size = old.text_size != new.text_size;
@@ -208,7 +213,7 @@ pub fn on_settings_changed(app: &AppHandle, old: &Settings, new: &Settings, loca
         if size {
             let work_area = work_area_height(w.current_monitor().ok().flatten());
             let height = fitted_height(new_size, work_area);
-            let target = LogicalSize::new(SETTINGS_WIDTH, height);
+            let target = LogicalSize::new(width_for(new_size), height);
             if let Err(e) = w.set_size(target) {
                 log::error!("settings window: set_size failed: {e}");
             }
@@ -220,11 +225,33 @@ pub fn on_settings_changed(app: &AppHandle, old: &Settings, new: &Settings, loca
 mod tests {
     use super::*;
 
+    const SIZES: [TextSize; 3] = [TextSize::Normal, TextSize::Large, TextSize::Xlarge];
+
     #[test]
     fn tall_screens_get_the_full_height() {
-        for size in [TextSize::Normal, TextSize::Large, TextSize::Xlarge] {
+        for size in SIZES {
             assert_eq!(fitted_height(size, Some(3_000.0)), height_for(size));
             assert_eq!(fitted_height(size, None), height_for(size));
+        }
+    }
+
+    #[test]
+    fn wider_than_tall_and_growing_with_the_text_size() {
+        for size in SIZES {
+            assert!(width_for(size) > height_for(size), "{size:?}");
+        }
+        for pair in SIZES.windows(2) {
+            assert!(width_for(pair[0]) < width_for(pair[1]));
+            assert!(height_for(pair[0]) < height_for(pair[1]));
+        }
+        // The content column beside the 14 rem sidebar keeps >= 33 rem.
+        for (size, rem) in [
+            (TextSize::Normal, 15.0),
+            (TextSize::Large, 17.25),
+            (TextSize::Xlarge, 19.5),
+        ] {
+            let column = width_for(size) / rem - 14.0;
+            assert!(column >= 33.0, "{size:?}: {column} rem");
         }
     }
 
@@ -232,18 +259,24 @@ mod tests {
     fn the_window_fits_a_1440x900_screen_with_the_dock() {
         // 900 pt minus the menu bar (~24) and a shown Dock (~76).
         let work_area = 800.0;
-        for size in [TextSize::Normal, TextSize::Large, TextSize::Xlarge] {
+        for size in SIZES {
             let h = fitted_height(size, Some(work_area));
             assert!(h + TITLEBAR <= work_area, "{size:?}: {h}");
+            assert_eq!(h, height_for(size), "{size:?}: no clamping needed");
+            assert!(width_for(size) <= 1440.0);
         }
-        assert_eq!(fitted_height(TextSize::Xlarge, Some(work_area)), 772.0);
-        assert_eq!(fitted_height(TextSize::Normal, Some(work_area)), 772.0);
+    }
+
+    #[test]
+    fn a_short_screen_clamps_the_height() {
+        assert_eq!(fitted_height(TextSize::Xlarge, Some(600.0)), 572.0);
+        assert_eq!(fitted_height(TextSize::Normal, Some(600.0)), 520.0);
     }
 
     #[test]
     fn a_tiny_or_bogus_work_area_keeps_a_usable_height() {
         assert_eq!(fitted_height(TextSize::Xlarge, Some(200.0)), MIN_HEIGHT);
-        assert_eq!(fitted_height(TextSize::Large, Some(0.0)), 1860.0);
-        assert_eq!(fitted_height(TextSize::Large, Some(f64::NAN)), 1860.0);
+        assert_eq!(fitted_height(TextSize::Large, Some(0.0)), 580.0);
+        assert_eq!(fitted_height(TextSize::Large, Some(f64::NAN)), 580.0);
     }
 }

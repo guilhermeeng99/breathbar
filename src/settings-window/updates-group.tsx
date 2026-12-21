@@ -4,8 +4,7 @@ import type { Translate } from "@/lib/i18n";
 import { useT } from "@/lib/i18n-context";
 import { checkForUpdates, type UpdateStatus, unavailableKey } from "@/lib/update";
 import { selectUpdateStatus, useUpdateFeed, useUpdateStore } from "@/stores/update-store";
-
-const HINT_ID = "settings-updates-hint";
+import { SwitchRow } from "./rows";
 
 type Props = {
   autoCheck: boolean;
@@ -47,8 +46,10 @@ function checkNow() {
 }
 
 /**
- * "Atualizações" (SPEC-0022 §3.7): the automatic-check switch and its hint,
- * "Procurar agora", a status line, and in `ready` the footer's restart button.
+ * The "Atualizações" page (SPEC-0022 §3.7, SPEC-0025 §3.3): the
+ * automatic-check switch with its hint as the subtitle, then a row with the
+ * status line and "Procurar agora" (and, in `ready`, the footer's restart
+ * button), then the install error.
  */
 export function UpdatesGroup({ autoCheck, disabled, onAutoCheck }: Props) {
   const t = useT();
@@ -56,32 +57,29 @@ export function UpdatesGroup({ autoCheck, disabled, onAutoCheck }: Props) {
   const status = useUpdateStore(selectUpdateStatus);
   const showRestart = status?.state === "ready" || status?.state === "installing";
   return (
-    <fieldset className="settings-group updates" data-field="updates">
-      <legend className="settings-legend">{t("update.legend")}</legend>
-      <label className="settings-option bb-hit">
-        <input
-          type="checkbox"
+    <div className="settings-group updates" data-field="updates">
+      <div className="bb-rows">
+        <SwitchRow
           name="autoCheckUpdates"
+          label={t("update.auto.label")}
+          sub={t("update.auto.hint")}
           checked={autoCheck}
           disabled={disabled}
-          aria-describedby={HINT_ID}
-          onChange={(event) => onAutoCheck(event.currentTarget.checked)}
+          onChange={onAutoCheck}
         />
-        <span>{t("update.auto.label")}</span>
-      </label>
-      <p id={HINT_ID} className="settings-note">
-        {t("update.auto.hint")}
-      </p>
-      <div className="updates-actions">
-        <Button onClick={checkNow} disabled={checkDisabled(status)}>
-          {t("update.checkNow")}
-        </Button>
-        {showRestart && <RestartButton status={status} />}
+        <div className="bb-row">
+          <p role="status" className="bb-row-sub updates-status">
+            {statusText(status, t)}
+          </p>
+          <div className="updates-actions">
+            <Button onClick={checkNow} disabled={checkDisabled(status)}>
+              {t("update.checkNow")}
+            </Button>
+            {showRestart && <RestartButton status={status} />}
+          </div>
+        </div>
       </div>
-      <p role="status" className="settings-note updates-status">
-        {statusText(status, t)}
-      </p>
       {status !== null && <InstallError status={status} />}
-    </fieldset>
+    </div>
   );
 }

@@ -1,5 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
-import { act, fireEvent, screen } from "@testing-library/react";
+import { act, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Locale } from "@/lib/i18n";
 import type { PanelSnapshot } from "@/lib/ipc";
@@ -33,30 +33,34 @@ function show(name: Name, locale: Locale = "pt-BR") {
 const card = (container: HTMLElement) =>
   container.querySelector("section.verdict-card") as HTMLElement | null;
 
-describe("card (AC-10)", () => {
+describe("card (AC-10, SPEC-0025 §3.2)", () => {
   it.each([
-    ["snapshot-ok", "ok", "Tudo certo", "check"],
-    ["snapshot-health-cpu", "strained", "Pesado", "half"],
-    ["snapshot-health-memory", "critical", "Crítico", "alert"],
-  ] as const)("%s: h1, data-level and shape", (name, level, word, shape) => {
+    ["snapshot-ok", "ok", "Tudo certo"],
+    ["snapshot-health-cpu", "strained", "Pesado"],
+    ["snapshot-health-memory", "critical", "Crítico"],
+  ] as const)("%s: h1 and data-level, VoiceOver only", (name, level, word) => {
     const { container } = show(name);
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(word);
+    const h1 = screen.getByRole("heading", { level: 1 });
+    expect(h1).toHaveTextContent(word);
     const section = card(container);
     expect(section).toHaveAttribute("data-level", level);
-    expect(section?.querySelector(".verdict-head svg")).toHaveAttribute("data-shape", shape);
     expect(screen.getByRole("region", { name: word })).toBe(section);
+    // No visible card: the whole section is visually hidden, h1 included.
+    expect(section).toHaveClass("sr-only");
+    expect(h1.closest(".sr-only")).toBe(section);
+    // No shape, no chip, no action button.
+    expect(section?.querySelector("svg")).toBeNull();
+    expect(section?.querySelector(".bb-chip")).toBeNull();
+    expect(section?.querySelector("button")).toBeNull();
   });
 
   it.each([
-    ["pt-BR", "Falta memória: o Mac está usando o disco como memória extra.", "há 4 min"],
-    ["en", "Not enough memory: your Mac is using the disk as extra memory.", "for 4 min"],
-  ] as const)("sentence and duration in %s", (locale, sentence, since) => {
+    ["pt-BR", "Falta memória: o Mac está usando o disco como memória extra. há 4 min"],
+    ["en", "Not enough memory: your Mac is using the disk as extra memory. for 4 min"],
+  ] as const)("sentence and duration in %s", (locale, text) => {
     const { container } = show("snapshot-health-memory", locale);
-    const p = container.querySelector(".verdict-sentence");
-    expect(p).toHaveTextContent(`${sentence} ${since}`);
-    const time = p?.querySelector("time");
-    expect(time).toHaveTextContent(since);
-    expect(time).toHaveAttribute("datetime", "PT240S");
+    const p = card(container)?.querySelector("p:not([role])");
+    expect(p).toHaveTextContent(text, { normalizeWhitespace: true });
   });
 
   it("renders the golden DTO", () => {
@@ -64,7 +68,14 @@ describe("card (AC-10)", () => {
     const { container } = renderPanel({ locale: "en" });
     act(() => usePanelStore.getState().accept(snap));
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Critical");
-    expect(container.querySelectorAll(".why-list > li")).toHaveLength(3);
+    expect(card(container)?.querySelector("p:not([role])")?.textContent).toMatch(/ for \S/);
+  });
+
+  it("keeps the polite live region", () => {
+    const { container } = show("snapshot-ok");
+    const live = card(container)?.querySelector('[role="status"]');
+    expect(live).toHaveAttribute("aria-live", "polite");
+    expect(live).toHaveAttribute("aria-atomic", "true");
   });
 
   it("is not rendered while loading", () => {
@@ -76,103 +87,37 @@ describe("card (AC-10)", () => {
 });
 
 describe("live refresh (AC-11)", () => {
-  it("a higher seq re-renders the card and list without a remount", () => {
+  it("a higher seq re-renders the card without a remount", () => {
     const { container } = show("snapshot-health-cpu");
     const section = card(container);
     const next = fixtures["snapshot-health-memory"];
     act(() => usePanelStore.getState().accept({ ...next, seq: 9_999 }));
     expect(card(container)).toBe(section);
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Crítico");
-    expect(screen.getAllByRole("listitem")[0]).toHaveTextContent(
-      "Pouca memória: Google Chrome (6,1 GB) e Docker (4,0 GB) usam mais",
+    expect(section?.querySelector("p:not([role])")).toHaveTextContent(
+      "Falta memória: o Mac está usando o disco como memória extra.",
     );
   });
 });
 
-describe("storage suggestion (AC-12)", () => {
-  const name = "Ver o que ocupa o disco";
-
-  it.each([
-    "snapshot-ok",
-    "snapshot-health-memory",
-    "snapshot-health-cpu",
-    "snapshot-health-hot",
-    "snapshot-health-long",
-  ] as const)("absent for %s", (fixture) => {
-    show(fixture);
-    expect(screen.queryByRole("button", { name })).toBeNull();
-  });
-
-  it.each(["snapshot-health-disk", "snapshot-health-diskfull"] as const)(
-    "shown for %s as the primary Button",
+describe("no verdict action (SPEC-0025)", () => {
+  it.each(["snapshot-health-disk", "snapshot-health-diskfull", "snapshot-health-memory"] as const)(
+    "%s: no button and no focusable element in the verdict slot",
     (fixture) => {
-      show(fixture);
-      const button = screen.getByRole("button", { name });
-      expect(button).toHaveAttribute("type", "button");
-      expect(button).toHaveClass("bb-button", "bb-button--primary", "bb-hit");
+      const { container } = show(fixture);
+      const slot = container.querySelector('[data-section="verdict"]') as HTMLElement;
+      expect(
+        slot.querySelector("button, a[href], input, select, textarea, [tabindex]:not([tabindex='-1'])"),
+      ).toBeNull();
     },
   );
-
-  it("one command per second, also for a double click", () => {
-    vi.useFakeTimers();
-    show("snapshot-health-disk");
-    vi.mocked(invoke).mockClear();
-    const button = screen.getByRole("button", { name });
-    fireEvent.click(button);
-    fireEvent.click(button);
-    expect(vi.mocked(invoke).mock.calls.filter(([c]) => c === "open_system_settings")).toEqual([
-      ["open_system_settings", { pane: "storage" }],
-    ]);
-  });
-
-  it("a rejection logs, shows the failure line and throws nothing", async () => {
-    const error = vi.spyOn(console, "error").mockImplementation(() => {});
-    show("snapshot-health-disk");
-    vi.mocked(invoke).mockRejectedValueOnce("notOpened");
-    await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name }));
-    });
-    // The footer's update feed (SPEC-0022) logs the mock's empty reply too.
-    expect(error.mock.calls.filter(([m]) => !String(m).startsWith("get_update_status"))).toHaveLength(1);
-    const status = screen
-      .getAllByRole("status")
-      .find((el) => el.textContent === "Não consegui abrir os Ajustes do Sistema.");
-    expect(status).toBeDefined();
-    expect(card(document.body)?.contains(status ?? null)).toBe(true);
-  });
-
-  it("keyboard: the button is the first focusable element and focus-visible", () => {
-    vi.useFakeTimers();
-    const { container } = show("snapshot-health-disk");
-    vi.mocked(invoke).mockClear();
-    const scroll = container.querySelector("main.panel-scroll") as HTMLElement;
-    const focusable = scroll.querySelectorAll<HTMLElement>(
-      "button, a[href], input, select, textarea, [tabindex]:not([tabindex='-1'])",
-    );
-    const button = screen.getByRole("button", { name });
-    expect(focusable[0]).toBe(button);
-    // No user-event in this repo: keyboard focus, then the native button's
-    // Enter and Space activation (a click), 1 s apart.
-    fireEvent.keyDown(scroll, { key: "Tab" });
-    button.focus();
-    expect(document.activeElement).toBe(button);
-    expect(button.matches(":focus-visible")).toBe(true);
-    fireEvent.keyDown(button, { key: "Enter" });
-    fireEvent.click(button);
-    vi.advanceTimersByTime(1_000);
-    fireEvent.keyUp(button, { key: " " });
-    fireEvent.click(button);
-    expect(vi.mocked(invoke).mock.calls.filter(([c]) => c === "open_system_settings")).toHaveLength(2);
-  });
 });
 
 describe("markup (AC-15)", () => {
-  it.each(Object.keys(fixtures) as Name[])("%s: no style attribute in the verdict and why slots", (name) => {
+  it.each(Object.keys(fixtures) as Name[])("%s: no style attribute in the verdict slot", (name) => {
     const { container } = show(name);
-    for (const slot of ["verdict", "why"]) {
-      const el = container.querySelector(`[data-section="${slot}"]`);
-      expect(el?.children.length).toBeGreaterThan(0);
-      expect(el?.querySelector("[style]")).toBeNull();
-    }
+    const el = container.querySelector('[data-section="verdict"]');
+    expect(el?.children.length).toBeGreaterThan(0);
+    expect(el?.querySelector("[style]")).toBeNull();
   });
 });

@@ -15,14 +15,28 @@ describe("quit-store (SPEC-0014 §3.7)", () => {
   it("send calls quit_app once with the key and force, then resolves", async () => {
     vi.mocked(invoke).mockResolvedValue("sent");
     const { dispatch, send } = useQuitStore.getState();
-    dispatch("k", { type: "open" }, "verdict");
-    expect(entry("k")).toMatchObject({ step: "confirm", origin: "verdict" });
+    dispatch("k", { type: "open" }, "cpu");
+    expect(entry("k")).toMatchObject({ step: "confirm", origin: "cpu" });
     send("k", null);
     send("k", null);
     expect(entry("k").step).toBe("sending");
     expect(invoke).toHaveBeenCalledTimes(1);
     expect(invoke).toHaveBeenCalledWith("quit_app", { key: "k", force: false });
     await vi.waitFor(() => expect(entry("k")).toMatchObject({ step: "idle", sent: true }));
+  });
+
+  it("the origin is the card that changed the step; events without one keep it", () => {
+    const { dispatch } = useQuitStore.getState();
+    expect(entry("k").origin).toBe("memory");
+    dispatch("k", { type: "open" }, "cpu");
+    expect(entry("k")).toMatchObject({ step: "confirm", origin: "cpu" });
+    // A second open from the other card is no step change: the origin stays.
+    dispatch("k", { type: "open" }, "memory");
+    expect(entry("k")).toMatchObject({ step: "confirm", origin: "cpu" });
+    dispatch("k", { type: "cancel" });
+    expect(entry("k")).toMatchObject({ step: "idle", origin: "cpu" });
+    dispatch("k", { type: "open" }, "memory");
+    expect(entry("k")).toMatchObject({ step: "confirm", origin: "memory" });
   });
 
   it("send without an open confirmation does nothing", () => {
