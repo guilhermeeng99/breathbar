@@ -9,9 +9,11 @@ Apple silicon only, on GitHub Releases.
 **Rules**
 - A tag `vX.Y.Z` (or `vX.Y.Z-rc.N`) only ever produces a **draft** release.
   Nothing becomes public by itself.
-- **Only the owner** pushes `v*` tags, publishes releases and handles secrets.
-  Agents never do, even though the owner's admin `gh` account is in the
-  keyring of the agent's Mac (SPEC-0021 §3.2, §3.10).
+- **The agent** pushes `v*` tags (owner decision, 2026-12-21), with the
+  owner's admin account, after the bump PR is merged. **Only the owner**
+  publishes releases and handles secrets; agents never do, even though the
+  owner's admin `gh` account is in the keyring of the agent's Mac
+  (SPEC-0021 §3.2, §3.10).
 - **No public release before v1.0.0** (roadmap release policy): rc and `0.x`
   drafts are deleted or kept as drafts, never published, not even as a prerelease.
 - A published release is never edited or re-uploaded: ship a new patch version.
@@ -44,21 +46,35 @@ CI's *Frontend* job runs `scripts/release/check-version-sync.sh` on every PR,
 so the four version files can't drift apart (the CHANGELOG section is checked
 with `--tag` in the release `verify` job).
 
-## 2. Tag (owner)
+## 2. Tag (agent; owner can too)
 
 After the bump PR is merged, on `main`, up to date, with a clean tree, with
-your **admin** `gh` account active (only admins may create or delete `v*`
-tags; the agent's account can't):
+the owner's **admin** `gh` account (only admins may create or delete `v*`
+tags). The owner, in a terminal:
 
 ```bash
 gh auth switch            # to your admin account
 scripts/release.sh --tag 1.0.0
 ```
 
+The agent, which has no terminal to answer the prompt and does not switch the
+active account: the admin account's token for `gh`, its credentials for the
+`git push`, and the tag named in `BREATHBAR_RELEASE_CONFIRM`:
+
+```bash
+GH_TOKEN="$(gh auth token --user <admin>)" BREATHBAR_RELEASE_DRY_RUN=1 scripts/release.sh --tag 1.0.0   # preflight
+GH_TOKEN="$(gh auth token --user <admin>)" BREATHBAR_RELEASE_CONFIRM=v1.0.0 \
+  GIT_CONFIG_COUNT=2 GIT_CONFIG_KEY_0=credential.helper GIT_CONFIG_VALUE_0= \
+  GIT_CONFIG_KEY_1=credential.helper \
+  GIT_CONFIG_VALUE_1='!f() { echo username=<admin>; echo "password=$(gh auth token --user <admin>)"; }; f' \
+  scripts/release.sh --tag 1.0.0
+```
+
 It checks: on `main`, `HEAD` = `origin/main`, versions and CHANGELOG section
 match the tag, the tag doesn't exist yet (locally or on `origin`), the active
 `gh` account is a repository admin. Then it asks
-`Push tag v1.0.0? [y/N]`. **A pushed tag is public** (the repository is
+`Push tag v1.0.0? [y/N]` (or, without a terminal, needs
+`BREATHBAR_RELEASE_CONFIRM=v1.0.0`; any other value stops it). **A pushed tag is public** (the repository is
 public), even while its release is still a draft.
 `BREATHBAR_RELEASE_DRY_RUN=1` stops it after the checks.
 
