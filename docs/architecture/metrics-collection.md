@@ -148,9 +148,10 @@ the file stem; localised for the system languages; inside an autorelease pool;
 cached per bundle path for the app's lifetime (`NSBundle` caches each bundle for the
 life of the process anyway), so names refresh only on restart.
 
-**Icons** are deferred to SPEC-0011 (M3): `NSWorkspace::iconForFile(bundle_path)`,
-converted to PNG via `NSBitmapImageRep` and cached by bundle id, run lazily on the
-main thread (`run_on_main_thread`) for the visible rows only.
+**Icons** (SPEC-0011, `icons/`): `NSWorkspace::iconForFile(bundle_path)` rendered on
+the main thread to a 40 px PNG `data:` URL via `NSBitmapImageRep`, requested lazily
+by row key (≤ 16 per call; the path comes from Rust's own snapshot, never from JS)
+and cached per key (cap 128).
 
 ## Disk
 

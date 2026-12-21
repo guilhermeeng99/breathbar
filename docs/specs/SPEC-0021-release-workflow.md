@@ -348,7 +348,9 @@ Checks, each a PASS/FAIL line, any FAIL exits non-zero before upload:
 renders release notes): the notes source above; then the install part, which is
 the verbatim content of SPEC-0023's `packaging/release-notes-install.md` when
 that file exists, else a minimal two-line fallback (link to the README install
-section; "first install needs Open Anyway once; macOS 14+, Apple silicon");
+section's one-line installer, since macOS 27 trashes a browser-downloaded copy;
+"macOS 14+, Apple silicon"; amended 2026-12-21, was "first install needs Open
+Anyway once");
 then "Not notarized; signed with the project's self-signed certificate (SHA-1
 `<identity_sha1>`)" and the `SHA256SUMS.txt` content in a code block. Signed
 mode prints which install part it used.
@@ -733,3 +735,4 @@ run compiled the release binary with `--locked`). `bash -n` on every script,
 | 2026-12-20 | AC-11 Pass: `v0.1.0-rc.1` draft (run 50688273122) | First rc tag pushed by the agent at the owner's request; draft kept for O-2 |
 | 2026-12-21 | Review fix: AC-12's "runs (tray, panel, log)" narrowed to "runs (onboarding shown, log normal)", what the rc.1 install recorded (the tray icon and panel were not recorded on that install); owner checklist line matches | Review finding: the evidence did not cover tray and panel |
 | 2026-12-21 | AC-12 amended and Pass: the draft's zip installed by `scripts/install.sh` from a `file://` copy ("checksum OK", "signature OK", installed, launched with no Gatekeeper prompt) instead of "installs with Open Anyway"; §3.8 draft check noted; AC-13 marked "after publishing" (does not block O-7); status updated | Owner approved (O-7 decisions 1 and 2): on macOS 27 a browser-downloaded, un-notarized app is trashed with no Open Anyway (SPEC-0023 §3.11, PR #46, devlog 2026-12-20-gatekeeper-macos27); the installer path was run on `v0.1.0-rc.1` on 2026-12-20 |
+| 2026-12-21 | §3.7 `assemble.sh` fallback install text points at the README's one-line installer instead of "Open Anyway" (script string changed to match) | Docs refresh: open Next item of the 2026-12-20 gatekeeper devlog; macOS 27 shows no Open Anyway |

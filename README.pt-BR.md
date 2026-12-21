@@ -17,8 +17,11 @@ misteriosos. O Breathbar faz essa leitura por você e entrega um **veredito**, o
 
 > [!NOTE]
 > **Status: completo para a v1.0, aguardando os passos de lançamento do dono.**
-> Todos os marcos do [roadmap](docs/roadmap.md) estão implementados; faltam
-> as verificações num Mac real, as chaves de assinatura e o lançamento em si.
+> Todos os marcos do [roadmap](docs/roadmap.md) estão implementados, e a
+> identidade de assinatura e a chave do atualizador já existem. Faltam as
+> verificações finais do dono num Mac real (VoiceOver e as outras checagens
+> antes de publicar), a aprovação da revisão de requisitos (O-7) e a
+> publicação da v1.0.0.
 > Ainda não há app para baixar: a primeira versão pública será a **v1.0.0**.
 > O ícone atual é provisório até o definitivo ser desenhado. O projeto é
 > construído em público seguindo um [processo guiado por specs](docs/process/spec-driven-development.md).
@@ -90,7 +93,7 @@ tabela é um aviso do macOS, não do script:
 | cannot write to /Applications | Sem permissão para gravar em Aplicativos. Use uma conta de administrador ou acrescente `--dir ~/Applications`. |
 | checksum mismatch / not signed by the Breathbar project certificate | O download não bate com o publicado; nada foi instalado. Tente mais tarde; se repetir, [abra uma issue](https://github.com/guilhermeeng99/breathbar/issues). |
 | a newer Breathbar is installed | Você já tem uma versão mais nova; nada a fazer. |
-| this copy of the installer is not configured yet | Ainda não há versão assinada; aguarde a v1.0.0. |
+| this copy of the installer is not configured yet | Você tem uma cópia antiga do script. Baixe de novo com o comando acima. |
 | could not reach GitHub Releases / could not download … | Confira a sua conexão (e proxy ou VPN, se usar) e rode o comando de novo. |
 | needs a Mac with Apple silicon / needs macOS 14 Sonoma or later | O Breathbar não roda neste Mac: ele precisa de um chip Apple (M1 ou mais novo) e do macOS 14 Sonoma ou mais novo. |
 | … is not Breathbar …; move it away first | Há outro app chamado `Breathbar.app` nessa pasta. Renomeie-o ou mova-o para o Lixo e rode o comando de novo. |
@@ -274,15 +277,20 @@ Apple Silicon**.
 ## Documentação
 
 A documentação técnica fica em inglês (padrão de projetos open source) e começa no
-[índice](docs/README.md). O app em si terá português do Brasil como primeiro idioma.
+[índice](docs/README.md). O app em si tem português do Brasil como primeiro idioma.
 
 ## Limitações conhecidas
 
-- **O VoiceOver ainda não abre o painel pelo ícone da barra de menus.** O ícone é
-  anunciado como "Breathbar", mas acioná-lo não faz nada. Alternativa: abra o
-  Breathbar de novo pelo Finder ou pelo Spotlight, o que mostra o painel.
-  Previsto para a M1.
+- **O VoiceOver não abre o painel pelo ícone da barra de menus.** O ícone é
+  anunciado (ex.: "Breathbar: Pesado — …"), mas acioná-lo não faz nada.
+  Alternativa: abra o Breathbar de novo pelo Finder ou pelo Spotlight, o que
+  mostra o painel. Não resolvido na v1.0.
 - O ícone do app e o da barra de menus são provisórios até o design definitivo.
+
+## Contribuir
+
+Contribuições são bem-vindas. Leia o [CONTRIBUTING.md](CONTRIBUTING.md) (em
+inglês) — em resumo: **nada de código sem spec**.
 
 ## Licença
 

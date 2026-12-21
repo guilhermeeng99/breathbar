@@ -7,18 +7,21 @@ path policy in `src-tauri/src/privacy/gate.rs`, owned by
 
 ## Categories
 
+As implemented (`storage_scan/catalog.rs`); the authoritative catalog is
+[SPEC-0018](../specs/SPEC-0018-category-scanner.md) §3.4.
+
 | Category | Path(s) | Notes |
 | --- | --- | --- |
 | Trash | `~/.Trash` | Needs Full Disk Access |
-| Downloads | `~/Downloads` | Separate TCC prompt + `NSDownloadsFolderUsageDescription` |
-| App caches | `~/Library/Caches` | Generally safe to clear |
+| Downloads | `~/Downloads` | Opt-in, off by default (`scanDownloads`, SPEC-0019 §3.7, FR-40); turning it on causes the one TCC prompt (`NSDownloadsFolderUsageDescription`) |
+| App caches | `~/Library/Caches` | Generally safe to clear; Apple media caches skipped (below) |
+| Xcode | `~/Library/Developer/Xcode/{DerivedData,Archives}`, every `*DeviceSupport` folder under `~/Library/Developer/Xcode`, `~/Library/Developer/CoreSimulator/{Devices,Caches}` | Often tens of GB |
+| Package caches | npm `~/.npm`, Yarn `~/Library/Caches/Yarn`, pnpm `~/Library/pnpm/store`, Bun `~/.bun/install/cache`, cargo `~/.cargo/{registry,git}`, Gradle `~/.gradle/{caches,wrapper/dists}`, Maven `~/.m2/repository`, pip `~/Library/Caches/pip`, Go `~/go/pkg/mod`, Homebrew `~/Library/Caches/Homebrew`, CocoaPods `~/Library/Caches/CocoaPods` | |
+| Docker | `~/Library/Containers/com.docker.docker/Data/vms` | Walked as a directory; sparse disk image counted by allocated size |
 | iPhone/iPad backups | `~/Library/Application Support/MobileSync/Backup` | Needs Full Disk Access |
-| Docker | `~/Library/Containers/com.docker.docker/Data/vms/0/data/Docker.raw` | Sparse file: count allocated size |
-| Xcode | `~/Library/Developer/Xcode/{DerivedData,Archives,iOS DeviceSupport}`, `~/Library/Developer/CoreSimulator/Devices` | Often tens of GB |
-| `node_modules` | bounded search under `~` (skip `~/Library`), depth limit | Opt-in |
-| Package caches | `~/.npm`, `~/.cargo/registry`, `~/.gradle`, Homebrew cache | |
 | Mail / Messages attachments | `~/Library/Mail`, `~/Library/Messages/Attachments` | Needs Full Disk Access |
-| Local Time Machine snapshots | `tmutil listlocalsnapshots /` | No per-snapshot size; infer from purgeable |
+| `node_modules` | bounded search under `~` (skip `~/Library`), depth limit | Opt-in (`scanNodeModules`) |
+| Local Time Machine snapshots | `tmutil listlocalsnapshots /` | Count only (`localSnapshots` row), no size |
 
 ## Rules
 
@@ -46,7 +49,7 @@ path policy in `src-tauri/src/privacy/gate.rs`, owned by
 - Detection: try to open a TCC-protected path such as `~/Library/Safari`; there is no
   API.
 - Deep link: `x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles`
-  (re-verify on macOS 26/27 when implementing).
+  (verified by SPEC-0019; `system_links.rs`).
 - TCC grants are tied to the code signature: builds signed with the project's
   self-signed certificate should keep the grant across updates; ad-hoc builds do
   not ([ADR-0011](decisions/0011-free-distribution-self-signed.md)). In

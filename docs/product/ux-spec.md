@@ -141,9 +141,9 @@ is not shown in the list (technical word, §6). Hidden when OK and replaced by
   (relative to the top app), value:
   - Memory: "6,1 GB" (1 decimal), in **binary units like Activity Monitor**
     (2³⁰ bytes shown as "GB"), so the number matches Activity Monitor
-    (SPEC-0006 §3.3, decision D6). It must also match the tray tooltip: before
-    the panel shows bytes (M3), either the DTO carries Rust-formatted strings or
-    a TS port of `i18n/format.rs` shares its test vectors.
+    (SPEC-0006 §3.3, decision D6). It matches the tray tooltip: the panel uses
+    a TS port of `i18n/format.rs` (`src/lib/format.ts`) that shares its test
+    vectors (`src/lib/format-vectors.json`).
   - CPU: "Médio · 35%" — word (Baixo < 10%, Médio < 40%, Alto ≥ 40%, on the
     rounded %) + % of the whole Mac. "Outros apps" and "macOS (sistema)" show
     the percentage only.
@@ -206,7 +206,9 @@ and no live announcement: calm by design.
 
 A small separate window (gets a Dock icon only while open, like Pacebar). A
 choice applies at once, with no Save button; Cmd-W closes the window and Cmd-Q
-quits. In M3 (SPEC-0013) it has the first three rows; the others join in M4.
+quits. In M3 (SPEC-0013) it had the first three rows; Notificações and Início
+de sessão joined in M4 (SPEC-0015/0016), Armazenamento in M5 (SPEC-0019) and
+Atualizações in M6 (SPEC-0022).
 
 - Exibição na barra de menus (modes A–D, SPEC-0013 and SPEC-0017). While C is
   chosen, a nested "Número mostrado" group picks Memória (pressão) /
@@ -260,7 +262,8 @@ button, Cmd-W) also counts as seen; it does not come back.
   adds a period: SPEC-0010 D2). **Disk** bytes are base-10 like
   Finder (rounded down); **memory** bytes are binary like Activity Monitor
   (2³⁰ B shown as "GB"). Rust formats the tray's numbers (`i18n/format.rs`,
-  SPEC-0006); the panel's numbers must match them (M3 follow-up, SPEC-0006 §3.3).
+  SPEC-0006); the panel's numbers must match them: the panel's TS port
+(`src/lib/format.ts`) shares the same test vectors.
 
 ## 7. Notifications (FR-50, FR-51)
 

@@ -15,7 +15,7 @@ Pacebar, whose polling lives in JavaScript (see
 | Native APIs | `objc2`, `objc2-foundation`, `objc2-app-kit`, `objc2-service-management`, `libc`, `mach2` | No Swift |
 | Metrics | `sysinfo` (process list, CPU) + direct `sysctl` / `host_statistics64` / `proc_pid_rusage` | see [metrics collection](metrics-collection.md) |
 | Storage scan | `getattrlistbulk`, background QoS ([SPEC-0018](../specs/SPEC-0018-category-scanner.md) §3.2) | see [storage scanning](storage-scanning.md) |
-| Plugins | `tauri-plugin-log`, `-notification`, `-updater` | No `-process`: the updater relaunches with `AppHandle::request_restart` (SPEC-0022 §3.1-6). `-updater` is registered only when the build has a minisign pubkey and runs from a bundle (SPEC-0022 §3.3); no WebView has an `updater:*` permission. Autostart via `SMAppService`, not the plugin. No `-opener`: System Settings and Activity Monitor open through `system_links.rs` (`NSWorkspace`, a closed list of targets, SPEC-0012). No `-store`: settings are a typed `settings.json` written atomically with `std::fs` (SPEC-0013 §3.2), like the disk history (SPEC-0008) and the scan cache (SPEC-0018); all three use `atomic_file.rs` |
+| Plugins | `tauri-plugin-log`, `-notification`, `-updater` | No `-process`: the updater relaunches with `AppHandle::request_restart` (SPEC-0022 §3.1-6). `-updater` is registered only when the build has a minisign pubkey and runs from a bundle (SPEC-0022 §3.3); no WebView has an `updater:*` permission. Autostart via `SMAppService`, not the plugin. No `-opener`: System Settings and Activity Monitor open through `system_links.rs` (`NSWorkspace`, a closed list of targets, SPEC-0012). No `-store`: settings are a typed `settings.json` written atomically with `std::fs` (SPEC-0013 §3.2), like the disk history (SPEC-0008), the scan cache (SPEC-0018) and the notification state (SPEC-0015, notify-state.json); all four use `atomic_file.rs` |
 | Frontend | React 19, TypeScript (strict), Tailwind CSS 4, Zustand 5, Base UI / shadcn-style components, lucide icons | |
 | Tooling | Bun, Vite, Vitest + Testing Library, `cargo fmt` / `clippy` / `test` | `rust-toolchain.toml` pinned (sysinfo MSRV 1.95) |
 
@@ -31,8 +31,9 @@ breathbar/
 │   │                         #   line, SPEC-0020)
 │   ├── root.tsx              # pickRoot(label) + Root (LocaleProvider fed by the settings store)
 │   ├── settings-window/      # Settings window (SPEC-0013)
+│   ├── onboarding-window/    # first-launch onboarding window (SPEC-0016)
 │   ├── components/ui/        # small design-system primitives
-│   ├── hooks/                # one hook per domain (use-health, use-panel, ...)
+│   ├── hooks/                # one hook per domain (use-panel, use-panel-feed, use-login-item, ...)
 │   ├── lib/                  # pure logic: formatting, i18n, ipc types
 │   ├── stores/               # zustand stores (panel-store.ts, settings-store.ts)
 │   ├── styles/               # tokens.css (every colour token), panel.css, section CSS
@@ -46,7 +47,8 @@ breathbar/
 │   │   ├── panel_geometry.rs # pure positioning maths (unit-tested)
 │   │   ├── panel_dto.rs      # PanelSnapshot envelope + panel_dto/{health,apps,storage}.rs (pure;
 │   │   │                     #   apps.rs: top-apps rows, orders, processes, SPEC-0011)
-│   │   ├── icons/            # app icons for the panel: get_app_icons, cache, AppKit render (SPEC-0011)
+│   │   ├── icons/            # app icons for the panel: get_app_icons, cache, AppKit render (SPEC-0011);
+│   │   │                     #   names live in processes/
 │   │   ├── panel_feed.rs     # health:update while open, get_snapshot, debug fixture mode
 │   │   ├── system_links.rs   # open_system_settings { pane } / open_activity_monitor (NSWorkspace, SPEC-0012),
 │   │   │                     #   open_project_page (SPEC-0016)
@@ -60,7 +62,9 @@ breathbar/
 │   │   ├── onboarding.rs     # the first-launch `onboarding` window (SPEC-0016)
 │   │   ├── settings/         # Settings model, settings.json file, apply chain (SPEC-0013)
 │   │   ├── settings_window.rs # the `settings` window: open, ready, close, sizes (SPEC-0013)
-│   │   ├── atomic_file.rs    # write_atomic: tmp + sync_all + rename (settings, disk history)
+│   │   ├── atomic_file.rs    # write_atomic: tmp + sync_all + rename (settings, disk history,
+│   │   │                     #   scan cache, notification state)
+│   │   ├── state.rs          # AppState: latest sample, processes, health report, storage scan, access state
 │   │   ├── sampler/          # metric collectors (macOS-specific, thin)
 │   │   │   ├── mod.rs        # scheduler + Sample struct
 │   │   │   ├── memory.rs     # pressure, vm stats, swap
@@ -79,21 +83,22 @@ breathbar/
 │   │   ├── notify/           # notifications (SPEC-0015): policy, ledger, text,
 │   │   │                     #   focus (pure); store (notify-state.json), deliver
 │   │   │                     #   (tauri-plugin-notification, dry run in debug)
-│   │   ├── storage_scan/     # category scanner (M5)
+│   │   ├── storage_scan/     # category scanner (SPEC-0018, M5)
+│   │   ├── privacy.rs        # Full Disk Access and path gate (SPEC-0019): privacy/{fda,gate,hooks,nofollow}.rs
+│   │   │                     #   (FDA probe, the gate every scan path passes, Downloads opt-in and relaunch hooks)
 │   │   ├── storage_actions/  # reveal_in_finder { category } (pure reveal plan) and rescan_storage (SPEC-0020)
-│   │   ├── icons/            # app icons (SPEC-0011, M3); names live in processes/
 │   │   ├── quit/             # quit/force quit (SPEC-0014, M4): deny-list, planner and
 │   │   │                     #   state machine (pure), tracker, OS layer (os.rs: the
 │   │   │                     #   only proc_pidinfo/kill/NSRunningApplication caller)
 │   │   ├── updater/          # in-app updater (SPEC-0022, M6): availability (env.rs),
 │   │   │                     #   schedule + state machine (pure), plugin source, thread
-│   │   ├── i18n.rs           # loads ../locales/*.json
+│   │   ├── i18n/             # loads ../locales/*.json; format.rs (bytes, percent), names.rs
 │   │   └── commands.rs       # #[tauri::command] surface
-│   ├── capabilities/main.json
+│   ├── capabilities/{main,settings,onboarding}.json
 │   └── tauri.conf.json
 ├── locales/                  # pt-BR.json, en.json (shared by Rust and React)
 ├── docs/                     # this documentation
-└── .github/workflows/        # ci.yml, release.yml
+└── .github/workflows/        # ci.yml, release.yml, signing-check.yml (SPEC-0024)
 ```
 
 ## Data flow
@@ -160,7 +165,7 @@ Thermal and power state changes are event-driven (`NSProcessInfo` notifications)
 - DTOs: `#[derive(Serialize)] #[serde(rename_all = "camelCase")]`, mirrored by
   TypeScript types in `src/lib/ipc.ts`.
 - Events: `health:update`, `panel:will-show`, `panel:shown`, `panel:hidden`, `settings:changed` (payload `SettingsView`, to every WebView; SPEC-0013), `update:changed` (payload `UpdateStatus`, to every WebView; SPEC-0022).
-- Capabilities: `capabilities/main.json` (window `main`) and `capabilities/settings.json` (window `settings`); the panel cannot call `set_settings`. Every WebView capability grants `notification:allow-is-permission-granted` only (the plugin's injected script asks it at load); no WebView can post a notification (SPEC-0015 §3.10). Events are unchanged by SPEC-0015.
+- Capabilities: `capabilities/main.json` (window `main`), `capabilities/settings.json` (window `settings`) and `capabilities/onboarding.json` (window `onboarding`, SPEC-0016); the panel cannot call `set_settings`. Every WebView capability grants `notification:allow-is-permission-granted` only (the plugin's injected script asks it at load); no WebView can post a notification (SPEC-0015 §3.10). Events are unchanged by SPEC-0015.
 
 Initial command surface:
 
@@ -174,9 +179,11 @@ Initial command surface:
 | `quit_app { key, force }` | Quit one app row: the WebView sends only the row key; Rust resolves the pids from its own snapshot and re-checks owner, start time and the deny-list. `terminate()` on the main thread for the app's own `NSRunningApplication` instances, `SIGTERM` per pid otherwise; `force` only after `stillRunning`/`failed`. Returns `"sent"`/`"gone"`, rejects with `"denied"`/`"unknownApp"`/`"notOwned"`/`"tooEarly"`/`"failed"`. Panel window only — M4 (SPEC-0014) |
 | `reveal_in_finder { category }` | "Mostrar no Finder" on a storage row: a category id (closed enum), never a path. Rust takes that category's paths from the latest good scan (the allow-list), gates each with `privacy::gate` on a fresh `AccessContext` (FDA re-probed) before any `lstat`, keeps existing non-symlink paths under the home, and selects them (or opens dot-named folders) in at most 3 Finder windows on the main thread; then the panel hides (`Handoff`). Rejects with `"notScanned"`/`"gone"`/`"notOpened"`/`"mainThreadUnavailable"`; fixture mode is always `notScanned`. Panel window only — M5 (SPEC-0020) |
 | `rescan_storage` | "Verificar de novo": SPEC-0018's `request_rescan(User)` (the configured scan, never a wider scope), returns `{ startedAtUnix, outcome: "started"\|"alreadyRunning"\|"tooSoon" }`; fixture mode answers `tooSoon` and sends nothing. Panel window only — M5 (SPEC-0020) |
-| `open_system_settings { pane }` | `pane: "storage"` (closed enum; SPEC-0019 adds the Full Disk Access pane). Opens System Settings with `NSWorkspace` on the main thread; on success the panel hides (`HideReason::Handoff`); rejects with `"notOpened"` / `"mainThreadUnavailable"` — M3 (SPEC-0012) |
+| `open_system_settings { pane }` | `pane: "storage" \| "fullDiskAccess" \| "filesAndFolders"` (closed enum; the last two from SPEC-0019). Opens System Settings with `NSWorkspace` on the main thread; on success the panel hides (`HideReason::Handoff`); rejects with `"notOpened"` / `"mainThreadUnavailable"` — M3 (SPEC-0012) |
 | `open_activity_monitor` | Launches or brings forward Activity Monitor (footer link); same behaviour — M3 (SPEC-0012) |
-| `get_settings` | `SettingsView { settings: { language, textSize, displayMode, trayMetric, notificationsEnabled, mutedApps }, locale, revision }`: the settings and the effective locale; both windows before their first render, the panel again on `panel:will-show` — M3 (SPEC-0013; replaces SPEC-0006's `get_locale`) |
+| `allow_downloads` | Turns on the Downloads opt-in (`scanDownloads`) through the settings apply chain and runs the one prompt-causing open of `~/Downloads`. Panel window only — M5 (SPEC-0019) |
+| `relaunch_breathbar` | Relaunches Breathbar so a new Full Disk Access grant applies (FDA applies only after a relaunch). Panel window only — M5 (SPEC-0019) |
+| `get_settings` | `SettingsView { settings: { language, textSize, displayMode, trayMetric, notificationsEnabled, mutedApps, onboarded, scanDownloads, scanNodeModules, autoCheckUpdates }, locale, revision }`: the settings and the effective locale (`onboarded` is never settable through `SettingsPatch`, SPEC-0016); both windows before their first render, the panel again on `panel:will-show` — M3 (SPEC-0013; replaces SPEC-0006's `get_locale`) |
 | `set_settings { patch }` | Strict partial change (`SettingsPatch`), saved atomically, then tray, windows and `settings:changed`; rejects with `"save"`. Settings window only — M3 (SPEC-0013) |
 | `set_app_muted { key, muted }` | Mutes or unmutes one app's notifications: the WebView sends only the row key; Rust takes the name from its own snapshot (muting a key not in it → `"unknown"`, 100 entries → `"full"`, save failure → `"save"`). Same apply chain as `set_settings`. Panel and Settings window — M4 (SPEC-0015) |
 | `open_settings` / `close_settings` / `settings_ready` | Open (panel gear, Cmd-,), close (Cmd-W) and show-after-first-render of the `settings` window; the Dock icon follows it — M3 (SPEC-0013) |

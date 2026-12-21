@@ -453,7 +453,7 @@ to the owner checklist and do not block the next spec.
       cases, retargeted): `displayMode` `"c"` and `"d"` are now valid; `"e"` and
       `trayMetric: "gpu"` → false; a view without `trayMetric` → false.
       `DEFAULT_SETTINGS.trayMetric === "memory"`.
-- [x] AC-9 (log evidence; screen and redraw-on-switch: owner): Screen, `BREATHBAR_FORCE_LEVEL=strained`: C/Memory shows a coloured
+- [ ] AC-9 (log evidence ✓; screen and redraw-on-switch: owner): Screen, `BREATHBAR_FORCE_LEVEL=strained`: C/Memory shows a coloured
       number next to the amber glyph; C/CPU shows an uncoloured number; D shows
       `Mem` coloured and `CPU` and disk plain. Evidence is in the **current**
       system appearance only: a menu bar screenshot with `screencapture`, if
@@ -464,13 +464,15 @@ to the owner checklist and do not block the next spec.
       forced `Aqua` and `DarkAqua` `NSAppearance` (as in the §6 scratch
       experiment), counting pixels of each tone's colour. Switching modes in
       Settings redraws within 1 s.
-- [x] AC-10 (width probe and preview height; click on the number: owner): Screen: over 2 minutes in C/CPU with a load that moves CPU between
+- [ ] AC-10 (width probe and preview height ✓; click on the number: owner): Screen: over 2 minutes in C/CPU with a load that moves CPU between
       one and two digits (e.g. `yes > /dev/null` started and stopped), the
       status button's frame width, taken from the debug probe lines
       `tray: title width {w}` (§3.4, grep the log for that prefix), stays
       within one value except at 100%; clicking on the number toggles the panel (click overlay
-      covers the title). The Settings window shows no scrollbar with C selected
-      at every text size in pt-BR.
+      covers the title). With C selected, at every text size in pt-BR, the
+      Settings window shows no clipped text; the window fits the work area
+      (`fitted_height`) and, where `height_for` exceeds it, the content
+      scrolls and every group is reachable.
 - [x] AC-11: VoiceOver label unchanged: with C and D, the debug probe line
       `tray: a11y label {label}` (§3.4, grep for that prefix) after apply
       equals the AC-5 string.
@@ -626,3 +628,4 @@ Code review fixes (2026-12-20):
 | 2026-12-20 | Cross-spec consistency pass (M4) | Canonical field order shared with SPEC-0015/0016 stated in the header and §3.5 with the full golden string (`trayMetric` right after `displayMode`, `onboarded` last); `tray_metric` added to SPEC-0015's hand-written `Settings::default()` and `"trayMetric"` to its TS `PatchKey` when SPEC-0015 is in, with AC-7 checks; redacting `Debug` from SPEC-0015 noted for §3.8's step-9 log; `height_for` tallest state names the "Sobre" group too; §4 preamble notes debug bundles stay in notification dry run (AC-10's `yes` posts no banner); §6 note that SPEC-0015/0016 "do not yet say this" removed (they now do) | Verified cross-spec review findings (SPEC-0015/0016) |
 | 2026-12-20 | Implemented; §7/§8 filled | SPEC-0017 implementation |
 | 2026-12-20 | Code review fixes | Attributed title gets `controlTextColor` as its base colour (mixed D titles were black on a dark bar); Settings height clamped to the monitor work area (`fitted_height`); regression tests and an AC-12 owner check (§8) | Verified code review findings |
+| 2026-12-21 | AC-9 and AC-10 unticked (their on-screen owner parts are open; agent parts stay recorded in §7); AC-10's "no scrollbar" replaced by "fits the work area, content scrolls, every group reachable" | Docs refresh: as SPEC-0016 AC-12 and SPEC-0019 AC-13/AC-20, an AC with an open owner part stays open; `height_for` (1500 / 1860 / 2170) is taller than most work areas, so the window clamps and scrolls |

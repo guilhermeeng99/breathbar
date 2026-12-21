@@ -20,6 +20,12 @@ All notable user-facing changes. Format based on
 ## [0.1.0-rc.1] - 2026-12-20
 
 ### Added
+- Releases (SPEC-0021, SPEC-0024): each version is published on GitHub
+  Releases as a zip and a DMG with `SHA256SUMS.txt`, signed with the project's
+  own certificate (`packaging/macos/breathbar-codesign.cer`, SHA-1
+  `837aebe81bc46485be5924fcbf434da4593345fa`) and not notarized by Apple.
+  Every version uses the same certificate, so updates keep Full Disk Access
+  and launch at login.
 - In-app updates (SPEC-0022): once a day Breathbar asks GitHub whether there
   is a new version, downloads it in the background and checks its signature;
   the panel then shows "Versão X pronta." with **Reiniciar para atualizar**.

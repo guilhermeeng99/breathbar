@@ -6,7 +6,7 @@
 | Milestone | M6 |
 | Requirements | FR-65, NFR-9 (the update part: same identity and no Gatekeeper step after the first install), NFR-4 (CSP unchanged), NFR-1, NFR-2 (no extra wake-ups worth measuring), NFR-5, NFR-6, NFR-10 |
 | Related ADRs | [ADR-0005](../architecture/decisions/0005-no-telemetry.md), [ADR-0011](../architecture/decisions/0011-free-distribution-self-signed.md), [ADR-0002](../architecture/decisions/0002-distribution-outside-app-store.md), [ADR-0003](../architecture/decisions/0003-rust-owns-sampling.md) |
-| Depends on | SPEC-0002 (`panel::show`, `panel:will-show`), SPEC-0009 (footer §3.8, `Button`, Zustand, `useT`), SPEC-0013 (settings file, `SettingsState`, `settings:changed`, Settings window, `capabilities.test.ts`, `height_for`), SPEC-0015/0016/0017 (`settings::apply::update<E>`, canonical field order, hand-written `Default`, TS `PatchKey`, the "Sobre" group), SPEC-0024 (`sign-local.sh`, `check-signature.sh`, the `signing` environment), SPEC-0021 (owns the minisign key, `scripts/create-updater-key.sh`, `plugins.updater.pubkey`, the release build, asset names and `latest.json`; §3.2, §3.9). **Merge order**: after SPEC-0013, 0015, 0016, 0017 and 0024; independent of SPEC-0021's merge (works with no pubkey, §3.3). **Soft order with SPEC-0019** (shared settings field order and fieldset order, §3.6, §3.7): either may merge first; the second pins the full `to_json(default)` golden and retunes `height_for`. **Consumed by** SPEC-0021 (the endpoint and the `latest.json` keys this spec reads, §3.9) and SPEC-0023 (install guide; its O-5/O-6 cite AC-15 for v1.0.0 and AC-16 as the post-release confirmation) |
+| Depends on | SPEC-0002 (`panel::show`, `panel:will-show`), SPEC-0009 (footer §3.8, `Button`, Zustand, `useT`), SPEC-0013 (settings file, `SettingsState`, `settings:changed`, Settings window, `capabilities.test.ts`, `height_for`), SPEC-0015/0016/0017 (`settings::apply::update<E>`, canonical field order, hand-written `Default`, TS `PatchKey`, the "Sobre" group), SPEC-0024 (`sign-local.sh`, `check-signature.sh`, the `signing` environment), SPEC-0021 (owns the minisign key, `scripts/create-updater-key.sh`, `plugins.updater.pubkey`, the release build, asset names and `latest.json`; §3.2, §3.9). **Merge order**: after SPEC-0013, 0015, 0016, 0017 and 0024; independent of SPEC-0021's merge (works with no pubkey, §3.3). **Soft order with SPEC-0019** (shared settings field order and fieldset order, §3.6, §3.7): either may merge first; the second pins the full `to_json(default)` golden and retunes `height_for`. **Consumed by** SPEC-0021 (the endpoint and the `latest.json` keys this spec reads, §3.9) and SPEC-0023 (install guide; its O-5/O-6 cite AC-15 for v1.0.0 and O-5b cites AC-16 as the post-release confirmation) |
 | Branch / PR | `spec/0022-updater` / #36 |
 | Created / Done | 2026-12-20 / — |
 
@@ -656,7 +656,7 @@ done; none of them blocks merging the implementation):
       a v1.0.0 install (terminal installer or manual path, SPEC-0023 §3.11)
       updates through the real endpoint and v1.0.1 opens
       with no Gatekeeper prompt and keeps FDA. Not needed for v1.0.0 (SPEC-0023
-      O-5/O-6 cite it as the post-release confirmation).
+      O-5b tracks it as the post-release confirmation).
 
 ## 5. Test plan
 
@@ -682,7 +682,10 @@ M6, specs README, devlog, CHANGELOG.
   agent's AC-12 runs in a temp dir and cannot settle it. If it appears, the
   install guide (SPEC-0023) documents it and the install error text stays
   honest. No workaround that weakens a protection; the agent never answers the
-  prompt or changes the setting.
+  prompt or changes the setting. Answered 2026-12-20 by AC-15
+  (`/Applications`, macOS 27.0.1): no App Management or password prompt
+  during the swap; nothing to document in SPEC-0023 for v1.0.0. AC-16
+  re-checks it on the real release.
 - **Debug bundles in AC-15**: the pre-release check uses debug-profile bundles
   because the endpoint hooks are `debug_assertions` only (§3.8 limit). If the
   owner wants release-profile fidelity, a later change may add a test-only
@@ -690,7 +693,7 @@ M6, specs README, devlog, CHANGELOG.
   not needed for the M6 exit as reasoned in §3.8.
 - **Hand-offs to sibling drafts** (done in the cross-spec pass of
   2026-12-20): SPEC-0023 O-5/O-6 cite AC-15 as the v1.0.0 check (before
-  publishing) and AC-16 as the post-release one; SPEC-0021's `verify` checks
+  publishing) and O-5b cites AC-16 as the post-release one; SPEC-0021's `verify` checks
   that the pubkey is present, non-empty and decodes (§3.9); SPEC-0019 and this
   spec share the settings order under a soft merge rule (§3.6). SPEC-0021
   fact 2 ("`plugins.updater` in the config") is met by the `endpoints` this
@@ -890,3 +893,4 @@ in both locales and at Muito grande.
 | 2026-12-20 | AC-12, AC-13 Pass on the owner's Mac; `updater-e2e.sh` temp path made canonical (`pwd -P`) | The trailing "/" of macOS TMPDIR broke `pgrep -f`; regression test in `src/test/updater-e2e-checks.test.ts` |
 | 2026-12-20 | AC-15 Pass (owner run); `pgrep -f`/`pkill -f` anchored in `updater-e2e.sh` | M6 exit criteria 2 and 3 met on the owner's Mac |
 | 2026-12-21 | AC-16 marked "after publishing" (does not block O-7, tracked as O-5b); status says every pre-publish AC passes | Owner approved the O-7 rule: O-7 needs every P0/P1 to map to a spec whose pre-publish ACs pass; post-publish ACs are tracked under O-4/O-9/O-5b ([requirements sweep](../process/requirements-sweep-v1.0.md)) |
+| 2026-12-21 | Cross-references fixed: SPEC-0023 O-5b (not O-5/O-6) tracks AC-16 (header, AC-16, §6); §6 App Management risk marked answered by AC-15 | Docs refresh |

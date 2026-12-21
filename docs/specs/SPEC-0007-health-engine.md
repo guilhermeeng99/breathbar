@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Status | In progress (owner checks pending: AC-24, D13 acceptance) |
+| Status | In progress (owner checks pending: AC-24 or D13 acceptance; AC-23 optional, run or skip with a reason) |
 | Milestone | M2 |
 | Requirements | FR-2, FR-4, FR-5 (now driven by the engine), FR-13 (data for the reasons), NFR-1, NFR-7; health-model sections 1–3 and 5, smoothing and hysteresis, reason ranking, transient causes, system bucket. Section 4's forecast is SPEC-0008 |
 | Related ADRs | [ADR-0003](../architecture/decisions/0003-rust-owns-sampling.md), [ADR-0004](../architecture/decisions/0004-memory-pressure-and-footprint.md), [ADR-0006](../architecture/decisions/0006-storage-thresholds.md) |
@@ -1238,3 +1238,4 @@ are numbered D1–D13 and referenced above.
 | 2026-12-20 | Code review fixes | §3.5 `by_real_free` also needs `real_free < STORAGE_CRITICAL_EXIT_REAL_FREE`, so the 10–15 GB exit zone with real free ≥ 7 GB uses the available wording (orchestrator decision; AC-8 case added). R7–R9/R11 display times stored on entry instead of recomputed each step (§3.4 "written only when its state changes"; 1 s jitter and post-sleep drift). See §8 |
 | 2026-12-20 | Changed by SPEC-0012 | §3.5: `rules::by_real_free` is re-exported as `health::by_real_free`, the one predicate also used by `panel_dto/storage.rs` (`StorageDto.byRealFree`); behaviour unchanged |
 | 2026-12-20 | Changed by SPEC-0015 | `DimState.clearing` (memory and CPU: the level is kept only by `EXIT_HOLD`, every active rule at that level has `clear_since`; thermal and storage always false; `RuleState::clearing`, `Runaway::all_clearing`) and `HealthReport.runaways: Vec<Runaway { key, name, since_wall }>` (every active R6, untruncated, sorted by key). `forced` copies `runaways` and clears `clearing` on memory, CPU and thermal. Tests in `health/tests/notify_fields.rs` (SPEC-0015 AC-9) |
+| 2026-12-21 | Status header lists AC-23 (optional owner item) | Docs refresh: §4 had AC-23 open but the header left it out |

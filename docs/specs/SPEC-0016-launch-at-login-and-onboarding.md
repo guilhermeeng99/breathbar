@@ -698,8 +698,10 @@ touch the real `notify-state.json`.
 - [ ] AC-18: Keyboard only (screen): Tab reaches the switch, the language radios
       and "Começar" in that order with a visible focus ring; Space toggles the
       switch; arrows change the language; Return on "Começar" finishes.
-- [ ] AC-19: Sizes (screen): onboarding and Settings show no scrollbar and no
-      clipped text at Normal / Grande / Muito grande in pt-BR and English.
+- [ ] AC-19: Sizes (screen): onboarding and Settings show no clipped text at
+      Normal / Grande / Muito grande in pt-BR and English; each window fits the
+      work area (`fitted_height`) and, where `height_for` exceeds it, the
+      content scrolls and every group is reachable.
 - [ ] AC-20 (**owner check**, owner present; the agent may drive it once the
       owner says go in chat): real SMAppService with the ad-hoc signature. Run it
       **after** AC-24–AC-26 when SPEC-0024 is available, otherwise whenever the
@@ -1054,3 +1056,4 @@ Results (2026-12-20, macOS 27.0.1):
 | 2026-12-20 | Implemented; status In progress (owner checks pending) | AC-1–AC-11 and AC-22 verified, AC-12 in part (§7); AC-13–AC-19 and AC-21 moved to the owner checklist (the agent could not interact with its window); AC-20, AC-23–AC-26 owner. Deviations in §8: `radio-group.tsx`, onboarding resize on text size, AC-2's `rg` scope, `error!` in `apply`, lock-only `objc2-security`, heights 610/725/930 and 860/1010/1165 |
 | 2026-12-20 | Code review fixes | `useLoginItem`: busy (switch disabled) until the first status read; stale `get_login_item` reads dropped after a change or `login-item:changed` (generation counter); the login error line remounts per failure (`failures` key) so VoiceOver re-announces it. Each with a regression test (§8). Merge with SPEC-0015/0019 recorded in §8 |
 | 2026-12-20 | Owner Mac check: "Get started" clipped | "Get started" moved to a footer outside the scrolling content; heights re-measured in the dev preview (613 / 731 / 940 pt) and set to 665 / 780 / 990 (+48 pt margin); regression tests in Rust and Vitest (§8) |
+| 2026-12-21 | AC-19: "no scrollbar" replaced by "fits the work area, content scrolls where `height_for` exceeds it, every group reachable" | Docs refresh: Settings heights (1500 / 1860 / 2170 since SPEC-0022) clamp to the work area on most screens |

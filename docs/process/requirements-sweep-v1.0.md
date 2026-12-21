@@ -86,7 +86,8 @@ of each spec.
    Increase contrast, Reduce motion): SPEC-0002 AC-2 · SPEC-0006 AC-17 (and
    AC-13's glyph screenshots) · SPEC-0009 AC-27 · SPEC-0010 AC-18 ·
    SPEC-0011 AC-21 · SPEC-0012 AC-12 (light), AC-20 · SPEC-0014 AC-19 ·
-   SPEC-0017 AC-12 (colours).
+   SPEC-0017 AC-12 (colours; covers AC-9's on-screen part and redraw on
+   switch).
 4. **Panel and window behaviour**: SPEC-0002 AC-6 (Finder, Spotlight), AC-8
    (second desktop), AC-11 (hidden icon), AC-9 (external display, may be
    recorded as not verified) · SPEC-0004 AC-6 (cadence after closing) ·
@@ -95,7 +96,9 @@ of each spec.
    (icon-click path, footer "Ajustes de Armazenamento"), AC-16 (keyboard and
    Esc on the bundle; passes in the dev preview) · SPEC-0013 AC-12…AC-22,
    AC-25 (M3 release-bundle checkpoint) · SPEC-0016 AC-12…AC-19, AC-21 ·
-   SPEC-0017 AC-12 (notch, wording) · SPEC-0020 AC-14 (keyboard).
+   SPEC-0017 AC-9 (on screen, redraw on switch), AC-10 (click on the number;
+   Settings fits with C chosen), AC-12 (notch, wording) · SPEC-0020 AC-14
+   (keyboard).
 5. **Accuracy, NFR-3** (Activity Monitor and Finder side by side): SPEC-0004
    AC-5 · SPEC-0005 AC-8 · SPEC-0006 AC-14, AC-15, AC-16 · SPEC-0011 AC-15 ·
    SPEC-0018 AC-14 (with Full Disk Access) · SPEC-0020 AC-13a, AC-13b.
@@ -175,7 +178,7 @@ Closed by the O-7 agent follow-up (2026-12-20/21, no code changes):
 | [SPEC-0004][s04] | M1 | In progress (owner checks pending) |
 | [SPEC-0005][s05] | M1 | In progress (owner checks pending: AC-8; AC-13's release-build run) |
 | [SPEC-0006][s06] | M1 | In progress (owner checks pending) |
-| [SPEC-0007][s07] | M2 | In progress (owner checks pending: AC-24, D13 acceptance) |
+| [SPEC-0007][s07] | M2 | In progress (owner checks pending: AC-24 or D13 acceptance; AC-23 optional, run or skip with a reason) |
 | [SPEC-0008][s08] | M2 | Done |
 | [SPEC-0009][s09] | M3 | In progress (owner checks pending: AC-20 trackpad half, AC-25, AC-26, AC-27) |
 | [SPEC-0010][s10] | M3 | In progress (owner checks pending) |
@@ -203,7 +206,7 @@ Closed by the O-7 agent follow-up (2026-12-20/21, no code changes):
 | FR-1 | Menu bar–only app; Dock icon only while Settings/onboarding is open | P0 | [0002][s02], [0013][s13], [0016][s16] (all In progress) | 0002 AC-1 ✓; 0013 AC-12, AC-13 ☐; 0016 AC-5 ✓, AC-17 ☐ | Covered — owner checks pending | 0013 AC-12/13, 0016 AC-17 |
 | FR-2 | Icon shape and colour per level; template glyph when OK | P0 | [0006][s06], [0007][s07], [0017][s17] (In progress) | 0006 AC-8, AC-9, AC-23 ✓, AC-17 ☐; 0007 AC-12, AC-22 ✓; 0017 AC-5 ✓; 0002 AC-2 ☐ | Covered — owner checks pending | 0006 AC-17, 0002 AC-2, Q2 glyph decision |
 | FR-3 (A, B) | Display modes A (icon only, default) and B (icon + word when not OK) | P0 | [0006][s06], [0013][s13] (In progress) | 0006 AC-10, AC-13 (log part) ✓; 0013 AC-1, AC-7 ✓, AC-14 ☐ | Covered — owner checks pending | 0013 AC-14 |
-| FR-3 (C, D) | Display modes C (icon + one number) and D (compact text) | P1 | [0017][s17] (In progress) | AC-1…AC-11 ✓; AC-12 ☐ | Covered — owner checks pending | 0017 AC-12, §6 decisions |
+| FR-3 (C, D) | Display modes C (icon + one number) and D (compact text) | P1 | [0017][s17] (In progress) | AC-1…AC-8, AC-11 ✓; AC-9, AC-10 (agent parts ✓, on-screen owner parts ☐), AC-12 ☐ | Covered — owner checks pending | 0017 AC-9 (on screen), AC-10 (click), AC-12, §6 decisions |
 | FR-4 | Accessibility label with verdict and main reason | P0 | [0006][s06], [0007][s07], [0017][s17] (In progress) | 0006 AC-10 ✓, AC-18 ☐; 0007 AC-16 ✓ (tray strings); 0017 AC-5, AC-11 ✓ | Covered — owner checks pending | 0006 AC-18 (VoiceOver) |
 | FR-5 | Native tooltip, ≤ 4 lines: verdict, reason, storage, "click for details" | P0 | [0006][s06], [0007][s07] (In progress); supports: [0008][s08] (Done); data: [0004][s04], [0005][s05] | 0006 AC-10, AC-11 ✓, AC-14, AC-15 (Finder), AC-16 ☐; 0007 AC-16 ✓; 0008 AC-13 ✓ | Covered — owner checks pending | 0006 AC-14/15/16, Q6 |
 

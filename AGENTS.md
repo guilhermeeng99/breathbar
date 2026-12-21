@@ -60,6 +60,8 @@ The same checks CI runs (`.github/workflows/ci.yml`), job by job, in order:
 
 ```bash
 # Frontend
+scripts/check-no-private-keys.sh       # no private key or keychain tracked (SPEC-0024)
+scripts/release/check-version-sync.sh  # package.json, tauri.conf.json, Cargo.toml, Cargo.lock agree (SPEC-0021)
 bash scripts/check-readme.sh          # README install guide (SPEC-0023)
 bash scripts/check-install-script.sh  # install.sh rules (SPEC-0023)
 bun install --frozen-lockfile

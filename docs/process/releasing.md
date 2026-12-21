@@ -41,7 +41,8 @@ commands. Release candidates:
   unpublished `## [0.1.0-rc.*]` sections are folded into the new section too.
 
 CI's *Frontend* job runs `scripts/release/check-version-sync.sh` on every PR,
-so the five files can't drift apart.
+so the four version files can't drift apart (the CHANGELOG section is checked
+with `--tag` in the release `verify` job).
 
 ## 2. Tag (owner)
 

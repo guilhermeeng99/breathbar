@@ -1,6 +1,7 @@
 # Contributing to Breathbar
 
-Thanks for your interest! Breathbar is in early development (milestone M0).
+Thanks for your interest! Breathbar is feature-complete for v1.0 and is going
+through its final checks before the first public release.
 Ideas, feedback, doc fixes and small code fixes are welcome; larger changes start
 with a spec (below).
 
