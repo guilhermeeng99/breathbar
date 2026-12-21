@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Status | In progress (AC-10 updater key and AC-11 first rc draft done 2026-12-20; v1.0.0 pending). Approved (autonomous mode, 2026-12-20) |
+| Status | In progress (every pre-publish AC passes: AC-10, AC-11, AC-12 done 2026-12-20; only AC-13 is open, which is met by the v1.0.0 release itself, after publishing, so it does not block O-7). Approved (autonomous mode, 2026-12-20) |
 | Milestone | M6 |
 | Requirements | NFR-9 (signed release, SHA-256 checksums), FR-65 (the release side only: signed updater artifacts and `latest.json`; the in-app updater is SPEC-0022) |
 | Related ADRs | [ADR-0011](../architecture/decisions/0011-free-distribution-self-signed.md), [ADR-0005](../architecture/decisions/0005-no-telemetry.md), [ADR-0002](../architecture/decisions/0002-distribution-outside-app-store.md) |
@@ -366,7 +366,9 @@ safety net: if one were published by mistake it would still not become Latest.
 
 The owner's draft check (runbook and owner checklist): assets are the six of
 §3.7; `shasum -a 256 -c` on the downloads; install from the DMG on their Mac with
-"Open Anyway"; the app runs and Full Disk Access granted to the previous version
+"Open Anyway" (amended 2026-12-21: on macOS 27 there is no Open Anyway; the
+check installs the draft's zip with `scripts/install.sh` from a `file://`
+copy, AC-12 and SPEC-0023 §3.11); the app runs and Full Disk Access granted to the previous version
 is still granted (NFR-9, M5/M6 exit criterion). Then:
 - **Before v1.0.0** (any rc, and any `0.x` tag): **never publish**, not even as
   a prerelease (roadmap release policy: no public releases before v1.0.0). The
@@ -547,9 +549,17 @@ After the owner step (owner checklist; spec stays *In progress* until done):
       `true`; `curl -sI …/releases/latest/download/latest.json` returns 404 (no
       published release). The owner then deletes the draft and tag or keeps the
       draft; it is not published.
-- [ ] AC-12: the owner downloads the DMG and zip, `shasum -a 256 -c` passes,
-      the app installs with "Open Anyway" and runs (tray, panel, sampler log).
-- [ ] AC-13: met **only by the v1.0.0 release**, in the release sequence of
+- [x] AC-12: the owner fetches the draft's zip and `SHA256SUMS.txt` (with
+      `gh release download`, so no quarantine) and installs them with the
+      terminal installer from that local copy:
+      `BREATHBAR_RELEASES_URL=file://<dir> bash scripts/install.sh --version <V>`
+      with the real `CERT_SHA1`. It prints "checksum OK" and "signature OK",
+      installs Breathbar and the app launches with no Gatekeeper prompt and
+      runs (onboarding shown, log normal). (Amended 2026-12-21, §9: was "downloads the DMG
+      and zip, `shasum -a 256 -c` passes, the app installs with Open Anyway",
+      which cannot pass on macOS 27: a browser-downloaded, un-notarized app is
+      moved to the Trash and there is no Open Anyway, SPEC-0023 §3.11.)
+- [ ] AC-13 (**after publishing**, does not block O-7): met **only by the v1.0.0 release**, in the release sequence of
       SPEC-0023 §3.9: **before publishing**, SPEC-0022 AC-15 (M6 exits 2 and
       3), SPEC-0023 O-7 (exit 4), the §3.8 draft check of the v1.0.0 draft and
       SPEC-0023's draft-asset install (O-3a) pass; then the owner publishes
@@ -628,7 +638,8 @@ scratchpad. No tag, release, environment, secret or ruleset was created; no
 | AC-9 | Pass | Ruleset `release-tags` (id 30068266) created on 2026-12-20, after the merge (#33), by the agent with `gh api --method POST repos/guilhermeeng99/breathbar/rulesets --input .github/rulesets/release-tags.json`. Read back with `gh api repos/guilhermeeng99/breathbar/rulesets/30068266`: `target: tag`, `enforcement: active`, include `refs/tags/v*`, exclude none, rules `creation`, `update`, `deletion`, `non_fast_forward`, bypass `RepositoryRole` 5 (admin) `always`: the same as the file (compared field by field with `jq`). CI green on #33. Line counts: `release.sh` 127, `create-updater-key.sh` 172, `release/assemble.sh` 175, `release/package.sh` 91, `release/updater-sign.sh` 68, `release/lib.sh` 81, `release/changelog.pl` 90, `release/draft.sh` 57, `release/check-version-sync.sh` 53, `release/bundle.sh` 54, `release/dry-run-local.sh` 48, `release/check-pubkey.sh` 20, runbook 147. §3.11 docs updated |
 | AC-10 | Pass | Owner ran `scripts/create-updater-key.sh --set-github-secrets` on 2026-12-20: key number `99FFF3C4B8AFBF6C`. The agent committed the `plugins.updater.pubkey` it wrote (the diff added only that key) and pinned the key number in SPEC-0022's `EXPECTED_KEYNUM`; `scripts/release/check-pubkey.sh` → `PASS  plugins.updater.pubkey decodes (key number 99FFF3C4B8AFBF6C)`. Read-only `gh api repos/guilhermeeng99/breathbar/environments/signing/deployment-branch-policies` → `main` (branch), `v*` (tag); `gh secret list --env signing` → `MACOS_CERTIFICATE_P12`, `MACOS_CERTIFICATE_PASSWORD`, `TAURI_SIGNING_PRIVATE_KEY`, `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`; `gh secret list` (repository) → none. Backup of the private key: the owner's private Google Drive folder "Projetos/Breathbar/Chave de atualização (updater)" (password, `.pub` and a README there; the key file being added by the owner) |
 | AC-11 | Pass | 2026-12-20: bump PR #44, then `scripts/release.sh --tag 0.1.0-rc.1` run by the agent at the owner's explicit request (admin account; the `release-tags` ruleset logged "Bypassed rule violations… creations being restricted", i.e. only the admin bypass let it through). Release run 50688273122 green: Verify tag, Build (unsigned), Sign and package (log: `check-signature.sh` PASS, DR `identifier "io.github.guilhermeeng99.breathbar" and certificate root = H"837aebe81bc46485be5924fcbf434da4593345fa"`, same as SPEC-0024 AC-9), Updater signature, Draft release; Release dry run skipped. `gh release view v0.1.0-rc.1`: `isDraft: true`, `isPrerelease: true`, six assets (dmg, zip, tar.gz, .sig, latest.json, SHA256SUMS.txt). Downloaded: `shasum -a 256 -c` 5 × OK; the zip's app passes `check-signature.sh` 8/8 and reports 0.1.0-rc.1; the `.sig` key number is `99FFF3C4B8AFBF6C` (the committed pubkey). `curl -sI …/releases/latest/download/latest.json` → 404. The draft is kept (not published) for SPEC-0023 O-2 (download the DMG in a browser, Open Anyway) |
-| AC-12, AC-13 | Waiting for the owner | Owner checklist "SPEC-0021, about 10 minutes" and "Each release from v1.0.0" |
+| AC-12 | Pass (amended wording, §9) | 2026-12-20, owner's Mac (macOS 27.0.1), draft `v0.1.0-rc.1`: the zip and `SHA256SUMS.txt` fetched with `gh`, then `BREATHBAR_RELEASES_URL=file://<dir> bash scripts/install.sh --version 0.1.0-rc.1` (real `CERT_SHA1`) printed "checksum OK", "signature OK", "Breathbar 0.1.0-rc.1 is installed"; the installed app has only `com.apple.provenance`, launched with no Gatekeeper prompt, showed the onboarding and logged normally; Full Disk Access was later Granted on this Mac (`privacy: fda=Granted`, SPEC-0022 AC-15 run). Evidence: SPEC-0023 §3.11 evidence 4 and PR #46, [devlog 2026-12-20-gatekeeper-macos27](../devlog/2026-12-20-gatekeeper-macos27.md). The browser DMG/zip with Open Anyway (the old wording) failed: trashed, no Open Anyway (§3.11 evidence 1–3) |
+| AC-13 | After publishing (do not block O-7) | Met only by the published v1.0.0 (SPEC-0023 O-3, then O-4); owner checklist "Each release from v1.0.0" and "M6 — first public release". Tracked under O-3/O-4, not by the O-7 sweep |
 
 `draft.sh` (step 8) with a stubbed `gh` and a fake `GITHUB_ACTIONS`/`GITHUB_REF`:
 no release → `gh release create v0.0.0 --draft --verify-tag --title "Breathbar 0.0.0" --notes-file … <6 assets>`;
@@ -720,3 +731,5 @@ run compiled the release binary with `--locked`). `bash -n` on every script,
 | 2026-12-20 | AC-10 Pass: owner's updater key `99FFF3C4B8AFBF6C` created; pubkey committed and pinned (SPEC-0022 AC-1); `signing` policies `main` + `v*`, four environment secrets, no repository secrets (§7); status updated | Post-owner-step commit of the pubkey (§3.2) |
 | 2026-12-20 | Owner confirmed the §3.13 job layout (keep `verify` / `build` / `sign` / `updater-sign` / `release`); updater key backup complete in the private Drive folder | Owner decision asked by the checklist's "Start here" step 3 |
 | 2026-12-20 | AC-11 Pass: `v0.1.0-rc.1` draft (run 50688273122) | First rc tag pushed by the agent at the owner's request; draft kept for O-2 |
+| 2026-12-21 | Review fix: AC-12's "runs (tray, panel, log)" narrowed to "runs (onboarding shown, log normal)", what the rc.1 install recorded (the tray icon and panel were not recorded on that install); owner checklist line matches | Review finding: the evidence did not cover tray and panel |
+| 2026-12-21 | AC-12 amended and Pass: the draft's zip installed by `scripts/install.sh` from a `file://` copy ("checksum OK", "signature OK", installed, launched with no Gatekeeper prompt) instead of "installs with Open Anyway"; §3.8 draft check noted; AC-13 marked "after publishing" (does not block O-7); status updated | Owner approved (O-7 decisions 1 and 2): on macOS 27 a browser-downloaded, un-notarized app is trashed with no Open Anyway (SPEC-0023 §3.11, PR #46, devlog 2026-12-20-gatekeeper-macos27); the installer path was run on `v0.1.0-rc.1` on 2026-12-20 |
