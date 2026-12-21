@@ -196,19 +196,6 @@
     "allowDownloadsLabel": "Permitir que o Breathbar meça a pasta Downloads",
     "downloadsNote": "O macOS vai perguntar se o Breathbar pode acessar a pasta Downloads."
   },
-  "onboarding": {
-    "title": "Bem-vindo ao Breathbar",
-    "intro": "O Breathbar fica na barra de menus e mostra por que o Mac está lento.",
-    "statesIntro": "O ícone",
-    "state": {
-      "ok": "Nada pesando agora.",
-      "strained": "Algo está pesando. Clique para ver o quê.",
-      "critical": "Mac sobrecarregado ou disco quase cheio."
-    },
-    "privacy": "Tudo fica no seu Mac. Nada vai para a internet.",
-    "later": "Dá para mudar isso depois em Ajustes.",
-    "start": "Começar"
-  },
   "loginItem": {
     "label": "Abrir ao iniciar sessão",
     "hint": "O Breathbar abre sozinho quando você entra no Mac.",

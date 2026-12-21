@@ -4,7 +4,6 @@
 use serde::Serialize;
 
 use crate::login_item::{self, LoginItemError, LoginState};
-use crate::onboarding;
 use crate::panel::{self, HideReason};
 use crate::panel_dto::PanelSnapshot;
 use crate::panel_feed;
@@ -114,7 +113,7 @@ pub async fn quit_app(
     quit::run(app, &state, &tracker, key, force).await
 }
 
-/// The launch-at-login state (SPEC-0016 §3.5). Settings and onboarding.
+/// The launch-at-login state (SPEC-0016 §3.5), for the Settings window.
 #[tauri::command(async)]
 pub fn get_login_item(app: tauri::AppHandle) -> LoginState {
     login_item::apply::get(&app)
@@ -143,16 +142,4 @@ pub fn get_app_info(app: tauri::AppHandle) -> AppInfo {
     AppInfo {
         version: app.package_info().version.to_string(),
     }
-}
-
-/// The onboarding rendered once: show it.
-#[tauri::command(async)]
-pub fn onboarding_ready(app: tauri::AppHandle) {
-    onboarding::ready(&app);
-}
-
-/// "Começar" (`showPanel: true`) or Cmd-W (`false`) in the onboarding.
-#[tauri::command(async)]
-pub fn finish_onboarding(app: tauri::AppHandle, show_panel: bool) {
-    onboarding::finish(&app, show_panel);
 }

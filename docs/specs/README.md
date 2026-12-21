@@ -21,7 +21,7 @@ milestone are listed in the [roadmap](../roadmap.md).
 | [SPEC-0013](SPEC-0013-settings-window.md) | Settings window v1 | M3 | In progress (owner checks pending) |
 | [SPEC-0014](SPEC-0014-quit-and-force-quit.md) | Quit and force quit | M4 | In progress (owner checks pending) |
 | [SPEC-0015](SPEC-0015-notifications.md) | Notifications | M4 | In progress (owner checks pending) |
-| [SPEC-0016](SPEC-0016-launch-at-login-and-onboarding.md) | Launch at login and onboarding | M4 | In progress (owner checks pending) |
+| [SPEC-0016](SPEC-0016-launch-at-login-and-onboarding.md) | Launch at login and onboarding | M4 | In progress (owner checks pending; onboarding part superseded by SPEC-0026) |
 | [SPEC-0017](SPEC-0017-display-modes-c-and-d.md) | Display modes C and D | M4 | In progress (owner checks pending) |
 | [SPEC-0018](SPEC-0018-category-scanner.md) | Category scanner | M5 | In progress (owner checks pending) |
 | [SPEC-0019](SPEC-0019-full-disk-access.md) | Full Disk Access flow | M5 | In progress (owner checks pending) |
@@ -31,3 +31,4 @@ milestone are listed in the [roadmap](../roadmap.md).
 | [SPEC-0023](SPEC-0023-install-guide.md) | Install guide | M6 | In progress (pre-publish owner steps pending: AC-3, AC-10, AC-17; after publishing: AC-11, AC-12, AC-13, AC-15 owner part) |
 | [SPEC-0024](SPEC-0024-self-signed-identity.md) | Self-signed code-signing identity | M4 | Done |
 | [SPEC-0025](SPEC-0025-visual-refresh.md) | Visual refresh (cards, less text) | Post-M6 | In progress |
+| [SPEC-0026](SPEC-0026-remove-onboarding.md) | Remove the first-launch onboarding | Post-M6 | Done (owner check AC-6 pending) |

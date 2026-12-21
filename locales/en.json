@@ -196,19 +196,6 @@
     "allowDownloadsLabel": "Let Breathbar measure the Downloads folder",
     "downloadsNote": "macOS will ask whether Breathbar can access your Downloads folder."
   },
-  "onboarding": {
-    "title": "Welcome to Breathbar",
-    "intro": "Breathbar lives in your menu bar and tells you why your Mac feels slow.",
-    "statesIntro": "The icon",
-    "state": {
-      "ok": "Nothing heavy right now.",
-      "strained": "Something is heavy. Click to see what.",
-      "critical": "Overloaded, or the disk is almost full."
-    },
-    "privacy": "Everything stays on your Mac. Nothing goes to the internet.",
-    "later": "You can change this later in Settings.",
-    "start": "Get started"
-  },
   "loginItem": {
     "label": "Open at login",
     "hint": "Breathbar opens by itself when you log in.",

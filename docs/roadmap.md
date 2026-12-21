@@ -173,8 +173,10 @@ Specs:
   (plain notifications via plugin) — implemented; live delivery checks
   AC-14…AC-20 are owner checks (pending)
 - [`SPEC-0016`](specs/SPEC-0016-launch-at-login-and-onboarding.md) Launch at
-  login (`SMAppService`) and onboarding screen — implemented; on-screen checks
-  AC-13…AC-19, AC-21 and owner checks AC-20, AC-23…AC-26 pending
+  login (`SMAppService`) and onboarding screen — implemented; the onboarding
+  was removed by [`SPEC-0026`](specs/SPEC-0026-remove-onboarding.md) (owner
+  decision 2026-12-21); on-screen checks AC-16, AC-19 (Settings) and owner
+  checks AC-20, AC-24…AC-26 pending
 - [`SPEC-0017`](specs/SPEC-0017-display-modes-c-and-d.md) Display modes C and D
   — implemented (owner checks pending)
 - [`SPEC-0024`](specs/SPEC-0024-self-signed-identity.md) Self-signed code-signing
@@ -237,6 +239,8 @@ Specs:
   — implemented; pre-publish owner steps O-1, O-2, O-3a (AC-3, AC-10, AC-17)
   and O-7 pending; O-5 and O-6 done; publish: O-3; after publishing: O-4,
   O-9 (AC-11, AC-12, AC-13), optional O-8 (AC-15 owner part), O-5b
+- [`SPEC-0026`](specs/SPEC-0026-remove-onboarding.md) Remove the first-launch
+  onboarding window (owner decision 2026-12-21; FR-64 removed) — done
 
 Covers: FR-65, NFR-9.
 

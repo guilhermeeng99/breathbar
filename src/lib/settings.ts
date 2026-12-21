@@ -17,8 +17,6 @@ export type Settings = {
   trayMetric: TrayMetric;
   notificationsEnabled: boolean;
   mutedApps: MutedApp[];
-  /** The onboarding was seen (SPEC-0016). Read-only: set by Rust when it closes. */
-  onboarded: boolean;
   /** SPEC-0019 §3.7: the Downloads opt-in (macOS asks once it is turned on). */
   scanDownloads: boolean;
   /** SPEC-0019 §3.7: the `node_modules` opt-in (FR-40). */
@@ -28,9 +26,7 @@ export type Settings = {
 };
 /**
  * Mirrors Rust's strict `SettingsPatch` fields (SPEC-0015 §3.7): `mutedApps`
- * changes only through `set_app_muted`, and `onboarded` is never patched
- * (SPEC-0016: set by Rust when the onboarding closes). Later specs extend
- * this one list.
+ * changes only through `set_app_muted`. Later specs extend this one list.
  */
 export type PatchKey =
   | "language"
@@ -52,7 +48,6 @@ export const DEFAULT_SETTINGS: Settings = {
   trayMetric: "memory",
   notificationsEnabled: true,
   mutedApps: [],
-  onboarded: false,
   scanDownloads: false,
   scanNodeModules: false,
   autoCheckUpdates: true,
@@ -80,7 +75,6 @@ function isSettings(value: unknown): value is Settings {
     typeof value.notificationsEnabled === "boolean" &&
     Array.isArray(value.mutedApps) &&
     value.mutedApps.every(isMutedApp) &&
-    typeof value.onboarded === "boolean" &&
     typeof value.scanDownloads === "boolean" &&
     typeof value.scanNodeModules === "boolean" &&
     typeof value.autoCheckUpdates === "boolean"

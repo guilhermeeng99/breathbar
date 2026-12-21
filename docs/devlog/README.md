@@ -23,6 +23,7 @@ Entry template:
 
 | Date | Entry |
 | --- | --- |
+| 2026-12-21 | [SPEC-0026: remove the first-launch onboarding](2026-12-21-spec-0026-remove-onboarding.md) |
 | 2026-12-21 | [Docs refresh after M6 and the owner checks](2026-12-21-docs-refresh.md) |
 | 2026-12-21 | [SPEC-0011 agent checks (AC-13, AC-15) and SPEC-0003 AC-10 re-check](2026-12-21-spec-0011-agent-checks.md) |
 | 2026-12-21 | [O-7 adjustments: owner decisions, after-publishing rule](2026-12-21-o7-adjustments.md) |

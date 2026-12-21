@@ -19,7 +19,7 @@ pub const REREAD_DELAY: Duration = Duration::from_millis(300);
 pub struct LoginItemState {
     svc: Box<dyn LoginService>,
     available: bool,
-    /// Serialises changes from the Settings and onboarding windows.
+    /// Serialises changes from the Settings window.
     lock: Mutex<()>,
     reread_delay: Duration,
 }

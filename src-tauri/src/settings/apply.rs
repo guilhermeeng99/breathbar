@@ -12,7 +12,7 @@ use tauri::{AppHandle, Emitter, Manager};
 use super::{Settings, SettingsPatch, SettingsView, effective_locale, file};
 use crate::i18n::{I18n, Locale};
 use crate::notify::NotifyPrefs;
-use crate::{onboarding, settings_window, tray, updater};
+use crate::{settings_window, tray, updater};
 
 pub const CHANGED_EVENT: &str = "settings:changed";
 
@@ -192,7 +192,6 @@ fn app_steps(app: &AppHandle, old: &Settings, view: &SettingsView) {
     app.state::<I18n>().set_current(view.locale);
     tray::set_prefs(app, new.tray_display(), view.locale);
     settings_window::on_settings_changed(app, old, new, view.locale);
-    onboarding::on_settings_changed(app, old, new, view.locale);
     // SPEC-0022 §3.4: turning automatic checks on runs the panel rule.
     if old.auto_check_updates != new.auto_check_updates {
         updater::notify(app, updater::machine::Msg::PrefsChanged);
@@ -227,17 +226,4 @@ pub fn set_with(
     hook: impl FnOnce(&Settings, &Settings),
 ) -> Result<SettingsView, SettingsError> {
     update_with::<Infallible>(state, |s| Ok(s.merged(patch)), steps, hook).map_err(save_error)
-}
-
-/// The onboarding was closed (SPEC-0016 §3.8 step 5). Same value: nothing.
-pub fn mark_onboarded(app: &AppHandle) -> Result<SettingsView, SettingsError> {
-    update::<Infallible>(app, onboarded).map_err(save_error)
-}
-
-/// `mark_onboarded`'s change.
-pub fn onboarded(s: &Settings) -> Result<Settings, Infallible> {
-    Ok(Settings {
-        onboarded: true,
-        ..s.clone()
-    })
 }

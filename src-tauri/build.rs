@@ -24,8 +24,6 @@ fn main() {
             "open_login_items_settings",
             "get_app_info",
             "open_project_page",
-            "onboarding_ready",
-            "finish_onboarding",
             "reveal_in_finder",
             "rescan_storage",
             "get_update_status",

@@ -31,7 +31,6 @@ breathbar/
 │   │                         #   line, SPEC-0020)
 │   ├── root.tsx              # pickRoot(label) + Root (LocaleProvider fed by the settings store)
 │   ├── settings-window/      # Settings window (SPEC-0013)
-│   ├── onboarding-window/    # first-launch onboarding window (SPEC-0016)
 │   ├── components/ui/        # small design-system primitives
 │   ├── hooks/                # one hook per domain (use-panel, use-panel-feed, use-login-item, ...)
 │   ├── lib/                  # pure logic: formatting, i18n, ipc types
@@ -56,10 +55,9 @@ breathbar/
 │   │   │                     #   view.rs (pure TrayView), metric.rs (modes C/D titles, SPEC-0017),
 │   │   │                     #   palette.rs (glyph and title colours), title_style.rs (AppKit font
 │   │   │                     #   and coloured title), state.rs, glyph.rs, publisher.rs
-│   │   ├── dock.rs           # activation policy switching for the settings and onboarding windows (SPEC-0013/0016)
+│   │   ├── dock.rs           # activation policy switching for the settings window (SPEC-0013; onboarding removed in SPEC-0026)
 │   │   ├── app_windows.rs    # what the two normal windows share: Dock policy, Reopen, ready fallback (SPEC-0016)
 │   │   ├── login_item/       # launch at login: SMAppService status/register/unregister, debug fake (SPEC-0016)
-│   │   ├── onboarding.rs     # the first-launch `onboarding` window (SPEC-0016)
 │   │   ├── settings/         # Settings model, settings.json file, apply chain (SPEC-0013)
 │   │   ├── settings_window.rs # the `settings` window: open, ready, close, sizes (SPEC-0013)
 │   │   ├── atomic_file.rs    # write_atomic: tmp + sync_all + rename (settings, disk history,
@@ -94,7 +92,7 @@ breathbar/
 │   │   │                     #   schedule + state machine (pure), plugin source, thread
 │   │   ├── i18n/             # loads ../locales/*.json; format.rs (bytes, percent), names.rs
 │   │   └── commands.rs       # #[tauri::command] surface
-│   ├── capabilities/{main,settings,onboarding}.json
+│   ├── capabilities/{main,settings}.json
 │   └── tauri.conf.json
 ├── locales/                  # pt-BR.json, en.json (shared by Rust and React)
 ├── docs/                     # this documentation
@@ -165,7 +163,7 @@ Thermal and power state changes are event-driven (`NSProcessInfo` notifications)
 - DTOs: `#[derive(Serialize)] #[serde(rename_all = "camelCase")]`, mirrored by
   TypeScript types in `src/lib/ipc.ts`.
 - Events: `health:update`, `panel:will-show`, `panel:shown`, `panel:hidden`, `settings:changed` (payload `SettingsView`, to every WebView; SPEC-0013), `update:changed` (payload `UpdateStatus`, to every WebView; SPEC-0022).
-- Capabilities: `capabilities/main.json` (window `main`), `capabilities/settings.json` (window `settings`) and `capabilities/onboarding.json` (window `onboarding`, SPEC-0016); the panel cannot call `set_settings`. Every WebView capability grants `notification:allow-is-permission-granted` only (the plugin's injected script asks it at load); no WebView can post a notification (SPEC-0015 §3.10). Events are unchanged by SPEC-0015.
+- Capabilities: `capabilities/main.json` (window `main`), `capabilities/settings.json` (window `settings`) (the `onboarding` window and capability were removed in SPEC-0026); the panel cannot call `set_settings`. Every WebView capability grants `notification:allow-is-permission-granted` only (the plugin's injected script asks it at load); no WebView can post a notification (SPEC-0015 §3.10). Events are unchanged by SPEC-0015.
 
 Initial command surface:
 
@@ -183,16 +181,15 @@ Initial command surface:
 | `open_activity_monitor` | Launches or brings forward Activity Monitor (footer link); same behaviour — M3 (SPEC-0012) |
 | `allow_downloads` | Turns on the Downloads opt-in (`scanDownloads`) through the settings apply chain and runs the one prompt-causing open of `~/Downloads`. Panel window only — M5 (SPEC-0019) |
 | `relaunch_breathbar` | Relaunches Breathbar so a new Full Disk Access grant applies (FDA applies only after a relaunch). Panel window only — M5 (SPEC-0019) |
-| `get_settings` | `SettingsView { settings: { language, textSize, displayMode, trayMetric, notificationsEnabled, mutedApps, onboarded, scanDownloads, scanNodeModules, autoCheckUpdates }, locale, revision }`: the settings and the effective locale (`onboarded` is never settable through `SettingsPatch`, SPEC-0016); both windows before their first render, the panel again on `panel:will-show` — M3 (SPEC-0013; replaces SPEC-0006's `get_locale`) |
+| `get_settings` | `SettingsView { settings: { language, textSize, displayMode, trayMetric, notificationsEnabled, mutedApps, scanDownloads, scanNodeModules, autoCheckUpdates }, locale, revision }`: the settings and the effective locale; the Settings window before its first render, the panel again on `panel:will-show` — M3 (SPEC-0013; replaces SPEC-0006's `get_locale`) |
 | `set_settings { patch }` | Strict partial change (`SettingsPatch`), saved atomically, then tray, windows and `settings:changed`; rejects with `"save"`. Settings window only — M3 (SPEC-0013) |
 | `set_app_muted { key, muted }` | Mutes or unmutes one app's notifications: the WebView sends only the row key; Rust takes the name from its own snapshot (muting a key not in it → `"unknown"`, 100 entries → `"full"`, save failure → `"save"`). Same apply chain as `set_settings`. Panel and Settings window — M4 (SPEC-0015) |
 | `open_settings` / `close_settings` / `settings_ready` | Open (panel gear, Cmd-,), close (Cmd-W) and show-after-first-render of the `settings` window; the Dock icon follows it — M3 (SPEC-0013) |
-| `get_login_item` / `set_login_item { enabled }` | `"on"`/`"off"`/`"needsApproval"`/`"unavailable"` read from `SMAppService.mainAppService` (macOS is the source of truth; nothing stored); set rejects with `"signature"`/`"failed"`/`"unavailable"`; event `login-item:changed`. Settings and onboarding windows — M4 (SPEC-0016) |
+| `get_login_item` / `set_login_item { enabled }` | `"on"`/`"off"`/`"needsApproval"`/`"unavailable"` read from `SMAppService.mainAppService` (macOS is the source of truth; nothing stored); set rejects with `"signature"`/`"failed"`/`"unavailable"`; event `login-item:changed`. Settings window — M4 (SPEC-0016) |
 | `open_login_items_settings` | System Settings › Login Items (`SMAppService.openSystemSettingsLoginItems`), from the approval note's button — M4 (SPEC-0016) |
 | `get_app_info` / `open_project_page` | The "Sobre" group: `{ version }`, and the repository page opened with `NSWorkspace` (constant URL in Rust). Settings window only — M4 (SPEC-0016) |
 | `get_update_status` | `UpdateStatus` (`{ state: "unavailable", why }`, `idle { last }`, `checking`, `downloading { version }`, `ready { version, installError }`, `installing { version }`); panel on bootstrap and `panel:will-show`, Settings — M6 (SPEC-0022) |
 | `check_for_updates` / `apply_update` | "Procurar agora" (Settings only) and "Reiniciar para atualizar" (panel and Settings; only in `ready`); both reject with `"notReady"` when there is nothing to do. The check, download, verification and install all run in Rust — M6 (SPEC-0022) |
-| `onboarding_ready` / `finish_onboarding { showPanel }` | Show the `onboarding` window after its first render; close it ("Começar" also opens the panel). Closing in any way sets `settings.onboarded` — M4 (SPEC-0016) |
 
 ## Threads and energy
 

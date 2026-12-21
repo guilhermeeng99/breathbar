@@ -55,7 +55,7 @@ pub struct NotifyInput<'a> {
     pub report: &'a HealthReport,
     pub storage_known: bool,
     pub panel_visible: bool,
-    /// A Breathbar normal window (Settings, onboarding) is focused (§3.6).
+    /// A Breathbar normal window (Settings) is focused (§3.6).
     pub app_active: bool,
     pub enabled: bool,
     /// `MutedApp` keys.

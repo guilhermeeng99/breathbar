@@ -8,7 +8,7 @@ import type { Settings, SettingsView } from "@/lib/settings";
 import { resetSettingsStore, useSettingsStore } from "@/stores/settings-store";
 import { resetSettingsReady, SettingsApp, setFirstSettingsPage } from "./settings-app";
 
-const BASE: Settings = { language: "system", textSize: "normal", displayMode: "a", trayMetric: "memory", notificationsEnabled: true, mutedApps: [], onboarded: false, scanDownloads: false, scanNodeModules: false, autoCheckUpdates: true };
+const BASE: Settings = { language: "system", textSize: "normal", displayMode: "a", trayMetric: "memory", notificationsEnabled: true, mutedApps: [], scanDownloads: false, scanNodeModules: false, autoCheckUpdates: true };
 
 function seed(revision = 0, settings: Settings = BASE, locale: Locale = "pt-BR") {
   useSettingsStore.getState().receive({ settings, locale, revision });

@@ -68,8 +68,8 @@ pub enum HideReason {
 
 impl HideReason {
     /// Whether hiding the panel also hands activation back (`NSApp.hide`).
-    /// Never while the Settings or onboarding window exists (SPEC-0016 §3.8):
-    /// it would be hidden with the app.
+    /// Never while the Settings window exists (SPEC-0013 §3.7): it would be
+    /// hidden with the app.
     pub fn hides_app(self, window_open: bool) -> bool {
         !matches!(self, Self::ResignedKey | Self::Handoff | Self::OpenSettings) && !window_open
     }
@@ -366,8 +366,8 @@ mod tests {
         assert!(HideReason::Escape.hides_app(false) && HideReason::Toggle.hides_app(false));
     }
 
-    /// SPEC-0013 AC-17, SPEC-0016 AC-5: never hide the app for these
-    /// reasons, nor for any reason while Settings or onboarding is open.
+    /// SPEC-0013 AC-17: never hide the app for these reasons, nor for any
+    /// reason while Settings is open.
     #[test]
     fn hide_the_app_predicate() {
         use HideReason::*;

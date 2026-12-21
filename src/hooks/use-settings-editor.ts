@@ -14,8 +14,7 @@ export type SettingsEditor = {
 };
 
 /**
- * SPEC-0013 §3.10's save queue, shared by the Settings and onboarding windows
- * (SPEC-0016 §3.9): saves are serialised, one `set_settings` in flight at a
+ * SPEC-0013 §3.10's save queue, used by the Settings window: saves are serialised, one `set_settings` in flight at a
  * time, each with only its own field; the choice shows at once and reverts if
  * its save fails.
  */

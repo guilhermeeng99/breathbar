@@ -6,5 +6,4 @@
 @import "./styles/top-apps.css" layer(components);
 @import "./styles/storage.css" layer(components);
 @import "./styles/settings.css" layer(components);
-@import "./styles/onboarding.css" layer(components);
 @import "./styles/footer.css" layer(components);

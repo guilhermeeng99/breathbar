@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Status | In progress (owner checks pending) |
+| Status | In progress (owner checks pending); onboarding part superseded by [SPEC-0026](SPEC-0026-remove-onboarding.md) (2026-12-21) |
 | Milestone | M4 |
 | Requirements | FR-60, FR-64, FR-1 (Dock icon only while a window is open), FR-61 (language choice in onboarding), FR-66 (Reopen while onboarding is open), NFR-1, NFR-4, NFR-5, NFR-6, NFR-9 (launch at login with the release signature), NFR-10 |
 | Related ADRs | [ADR-0009](../architecture/decisions/0009-launch-at-login-smappservice.md), [ADR-0011](../architecture/decisions/0011-free-distribution-self-signed.md), [ADR-0005](../architecture/decisions/0005-no-telemetry.md), [ADR-0007](../architecture/decisions/0007-languages.md) |
@@ -1057,3 +1057,4 @@ Results (2026-12-20, macOS 27.0.1):
 | 2026-12-20 | Code review fixes | `useLoginItem`: busy (switch disabled) until the first status read; stale `get_login_item` reads dropped after a change or `login-item:changed` (generation counter); the login error line remounts per failure (`failures` key) so VoiceOver re-announces it. Each with a regression test (§8). Merge with SPEC-0015/0019 recorded in §8 |
 | 2026-12-20 | Owner Mac check: "Get started" clipped | "Get started" moved to a footer outside the scrolling content; heights re-measured in the dev preview (613 / 731 / 940 pt) and set to 665 / 780 / 990 (+48 pt margin); regression tests in Rust and Vitest (§8) |
 | 2026-12-21 | AC-19: "no scrollbar" replaced by "fits the work area, content scrolls where `height_for` exceeds it, every group reachable" | Docs refresh: Settings heights (1500 / 1860 / 2170 since SPEC-0022) clamp to the work area on most screens |
+| 2026-12-21 | Onboarding part superseded by [SPEC-0026](SPEC-0026-remove-onboarding.md) | Owner decision: no welcome window; first launch only shows the menu bar icon, everything to configure is in Settings. The onboarding window, its commands and capability, the `onboarded` field and the `onboarding.*` keys are gone; `dock::release` lost `panel_next`. AC-8, AC-10 (onboarding part), AC-12–AC-15, AC-17, AC-18, AC-19 (onboarding part), AC-21 and AC-23 are dropped; launch at login (AC-1–AC-3, AC-6, AC-7, AC-9, AC-16, AC-20, AC-24–AC-26) is unchanged |

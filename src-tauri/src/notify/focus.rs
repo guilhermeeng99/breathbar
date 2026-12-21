@@ -7,8 +7,8 @@ use std::sync::atomic::{AtomicU8, Ordering};
 
 use tauri::WindowEvent;
 
-/// The normal windows whose focus makes Breathbar the active app: SPEC-0016's
-/// `app_windows::LABELS` (onboarding and Settings).
+/// The normal windows whose focus makes Breathbar the active app:
+/// `app_windows::LABELS` (the Settings window).
 pub const TRACKED: &[&str] = &crate::app_windows::LABELS;
 
 /// A bitmask over a list of labels (at most 8).
@@ -84,30 +84,25 @@ mod tests {
         assert!(m.any());
     }
 
-    /// The SPEC-0016 list: focus moving from onboarding to Settings never
+    /// With several tracked windows, focus moving from one to another never
     /// reads false in between.
     #[test]
     fn two_windows_keep_one_bit_each() {
-        let tracked = ["onboarding", "settings"];
+        let tracked = ["other", "settings"];
         let m = FocusMask::new();
-        m.on_event(&tracked, "onboarding", &WindowEvent::Focused(true));
+        m.on_event(&tracked, "other", &WindowEvent::Focused(true));
         assert!(m.any());
         m.on_event(&tracked, "settings", &WindowEvent::Focused(true));
-        m.on_event(&tracked, "onboarding", &WindowEvent::Focused(false));
+        m.on_event(&tracked, "other", &WindowEvent::Focused(false));
         assert!(m.any());
         m.on_event(&tracked, "settings", &WindowEvent::Destroyed);
         assert!(!m.any());
     }
 
-    /// The onboarding window is tracked too (SPEC-0015 §3.6 with SPEC-0016).
+    /// Exactly the normal windows are tracked.
     #[test]
-    fn onboarding_focus_counts() {
+    fn tracks_the_normal_windows() {
         assert_eq!(TRACKED, crate::app_windows::LABELS);
-        let m = FocusMask::new();
-        m.on_event(TRACKED, "onboarding", &WindowEvent::Focused(true));
-        assert!(m.any());
-        m.on_event(TRACKED, "onboarding", &WindowEvent::Destroyed);
-        assert!(!m.any());
     }
 
     #[test]

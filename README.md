@@ -171,8 +171,8 @@ Breathbar to Applications, eject, then do steps 4 and 5.
 <a id="first-launch"></a>
 ## First launch
 
-Breathbar has no Dock icon: look for it in the **menu bar**. The first time, a
-welcome window explains the icon.
+Breathbar has no Dock icon: look for it in the **menu bar**. Click the icon to
+see what is slowing your Mac down; everything else is in **Settings**.
 
 If macOS instead says "Breathbar" Not Opened and moves it to the Trash, it was
 opened while still quarantined: see the last row of the table in
