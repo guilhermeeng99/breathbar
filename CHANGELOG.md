@@ -6,6 +6,17 @@ All notable user-facing changes. Format based on
 
 ## [Unreleased]
 
+### Changed
+- Install guide (SPEC-0023): the READMEs and the release notes now lead with
+  the one-line terminal installer. Why: Breathbar is free, so it is signed but
+  not notarized by Apple, and on macOS 27 an app like that downloaded in a
+  browser is moved to the Trash when opened, with no "Open Anyway" button. The
+  installer's download is not quarantined, so it opens normally. A manual
+  alternative remains: download the zip, check it, and run
+  `xattr -dr com.apple.quarantine /Applications/Breathbar.app` before the first
+  open. Never turn off Gatekeeper. Updates are unchanged: they install with no
+  prompt.
+
 ## [0.1.0-rc.1] - 2026-12-20
 
 ### Added
@@ -29,17 +40,11 @@ All notable user-facing changes. Format based on
   **Verificar de novo**. "Ver o que ocupa o disco" in the verdict now leads
   to this list.
 - Install guide (SPEC-0023): the READMEs (English and Português) explain how
-  to install Breathbar with one line in Terminal (`scripts/install.sh`, which
-  checks the download's SHA-256 and that it is signed by the project
-  certificate before copying it to Applications; it never asks for a password
-  and never closes a running app), a manual zip install, updates, how to
-  verify a download and how to uninstall. Why the terminal: Breathbar is free,
-  so it is signed but not notarized by Apple, and on macOS 27 an app like that
-  downloaded in a browser is moved to the Trash when opened, with no "Open
-  Anyway" button; the installer's download is not quarantined, so it opens
-  normally. The manual install runs
-  `xattr -dr com.apple.quarantine /Applications/Breathbar.app` before the first
-  open. Never turn off Gatekeeper. Available from v1.0.0.
+  to install Breathbar from the DMG, the one-time **Open Anyway** step, updates,
+  how to verify a download and how to uninstall. A short terminal installer,
+  `scripts/install.sh`, checks the download's SHA-256 and that it is signed by
+  the project certificate before copying it to Applications; it never asks for
+  a password and never closes a running app. Available from v1.0.0.
 - Launch at login and onboarding (SPEC-0016): a first-launch window explains
   the three states, promises that nothing leaves your Mac, offers "Abrir ao
   iniciar sessão" (off by default) and the language, and "Começar" opens the

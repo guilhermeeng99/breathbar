@@ -39,7 +39,9 @@ later milestone fills this shell.
 - Rich tooltip content (M1); hover card (FR-6, later).
 - Settings window and the Dock-icon switch it needs (M3/M4).
 - A second instance started with `open -n` (see §6).
-- Opening the panel with VoiceOver on the status item (see §6; planned for M1).
+- Opening the panel with VoiceOver on the status item (see §6). Not in v1.0;
+  roadmap Later (VoiceOver press on the status item); workaround: reopen the
+  app (AC-6).
 
 ## 3. Design
 
@@ -448,8 +450,9 @@ Manual checks run on the owner's Mac (macOS 27, Apple Silicon) with a
   AC-11 finds is recorded and handled in M1.
 - **VoiceOver cannot press the status item.** tray-icon's overlay view takes the
   mouse events and only exposes a menu to VoiceOver.
-  - Until M1, VoiceOver users open the panel by reopening the app (AC-6).
-  - The M1 plan is to give the button our own target/action through objc2.
+  - Not in v1.0: VoiceOver users open the panel by reopening the app (AC-6).
+  - Giving the button our own target/action through objc2 is on the roadmap
+    under Later (VoiceOver press on the status item).
   - The README lists this under known limitations.
 - **A second instance** (`open -n`, or running the binary directly) would add a
   second icon. That is rare for a menu bar app. `tauri-plugin-single-instance` is
@@ -532,12 +535,14 @@ Every click was cross-checked against the `Debug` log (`tray: click …`,
     (debug builds only). They are useful for the owner checks.
 - **Follow-ups:**
   - Owner checklist in §7.
-  - VoiceOver activation of the status item (M1).
+  - VoiceOver activation of the status item: not in v1.0; roadmap Later
+    (VoiceOver press on the status item); workaround: reopen the app (AC-6).
 
 ## 9. Changes to this spec
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-21 | VoiceOver press on the status item (§2, §6, §8): "planned for M1" → not in v1.0; roadmap Later; workaround: reopen the app (AC-6) | Docs refresh: the feature was never built and the README lists it as not fixed in v1.0 |
 | 2026-12-20 | §3.5 height contract refined by SPEC-0009 §3.5: the frontend reports the card's **natural** (uncapped) height, `card.borderBox − scroll.clientHeight + content.borderBox`, with a zero-padding `main.panel-scroll` and a fixed footer; Rust's 80% clamp is unchanged. Focus on `panel:shown` moves to `main.panel-scroll` | SPEC-0009 (reporting the capped height would freeze the window once content outgrows it) |
 | 2026-12-20 | Implementation: `hide()` gives activation back after a Reopen-opened panel closes with Esc or the icon, and `show()` unhides without activating; the card scrolls past the height cap; mouse containment uses `NSMouseInRect` semantics | Code review |
 | 2026-12-20 | Second review: one `setFrame:display:` call, panic-free clamps, synthetic anchor uses the pointer's screen, no tray-rect fallback, width-based notch rule (hypothesis), `arrowX`/height contract, `panel:will-show`, window title | Second review |

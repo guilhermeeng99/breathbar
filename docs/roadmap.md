@@ -235,8 +235,8 @@ Specs:
   one-line terminal install script (macOS 27 trashes browser downloads with no "Open
   Anyway", §3.11), a manual zip + `xattr` path, optional Homebrew tap (Q4)
   — implemented; pre-publish owner steps O-1, O-2, O-3a (AC-3, AC-10, AC-17)
-  and O-7 pending; O-5 and O-6 done; after publishing: O-3, O-4, O-9 (AC-11,
-  AC-12, AC-13), optional O-8 (AC-15 owner part), O-5b
+  and O-7 pending; O-5 and O-6 done; publish: O-3; after publishing: O-4,
+  O-9 (AC-11, AC-12, AC-13), optional O-8 (AC-15 owner part), O-5b
 
 Covers: FR-65, NFR-9.
 

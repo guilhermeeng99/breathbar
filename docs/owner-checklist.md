@@ -531,11 +531,10 @@ never grants or revokes access and never answers a prompt.
       if you prefer) and repeat with the Settings checkbox
       "Medir a pasta Downloads": "Allow" → Downloads is measured on the next
       scan.
-- [ ] **AC-20, Settings height:** Ajustes at "Muito grande" in Português on a
-      screen taller than ~1180 pt (or an external display): every group,
-      "Armazenamento" included, shows without clipping; repeat
-      at Normal and Grande. On a 13–14" laptop the window is clamped to the
-      screen and scrolls (known).
+- [ ] **AC-20, Settings height:** Ajustes at "Muito grande" in Português (then
+      Normal and Grande): no clipped text; the window fits the screen and
+      scrolls where it is taller; every group, "Armazenamento" included, is
+      reachable.
 
 ### SPEC-0014 (M4 quit and force quit), about 25 minutes
 

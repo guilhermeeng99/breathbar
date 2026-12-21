@@ -79,9 +79,10 @@ The panel shows nothing new in M1.
 - App icons for the top-apps list. That cache belongs to SPEC-0005 and SPEC-0011.
 - The rich hover card (FR-6). Q6, whether the native tooltip is enough, is decided
   at the M1 exit from this spec's result (§6).
-- Letting VoiceOver *press* the status item. SPEC-0002 §6 planned it for M1, but it
-  needs its own research: tray-icon's overlay view takes the mouse events. It moves
-  to SPEC-0009 (M3, accessibility baseline). This spec only sets the label.
+- Letting VoiceOver *press* the status item. It needs its own research:
+  tray-icon's overlay view takes the mouse events. Not in v1.0; roadmap Later
+  (VoiceOver press on the status item); workaround: reopen the app (SPEC-0002
+  AC-6). This spec only sets the label.
 - Live language switching while the app runs. The locale is picked once, at
   launch (§3.2).
 
@@ -1102,3 +1103,4 @@ Filled during and after implementation.
 | 2026-12-20 | Implementation deviations: (1) `tray/mod.rs` is 356 lines and `provisional.rs` 319 (estimates < 300 / < 240), both under the 400-line rule; (2) `TrayPublisher` has a second field (`elevated: Option<bool>`) for the change-only elevation log, and the first publish logs the initial state; (3) `TrayState` also stores the parsed glyph preview, and `tray::create` uses it for the first icon so a preview shows even when the real glyph never changes; (4) `TrayDiff` is public in `view.rs` and the `tray: apply` debug line lists the changed fields and their values; (5) `BREATHBAR_TRAY_MODE=A` is accepted silently, other values warn; (6) the palette constants and `KEYS` are `#[cfg(test)]` (only tests read them); (7) `real_free_case` lives in `provisional.rs` next to the storage thresholds; (8) the AC-5 "no React effect" check is an automated source scan with `import.meta.glob` | Found while implementing |
 | 2026-12-20 | Code review fixes | Vision principle 4 aligned with D6 (memory binary, disk decimal) and added to Docs to update; English OK tooltip line uses "Processor" instead of "CPU" (UX §6 everyday words), with a test that keeps technical words out of every `tray.*` string | Code review findings #0 and #1 |
 | 2026-12-20 | Changed by SPEC-0007 / SPEC-0008 | `tray/provisional.rs` deleted; `render(app, state, report: Option<&HealthReport>)` and `tray_view(sample, report, mode, locale, catalog)` read the engine's report (forced levels through `HealthReport::forced`); `real_free` wording follows `by_real_free` (storage Critical with available ≥ 10 GB); new CPU, cause and forecast keys; `TrayPublisher::new(app, history, history_path)` |
+| 2026-12-21 | §2: VoiceOver press on the status item no longer "moves to SPEC-0009" (SPEC-0009 has no such item); not in v1.0, roadmap Later, workaround: reopen the app (SPEC-0002 AC-6) | Docs refresh |
