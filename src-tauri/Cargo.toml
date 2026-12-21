@@ -1,6 +1,6 @@
 [package]
 name = "breathbar"
-version = "1.0.0-rc.1"
+version = "1.0.0"
 description = "A calm menu bar app that tells you, in plain words, why your Mac feels slow."
 authors = ["Guilherme Passos"]
 license = "MIT"

@@ -6,12 +6,12 @@ All notable user-facing changes. Format based on
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-21
+
 ### Removed
 - The welcome window on first launch (SPEC-0026, owner decision): Breathbar
   now just appears in the menu bar. Launch at login, language and every other
   option are in Settings. Settings files from earlier versions keep working.
-
-## [1.0.0-rc.1] - 2026-12-21
 
 ### Changed
 - New look (SPEC-0025): the panel's sections are rounded cards, with the main
