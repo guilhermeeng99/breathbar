@@ -58,6 +58,18 @@ describe("LoginItemSwitch (SPEC-0016 AC-7)", () => {
     expect(sw).toBeEnabled();
   });
 
+  it("is a switch row: the title labels it, the hint is the subtitle (SPEC-0025 §3.3)", async () => {
+    mockService("off");
+    const sw = await show();
+    expect(sw).toHaveClass("bb-switch");
+    const row = sw.closest(".bb-row");
+    expect(row?.querySelector(".bb-row-title")).toHaveTextContent(TEXT["pt-BR"].label);
+    expect(row?.querySelector(".bb-row-sub")).toHaveTextContent(TEXT["pt-BR"].hint);
+    fireEvent.click(screen.getByText(TEXT["pt-BR"].label));
+    expect(sets()).toEqual([["set_login_item", { enabled: true }]]);
+    await act(async () => {});
+  });
+
   it("on is checked; clicking sends enabled false", async () => {
     mockService("on", () => "off");
     const sw = await show();

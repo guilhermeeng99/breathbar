@@ -133,12 +133,12 @@ export function AppRow(props: Props) {
       <span id={valueId} className="apps-value text-body tabular">
         {valueText(value, dim, locale, t)}
       </span>
-      {!missing && <QuitHoverButton row={row} onOpen={() => onToggle(row.key, true)} />}
-      {quit && <QuitStatus row={row} missing={missing} origin="row" />}
+      {!missing && <QuitHoverButton row={row} origin={dim} onOpen={() => onToggle(row.key, true)} />}
+      {quit && <QuitStatus row={row} missing={missing} origin={dim} />}
       <div id={listId} className="apps-region" hidden={!expanded}>
         {quit && (
           <div role="group" className="apps-quit" aria-label={t("quit.actionsLabel", { app: row.name })}>
-            <QuitActions row={row} missing={missing} origin="row" />
+            <QuitActions row={row} missing={missing} origin={dim} />
           </div>
         )}
         {row.processCount >= 2 && <ProcessList row={row} dim={dim} />}

@@ -73,6 +73,10 @@ Critical, and never on the "realmente livres" form. One day uses the singular:
 
 ## 3. Panel (FR-10…FR-20)
 
+> Look and layout: [SPEC-0025](../specs/SPEC-0025-visual-refresh.md) (cards,
+> icon-button footer, Settings with a sidebar). The sketch below shows content
+> and order, not the look.
+
 About **360 pt wide**, height fits content (max 80% of the screen), anchored under
 the icon with a small arrow. Closes on blur, Esc or icon click. Always reopens on
 the home view.
@@ -135,8 +139,10 @@ is not shown in the list (technical word, §6). Hidden when OK and replaced by
 
 ### 3.3 Top apps (FR-14, FR-15)
 
-- Segmented control **Memória | Processador**. Default: whichever dimension is the
-  top reason; Memory when OK.
+- Two cards, **Memória** and **Processador** (SPEC-0025, no switch). Each
+  header shows "used / total" top right, the used amount bold and in the
+  level's colour: "8,8 GB / 16,0 GB" (binary units) and "23% / 100%".
+  VoiceOver reads the units spoken and the level word (`tray.level.*`).
 - 5 rows: app icon (from the app bundle), name (truncate with tooltip), heat bar
   (relative to the top app), value:
   - Memory: "6,1 GB" (1 decimal), in **binary units like Activity Monitor**
@@ -165,26 +171,28 @@ is not shown in the list (technical word, §6). Hidden when OK and replaced by
 
 ### 3.4 Storage (FR-16, FR-17)
 
-- Header: "Armazenamento" and a **Gerenciar armazenamento** link button (opens
-  System Settings › Storage); the button wraps under the heading when both do
-  not fit (Large, Muito grande).
-- Stacked bar: used / purgeable (striped, "o macOS libera sozinho se precisar") /
-  free, in the level's colour (Low amber, Critical red). Next to it the headline
-  "38 GB livres" (wraps below the bar when the row is too narrow), then "de
-  494 GB · enche em ~12 dias" when the health model produces a forecast.
-- When the disk is Critical only because the *real* free space is low, the
-  headline is "3,0 GB realmente livres" and one note explains: "O Finder conta
-  400 GB livres, mas parte disso o macOS ainda precisa liberar."
-- Low/Critical add a chip with the tray's words ("Disco quase cheio" / "Disco
-  cheio"), so the level is never colour alone.
-- A collapsed **Detalhes** button shows the legend with the three values (the
-  word "purgeable" appears only there). SPEC-0012.
-- M5 (SPEC-0020): "O que mais ocupa espaço", category rows (≥ 1 MB, largest
-  first) with name, size ("pelo menos 12 GB" when part could not be read;
-  Time Machine copies as a count), one everyday sentence and **Mostrar no
-  Finder** (only where Breathbar may look now); 3 rows, then "Mostrar todas
-  (n)". Below it SPEC-0019's "Lugares que não consigo ver (N)" row, then
-  "Verificado há 3 h · **Verificar de novo**" (no spinner: the text says
+- Header: "Armazenamento" and, top right, "used / total" (e.g. "455 GB / 494
+  GB"): the used amount bold and in the level's colour (Low amber, Critical
+  red), the total muted (SPEC-0025, owner 2026-12-21). VoiceOver reads a
+  sentence with the units spoken and the tray's level words ("Disco quase
+  cheio" / "Disco cheio"), so the level is never colour alone. No chip, no
+  free-space headline, no manage button (the footer's link opens System
+  Settings › Storage).
+- Body laid out like Memória and Processador (SPEC-0025, owner 2026-12-21):
+  one list in the app rows' grid with the 5 largest categories that have a
+  size (SPEC-0020 scan, ≥ 1 MB): a muted glyph, the name, a thin bar relative
+  to the largest row, the size ("pelo menos 12 GB" when part could not be
+  read) and **Mostrar no Finder** as a small icon button where app rows have
+  their chevron (only where Breathbar may look now). Then a muted **Outros**
+  ("cerca de 204 GB"): the header's used amount minus the rows, never below
+  0, so the list adds up to the header; Time Machine copies (a count, no
+  size), macOS, apps and unchecked files are in it. Before the first scan
+  "Outros" is the whole used amount.
+- No stacked bar, forecast, real-free note, Detalhes, inner heading or
+  "Mostrar todas".
+- Under the list, muted: the failed-check note, SPEC-0019's "Lugares que não
+  consigo ver (N)" row, then "Verificado há 3 h · **Verificar de novo**"
+  ("Ainda não verifiquei." before the first scan; no spinner: the text says
   "Verificando as pastas…"). Nothing here deletes or moves a file (FR-34 is
   P2).
 

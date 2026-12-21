@@ -1,4 +1,5 @@
 import { useT } from "@/lib/i18n-context";
+import { SwitchRow } from "./rows";
 
 /** The two storage opt-ins (SPEC-0019 §3.7). */
 export type StorageField = "scanDownloads" | "scanNodeModules";
@@ -24,37 +25,26 @@ const ROWS: readonly { field: StorageField; label: string; note: string }[] = [
 ];
 
 /**
- * "Armazenamento" (SPEC-0019 §3.7): two checkboxes, each with its note. Turning
- * Downloads off only stops the scanner looking; the macOS decision stays
- * (the note says where to change it).
+ * The "Armazenamento" page (SPEC-0019 §3.7, SPEC-0025 §3.3): two switch rows,
+ * each with its note as the subtitle. Turning Downloads off only stops the
+ * scanner looking; the macOS decision stays (the note says where to change it).
  */
 export function StorageFieldset({ scanDownloads, scanNodeModules, disabled, onToggle }: Props) {
   const t = useT();
   const values: Record<StorageField, boolean> = { scanDownloads, scanNodeModules };
   return (
-    <fieldset className="settings-group" data-field="storage">
-      <legend className="settings-legend">{t("settings.storage.title")}</legend>
-      {ROWS.map(({ field, label, note }) => {
-        const noteId = `settings-${field}-note`;
-        return (
-          <div key={field}>
-            <label className="settings-option bb-hit">
-              <input
-                type="checkbox"
-                name={field}
-                checked={values[field]}
-                disabled={disabled}
-                aria-describedby={noteId}
-                onChange={(event) => onToggle(field, event.currentTarget.checked)}
-              />
-              <span>{t(label)}</span>
-            </label>
-            <p id={noteId} className="settings-note">
-              {t(note)}
-            </p>
-          </div>
-        );
-      })}
-    </fieldset>
+    <div className="bb-rows" data-field="storage">
+      {ROWS.map(({ field, label, note }) => (
+        <SwitchRow
+          key={field}
+          name={field}
+          label={t(label)}
+          sub={t(note)}
+          checked={values[field]}
+          disabled={disabled}
+          onChange={(on) => onToggle(field, on)}
+        />
+      ))}
+    </div>
   );
 }

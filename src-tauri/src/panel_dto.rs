@@ -7,6 +7,7 @@ pub mod apps;
 pub mod health;
 pub mod storage;
 pub mod storage_scan;
+pub mod usage;
 
 use serde::{Deserialize, Serialize};
 
@@ -14,6 +15,7 @@ use self::apps::AppsDto;
 use self::health::HealthReportDto;
 use self::storage::StorageDto;
 use self::storage_scan::ScanInput;
+use self::usage::UsageDto;
 use crate::health::HealthReport;
 use crate::privacy::AccessState;
 use crate::processes::ProcessSnapshot;
@@ -32,6 +34,8 @@ pub struct PanelSnapshot {
     pub apps: AppsDto,
     /// `None` while `Sample.disk` is `None`.
     pub storage: Option<StorageDto>,
+    /// Memory and CPU "used / total" for the card headers (SPEC-0025).
+    pub usage: UsageDto,
 }
 
 /// Pure. `report` is the shown report (`tray::shown_report`, §3.2);
@@ -56,6 +60,7 @@ pub fn build(
         health: HealthReportDto::from_report(report),
         apps: apps::build(sample, processes, processes_unavailable, quit),
         storage: storage::build(sample.disk.as_ref(), report, access, scan),
+        usage: usage::build(sample, report),
     }
 }
 

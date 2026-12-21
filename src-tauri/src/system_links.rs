@@ -141,7 +141,7 @@ pub fn open_activity_monitor(app: AppHandle) -> Result<(), OpenError> {
     finish(&app, "activityMonitor", result)
 }
 
-/// Opens the project page ("Ver o código no GitHub" in Settings › Sobre).
+/// Opens the project page ("Código no GitHub" in Settings › Sobre).
 #[tauri::command(async)]
 pub fn open_project_page(app: AppHandle) -> Result<(), OpenError> {
     let result = on_main_sync(&app, || open_url(PROJECT_URL));

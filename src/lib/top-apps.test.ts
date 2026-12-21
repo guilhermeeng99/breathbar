@@ -1,12 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { createTranslator } from "@/lib/i18n";
-import type { HealthReportDto, ProcessRowDto } from "@/lib/ipc";
+import type { ProcessRowDto } from "@/lib/ipc";
 import { apps, GIB, MB, row } from "@/test/top-apps-data";
 import {
   barFractions,
   barMax,
   cpuLevel,
-  defaultDimension,
   iconKeys,
   meterText,
   moreText,
@@ -23,13 +22,6 @@ import {
 const pt = createTranslator("pt-BR");
 const en = createTranslator("en");
 
-const health = (dimensions: string[]): HealthReportDto =>
-  ({
-    verdict: dimensions.length ? "strained" : "ok",
-    sinceUnix: 1,
-    reasons: dimensions.map((dimension) => ({ dimension })),
-  }) as HealthReportDto;
-
 describe("cpuLevel (AC-7)", () => {
   it.each([
     [9.4, "low"],
@@ -42,23 +34,6 @@ describe("cpuLevel (AC-7)", () => {
     [Number.NaN, "low"],
   ] as const)("%s → %s", (pct, level) => {
     expect(cpuLevel(pct)).toBe(level);
-  });
-});
-
-describe("defaultDimension (AC-8)", () => {
-  it.each([
-    [["cpu", "memory"], "cpu"],
-    [["memory", "cpu"], "memory"],
-    [["storage"], "memory"],
-    [["thermal"], "memory"],
-    [["uptime"], "memory"],
-    [[], "memory"],
-  ] as const)("%j → %s", (dims, want) => {
-    expect(defaultDimension(health([...dims]))).toBe(want);
-  });
-
-  it("is memory with no reasons", () => {
-    expect(defaultDimension({ verdict: "ok", sinceUnix: 1, reasons: [] })).toBe("memory");
   });
 });
 

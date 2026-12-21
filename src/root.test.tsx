@@ -26,7 +26,7 @@ describe("Root (AC-8)", () => {
       revision: 0,
     });
     render(<Root label="settings" />);
-    const legend = screen.getByText("Exibição na barra de menus");
+    const title = screen.getByRole("heading", { level: 1, name: "Geral" });
     act(() =>
       receive({
         settings: { language: "en", textSize: "normal", displayMode: "a", trayMetric: "memory", notificationsEnabled: true, mutedApps: [], onboarded: false, scanDownloads: false, scanNodeModules: false, autoCheckUpdates: true },
@@ -34,6 +34,6 @@ describe("Root (AC-8)", () => {
         revision: 1,
       }),
     );
-    expect(screen.getByText("Menu bar display")).toBe(legend);
+    expect(screen.getByRole("heading", { level: 1, name: "General" })).toBe(title);
   });
 });

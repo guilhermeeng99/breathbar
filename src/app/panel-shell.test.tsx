@@ -53,7 +53,7 @@ describe("home view (AC-9)", () => {
   it("resets local state and scroll on panel:hidden, and keeps observing content", async () => {
     const ro = mockResizeObserver();
     const raf = mockAnimationFrame();
-    const { container } = renderPanel({ sections: { why: <Expandable /> } });
+    const { container } = renderPanel({ sections: { memory: <Expandable />, cpu: null } });
     accept(1);
     await vi.waitFor(() => expect(events.count("panel:hidden")).toBe(1));
     fireEvent.click(screen.getByRole("button", { name: "collapsed" }));
@@ -89,7 +89,7 @@ describe("focus (AC-10)", () => {
 
   it("returns focus to the scroll area when the focused row disappears", () => {
     mockResizeObserver();
-    const { container } = renderPanel({ sections: { apps: <Rows /> } });
+    const { container } = renderPanel({ sections: { memory: <Rows />, cpu: null } });
     accept(1);
     const first = fixtures["snapshot-ok"].apps;
     if (first.status !== "ready") throw new Error("fixture");
@@ -102,7 +102,7 @@ describe("focus (AC-10)", () => {
 
   it("keeps focus on a row whose key is still present", () => {
     mockResizeObserver();
-    renderPanel({ sections: { apps: <Rows /> } });
+    renderPanel({ sections: { memory: <Rows />, cpu: null } });
     accept(1);
     const first = fixtures["snapshot-ok"].apps;
     if (first.status !== "ready") throw new Error("fixture");
@@ -115,7 +115,9 @@ describe("focus (AC-10)", () => {
 
 describe("no hard-coded user text (AC-13)", () => {
   const keyT: Translate = (key) => `⟦${key}⟧`;
-  const allowed = /^(⟦[\w.]+⟧|[\d\s.,:;%·…()\-–—/]+)$/;
+  // A bare formatted size ("38 GB", SPEC-0025's storage headline) comes from
+  // format.ts, not from hard-coded copy.
+  const allowed = /^(⟦[\w.]+⟧|[\d\s.,:;%·…()\-–—/]+|[\d.,]+ (bytes|KB|MB|GB|TB))$/;
 
   function offending(root: HTMLElement): string[] {
     const out: string[] = [];
@@ -130,7 +132,7 @@ describe("no hard-coded user text (AC-13)", () => {
 
   it.each(["loading", "error", ...Object.keys(fixtures)])("%s", (name) => {
     mockResizeObserver();
-    const { container } = renderPanel({ translate: keyT, sections: { apps: <Rows /> } });
+    const { container } = renderPanel({ translate: keyT });
     if (name === "error") act(() => usePanelStore.getState().fail());
     const fixture = fixtures[name as keyof typeof fixtures];
     if (fixture) act(() => usePanelStore.getState().accept(fixture));

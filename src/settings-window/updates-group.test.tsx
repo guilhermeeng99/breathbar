@@ -9,24 +9,23 @@ import { resetSettingsStore, useSettingsStore } from "@/stores/settings-store";
 import { resetUpdateStore } from "@/stores/update-store";
 import { resetSettingsReady, SettingsApp } from "./settings-app";
 
-/** SPEC-0022 AC-7 (fieldset order) and AC-10 (the "Atualizações" group). */
+/** SPEC-0022 AC-7 (page order) and AC-10 (the "Atualizações" page). */
 
 let reply: UpdateStatus;
 
 function show(locale: Locale = "pt-BR", settings: Settings = DEFAULT_SETTINGS) {
   useSettingsStore.getState().receive({ settings, locale, revision: 0 });
-  return render(
+  const view = render(
     <LocaleProvider locale={locale}>
       <SettingsApp />
     </LocaleProvider>,
   );
+  fireEvent.click(screen.getByRole("button", { name: locale === "en" ? "Updates" : "Atualizações" }));
+  return view;
 }
 
-const group = (legend: string) => {
-  const g = screen.getAllByRole("group").find((el) => el.querySelector("legend")?.textContent === legend);
-  if (!g) throw new Error(`no group ${legend}`);
-  return within(g);
-};
+/** The "Atualizações" page, opened from the sidebar (SPEC-0025 §3.3). */
+const group = (title: string) => within(screen.getByRole("main", { name: title }));
 const calls = (cmd: string) => vi.mocked(invoke).mock.calls.filter(([c]) => c === cmd);
 
 beforeEach(() => {
@@ -55,19 +54,19 @@ async function shown(status: UpdateStatus, locale: Locale = "pt-BR") {
   await act(async () => {});
 }
 
-describe("Atualizações group", () => {
+describe("Atualizações page", () => {
   it.each([
     ["pt-BR", "Armazenamento", "Atualizações", "Sobre"],
     ["en", "Storage", "Updates", "About"],
   ] as const)("%s: right before About, after Storage", async (locale, storage, updates, about) => {
     await shown({ state: "idle", last: null }, locale);
-    const legends = screen.getAllByRole("group").map((g) => g.querySelector("legend")?.textContent);
-    expect(legends.slice(-3)).toEqual([storage, updates, about]);
+    const pages = within(screen.getByRole("navigation")).getAllByRole("button").map((b) => b.textContent);
+    expect(pages.slice(-3)).toEqual([storage, updates, about]);
   });
 
   it("the switch is on by default and saves only autoCheckUpdates", async () => {
     await shown({ state: "idle", last: null });
-    const box = group("Atualizações").getByRole("checkbox", { name: "Procurar e baixar atualizações automaticamente" });
+    const box = group("Atualizações").getByRole("switch", { name: "Procurar e baixar automaticamente" });
     expect(box).toBeChecked();
     expect(document.getElementById(box.getAttribute("aria-describedby") ?? "")?.textContent).toMatch(/GitHub/);
     fireEvent.click(box);

@@ -95,7 +95,31 @@ describe("PanelFooter slot", () => {
     const buttons = screen.getAllByRole("button").map((b) => b.textContent);
     expect(buttons[0]).toBe("Restart to update");
     const slots = [...document.querySelectorAll("[data-footer-slot]")].map((e) => e.getAttribute("data-footer-slot"));
-    expect(slots.slice(0, 2)).toEqual(["update", "links"]);
+    expect(slots).toEqual(["update", "links", "settings"]);
     vi.mocked(console.error).mockRestore();
+  });
+
+  it("is one row of icon buttons in Tab order, Quit last (SPEC-0025 §3.2)", () => {
+    render(
+      <LocaleProvider locale="pt-BR">
+        <PanelFooter />
+      </LocaleProvider>,
+    );
+    const buttons = screen.getAllByRole("button");
+    expect(buttons.map((b) => b.getAttribute("aria-label"))).toEqual([
+      "Monitor de Atividade",
+      "Ajustes de Armazenamento",
+      "Ajustes",
+      "Sair do Breathbar",
+    ]);
+    for (const b of buttons) {
+      expect(b).toHaveClass("bb-button--icon");
+      expect(b).toHaveAttribute("title", b.getAttribute("aria-label"));
+      expect(b).toHaveTextContent("");
+      expect(b.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
+    }
+    const row = document.querySelector(".panel-footer-row");
+    expect(buttons.every((b) => row?.contains(b))).toBe(true);
+    expect(row?.querySelector('[role="status"]')).toBeEmptyDOMElement();
   });
 });

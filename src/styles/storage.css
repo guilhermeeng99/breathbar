@@ -1,33 +1,12 @@
 /*
- * Storage section (SPEC-0012 §3.4, §3.5). Colours only through var(--bb-*);
- * the tokens and their contrast pairs live in tokens.css.
+ * Storage section (SPEC-0012 §3.4) as a SPEC-0025 card laid out like
+ * Memória and Processador: "used / total" in the header (the shared
+ * .bb-usage in controls.css), the category list in the app rows' grid
+ * (.apps-list etc. in top-apps.css), then compact muted lines. Colours only
+ * through var(--bb-*); the tokens and their contrast pairs live in tokens.css.
  */
-.storage .bb-section-header {
-  /* The manage button wraps under the heading, left-aligned, when both do not fit. */
-  flex-wrap: wrap;
-  row-gap: 0;
-}
-
-.storage-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  column-gap: 0.75rem;
-  row-gap: 0.25rem;
-}
-
-.storage-headline {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.375rem;
-  margin: 0;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.storage-secondary {
-  margin: 0.25rem 0 0;
+.storage-note {
+  margin: 0.5rem 0 0;
   color: var(--bb-muted);
 }
 
@@ -40,107 +19,26 @@
   margin-top: 0.25rem;
 }
 
-/* Bar: background = free colour; the 2 px gaps show it between segments. */
-.storage {
-  --storage-fill: var(--bb-storage-used);
+/* Compact buttons ("Verificar de novo"): a smaller font, the hit target
+   stays --bb-hit tall. */
+.storage-compact {
+  font-size: 0.8125rem;
 }
 
-.storage-bar {
-  flex: 1 1 96px;
-  min-width: 96px;
-  box-sizing: border-box;
-  display: flex;
-  gap: 2px;
-  height: 8px;
-  overflow: hidden;
-  border: 1px solid var(--bb-storage-border);
-  border-radius: 4px;
-  background: var(--bb-storage-free);
+.bb-button--secondary.storage-compact {
+  padding-inline: 0.625rem;
 }
 
-.storage[data-level="low"] {
-  --storage-fill: var(--bb-level-strained);
-}
-
-.storage[data-level="critical"] {
-  --storage-fill: var(--bb-level-critical);
-}
-
-.storage-seg {
-  flex: 0 1 0;
-  min-width: 0;
-  transition: flex-basis var(--bb-duration);
-}
-
-.storage-seg[data-empty] {
-  display: none;
-}
-
-.storage-seg.min-seg {
-  min-width: 2px;
-}
-
-.storage-seg--used,
-.storage-swatch--used {
-  background: var(--storage-fill);
-}
-
-.storage-seg--purgeable,
-.storage-swatch--purgeable {
-  background: repeating-linear-gradient(
-    45deg,
-    var(--storage-fill) 0 3px,
-    var(--bb-storage-free) 3px 6px
-  );
-}
-
-.storage-seg--free,
-.storage-swatch--free {
-  background: var(--bb-storage-free);
-}
-
-/* Detalhes legend. */
-.storage-legend {
-  margin: 0.25rem 0 0;
-  color: var(--bb-muted);
-}
-
-.storage-legend-row {
-  display: flex;
-  justify-content: space-between;
-  gap: 0.75rem;
-}
-
-.storage-legend dt {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 0.375rem;
-}
-
-.storage-legend dd {
-  margin: 0;
-  white-space: nowrap;
-}
-
-.storage-swatch {
-  flex: none;
-  display: inline-block;
-  width: 0.625rem;
-  height: 0.625rem;
-  border: 1px solid var(--bb-storage-border);
-  border-radius: 2px;
-}
-
-@media (prefers-contrast: more) {
-  .storage-bar,
-  .storage-swatch {
-    border-color: var(--bb-fg);
-  }
-
-  /* A 1 px separator between segments. */
-  .storage-seg + .storage-seg {
-    border-left: 1px solid var(--bb-fg);
-  }
+/* "Mostrar no Finder" sits in the chevron column of the app rows' grid,
+   centred where the chevron would be: the negative margins make its
+   --bb-hit box exactly as wide as that 0.875rem column, so it never pushes
+   the size column. Over the row like the bar and value. */
+.storage-reveal {
+  grid-column: 5;
+  grid-row: 1;
+  justify-self: center;
+  position: relative;
+  margin-inline: calc((0.875rem - var(--bb-hit)) / 2);
 }
 
 /* "Lugares que não consigo ver (N)" (SPEC-0019 §3.6): one neutral line, no
@@ -222,67 +120,24 @@
   margin-top: 0.25rem;
 }
 
-/* "O que mais ocupa espaço" (SPEC-0020 §3.3): name and size on line 1 (the
-   size never clips, the name wraps), the about text and "Mostrar no Finder"
-   on line 2 (the button wraps below the text when the line is full). */
-.cat-heading {
-  margin: 0.75rem 0 0.25rem;
-  font-weight: 600;
-  color: var(--bb-fg);
-}
-.cat-heading:focus-visible {
-  outline: 2px solid var(--bb-focus);
-  outline-offset: 2px;
-  border-radius: 4px;
-}
-.cat-list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.cat-row + .cat-row {
-  margin-top: 0.375rem;
-}
-.cat-line {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0.75rem;
-}
-.cat-name {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.cat-size {
-  flex: none;
-  white-space: nowrap;
-}
-.cat-line2 {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  column-gap: 0.5rem;
-}
-.cat-about {
-  flex: 1 1 12rem;
-  margin: 0;
-  color: var(--bb-muted);
-}
 /* min-height keeps the line as tall as the scan button while the button is
    hidden during a scan, so the panel (sized to its content) does not change
    height when a scan starts or ends (SPEC-0011 "no layout shift"). */
 .scan-line {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
-  column-gap: 0.25rem;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: 0.5rem;
   min-height: var(--bb-hit);
-  margin: 0.25rem 0 0;
+  margin: 0.5rem 0 0;
   color: var(--bb-muted);
+}
+.scan-button {
+  margin-inline-start: auto;
 }
 .scan-button[aria-disabled="true"] {
   color: var(--bb-muted);
-  text-decoration: none;
 }
 /* While a scan runs the disabled button is not shown (it read as an action
    next to "Checking folders…"); it stays focusable and reappears with a

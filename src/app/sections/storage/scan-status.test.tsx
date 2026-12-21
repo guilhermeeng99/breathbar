@@ -110,7 +110,7 @@ describe("scan line (AC-7)", () => {
     accept(withScan({ failed: true, lastAttemptUnix: AT + 2 }, 2));
     expect(announce()).toHaveTextContent("Não consegui verificar as pastas.");
     expect(screen.getByText("A última verificação falhou; estes são os números anteriores.")).toBeInTheDocument();
-    expect(document.querySelectorAll("#storage-category-list > li")).toHaveLength(3);
+    expect(document.querySelectorAll("#storage-category-list > li")).toHaveLength(6);
   });
 
   it("tooSoon never disables and keeps the rows and the last-checked time", async () => {
@@ -123,7 +123,7 @@ describe("scan line (AC-7)", () => {
     await flush();
     expect(button()).not.toHaveAttribute("aria-disabled");
     expect(line().querySelector("time")).toHaveTextContent("Verificado há 3 h");
-    expect(document.querySelectorAll("#storage-category-list > li")).toHaveLength(3);
+    expect(document.querySelectorAll("#storage-category-list > li")).toHaveLength(6);
     expect(announce()).toHaveTextContent("Pastas verificadas.");
     act(() => vi.advanceTimersByTime(1_000));
     fireEvent.click(button());
@@ -155,14 +155,16 @@ describe("scan line (AC-7)", () => {
   });
 
   it.each([
-    ["snapshot-scan-never", "Ainda não verifiquei as pastas.", "Verificar agora"],
+    ["snapshot-scan-never", "Ainda não verifiquei.", "Verificar agora"],
     ["snapshot-scan-failed", "Não consegui verificar as pastas.", "Tentar de novo"],
   ] as const)("%s: its text and button", (name, text, label) => {
     show(fixtures[name]);
     expect(screen.getByText(text)).toBeInTheDocument();
     expect(button()).toHaveTextContent(label);
+    expect(line()).toHaveTextContent(text);
     expect(line().querySelector("time")).toBeNull();
-    expect(document.querySelector("#storage-category-list")).toBeNull();
+    // SPEC-0025: the list is only "Outros" until the first result.
+    expect(document.querySelectorAll("#storage-category-list > li")).toHaveLength(1);
   });
 
   it("running fixture: previous rows, busy list, disabled button, no command", () => {
@@ -186,15 +188,14 @@ describe("scan line (AC-7)", () => {
     ["pt-BR", "Verificando as pastas…", "Verificar agora"],
     ["en", "Checking folders…", "Check now"],
   ] as const)("running shows the text once (%s)", (locale, running, scanNow) => {
-    it("first scan, no result: the list says it, the line offers nothing", async () => {
+    it("first scan, no result: the line says it and offers nothing", async () => {
       show(withScan({ result: null, lastAttemptUnix: null }, 0, fixtures["snapshot-scan-never"]), locale);
       fireEvent.click(button());
       await flush();
       expect(visible(running)).toHaveLength(1);
-      expect(visible(running)[0]).toHaveClass("cat-note");
+      expect(line()).toContainElement(visible(running)[0] as HTMLElement);
       expect(statuses(running)).toHaveLength(1);
       expect(line()).not.toHaveTextContent("·");
-      expect(line().querySelector("span")).toBeNull();
       // Still in the DOM (focus kept), disabled, hidden unless keyboard-focused.
       expect(button()).toHaveTextContent(scanNow);
       expect(button()).toHaveAttribute("aria-disabled", "true");
@@ -206,7 +207,7 @@ describe("scan line (AC-7)", () => {
       expect(visible(running)).toHaveLength(1);
       expect(line()).toContainElement(visible(running)[0] as HTMLElement);
       expect(line()).not.toHaveTextContent("·");
-      expect(document.querySelectorAll("#storage-category-list > li")).toHaveLength(3);
+      expect(document.querySelectorAll("#storage-category-list > li")).toHaveLength(6);
       expect(statuses(running)).toHaveLength(0);
     });
   });

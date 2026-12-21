@@ -1,5 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
-import { act } from "@testing-library/react";
+import { act, screen } from "@testing-library/react";
 import { vi } from "vitest";
 import type { AppRowDto, AppsDto, PanelSnapshot, ReasonDto } from "@/lib/ipc";
 import { usePanelStore } from "@/stores/panel-store";
@@ -22,6 +22,16 @@ export function snapshotWith(seq: number, dto: AppsDto, reasons: ReasonDto[] = [
 }
 
 export const accept = (s: PanelSnapshot) => act(() => usePanelStore.getState().accept(s));
+
+/** SPEC-0025: the Memory or the Processor card (English catalog), by its heading. */
+export function card(dim: "memory" | "cpu"): HTMLElement {
+  return screen.getByRole("region", { name: dim === "memory" ? "Memory" : "Processor" });
+}
+
+/** Row `key`'s item in card `dim` (an app can be in both cards). */
+export function rowIn(dim: "memory" | "cpu", key: string): HTMLElement {
+  return card(dim).querySelector(`li[data-key="${key}"]`) as HTMLElement;
+}
 
 /** `quit_app` answers with `reply` (a value or a rejection); records calls. */
 export function mockQuit(reply: () => Promise<unknown>) {

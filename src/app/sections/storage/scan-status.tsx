@@ -80,8 +80,10 @@ type Props = {
 };
 
 /**
- * "Verificado há 3 h · Verificar de novo" and the always-present `sr-only`
- * status line (SPEC-0020 §3.3). The visible line is not live. While running,
+ * "Verificado há 3 h" ("Ainda não verifiquei.", "Verificando as pastas…",
+ * the failure text) muted on the left, a compact "Verificar de novo" button
+ * on the right (SPEC-0025), and the always-present `sr-only` status line
+ * (SPEC-0020 §3.3). The visible line is not live. While running,
  * the button stays in the DOM, `aria-disabled` (focus kept), but is hidden
  * unless it has keyboard focus, so the line never offers an action it ignores.
  */
@@ -97,10 +99,12 @@ export function ScanStatus({ scan, atUnix, rescan }: Props) {
         : "storage.scan.rescan";
   let lead = null;
   if (running) {
-    // Without a result the list already says "Verificando as pastas…" (§3.3):
-    // the text shows once (owner's Mac check, 2026-12-20).
-    if (scan.result !== null) lead = <span>{t("storage.scan.running")}</span>;
-  } else if (scan.result !== null) {
+    // Shown once, here (owner's Mac check, 2026-12-20).
+    lead = <span>{t("storage.scan.running")}</span>;
+  } else if (scan.result === null) {
+    // SPEC-0025: no result yet, so the list is only "Outros"; one muted line.
+    lead = <span>{t(phase === "failedNoResult" ? "storage.scan.failed" : "storage.scan.never")}</span>;
+  } else {
     const seconds = elapsed(scan.result.finishedAtUnix, atUnix);
     lead = (
       <time dateTime={`PT${seconds}S`}>
@@ -113,10 +117,9 @@ export function ScanStatus({ scan, atUnix, rescan }: Props) {
       <p className="scan-line text-secondary">
         {lead}
         {/* While running the button is only visible with keyboard focus (storage.css). */}
-        {lead && !running && " · "}
         <Button
-          variant="link"
-          className="scan-button"
+          variant="secondary"
+          className="scan-button storage-compact"
           aria-disabled={running ? true : undefined}
           onClick={rescan.trigger}
         >

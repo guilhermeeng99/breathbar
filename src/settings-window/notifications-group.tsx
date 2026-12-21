@@ -3,9 +3,7 @@ import { Button } from "@/components/ui/button";
 import { useT } from "@/lib/i18n-context";
 import { type MutedApp, setAppMuted } from "@/lib/settings";
 import { useSettingsStore } from "@/stores/settings-store";
-
-const HINT_ID = "settings-notifications-hint";
-const MUTED_ID = "settings-notifications-muted";
+import { Group, SwitchRow } from "./rows";
 
 type Props = {
   enabled: boolean;
@@ -17,9 +15,10 @@ type Props = {
 };
 
 /**
- * "Notificações" (SPEC-0015 §3.8, UX §4): the on/off switch and the muted
- * apps, each with "Voltar a avisar" (`set_app_muted`, `muted: false`). The
- * list stays usable when notifications are off.
+ * The "Notificações" page (SPEC-0015 §3.8, SPEC-0025 §3.3): the on/off switch
+ * with its hint, then the "Apps silenciados" group, one row per app with
+ * "Voltar a avisar" (`set_app_muted`, `muted: false`). The list stays usable
+ * when notifications are off.
  */
 export function NotificationsGroup({ enabled, muted, disabled, onEnabled }: Props) {
   const t = useT();
@@ -52,49 +51,43 @@ export function NotificationsGroup({ enabled, muted, disabled, onEnabled }: Prop
   };
 
   return (
-    <fieldset className="settings-group" data-field="notifications">
-      <legend className="settings-legend">{t("settings.notifications.legend")}</legend>
-      <label className="settings-option bb-hit">
-        <input
-          type="checkbox"
+    <>
+      <div className="bb-rows" data-field="notifications">
+        <SwitchRow
+          label={t("settings.notifications.enabled")}
+          sub={t("settings.notifications.hint")}
           checked={enabled}
           disabled={disabled}
-          aria-describedby={HINT_ID}
-          onChange={(event) => onEnabled(event.currentTarget.checked)}
+          onChange={onEnabled}
         />
-        <span>{t("settings.notifications.enabled")}</span>
-      </label>
-      <p id={HINT_ID} className="settings-note">
-        {t("settings.notifications.hint")}
-      </p>
-      <p id={MUTED_ID} className="settings-sublegend settings-muted-title">
-        {t("settings.notifications.muted")}
-      </p>
-      {muted.length === 0 ? (
-        <p className="settings-note settings-muted-empty">{t("settings.notifications.mutedEmpty")}</p>
-      ) : (
-        <ul className="settings-muted" aria-labelledby={MUTED_ID}>
-          {muted.map((m) => (
-            <li key={m.key} className="settings-muted-row">
-              <span className="settings-muted-name" data-user-data>
-                {m.name}
-              </span>
-              <Button
-                aria-label={t("settings.notifications.unmuteLabel", { app: m.name })}
-                disabled={disabled || busy.has(m.key)}
-                onClick={() => unmute(m.key)}
-              >
-                {t("settings.notifications.unmute")}
-              </Button>
-            </li>
-          ))}
-        </ul>
-      )}
-      {failures > 0 && (
-        <p key={failures} role="alert" className="settings-alert">
-          {t("settings.error.save")}
-        </p>
-      )}
-    </fieldset>
+      </div>
+      <Group label={t("settings.notifications.muted")}>
+        {muted.length === 0 ? (
+          <p className="bb-rows bb-row bb-row-sub">{t("settings.notifications.mutedEmpty")}</p>
+        ) : (
+          <ul className="bb-rows" aria-label={t("settings.notifications.muted")}>
+            {muted.map((m) => (
+              <li key={m.key} className="bb-row">
+                <span className="bb-row-title settings-muted-name" data-user-data>
+                  {m.name}
+                </span>
+                <Button
+                  aria-label={t("settings.notifications.unmuteLabel", { app: m.name })}
+                  disabled={disabled || busy.has(m.key)}
+                  onClick={() => unmute(m.key)}
+                >
+                  {t("settings.notifications.unmute")}
+                </Button>
+              </li>
+            ))}
+          </ul>
+        )}
+        {failures > 0 && (
+          <p key={failures} role="alert" className="settings-alert">
+            {t("settings.error.save")}
+          </p>
+        )}
+      </Group>
+    </>
   );
 }

@@ -175,10 +175,10 @@ describe("AC-10", () => {
     expect(users).toEqual([]);
   });
 
-  it("both catalogs have the 33 settings.* keys (7 from SPEC-0015, 5 from SPEC-0019) and no settings.open or settings.display.soon", () => {
+  it("both catalogs have the 35 settings.* keys (7 from SPEC-0015, 5 from SPEC-0019, 2 page names from SPEC-0025) and no settings.open or settings.display.soon", () => {
     for (const catalog of [ptBR, en]) {
       const keys = [...flatten(catalog).keys()].filter((k) => k.startsWith("settings."));
-      expect(keys).toHaveLength(33);
+      expect(keys).toHaveLength(35);
       expect(keys).not.toContain("settings.open");
       expect(keys).not.toContain("settings.display.soon");
     }

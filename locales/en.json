@@ -4,12 +4,6 @@
     "system": "macOS (system)"
   },
   "apps": {
-    "title": "Using the most",
-    "switch": {
-      "label": "Show by",
-      "memory": "Memory",
-      "cpu": "Processor"
-    },
     "cpu": {
       "low": "Low",
       "medium": "Medium",
@@ -46,6 +40,14 @@
       "errorSave": "Couldn't save. Try again.",
       "errorUnknown": "This app is no longer open.",
       "errorFull": "You can mute up to 100 apps. Unmute one in Settings."
+    },
+    "title": {
+      "memory": "Memory",
+      "cpu": "Processor"
+    },
+    "usage": {
+      "memory": "{used} of {total} used, {level}",
+      "cpu": "{pct} of the processor in use, {level}"
     }
   },
   "quit": {
@@ -121,7 +123,7 @@
       "title": "Breathbar Settings"
     },
     "display": {
-      "legend": "Menu bar display",
+      "legend": "Display",
       "a": "Icon only",
       "b": "Icon, plus a word when something is heavy",
       "c": "Icon and a number",
@@ -149,7 +151,7 @@
     "notifications": {
       "legend": "Notifications",
       "enabled": "Notify me when something needs attention",
-      "hint": "At most 3 a day. macOS also controls them in System Settings › Notifications.",
+      "hint": "Up to 3 a day. macOS also controls this in System Settings › Notifications.",
       "muted": "Muted apps",
       "mutedEmpty": "No muted apps.",
       "unmute": "Notify again",
@@ -165,6 +167,10 @@
       "downloadsNote": "macOS permission: Privacy & Security › Files and Folders.",
       "nodeModules": "Look for node_modules folders in projects",
       "nodeModulesNote": "Skips Desktop, Documents and Downloads; takes longer."
+    },
+    "page": {
+      "general": "General",
+      "menuBar": "Menu bar"
     }
   },
   "access": {
@@ -192,19 +198,18 @@
   },
   "onboarding": {
     "title": "Welcome to Breathbar",
-    "intro": "Breathbar lives in the menu bar at the top of your screen and tells you, in plain words, why your Mac feels slow.",
-    "statesIntro": "The icon changes with how your Mac is doing:",
+    "intro": "Breathbar lives in your menu bar and tells you why your Mac feels slow.",
+    "statesIntro": "The icon",
     "state": {
-      "ok": "All is well. Nothing heavy right now.",
-      "strained": "Something is heavy: memory, processor or disk. Click the icon to see what.",
-      "critical": "Your Mac is overloaded or the disk is almost full. The panel shows why and what you can do."
+      "ok": "Nothing heavy right now.",
+      "strained": "Something is heavy. Click to see what.",
+      "critical": "Overloaded, or the disk is almost full."
     },
-    "privacy": "Everything stays on your Mac. Breathbar sends nothing about you or your Mac to the internet.",
+    "privacy": "Everything stays on your Mac. Nothing goes to the internet.",
     "later": "You can change this later in Settings.",
     "start": "Get started"
   },
   "loginItem": {
-    "legend": "Login",
     "label": "Open at login",
     "hint": "Breathbar opens by itself when you log in.",
     "needsApproval": "macOS is keeping Breathbar from opening by itself. Turn it on in System Settings, under Login Items.",
@@ -216,7 +221,7 @@
     "legend": "About",
     "version": "Version {version}",
     "license": "Open source, MIT license.",
-    "source": "View the source on GitHub",
+    "source": "Source on GitHub",
     "error": "Couldn't open the link."
   },
   "update": {
@@ -228,8 +233,8 @@
     },
     "legend": "Updates",
     "auto": {
-      "label": "Check for and download updates automatically",
-      "hint": "Once a day, Breathbar asks GitHub whether there is a new version. Nothing about you or your Mac is sent."
+      "label": "Check and download automatically",
+      "hint": "Once a day, asks GitHub for a new version. Nothing about you or your Mac is sent."
     },
     "checkNow": "Check now",
     "status": {
@@ -245,86 +250,60 @@
   },
   "storage": {
     "title": "Storage",
-    "free": "{free} free",
-    "freeReal": "{free} actually free",
-    "of": "of {capacity}",
-    "forecast": "full in ~{days} days",
-    "forecastOne": "full in ~1 day",
-    "realFreeNote": "Finder counts {available} free, but macOS still has to clear part of it.",
     "reading": "Reading the disk…",
     "unavailable": "Couldn't read the disk.",
-    "manage": "Manage storage",
     "openFailed": "Couldn't open System Settings.",
-    "details": "Details",
-    "legend": {
-      "used": "Used",
-      "purgeable": "macOS frees this on its own if needed (purgeable)",
-      "free": "Free right now"
-    },
-    "meterLabel": "Disk usage",
-    "meterText": "{used} used ({percent}), {purgeable} that macOS frees on its own, {free} free right now, of {capacity}",
     "scan": {
-      "heading": "What takes up the most space",
       "reveal": "Show in Finder",
-      "showAll": "Show all ({n})",
-      "showFewer": "Show fewer",
       "atLeast": "at least {size}",
-      "copies": "{n} copies",
-      "copiesOne": "1 copy",
       "lastChecked": "Checked {duration} ago",
       "rescan": "Check again",
       "scanNow": "Check now",
       "retry": "Try again",
       "running": "Checking folders…",
       "done": "Folders checked.",
-      "never": "I haven't checked the folders yet.",
+      "never": "Not checked yet.",
       "failed": "Couldn't check the folders.",
       "failedKeep": "The last check failed; these are the previous numbers.",
-      "nothingBig": "Nothing big in the folders I checked.",
-      "revealFailed": "Couldn't show {category} in Finder. Check again."
+      "revealFailed": "Couldn't show {category} in Finder. Check again.",
+      "atLeastShort": "≥ {size}"
     },
     "category": {
       "trash": {
-        "name": "Trash",
-        "about": "Files you deleted. They free space only when the Trash is emptied."
+        "name": "Trash"
       },
       "downloads": {
-        "name": "Downloads",
-        "about": "Files downloaded from the internet and other apps."
+        "name": "Downloads"
       },
       "appCaches": {
-        "name": "Temporary app files",
-        "about": "Copies apps rebuild when they need them."
+        "name": "Temporary app files"
       },
       "deviceBackups": {
-        "name": "iPhone and iPad backups",
-        "about": "Copies of your devices kept on this Mac."
+        "name": "iPhone and iPad backups"
       },
       "docker": {
-        "name": "Docker",
-        "about": "Docker images and containers, kept in one file."
+        "name": "Docker"
       },
       "xcode": {
-        "name": "Xcode",
-        "about": "Build files, app archives and simulators."
+        "name": "Xcode"
       },
       "nodeModules": {
-        "name": "node_modules folders",
-        "about": "JavaScript project dependencies; a project downloads them again when needed."
+        "name": "node_modules folders"
       },
       "packageCaches": {
-        "name": "Developer tool downloads",
-        "about": "Packages kept by npm, Cargo, Gradle and Homebrew."
+        "name": "Developer tool downloads"
       },
       "mailMessages": {
-        "name": "Mail and Messages attachments",
-        "about": "Files received in email and messages."
+        "name": "Mail and Messages attachments"
       },
       "localSnapshots": {
-        "name": "Local Time Machine copies",
-        "about": "macOS deletes these copies on its own when it needs space."
+        "name": "Local Time Machine copies"
       }
-    }
+    },
+    "figureLabel": "{used} of {total} used, {level}",
+    "others": "Others",
+    "othersValue": "about {size}",
+    "othersNote": "Includes macOS, apps and files I didn't check. The value is approximate."
   },
   "tray": {
     "level": {
@@ -401,19 +380,6 @@
       "diskLow": "The disk is almost full: {free} left.",
       "diskFull": "The disk is full: only {free} left. Your Mac may freeze and cannot update.",
       "diskFullRealFree": "The disk is full: only {free} is actually free."
-    },
-    "action": {
-      "storage": "See what is using the disk"
-    }
-  },
-  "why": {
-    "title": "Why it's like this",
-    "nothing": "Nothing heavy right now",
-    "temporary": "temporary",
-    "severity": {
-      "critical": "Critical:",
-      "strained": "Strained:",
-      "info": "Info:"
     }
   },
   "reason": {

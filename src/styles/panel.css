@@ -52,7 +52,7 @@ body {
   overflow: hidden;
   background: var(--bb-card);
   border: 1px solid var(--bb-border);
-  border-radius: 12px;
+  border-radius: 16px;
   box-shadow: 0 6px 16px var(--bb-shadow);
 }
 
@@ -66,66 +66,34 @@ body {
 }
 
 .panel-content {
-  padding: 16px 16px 12px;
+  padding: 12px 12px 10px;
 }
 
 .panel-view {
   display: flex;
   flex-direction: column;
+  gap: 10px;
 }
 
 .panel-view > [data-section]:empty {
   display: none;
 }
 
-/* Sections are separated by a 1 px rule and 12 px spacing. */
-.panel-view > [data-section]:not(:empty) ~ [data-section]:not(:empty) {
-  margin-top: 12px;
-  padding-top: 12px;
-  border-top: 1px solid var(--bb-separator);
+/* Every section is a card on the window background (SPEC-0025 §3.2); the
+   verdict is for VoiceOver only and takes no room. */
+.panel-view > [data-section]:not(:empty):not([data-section="verdict"]) {
+  padding: 14px;
+  background: var(--bb-surface);
+  border: 1px solid var(--bb-border);
+  border-radius: var(--bb-radius);
 }
 
-.panel-verdict {
-  margin: 0;
-  font-weight: 600;
-  line-height: 1.15;
+.panel-view > [data-section="verdict"] {
+  display: contents;
 }
 
 .panel-status {
   margin: 0;
-}
-
-.panel-footer {
-  flex: none;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 8px 16px 12px;
-  border-top: 1px solid var(--bb-separator);
-}
-
-.panel-footer-links {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  column-gap: 0.5rem;
-}
-
-.panel-footer-status {
-  flex-basis: 100%;
-  margin: 0;
-}
-
-.panel-footer-status:empty {
-  display: none;
-}
-
-.panel-footer-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
 }
 
 /* Primitives (src/components/ui). */
@@ -136,9 +104,10 @@ body {
   min-height: var(--bb-hit);
   padding: 0.25rem 0.75rem;
   border: 0;
-  border-radius: 6px;
+  border-radius: 8px;
   font: inherit;
   font-size: 0.875rem; /* text-secondary */
+  font-weight: 500;
   cursor: default;
   transition: background-color var(--bb-duration);
 }
@@ -181,8 +150,25 @@ body {
   text-decoration: underline;
 }
 
+/* Icon only (SPEC-0025): the accessible name is `aria-label`, the tooltip
+   is `title`. Square, no fill until hovered. */
+.bb-button--icon {
+  justify-content: center;
+  min-width: var(--bb-hit);
+  padding: 0.25rem;
+  background: transparent;
+  color: var(--bb-muted);
+  font-size: 1.0667rem;
+}
+
+.bb-button--icon:hover {
+  background: var(--bb-button);
+  color: var(--bb-fg);
+}
+
 .bb-section-header {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
@@ -191,8 +177,9 @@ body {
 
 .bb-section-title {
   margin: 0;
+  white-space: nowrap;
   font-size: 1.0667rem; /* text-title */
-  font-weight: 600;
+  font-weight: 650;
 }
 
 .bb-meter {
@@ -200,9 +187,15 @@ body {
   box-sizing: border-box;
   height: 0.5rem;
   overflow: hidden;
-  border: 1px solid var(--bb-meter-border);
   border-radius: 999px;
   background: var(--bb-meter-track);
+}
+
+/* The track alone is not enough under more contrast: outline it. */
+@media (prefers-contrast: more) {
+  .bb-meter {
+    border: 1px solid var(--bb-meter-border);
+  }
 }
 
 .bb-meter-fill {
@@ -260,29 +253,4 @@ body {
   flex: none;
   width: 1em;
   height: 1em;
-}
-
-/* The update slot (SPEC-0022 §3.7): above the links, only when ready. */
-.footer-update {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding-bottom: 4px;
-}
-
-.footer-update-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.footer-update-text,
-.footer-update-error {
-  margin: 0;
-}
-
-.footer-update-error {
-  font-size: 0.875rem;
 }

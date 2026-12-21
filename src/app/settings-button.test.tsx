@@ -13,7 +13,7 @@ describe("gear button (AC-9)", () => {
   it.each([
     ["pt-BR", "Ajustes"],
     ["en", "Settings"],
-  ] as const)("%s: a Button with the footer.settings text that calls open_settings", (locale: Locale, text) => {
+  ] as const)("%s: an icon Button named and titled footer.settings that calls open_settings", (locale: Locale, text) => {
     render(
       <LocaleProvider locale={locale}>
         <SettingsButton />
@@ -21,17 +21,20 @@ describe("gear button (AC-9)", () => {
     );
     const button = screen.getByRole("button", { name: text });
     expect(button).toHaveAttribute("type", "button");
-    expect(button).toHaveClass("bb-button", "bb-button--secondary", "bb-hit");
+    expect(button).toHaveClass("bb-button", "bb-button--icon", "bb-hit");
+    expect(button).toHaveAttribute("title", text);
+    expect(button).toHaveTextContent("");
     expect(button.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
     fireEvent.click(button);
     expect(invoke).toHaveBeenCalledWith("open_settings");
   });
 
-  it("sits at the left of the footer's last row", () => {
+  it("follows the two links in the footer row, before Quit (SPEC-0025 §3.2)", () => {
     mockResizeObserver();
     renderPanel({ locale: "en" });
     const slot = document.querySelector('[data-footer-slot="settings"]');
-    expect(slot?.querySelector("button")).toHaveTextContent("Settings");
-    expect(slot?.nextElementSibling).toHaveTextContent("Quit");
+    expect(slot?.querySelector("button")).toHaveAccessibleName("Settings");
+    expect(slot?.previousElementSibling).toHaveAttribute("data-footer-slot", "links");
+    expect(slot?.nextElementSibling).toHaveAccessibleName("Quit Breathbar");
   });
 });

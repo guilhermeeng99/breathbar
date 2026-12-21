@@ -8,13 +8,17 @@ export function openSettings() {
   invoke("open_settings").catch((error: unknown) => console.error("open_settings failed", error));
 }
 
-/** `⚙ Ajustes` at the left of the footer's last row (UX §3, FR-18). */
+/**
+ * The gear icon button in the footer row, after the two FR-18 links (UX §3,
+ * FR-18; icon only since SPEC-0025 §3.2). Its name and tooltip are
+ * `footer.settings`.
+ */
 export function SettingsButton() {
   const t = useT();
+  const label = t("footer.settings");
   return (
-    <Button variant="secondary" onClick={openSettings}>
+    <Button variant="icon" onClick={openSettings} aria-label={label} title={label}>
       <Settings className="bb-icon" aria-hidden="true" />
-      {t("footer.settings")}
     </Button>
   );
 }

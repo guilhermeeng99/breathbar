@@ -4,10 +4,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { resetAppIconsStore } from "@/stores/app-icons-store";
 import { resetPanelStore } from "@/stores/panel-store";
 import { resetQuitStore } from "@/stores/quit-store";
-import { accept, mockQuit, quittable, readyApps, snapshotWith } from "@/test/quit-data";
+import { accept, card, mockQuit, quittable, readyApps, rowIn, snapshotWith } from "@/test/quit-data";
 import { mockResizeObserver } from "@/test/resize-observer";
 import { captureListeners, renderPanel } from "@/test/render-panel";
-import { row } from "@/test/top-apps-data";
+import { apps, row } from "@/test/top-apps-data";
 
 let events: ReturnType<typeof captureListeners>;
 let quitCalls: ReturnType<typeof mockQuit>;
@@ -21,8 +21,9 @@ beforeEach(() => {
   quitCalls = mockQuit(async () => "sent");
 });
 
-const li = (key: string) => document.querySelector(`li[data-key="${key}"]`) as HTMLElement;
-const rowButton = (name: string) => screen.getByRole("button", { name });
+// SPEC-0025: every app is in both cards here; most tests drive the Memory card.
+const li = (key: string) => rowIn("memory", key);
+const rowButton = (name: string) => within(card("memory")).getByRole("button", { name });
 const hover = (key: string) => li(key).querySelector<HTMLButtonElement>(".quit-hover");
 const status = (key: string) => within(li(key)).getByRole("status");
 const invoked = (cmd: string) => vi.mocked(invoke).mock.calls.some(([c]) => c === cmd);
@@ -43,8 +44,10 @@ describe("quit controls (SPEC-0014 AC-9)", () => {
     const region = li("finder").querySelector(".apps-region") as HTMLElement;
     expect(within(region).queryByRole("group")).toBeNull();
     expect(within(region).queryAllByRole("button")).toEqual([]);
-    expect(within(region).getByRole("checkbox", { name: "Don't notify me about this app" })).toBeVisible();
+    expect(within(region).getByRole("switch", { name: "Don't notify me about this app" })).toBeVisible();
     for (const kind of ["others", "system"]) {
+      // The two app cards' rows (Storage's "Outros" shares the look, SPEC-0025).
+      expect(document.querySelectorAll(`.apps-section .apps-row--${kind}`)).toHaveLength(2);
       expect(document.querySelector(`.apps-row--${kind} button`)).toBeNull();
     }
     const h = hover("a");
@@ -250,4 +253,74 @@ describe("quit controls (SPEC-0014 AC-9)", () => {
       act(() => rowButton("a").blur());
     },
   );
+  it("the same app in both cards: the confirmation opens only in the card it was opened from", () => {
+    renderPanel();
+    accept(snapshotWith(1, readyApps([quittable("a")])));
+    const mem = within(card("memory"));
+    const cpu = within(card("cpu"));
+    // Both rows expanded, so a stray control in the Memory card would be visible.
+    fireEvent.click(mem.getByRole("button", { name: "a" }));
+    fireEvent.click(cpu.getByRole("button", { name: "a" }));
+    expect(mem.getByRole("button", { name: "Quit a" })).toBeVisible();
+    fireEvent.click(cpu.getByRole("button", { name: "Quit a" }));
+    const cancel = cpu.getByRole("button", { name: "Cancel" });
+    expect(document.activeElement).toBe(cancel);
+    expect(cpu.getByRole("group", { name: "Quit a?" })).toBeInTheDocument();
+    // The Memory card shows neither the confirmation nor a second trigger or hover button.
+    expect(mem.queryByRole("group", { name: "Quit a?" })).toBeNull();
+    expect(mem.queryByRole("button", { name: "Cancel" })).toBeNull();
+    expect(mem.queryByRole("button", { name: "Quit a" })).toBeNull();
+    expect(rowIn("memory", "a").querySelector(".quit-hover")).toBeNull();
+    // Cancel hands focus back to the trigger in the same card.
+    fireEvent.click(cancel);
+    expect(document.activeElement).toBe(cpu.getByRole("button", { name: "Quit a" }));
+    expect(mem.getByRole("button", { name: "Quit a" })).toBeVisible();
+  });
+
+  // Review fix: a phase from Rust with no local entry (e.g. after a hide) once
+  // showed only in the Memory card, so an app in the Processor card alone lost
+  // its status line and force offer.
+  it("a Rust-only phase shows in the Processor card when the app is not in the Memory card", () => {
+    renderPanel();
+    const rows = [..."abcde"].map((k) => quittable(k)).concat(quittable("s", { quit: "stillRunning" }));
+    accept(snapshotWith(1, { status: "ready", ...apps({ rows, memoryOrder: [..."abcdes"], cpuOrder: ["s", ..."abcde"] }) }));
+    expect(rowIn("memory", "s")).toBeNull();
+    const cpu = rowIn("cpu", "s");
+    expect(within(cpu).getByRole("status")).toHaveTextContent("s is still open.");
+    fireEvent.click(within(card("cpu")).getByRole("button", { name: "s" }));
+    expect(within(cpu).getByRole("button", { name: "Force quit…" })).toBeVisible();
+    fireEvent.click(within(cpu).getByRole("button", { name: "Force quit…" }));
+    expect(within(cpu).getByRole("group", { name: "Force s to quit?" })).toBeInTheDocument();
+  });
+
+  it("a Rust-only phase shows once, in the Memory card, when the app is in both", () => {
+    renderPanel();
+    accept(snapshotWith(1, readyApps([quittable("s", { quit: "stillRunning" })])));
+    expect(within(rowIn("memory", "s")).getByRole("status")).toHaveTextContent("s is still open.");
+    expect(within(rowIn("cpu", "s")).getByRole("status")).toHaveTextContent("");
+    fireEvent.click(within(card("cpu")).getByRole("button", { name: "s" }));
+    expect(within(rowIn("cpu", "s")).queryByRole("button", { name: "Force quit…" })).toBeNull();
+  });
+
+  it("the hover button in the Processor card opens the confirmation there", () => {
+    renderPanel();
+    accept(snapshotWith(1, readyApps([quittable("a")])));
+    fireEvent.click(rowIn("cpu", "a").querySelector(".quit-hover") as HTMLButtonElement);
+    const cpu = within(card("cpu"));
+    expect(cpu.getByRole("button", { name: "a" })).toHaveAttribute("aria-expanded", "true");
+    expect(within(card("memory")).getByRole("button", { name: "a" })).toHaveAttribute("aria-expanded", "false");
+    expect(document.activeElement).toBe(cpu.getByRole("button", { name: "Cancel" }));
+  });
+
+  it("the status line speaks only in the card that sent the quit", async () => {
+    renderPanel();
+    accept(snapshotWith(1, readyApps([quittable("a")])));
+    const cpu = within(card("cpu"));
+    fireEvent.click(cpu.getByRole("button", { name: "a" }));
+    fireEvent.click(cpu.getByRole("button", { name: "Quit a" }));
+    fireEvent.click(cpu.getAllByRole("button", { name: "Quit" })[0] as HTMLElement);
+    expect(quitCalls()).toEqual([["quit_app", { key: "a", force: false }]]);
+    await vi.waitFor(() => expect(within(rowIn("cpu", "a")).getByRole("status")).toHaveTextContent("Quitting…"));
+    expect(within(rowIn("memory", "a")).getByRole("status")).toHaveTextContent("");
+  });
 });

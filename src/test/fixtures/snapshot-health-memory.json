@@ -144,5 +144,12 @@
       "failed": false,
       "result": null
     }
+  },
+  "usage": {
+    "memoryUsedBytes": 16149077032,
+    "memoryTotalBytes": 17179869184,
+    "memoryLevel": "critical",
+    "cpuPct": 72.0,
+    "cpuLevel": "strained"
   }
 }

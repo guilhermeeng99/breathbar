@@ -5,6 +5,7 @@
  *   http://localhost:1420/?window=settings&lang=en   (layout only; saves fail)
  *   http://localhost:1420/?window=settings&mode=c    (a stored display mode, SPEC-0017)
  *   http://localhost:1420/?window=settings&muted=3   (that many muted apps, SPEC-0015)
+ *   http://localhost:1420/?window=settings&page=menubar   (the page it opens on, SPEC-0025)
  *   http://localhost:1420/?window=onboarding&login=needsApproval   (SPEC-0016)
  *   http://localhost:1420/?fixture=snapshot-scan-ready&lang=pt-BR   (SPEC-0020)
  *   http://localhost:1420/?update=ready            (SPEC-0022: ready | installing | error | idle | devBuild …)
@@ -20,6 +21,8 @@ import { DEFAULT_SETTINGS, DISPLAY_MODES, type SettingsView } from "@/lib/settin
 import { isTextSize } from "@/lib/text-size";
 import type { UpdateStatus } from "@/lib/update";
 import { Root } from "@/root";
+import { setFirstSettingsPage } from "@/settings-window/settings-app";
+import { isPageId } from "@/settings-window/sidebar";
 import { usePanelStore } from "@/stores/panel-store";
 import { applyDocumentPrefs, followDocumentPrefs, useSettingsStore } from "@/stores/settings-store";
 
@@ -39,6 +42,8 @@ export async function startPreview(root: HTMLElement) {
   const label = ["settings", "onboarding"].find((w) => w === params.get("window")) ?? "main";
   const login = params.get("login");
   const update = previewUpdate(params.get("update"));
+  const page = params.get("page");
+  if (isPageId(page)) setFirstSettingsPage(page);
   const view: SettingsView = {
     settings: {
       ...DEFAULT_SETTINGS,

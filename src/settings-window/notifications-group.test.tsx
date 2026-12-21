@@ -21,18 +21,17 @@ function seed(settings: Settings = MUTED, revision = 0, locale: Locale = "pt-BR"
 }
 
 function show(locale: Locale = "pt-BR") {
-  return render(
+  const view = render(
     <LocaleProvider locale={locale}>
       <SettingsApp />
     </LocaleProvider>,
   );
+  fireEvent.click(screen.getByRole("button", { name: locale === "en" ? "Notifications" : "Notificações" }));
+  return view;
 }
 
-/** The "Notificações" fieldset (SPEC-0019's "Armazenamento" follows it). */
-const group = () =>
-  screen
-    .getAllByRole("group")
-    .find((g) => ["Notificações", "Notifications"].includes(g.querySelector("legend")?.textContent ?? "")) as HTMLElement;
+/** The "Notificações" page, opened from the sidebar (SPEC-0025 §3.3). */
+const group = () => screen.getByRole("main", { name: /^(Notificações|Notifications)$/ });
 const calls = (name: string) => vi.mocked(invoke).mock.calls.filter(([c]) => c === name);
 
 beforeEach(() => {
@@ -48,7 +47,7 @@ describe("NotificationsGroup (SPEC-0015 AC-10)", () => {
       "pt-BR",
       "Notificações",
       "Avisar quando algo precisar de atenção",
-      "No máximo 3 avisos por dia. O macOS também controla os avisos em Ajustes do Sistema › Notificações.",
+      "Até 3 por dia. O macOS também controla isso em Ajustes do Sistema › Notificações.",
       "Apps silenciados",
       "Voltar a avisar sobre Docker",
       "Voltar a avisar",
@@ -57,29 +56,31 @@ describe("NotificationsGroup (SPEC-0015 AC-10)", () => {
       "en",
       "Notifications",
       "Notify me when something needs attention",
-      "At most 3 a day. macOS also controls them in System Settings › Notifications.",
+      "Up to 3 a day. macOS also controls this in System Settings › Notifications.",
       "Muted apps",
       "Notify again about Docker",
       "Notify again",
     ],
-  ] as const)("%s: the fourth fieldset with its texts", (locale, legend, label, hint, muted, aria, button) => {
+  ] as const)("%s: the page with its switch row and the muted apps group", (locale, legend, label, hint, muted, aria, button) => {
     seed(MUTED, 0, locale);
     show(locale);
     const g = group();
-    expect(g.querySelector("legend")?.textContent).toBe(legend);
-    const box = within(g).getByRole("checkbox", { name: label });
+    expect(within(g).getByRole("heading", { level: 1 })).toHaveTextContent(legend);
+    expect(within(g).getByRole("region", { name: muted })).toBeInTheDocument();
+    const box = within(g).getByRole("switch", { name: label });
     expect(box).toBeChecked();
     expect(box).toHaveAccessibleDescription(hint);
     expect(within(g).getByRole("list", { name: muted })).toBeInTheDocument();
     const unmute = within(g).getByRole("button", { name: aria });
     expect(unmute).toHaveTextContent(button);
     expect(within(g).getAllByRole("listitem").map((li) => li.firstChild?.textContent)).toEqual(["Docker", "yes"]);
+    for (const li of within(g).getAllByRole("listitem")) expect(li).toHaveClass("bb-row");
   });
 
   it("toggling sends only notificationsEnabled", async () => {
     seed();
     show();
-    const box = within(group()).getByRole("checkbox");
+    const box = within(group()).getByRole("switch");
     vi.mocked(invoke).mockImplementation(async (cmd) =>
       cmd === "set_settings" ? ({ settings: { ...MUTED, notificationsEnabled: false }, locale: "pt-BR", revision: 1 } satisfies SettingsView) : undefined,
     );
@@ -112,7 +113,7 @@ describe("NotificationsGroup (SPEC-0015 AC-10)", () => {
     seed(MUTED, -1);
     show();
     const g = group();
-    expect(within(g).getByRole("checkbox")).toBeDisabled();
+    expect(within(g).getByRole("switch")).toBeDisabled();
     for (const b of within(g).getAllByRole("button")) expect(b).toBeDisabled();
   });
 
@@ -134,7 +135,7 @@ describe("NotificationsGroup (SPEC-0015 AC-10)", () => {
   it("the list stays usable when notifications are off", () => {
     seed({ ...MUTED, notificationsEnabled: false });
     show();
-    expect(within(group()).getByRole("checkbox")).not.toBeChecked();
+    expect(within(group()).getByRole("switch")).not.toBeChecked();
     expect(screen.getByRole("button", { name: "Voltar a avisar sobre Docker" })).toBeEnabled();
   });
 });
