@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Status | In progress (owner step pending) |
+| Status | In progress (pre-publish owner steps pending: AC-3, AC-10 (O-2), AC-17 (O-3a); after publishing, not blocking O-7: AC-11, AC-12 (O-4), AC-13 (O-9), AC-15 owner part (O-8, optional)) |
 | Milestone | M6 |
 | Requirements | NFR-9 (checksums, the documented one-time Gatekeeper step, the release checklist), NFR-6 (pt-BR and English), NFR-5 (screenshot alt text); roadmap M6 exit criterion 1; answers Q4's research question (the ship decision stays with the owner, O-8) |
 | Related ADRs | [ADR-0011](../architecture/decisions/0011-free-distribution-self-signed.md), [ADR-0005](../architecture/decisions/0005-no-telemetry.md), [ADR-0002](../architecture/decisions/0002-distribution-outside-app-store.md) |
@@ -568,13 +568,13 @@ manual zip + `xattr` path following `README.md`; the one-liner follows
       / hidden while it does not exist.
 - [ ] AC-10: All README images exist, are referenced, ≤ 400 KB, show no personal
       data (owner check).
-- [ ] AC-11: On the clean environment, the manual path (zip with `curl -fLO`,
+- [ ] AC-11 (**after publishing**, does not block O-7): On the clean environment, the manual path (zip with `curl -fLO`,
       checksum, `codesign --verify … -R=` printing `signature OK`, `xattr -dr`
       before the first open, §3.11) works by
       following only the README (owner, O-4). Was: the DMG path.
-- [ ] AC-12: On the clean environment, the one-liner installs, prints "checksum
+- [ ] AC-12 (**after publishing**, does not block O-7): On the clean environment, the one-liner installs, prints "checksum
       OK", and Breathbar opens with no Gatekeeper prompt (owner, O-4).
-- [ ] AC-13: Following Uninstall leaves no Breathbar file in the listed places
+- [ ] AC-13 (**after publishing**, does not block O-7): Following Uninstall leaves no Breathbar file in the listed places
       and no Login Items entry (owner, O-9); the list matches what a real
       install created.
 - [x] AC-14: `packaging/release-notes-install.md` exists, every README anchor it
@@ -671,10 +671,10 @@ nothing written to `/Applications`, no quarantine removed from a real app.
 | AC-8 | **Pass** | Test sources the script with an `https://` base URL and all three hooks set: URL, `CERT_SHA1`, process name, `--proto` unchanged |
 | AC-9 | **Pass** | First in the `UNSET` state (no certificate: both READMEs kept the SHA-1 line in a comment; `--release` failed as designed). 2026-12-20, after SPEC-0024's owner step: `CERT_SHA1=837aebe81bc46485be5924fcbf434da4593345fa` = `shasum -a 1 packaging/macos/breathbar-codesign.cer`, both READMEs print it; `check-install-script.sh` and `--release` pass |
 | AC-10 | Owner (O-2) | `check-readme.sh` size/reference checks ready; no images yet |
-| AC-11, AC-12 | Owner (O-4) | 2026-12-20, on `v0.1.0-rc.1` (draft, owner's Mac, macOS 27.0.1): the browser DMG and browser zip paths **fail** as §3.3 wrote them (trashed, no Open Anyway; §3.11 evidence 1–3), hence §3.11. The installer path (AC-12's core) passed from a `file://` copy: "checksum OK", "signature OK", installed, launched with no prompt, onboarding shown (§3.11 evidence 4). O-4 on v1.0.0 still pending |
-| AC-13 | Owner (O-9); list partly confirmed | This Mac's debug/dev builds created exactly `~/Library/{Application Support,Caches,Logs,WebKit}/io.github.guilhermeeng99.breathbar` (listed only, nothing removed); no `Preferences` plist. LaunchAgent path from SPEC-0016 §3.6 |
+| AC-11, AC-12 | After publishing (do not block O-7); owner (O-4) | 2026-12-20, on `v0.1.0-rc.1` (draft, owner's Mac, macOS 27.0.1): the browser DMG and browser zip paths **fail** as §3.3 wrote them (trashed, no Open Anyway; §3.11 evidence 1–3), hence §3.11. The installer path (AC-12's core) passed from a `file://` copy: "checksum OK", "signature OK", installed, launched with no prompt, onboarding shown (§3.11 evidence 4). O-4 on v1.0.0 still pending |
+| AC-13 | After publishing (do not block O-7); owner (O-9); list partly confirmed | This Mac's debug/dev builds created exactly `~/Library/{Application Support,Caches,Logs,WebKit}/io.github.guilhermeeng99.breathbar` (listed only, nothing removed); no `Preferences` plist. LaunchAgent path from SPEC-0016 §3.6 |
 | AC-14 | **Pass** | Fragment exists, < 40 lines, no placeholders, anchors checked. After rebasing on SPEC-0021 (#33): `scripts/release/dry-run-local.sh` on this Mac printed `NOTE  install part: packaging/release-notes-install.md` and `all release checks passed (dry run)`; every line of the fragment appears in the generated `release-notes.md` (`diff` shows no fragment line missing) |
-| AC-15 | **Agent part pass**; owner `brew audit` (O-8) | `render-cask.sh 1.0.0` on a fake `SHA256SUMS.txt` in the scratch folder: `ruby -c` Syntax OK, `brew style` no offenses (after two fixes: no "Mac" in `desc`, `depends_on macos: :sonoma`), no `postflight`; rejects an rc version and a missing DMG line. No tap created |
+| AC-15 | **Agent part pass**; owner `brew audit` (O-8, after publishing, optional; does not block O-7) | `render-cask.sh 1.0.0` on a fake `SHA256SUMS.txt` in the scratch folder: `ruby -c` Syntax OK, `brew style` no offenses (after two fixes: no "Mac" in `desc`, `depends_on macos: :sonoma`), no `postflight`; rejects an rc version and a missing DMG line. No tap created |
 | AC-16 | **Pass** | Roadmap Q4 row records the answer and stays open; `docs/process/releasing.md` "Install guide (SPEC-0023)" section; owner checklist "M6 — first public release"; SPEC-0021 §9 row |
 | AC-17 | Owner (O-3a) | The `file://` path and `--version 1.0.0-rc.1` are covered by the test with a throwaway certificate. 2026-12-20: the same run on the `v0.1.0-rc.1` draft's CI-built zip and `SHA256SUMS.txt` with the real `CERT_SHA1` passed on the owner's Mac (§3.11 evidence 4); the `1.0.0-rc.1` run in a clean O-1 is still pending |
 | AC-18 | **Pass** | Tests: upgrade 0.9.0 → 1.0.0, stale `.installing`, an interrupted swap (only `.old` left) recovered, and a forced failure of the final `mv` (a shell function override) restores 0.9.0 with nothing left over |
@@ -788,3 +788,4 @@ passed); `check-install-script.sh`, `check-readme.sh`, `test-install.sh`
 | 2026-12-20 | Amendment §3.11: terminal installer leads (macOS 27 Gatekeeper) | Owner's test of `v0.1.0-rc.1`: browser-downloaded DMG and zip are moved to the Trash with no Open Anyway on macOS 27; the installer works. One-liner first, manual zip + `xattr` path, never disable Gatekeeper; new `manual-install` anchor; Gatekeeper shots dropped; AC-1, AC-3, AC-11 and O-2/O-4 amended; DMG kept as an asset (follow-up in §8) |
 | 2026-12-20 | Review fixes to §3.11 | The manual signature step and Verify use `codesign --verify --strict --deep -R='<DR>' … && echo 'signature OK'` (a real check, like `install.sh`), not `codesign -d -r-`, which only prints the stored requirement; `check-readme.sh` requires it. Manual download is `curl -fLO` first (Safari's default unzips and deletes the zip); owner AC-15/O-5 turn off Safari's "Open safe files after downloading" or use Chrome; O-4 confirms the Safari behaviour | Verified review findings |
 | 2026-12-20 | O-7 follow-up: AC-5 ticked from CI on `main` (run 50695919052, Rust job, `23 passed, 0 failed` on macos-26) | Requirements sweep v1.0, agent checks still open |
+| 2026-12-21 | AC-11, AC-12 (O-4), AC-13 (O-9) and AC-15's owner part (O-8) marked "after publishing" in §4 and §7 (no tick); status lists the pre-publish steps (AC-3, AC-10, AC-17) apart from them | Owner approved the O-7 rule: O-7 needs every P0/P1 to map to a spec whose pre-publish ACs pass; post-publish ACs are tracked under O-4/O-9/O-5b ([requirements sweep](../process/requirements-sweep-v1.0.md)) |

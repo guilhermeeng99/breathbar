@@ -1,10 +1,16 @@
 # Requirements sweep for v1.0 (O-7)
 
 Owner checklist item **O-7** ([owner checklist](../owner-checklist.md#m6--first-public-release)),
-roadmap **M6 exit criterion 4**: every P0 and P1 row of
-[requirements.md](../product/requirements.md) maps to a Done spec. The agent
-prepared this table on 2026-12-20 from `main` at `6a6995c`; **the owner signs
-it off** (the O-7 box stays open until then).
+roadmap **M6 exit criterion 4**. The agent prepared this table on 2026-12-20
+from `main` at `6a6995c` and updated it on 2026-12-21 (`main` at `5052245` plus
+the O-7 agent follow-up and the owner's decisions below). **The owner signs it
+off** (the O-7 box stays open until then).
+
+**O-7 sign-off rule (owner decision, 2026-12-21):** every P0/P1 row of
+[requirements.md](../product/requirements.md) maps to a spec whose
+**pre-publish** ACs pass. ACs that can only pass after v1.0.0 is published are
+marked **After publishing (do not block O-7)** (⏭ in the tables) and are
+tracked under O-4, O-9 and O-5b (and the optional O-8), not by this sweep.
 
 How it was made:
 - Every P0/P1 row of `requirements.md` was matched to the specs whose header
@@ -16,42 +22,51 @@ How it was made:
   header but has no AC dedicated to it.
 - Each spec's status is copied from its header table as it stands today.
 - Each AC listed was read in the spec's §4 (checkbox) and §7 (verification
-  record): ✓ = ticked and recorded as passed, ☐ = open.
+  record): ✓ = ticked and recorded as passed, ☐ = open, ⏭ = open and
+  **after publishing** (does not block O-7).
 - NFR rows have no priority column in `requirements.md`; they are all treated
   as required for v1.0 ("P0/P1 together are the first usable version").
 
 Verdicts:
 - **Covered**: every spec that implements the requirement is Done.
 - **Covered — owner checks pending**: the requirement is implemented and its
-  automated or agent ACs pass; a spec is still "In progress" because of owner
-  checks (listed). A † marks rows where an *agent* check is also still open
-  (see [Agent checks still open](#agent-checks-still-open-not-in-the-owner-checklist)).
+  automated or agent ACs pass; a spec is still "In progress" because of
+  pre-publish owner checks (listed). A † marks rows where an *agent* check is
+  also still open (see [Agent checks still open](#agent-checks-still-open-not-in-the-owner-checklist)).
+- **Covered — after publishing only**: every pre-publish AC of the
+  implementing specs passes; the only open ACs are ⏭ (O-3/O-4/O-9/O-5b). This
+  verdict satisfies O-7.
 - **Gap**: no spec, or the spec does not cover the requirement.
 
 ## Summary
 
 | Verdict | P0/P1 rows |
 | --- | --- |
-| Covered | 2 (FR-43, NFR-8) |
-| Covered — owner checks pending | 43 (8 of them also have an open agent check, †) |
+| Covered | 1 (FR-43) |
+| Covered — owner checks pending | 43 (4 of them also have an open agent check, †) |
+| Covered — after publishing only | 1 (FR-65) |
 | Gap | **0** |
 | Total | 45 (34 FR rows, FR-3 split into its P0 and P1 parts; 11 NFR) |
 
+Changes since 2026-12-20: NFR-8 moved from Covered to "owner checks pending"
+(SPEC-0001 was reopened: AC-6/AC-7 were never ticked); FR-65 moved to
+"after publishing only" (SPEC-0022 AC-12, AC-13, AC-15 and SPEC-0021 AC-12
+pass; what is left is SPEC-0021 AC-13 and SPEC-0022 AC-16, both ⏭); † rows
+went from 8 to 4 (the O-7 agent follow-up closed or handed to the owner every
+agent check but the three in the table below).
+
 **No P0/P1 requirement lacks an implementing spec.** What stands between
-today and "every P0/P1 maps to a Done spec" is verification, not
-implementation: 20 of 24 specs are "In progress", every one of them only
-because of owner checks (plus a few agent re-checks, below). Done today:
-SPEC-0001, SPEC-0003, SPEC-0008, SPEC-0024.
+today and O-7 is verification, not implementation: 22 of 24 specs are "In
+progress". Two of them (SPEC-0021, SPEC-0022) are open only for ⏭ ACs; the
+others for pre-publish owner checks (plus three agent re-checks, below).
+Done today: SPEC-0008, SPEC-0024.
 
-Two things need an owner decision before O-7 can be signed (details in
-[Gaps — decision needed](#gaps--decision-needed)):
-1. Some ACs can only pass **after** v1.0.0 is published (O-4, O-9, SPEC-0021
-   AC-13, SPEC-0022 AC-16), but O-7 is a **before-publishing** gate. So
-   SPEC-0021, SPEC-0022 and SPEC-0023 cannot be Done when O-7 is signed.
-2. SPEC-0021 AC-12 ("installs with Open Anyway") cannot pass as written on
-   macOS 27 (SPEC-0023 §3.11).
+The four "decision needed" items of 2026-12-20 are settled (see
+[Decisions taken](#decisions-taken-2026-12-21)): post-publish ACs no longer
+block O-7, SPEC-0021 AC-12 was reworded to the terminal-installer path and
+passes, the agent checks were run, and the status headers were fixed.
 
-### Owner checks that block "every P0/P1 maps to a Done spec"
+### Owner checks that block O-7 (pre-publish)
 
 Merged across specs (one session can tick several boxes) and grouped by
 what you do. Exact steps: [owner checklist](../owner-checklist.md), section
@@ -72,16 +87,22 @@ of each spec.
 4. **Panel and window behaviour**: SPEC-0002 AC-6 (Finder, Spotlight), AC-8
    (second desktop), AC-11 (hidden icon), AC-9 (external display, may be
    recorded as not verified) · SPEC-0004 AC-6 (cadence after closing) ·
-   SPEC-0011 AC-11 (truncated-name tooltip) · SPEC-0013 AC-12…AC-22, AC-25
-   (M3 release-bundle checkpoint) · SPEC-0016 AC-12…AC-19, AC-21 · SPEC-0017
-   AC-12 (notch, wording) · SPEC-0020 AC-14 (keyboard).
+   SPEC-0009 AC-20 (two-finger scroll in a capped panel; the agent half
+   passed) · SPEC-0011 AC-11 (truncated-name tooltip) · SPEC-0012 AC-15
+   (icon-click path, footer "Ajustes de Armazenamento"), AC-16 (keyboard and
+   Esc on the bundle; passes in the dev preview) · SPEC-0013 AC-12…AC-22,
+   AC-25 (M3 release-bundle checkpoint) · SPEC-0016 AC-12…AC-19, AC-21 ·
+   SPEC-0017 AC-12 (notch, wording) · SPEC-0020 AC-14 (keyboard).
 5. **Accuracy, NFR-3** (Activity Monitor and Finder side by side): SPEC-0004
    AC-5 · SPEC-0005 AC-8 · SPEC-0006 AC-14, AC-15, AC-16 · SPEC-0011 AC-15 ·
    SPEC-0018 AC-14 (with Full Disk Access) · SPEC-0020 AC-13a, AC-13b.
 6. **System events**: SPEC-0004 AC-8 (App Nap column), AC-9 (sleep/wake),
    AC-10 (Low Power Mode).
-7. **Health engine**: SPEC-0007 AC-24 (real workload) **or** accept the D13
-   disk-low substitution; AC-23 is optional (run or skip with a reason).
+7. **Health engine and long-run memory (release bundle)**: SPEC-0007 AC-24
+   (real workload) **or** accept the D13 disk-low substitution; AC-23 is
+   optional (run or skip with a reason) · SPEC-0005 AC-13 (30 min at the
+   forced 5 s cadence on the release app) **or** accept the agent's debug-bundle
+   run (24 → 25 MiB, growth 1 MiB < 5 MB) and amend the AC.
 8. **Quit**: SPEC-0014 AC-11…AC-17 (AC-14 needs the signed bundle).
 9. **Notifications** (posts real banners): SPEC-0015 AC-13…AC-18, AC-20a
    (optional) / AC-20b.
@@ -90,14 +111,20 @@ of each spec.
 11. **Privacy and storage on a signed build**: SPEC-0018 AC-13 = SPEC-0019
     AC-13 (one run) · SPEC-0019 AC-14, AC-15, AC-17, AC-20 · SPEC-0020
     AC-12a, AC-12b.
-12. **Updater**: SPEC-0022 AC-12, AC-13 (`updater-e2e.sh`), AC-15 (= O-5;
-    it also answers SPEC-0019 AC-16 = O-6, Full Disk Access survives an
-    update).
+12. **Updater**: done. SPEC-0022 AC-12, AC-13 (`updater-e2e.sh`) and AC-15
+    (= O-5, which also answered SPEC-0019 AC-16 = O-6) pass.
 13. **Release sequence** (SPEC-0023 §3.9): before publishing O-1, O-3a
-    (SPEC-0023 AC-17), O-2 (SPEC-0023 AC-3, AC-10; SPEC-0021 AC-12, see
-    decision 2), O-5, O-6, O-7 (this sweep); then O-3 (SPEC-0021 AC-13);
-    after publishing O-4 (SPEC-0023 AC-11, AC-12), O-9 (AC-13), O-8
-    (AC-15, optional), O-5b (SPEC-0022 AC-16, after v1.0.1).
+    (SPEC-0023 AC-17), O-2 (SPEC-0023 AC-3, AC-10), O-5 ✓, O-6 ✓, O-7 (this
+    sweep); SPEC-0021 AC-12 ✓ (terminal installer on the `v0.1.0-rc.1`
+    draft, 2026-12-20).
+14. **GitHub web UI**: SPEC-0003 AC-10, Insights › Dependency graph ›
+    Dependabot lists bun, cargo and github_actions (the API needs a scope the
+    agent does not have).
+
+**After publishing (do not block O-7)**, tracked under the release sequence:
+O-3 publishes v1.0.0 (SPEC-0021 AC-13 ⏭); O-4 (SPEC-0023 AC-11, AC-12 ⏭);
+O-9 (SPEC-0023 AC-13 ⏭); O-8 (SPEC-0023 AC-15 owner part ⏭, optional); O-5b
+(SPEC-0022 AC-16 ⏭, after v1.0.1).
 
 Decisions folded into those ACs (answer while doing them): Q2 placeholder
 glyphs and Q6 native tooltip and D6 memory units (SPEC-0006); keep both
@@ -106,41 +133,48 @@ obsolete since SPEC-0017 enabled them (SPEC-0013 AC-24); copy tone and
 primary vs secondary quit (SPEC-0014 AC-19); colour per dimension and the
 mode C label (SPEC-0017 §6); Settings height on laptops (SPEC-0016 AC-19);
 reveal window cap 3 or 1 (SPEC-0020); onboarding mention of the update check
-(SPEC-0022, non-blocking).
+(SPEC-0022, non-blocking); SPEC-0005 AC-13 release run or amend (item 7).
 
 ### Agent checks still open (not in the owner checklist)
 
 Verification only; no code is missing. They keep a spec "In progress" next
-to the owner checks, so they are listed here to be closed (or moved to the
-owner checklist) before the specs can be marked Done:
+to the owner checks:
 
 | Spec | AC | What is missing | Affects |
 | --- | --- | --- | --- |
-| SPEC-0005 | AC-13 | Long-run memory at the forced 5 s cadence (the run was cut by idle sleep; the 30 s run passed) | NFR-1 |
-| SPEC-0009 | AC-20, AC-21 | On-screen 80 % cap, scroll and "opens at top" with real content; deferred to "repeat with SPEC-0011", never repeated | FR-19 |
-| SPEC-0011 | AC-13 | Default dimension = CPU on a CPU-first reason; "re-run after SPEC-0010 is merged", never re-run | FR-14 |
-| SPEC-0011 | AC-18 | Section at Muito grande; "needs SPEC-0013", never run | FR-14, FR-62 |
-| SPEC-0011 | AC-19 | 5-minute closed-panel log and CPU/footprint numbers | NFR-1 |
-| SPEC-0012 | AC-15, AC-16 | Icon-click path, the footer "Ajustes de Armazenamento" click, keyboard order on the bundle (only the dev preview) | FR-16, FR-18 |
-| SPEC-0003 | AC-10 | Dependabot's first PRs pass CI (the spec is already Done) | NFR-7 |
-| SPEC-0023 | AC-5 | Box not ticked, but CI on `main` runs `scripts/test-install.sh` in the Rust job and is green (run 50691533946, #46): tick it | NFR-9 |
+| SPEC-0011 | AC-13 | On-screen open with CpuBusy first (Processador), then reopen idle (Memória). Rust side and frontend logic pass (2026-12-20 follow-up: `verdict Ok → Strained (top=CpuBusy)` under `yes` × 10). Needs a session with no other Breathbar running (or the owner), with `BREATHBAR_FAKE_DISK=494:200:200`: this Mac's real disk is at DiskFull, which outranks CpuBusy, so without it Memória is the correct default | FR-14 |
+| SPEC-0011 | AC-15 (agent part) | Top 3 memory rows: each expanded process within ± 10 % of `top -l 1 -pid <pid> -stats pid,mem` in the same 2 s window; never run (the owner part is in item 5) | FR-15, NFR-3 |
+| SPEC-0003 | AC-10 (agent part) | Dependabot's first PR passes the three CI checks (`gh pr checks`). None opened yet: six update runs on 2026-12-20 succeeded with no PR; weekly schedule with a 7–8 day cooldown. The Insights page half is owner item 14 | NFR-7 |
 
-## Spec status (headers, 2026-12-20)
+Closed by the O-7 agent follow-up (2026-12-20/21, no code changes):
+- SPEC-0023 AC-5 ✓ (CI on `main`, run 50695919052, `23 passed, 0 failed`).
+- SPEC-0011 AC-18 ✓ (xlarge, contrast ≥ 7.5:1) and AC-19 ✓ (two clean 5-minute
+  closed-panel windows; 0.168 % → 0.178 % CPU, 23 → 24 MB).
+- SPEC-0009 AC-21 ✓; AC-20 agent half passes (80 % cap, Page Down scroll),
+  trackpad half → owner (item 4).
+- SPEC-0005 AC-13 passes on a debug bundle → owner release run or amendment
+  (item 7).
+- SPEC-0012 AC-15, AC-16 pass in the dev preview → bundle clicks and keys are
+  owner steps (item 4).
+- SPEC-0001 AC-6/AC-7: CSP baked into the debug build and `withGlobalTauri:
+  false` checked by `strings`; the Web Inspector part is owner item 1.
+
+## Spec status (headers, 2026-12-21)
 
 | Spec | Milestone | Status in its header |
 | --- | --- | --- |
-| [SPEC-0001][s01] | M0 | Done (but AC-6, AC-7 are open; carried by the SPEC-0002 Web Inspector owner item) |
+| [SPEC-0001][s01] | M0 | In progress (owner checks pending: AC-6, AC-7, Web Inspector, with SPEC-0002 AC-19; reopened, was Done) |
 | [SPEC-0002][s02] | M0 | In progress (implemented; owner checks pending, see §7) |
-| [SPEC-0003][s03] | M0 | Done (AC-10 open, see above) |
+| [SPEC-0003][s03] | M0 | In progress (AC-10: owner Insights page; agent re-check of Dependabot's first PR; reopened, was Done) |
 | [SPEC-0004][s04] | M1 | In progress (owner checks pending) |
-| [SPEC-0005][s05] | M1 | In progress (owner checks pending) |
+| [SPEC-0005][s05] | M1 | In progress (owner checks pending: AC-8; AC-13's release-build run) |
 | [SPEC-0006][s06] | M1 | In progress (owner checks pending) |
 | [SPEC-0007][s07] | M2 | In progress (owner checks pending: AC-24, D13 acceptance) |
 | [SPEC-0008][s08] | M2 | Done |
-| [SPEC-0009][s09] | M3 | In progress (owner checks pending: AC-25, AC-26, AC-27) |
+| [SPEC-0009][s09] | M3 | In progress (owner checks pending: AC-20 trackpad half, AC-25, AC-26, AC-27) |
 | [SPEC-0010][s10] | M3 | In progress (owner checks pending) |
-| [SPEC-0011][s11] | M3 | In progress (owner checks pending) |
-| [SPEC-0012][s12] | M3 | In progress (owner checks pending) |
+| [SPEC-0011][s11] | M3 | In progress (owner: AC-11 hover, AC-15 owner part, AC-20, AC-21; agent: AC-13, AC-15 agent part) |
+| [SPEC-0012][s12] | M3 | In progress (owner checks pending: AC-12, AC-15, AC-16, AC-19, AC-20) |
 | [SPEC-0013][s13] | M3 | In progress (owner checks pending) |
 | [SPEC-0014][s14] | M4 | In progress (owner checks pending) |
 | [SPEC-0015][s15] | M4 | In progress (owner checks pending) |
@@ -149,9 +183,9 @@ owner checklist) before the specs can be marked Done:
 | [SPEC-0018][s18] | M5 | In progress (owner checks pending) |
 | [SPEC-0019][s19] | M5 | In progress (owner checks pending) |
 | [SPEC-0020][s20] | M5 | In progress (owner checks pending) |
-| [SPEC-0021][s21] | M6 | In progress (AC-10 and AC-11 done; v1.0.0 pending) |
-| [SPEC-0022][s22] | M6 | In progress (owner checks pending; key committed and pinned) |
-| [SPEC-0023][s23] | M6 | In progress (owner step pending) |
+| [SPEC-0021][s21] | M6 | In progress (every pre-publish AC passes; only AC-13 ⏭) |
+| [SPEC-0022][s22] | M6 | In progress (every pre-publish AC passes; only AC-16 ⏭) |
+| [SPEC-0023][s23] | M6 | In progress (pre-publish: AC-3, AC-10, AC-17; ⏭ AC-11, AC-12, AC-13, AC-15 owner part) |
 | [SPEC-0024][s24] | M4 | Done (2026-12-20) |
 
 ## P0 and P1 requirements
@@ -175,12 +209,12 @@ owner checklist) before the specs can be marked Done:
 | FR-11 | Panel opens over full-screen apps and on every Space | P0 | [0002][s02] (In progress) | AC-7 ✓; AC-8 ☐ | Covered — owner checks pending | 0002 AC-8 (second desktop) |
 | FR-12 | Verdict card: word, sentence, "since N min" | P0 | [0010][s10] (In progress); supports: [0012][s12], [0020][s20] | AC-1…AC-10, AC-16 ✓; AC-17 ☐ | Covered — owner checks pending | 0010 AC-17, AC-18 |
 | FR-13 | Why: up to 3 ranked reasons, "temporary" tag, "Nothing heavy" when OK | P0 | [0010][s10], [0007][s07] (In progress) | 0010 AC-7, AC-13 ✓, AC-17 ☐; 0007 AC-13…AC-15 ✓ | Covered — owner checks pending | 0010 AC-17; 0007 AC-24/D13 |
-| FR-14 | Top apps with Memory/CPU switch, top 5 + "Other apps" + "macOS (system)" | P0 | [0011][s11] (In progress); data: [0005][s05] | AC-1…AC-9, AC-12, AC-16, AC-17 ✓; AC-11, AC-13, AC-18 ☐ | Covered — owner checks pending † | 0011 AC-11 (tooltip), AC-20, AC-21; agent AC-13, AC-18 |
-| FR-15 | Expanding an app shows its processes | P1 | [0011][s11] (In progress); data: [0005][s05] | AC-1, AC-3, AC-14 ✓; AC-15 ☐ | Covered — owner checks pending | 0011 AC-15 (accuracy) |
-| FR-16 | Storage: stacked bar, "X GB free of Y GB", forecast line | P0 | [0012][s12] (In progress); supports: [0008][s08] (Done), [0010][s10] | AC-1…AC-7, AC-14, AC-17 ✓; AC-12, AC-16 ☐ | Covered — owner checks pending † | 0012 AC-12 (light), AC-19, AC-20; agent AC-16 |
+| FR-14 | Top apps with Memory/CPU switch, top 5 + "Other apps" + "macOS (system)" | P0 | [0011][s11] (In progress); data: [0005][s05] | AC-1…AC-9, AC-12, AC-16, AC-17, AC-18 ✓; AC-11, AC-13 ☐ | Covered — owner checks pending † | 0011 AC-11 (tooltip), AC-20, AC-21; agent AC-13 |
+| FR-15 | Expanding an app shows its processes | P1 | [0011][s11] (In progress); data: [0005][s05] | AC-1, AC-3, AC-14 ✓; AC-15 ☐ | Covered — owner checks pending † | 0011 AC-15 (accuracy: owner part; agent part never run) |
+| FR-16 | Storage: stacked bar, "X GB free of Y GB", forecast line | P0 | [0012][s12] (In progress); supports: [0008][s08] (Done), [0010][s10] | AC-1…AC-7, AC-14, AC-17 ✓; AC-12, AC-16 ☐ | Covered — owner checks pending | 0012 AC-12 (light), AC-16 (keyboard on the bundle; dev preview passes), AC-19, AC-20 |
 | FR-17 | Storage lists top space consumers by category | P1 | [0020][s20] (In progress); data: [0018][s18]; supports: [0019][s19] | 0020 AC-1, AC-5…AC-7, AC-11 ✓; AC-12a, AC-13a, AC-15 ☐ | Covered — owner checks pending | 0020 AC-12a, AC-13a/b, AC-15 |
-| FR-18 | Footer: Activity Monitor, Storage settings, settings, quit | P0 | [0009][s09], [0012][s12], [0013][s13] (In progress) | 0009 AC-7 ✓; 0012 AC-7, AC-8 ✓, AC-15 ☐; 0013 AC-9 ✓; 0002 AC-12 ✓ | Covered — owner checks pending † | agent 0012 AC-15 (two clicks not run); 0013 owner set |
-| FR-19 | Height adapts up to 80 % of the screen, then scrolls | P0 | [0009][s09] (In progress) | AC-8, AC-9 ✓; AC-20, AC-21 ☐ | Covered — owner checks pending † | agent 0009 AC-20, AC-21 |
+| FR-18 | Footer: Activity Monitor, Storage settings, settings, quit | P0 | [0009][s09], [0012][s12], [0013][s13] (In progress) | 0009 AC-7 ✓; 0012 AC-7, AC-8 ✓, AC-15 ☐; 0013 AC-9 ✓; 0002 AC-12 ✓ | Covered — owner checks pending | 0012 AC-15 (icon-click path, footer storage link: owner); 0013 owner set |
+| FR-19 | Height adapts up to 80 % of the screen, then scrolls | P0 | [0009][s09] (In progress) | AC-8, AC-9, AC-21 ✓; AC-20 ☐ (agent half ✓) | Covered — owner checks pending | owner 0009 AC-20 (trackpad) |
 | FR-20 | Live refresh every 2 s while open | P0 | [0009][s09], [0010][s10], [0011][s11] (In progress); supports: [0012][s12], [0020][s20]; cadence [0004][s04] | 0009 AC-3, AC-6, AC-18 ✓; 0010 AC-11 ✓; 0011 —; 0004 AC-6 (open half ✓, closing half ☐) | Covered — owner checks pending | 0004 AC-6 (closing half) |
 
 ### Actions
@@ -214,63 +248,57 @@ owner checklist) before the specs can be marked Done:
 | --- | --- | --- | --- | --- | --- | --- |
 | FR-60 | Launch at login via `SMAppService`, off by default | P0 | [0016][s16] (In progress) | AC-1…AC-3, AC-7 ✓; AC-16, AC-20, AC-24…AC-26 ☐ | Covered — owner checks pending | 0016 AC-16, AC-20, AC-24, AC-25, AC-26 |
 | FR-61 | Language: system, pt-BR, English | P0 | [0009][s09], [0013][s13], [0016][s16] (In progress); supports: [0010][s10] | 0009 —; 0013 AC-1, AC-2, AC-7 ✓, AC-16 ☐; 0016 AC-15 ☐ | Covered — owner checks pending | 0013 AC-16, 0016 AC-15 |
-| FR-62 | Text size: Normal / Large / Extra large | P0 | [0009][s09], [0013][s13] (In progress); supports: [0010][s10], [0012][s12], [0020][s20] | 0009 AC-15 ✓; 0012 AC-17 ✓; 0013 AC-15 ☐ | Covered — owner checks pending † | 0013 AC-15, 0016 AC-19; agent 0011 AC-18 |
+| FR-62 | Text size: Normal / Large / Extra large | P0 | [0009][s09], [0013][s13] (In progress); supports: [0010][s10], [0012][s12], [0020][s20] | 0009 AC-15 ✓; 0011 AC-18 ✓; 0012 AC-17 ✓; 0013 AC-15 ☐ | Covered — owner checks pending | 0013 AC-15, 0016 AC-19 |
 | FR-63 | Theme follows the system (light/dark) | P0 | [0009][s09], [0013][s13] (In progress); supports: [0012][s12] | 0009 AC-14, AC-23 ✓, AC-27 ☐ | Covered — owner checks pending | 0009 AC-27, appearance session |
 | FR-64 | First-run onboarding explaining the three states | P1 | [0016][s16] (In progress) | AC-8, AC-11 ✓; AC-12…AC-14, AC-19, AC-23 ☐ | Covered — owner checks pending | 0016 AC-12…AC-19, AC-23 (shown and done on 2026-12-20, steps not followed exactly) |
-| FR-65 | Automatic updates: minisign, background download, "restart to update" | P1 | [0022][s22], [0021][s21] (In progress) | 0022 AC-1…AC-11, AC-14 ✓, AC-12, AC-13, AC-15, AC-16 ☐; 0021 AC-8, AC-10, AC-11 ✓ | Covered — owner checks pending | 0022 AC-12, AC-13, AC-15 (O-5); AC-16 after v1.0.1 (decision 1) |
+| FR-65 | Automatic updates: minisign, background download, "restart to update" | P1 | [0022][s22], [0021][s21] (In progress) | 0022 AC-1…AC-15 ✓, AC-16 ⏭; 0021 AC-8, AC-10, AC-11, AC-12 ✓, AC-13 ⏭ | **Covered — after publishing only** | none before publishing; ⏭ 0021 AC-13 (O-3), 0022 AC-16 (O-5b) |
 | FR-66 | Reopening the app opens the panel (notch fallback) | P0 | [0002][s02], [0013][s13], [0016][s16], [0017][s17] (In progress) | 0002 AC-6, AC-11 ☐ (reopen via `open` seen); 0013 AC-17 ☐; 0016 AC-17 ☐; 0017 AC-12 ☐ (notch fallback wording); 0010 AC-16 ✓ | Covered — owner checks pending | 0002 AC-6, AC-11; 0013 AC-17; 0016 AC-17 |
 
 ### Non-functional
 
 | ID | Requirement | Pri | Spec (status) | Proving ACs | Verdict | Open items |
 | --- | --- | --- | --- | --- | --- | --- |
-| NFR-1 | CPU < 1 %, memory < 150 MB with the panel closed | req. | [0004][s04], [0005][s05], [0007][s07], [0009][s09], [0011][s11], [0013][s13], [0014][s14], [0015][s15], [0016][s16], [0018][s18], [0022][s22] (In progress); supports: [0006][s06], [0017][s17] | 0004 AC-7 ✓ (0.007 %, 51.8 MB); 0006 AC-20 ✓ (0.117 %, 52.9 MB); 0009 AC-24 ✓; 0013 AC-21, 0016 AC-21, 0015 AC-18 ☐ | Covered — owner checks pending † | 0013 AC-21, 0016 AC-21, 0015 AC-18; agent 0005 AC-13, 0011 AC-19 |
+| NFR-1 | CPU < 1 %, memory < 150 MB with the panel closed | req. | [0004][s04], [0005][s05], [0007][s07], [0009][s09], [0011][s11], [0013][s13], [0014][s14], [0015][s15], [0016][s16], [0018][s18], [0022][s22] (In progress); supports: [0006][s06], [0017][s17] | 0004 AC-7 ✓ (0.007 %, 51.8 MB); 0006 AC-20 ✓ (0.117 %, 52.9 MB); 0009 AC-24 ✓; 0011 AC-19 ✓ (0.178 %, 24 MB); 0005 AC-13 ☐ (debug run ✓); 0013 AC-21, 0016 AC-21, 0015 AC-18 ☐ | Covered — owner checks pending | 0013 AC-21, 0016 AC-21, 0015 AC-18; 0005 AC-13 release run or amendment (item 7) |
 | NFR-2 | No App Nap defeat; utility QoS; WebView not kept awake | req. | [0002][s02], [0004][s04], [0005][s05], [0015][s15], [0018][s18], [0022][s22] (In progress); supports: [0006][s06] | 0004 AC-8 (drift and grep ✓; App Nap column ☐); 0002 AC-15 ✓ | Covered — owner checks pending | 0004 AC-8 (App Nap column) |
-| NFR-3 | Per-process footprint ± 10 % of Activity Monitor; "available" matches Finder | req. | [0004][s04], [0005][s05], [0011][s11], [0018][s18] (In progress); supports: [0006][s06], [0012][s12], [0020][s20] | 0004 AC-4 ✓, AC-5 ☐; 0005 AC-7 ✓, AC-8 ☐; 0012 AC-12 (agent part) ✓; 0018 AC-14 (agent part) ✓ | Covered — owner checks pending | accuracy session (item 5 above) |
-| NFR-4 | Private: no telemetry, no network except the updater; CSP denies other origins | req. | [0001][s01] (Done); [0009][s09], [0013][s13], [0015][s15], [0016][s16], [0018][s18], [0022][s22] (In progress); supports: [0008][s08] (Done), [0012][s12], [0019][s19], [0020][s20] | 0001 AC-8, AC-12 ✓, AC-6, AC-7 ☐ (partly: probe saw CSP blocks); 0022 AC-8, AC-9 ✓ | Covered — owner checks pending | 0001 AC-6/7 = 0002 AC-19 Web Inspector |
+| NFR-3 | Per-process footprint ± 10 % of Activity Monitor; "available" matches Finder | req. | [0004][s04], [0005][s05], [0011][s11], [0018][s18] (In progress); supports: [0006][s06], [0012][s12], [0020][s20] | 0004 AC-4 ✓, AC-5 ☐; 0005 AC-7 ✓, AC-8 ☐; 0011 AC-15 ☐; 0012 AC-12 (agent part) ✓; 0018 AC-14 (agent part) ✓ | Covered — owner checks pending † | accuracy session (item 5 above); agent 0011 AC-15 |
+| NFR-4 | Private: no telemetry, no network except the updater; CSP denies other origins | req. | [0001][s01], [0009][s09], [0013][s13], [0015][s15], [0016][s16], [0018][s18], [0022][s22] (In progress); supports: [0008][s08] (Done), [0012][s12], [0019][s19], [0020][s20] | 0001 AC-8, AC-12 ✓, AC-6, AC-7 ☐ (partly: probe saw CSP blocks; baked CSP and `withGlobalTauri: false` checked with `strings`); 0022 AC-8, AC-9 ✓ | Covered — owner checks pending | 0001 AC-6/7 = 0002 AC-19 Web Inspector |
 | NFR-5 | VoiceOver labels, keyboard, WCAG AA contrast, never colour alone | req. | [0002][s02], [0009][s09] (baseline), [0010][s10], [0011][s11], [0013][s13], [0014][s14], [0015][s15], [0016][s16], [0022][s22], [0023][s23] (In progress); supports: [0006][s06], [0012][s12], [0017][s17], [0020][s20] | 0009 AC-10…AC-14, AC-22 ✓; 0002 AC-14 ✓; 0010 AC-10 ✓ | Covered — owner checks pending | VoiceOver session (item 2), keyboard checks in 0013/0014/0016/0020 |
-| NFR-6 | Bilingual; one shared catalog for Rust and React; CI check | req. | [0001][s01], [0003][s03] (Done); [0006][s06], [0009][s09], [0010][s10], [0011][s11], [0013][s13], [0014][s14], [0015][s15], [0016][s16], [0022][s22], [0023][s23] (In progress); supports: [0012][s12], [0017][s17], [0020][s20] | 0003 AC-3, AC-12 ✓; 0006 AC-1, AC-7 ✓; parity test in every UI spec ✓ | Covered — owner checks pending | 0006 owner checks (none about i18n); English on-screen checks in 0013 AC-16, 0014 AC-16 |
-| NFR-7 | Unit tests for engine and formatting; CI runs fmt, clippy, test, tsc, vitest | req. | [0001][s01], [0003][s03] (Done); [0007][s07], [0015][s15] (In progress); supports: [0008][s08] (Done) | 0003 AC-1…AC-5 ✓; 0007 AC-1…AC-19 ✓; 0015 — | Covered — owner checks pending † | 0007 AC-24/D13 (not about tests); 0003 AC-10 |
-| NFR-8 | macOS 14+ on Apple Silicon | req. | [0001][s01] (**Done**) | AC-4 ✓ (`LSMinimumSystemVersion = 14.0`, `arm64`) | **Covered** | never run on macOS 14/15 (optional items in 0012, 0019) |
-| NFR-9 | Signed with the self-signed certificate, SHA-256, documented Gatekeeper step, no paid account | req. | [0024][s24] (Done); [0015][s15], [0016][s16], [0021][s21], [0022][s22], [0023][s23] (In progress); supports: [0019][s19] | 0024 all ✓; 0021 AC-1…AC-11 ✓, AC-12, AC-13 ☐; 0023 AC-1, AC-2, AC-4, AC-6…AC-9, AC-14, AC-16, AC-18 ✓; 0022 AC-15 ☐ | Covered — owner checks pending † | release sequence (item 13), decisions 1 and 2; tick 0023 AC-5; 0019 AC-16 (= O-6, Full Disk Access survives an update) |
-| NFR-10 | Source files under ~400 lines | req. | [0001][s01] (Done); [0013][s13], [0015][s15], [0016][s16], [0018][s18], [0022][s22] (In progress); supports: [0008][s08] (Done), [0012][s12], [0017][s17], [0019][s19], [0020][s20] | 0001 AC-12 ✓; a file-size AC in each implementing spec ✓ | Covered — owner checks pending | file-size ACs pass; every implementing spec but 0001 is In progress for other owner checks, and 0001 still has AC-6/AC-7 open (Web Inspector) |
+| NFR-6 | Bilingual; one shared catalog for Rust and React; CI check | req. | [0001][s01], [0003][s03], [0006][s06], [0009][s09], [0010][s10], [0011][s11], [0013][s13], [0014][s14], [0015][s15], [0016][s16], [0022][s22], [0023][s23] (In progress); supports: [0012][s12], [0017][s17], [0020][s20] | 0003 AC-3, AC-12 ✓; 0006 AC-1, AC-7 ✓; parity test in every UI spec ✓ | Covered — owner checks pending | 0006 owner checks (none about i18n); English on-screen checks in 0013 AC-16, 0014 AC-16 |
+| NFR-7 | Unit tests for engine and formatting; CI runs fmt, clippy, test, tsc, vitest | req. | [0001][s01], [0003][s03], [0007][s07], [0015][s15] (In progress); supports: [0008][s08] (Done) | 0003 AC-1…AC-5 ✓, AC-10 ☐; 0007 AC-1…AC-19 ✓; 0015 — | Covered — owner checks pending † | 0007 AC-24/D13 (not about tests); 0003 AC-10 (owner Insights page, item 14; agent: Dependabot's first PR green) |
+| NFR-8 | macOS 14+ on Apple Silicon | req. | [0001][s01] (In progress) | AC-4 ✓ (`LSMinimumSystemVersion = 14.0`, `arm64`) | Covered — owner checks pending | none of its own ACs; 0001 stays open for AC-6/AC-7 (Web Inspector, item 1); never run on macOS 14/15 (optional items in 0012, 0019) |
+| NFR-9 | Signed with the self-signed certificate, SHA-256, documented Gatekeeper step, no paid account | req. | [0024][s24] (Done); [0015][s15], [0016][s16], [0021][s21], [0022][s22], [0023][s23] (In progress); supports: [0019][s19] | 0024 all ✓; 0021 AC-1…AC-12 ✓, AC-13 ⏭; 0023 AC-1, AC-2, AC-4…AC-9, AC-14, AC-16, AC-18 ✓, AC-3, AC-10, AC-17 ☐, AC-11…AC-13 ⏭; 0022 AC-15 ✓; 0019 AC-16 ✓ | Covered — owner checks pending | release sequence before publishing (item 13: O-1, O-3a, O-2); ⏭ O-3, O-4, O-9 |
+| NFR-10 | Source files under ~400 lines | req. | [0001][s01], [0013][s13], [0015][s15], [0016][s16], [0018][s18], [0022][s22] (In progress); supports: [0008][s08] (Done), [0012][s12], [0017][s17], [0019][s19], [0020][s20] | 0001 AC-12 ✓; a file-size AC in each implementing spec ✓ | Covered — owner checks pending | file-size ACs pass; every implementing spec is In progress for other checks (0001 for AC-6/AC-7, Web Inspector; 0022 only for AC-16 ⏭) |
 | NFR-11 | Never destructive by default | req. | [0014][s14], [0018][s18] (In progress) | 0014 AC-1, AC-9 ✓ (deny-list tests); 0018 AC-15 ✓ (read-only); related, not in its header: 0020 AC-2, AC-3 ✓ | Covered — owner checks pending | 0014 AC-11 (confirmations on screen) |
 
-## Gaps — decision needed
+## Decisions taken (2026-12-21)
 
 No P0/P1 requirement is without a spec, and no spec leaves out part of a
-requirement it claims. These are the items that still stop O-7 from being
-ticked as worded:
+requirement it claims. The four items that stopped O-7 on 2026-12-20 were
+decided by the owner ("pode fazer" to all) and applied:
 
-1. **Post-publish ACs inside a pre-publish gate.** O-7 must pass before O-3
-   publishes v1.0.0, but SPEC-0021 AC-13 is met only by the v1.0.0 release,
-   SPEC-0023 AC-11/AC-12 (O-4) and AC-13 (O-9) run after publishing, and
-   SPEC-0022 AC-16 waits for v1.0.1. So FR-65 and NFR-9 cannot map to a
-   *Done* spec when O-7 is signed.
-   **Recommendation:** sign O-7 as "every P0/P1 maps to a spec that is Done,
-   or In progress only for the release-sequence steps after O-7 (O-3, O-4,
-   O-9, O-5b)", and mark SPEC-0021/0023 Done after O-4 and O-9. Reword
-   SPEC-0022 AC-16 as a follow-up confirmation that does not hold the spec
-   open (it is already "confirmation only, not an exit gate" in the
-   checklist).
-2. **SPEC-0021 AC-12 cannot pass as written.** It says the app "installs
-   with Open Anyway"; on macOS 27 a browser download is trashed and there is
-   no Open Anyway (SPEC-0023 §3.11, owner run of 2026-12-20). The checklist
-   already calls the wording "a follow-up for SPEC-0021".
-   **Recommendation:** the agent amends SPEC-0021 AC-12 (§9 change log) to the
-   path SPEC-0023 adopted (installer from the draft's assets, or the manual
-   zip with `xattr -dr` before the first open), and it is then checked in
-   O-3a. Owner approves the amendment.
-3. **Agent checks never closed** (table above). **Recommendation:** one
-   agent verification pass (no code changes) closes SPEC-0005 AC-13,
-   SPEC-0009 AC-20/21, SPEC-0011 AC-13/18/19 and SPEC-0012 AC-15/16 under
-   the usual rules (throwaway settings, no real-home scan, no prompts), or
-   moves the on-screen parts to the owner checklist; tick SPEC-0023 AC-5 from
-   the green CI run.
-4. **Status bookkeeping.** SPEC-0001 and SPEC-0003 say Done with open boxes
-   (AC-6/AC-7; AC-10), and SPEC-0012's "Created / Done" line names only
-   AC-19/AC-20 as pending. **Recommendation:** fix the headers in the same
-   docs PR as item 3; no requirement changes.
+1. **Post-publish ACs inside a pre-publish gate.** O-7 is signed when every
+   P0/P1 maps to a spec whose **pre-publish** ACs pass. ACs that can only
+   pass after v1.0.0 is published are marked ⏭ "After publishing (do not
+   block O-7)" in this sweep and in each spec's §4/§7 (no tick): SPEC-0021
+   AC-13 (O-3), SPEC-0023 AC-11, AC-12 (O-4), AC-13 (O-9), AC-15 owner part
+   (O-8, optional), SPEC-0022 AC-16 (O-5b). They are tracked under
+   O-4/O-9/O-5b; SPEC-0021, SPEC-0022 and SPEC-0023 become Done after them.
+2. **SPEC-0021 AC-12 reworded and passed.** It now reads: the draft's zip,
+   installed by `scripts/install.sh` from a `file://` copy
+   (`BREATHBAR_RELEASES_URL`), prints "checksum OK" and "signature OK",
+   installs, and the app launches with no Gatekeeper prompt. Done on the
+   owner's Mac on 2026-12-20 with `v0.1.0-rc.1` (SPEC-0023 §3.11 evidence 4,
+   PR #46, devlog 2026-12-20-gatekeeper-macos27); SPEC-0021 §7, §9.
+3. **Agent checks.** The O-7 agent follow-up ran them (see
+   [Agent checks still open](#agent-checks-still-open-not-in-the-owner-checklist)):
+   five closed or passed, the on-screen remainder of SPEC-0005 AC-13,
+   SPEC-0009 AC-20 and SPEC-0012 AC-15/AC-16 moved to the owner checklist;
+   three agent items stay open (SPEC-0011 AC-13, AC-15 agent part; SPEC-0003
+   AC-10 agent part).
+4. **Status bookkeeping.** SPEC-0001 and SPEC-0003 are back to "In progress"
+   (open boxes); SPEC-0012's Status and "Created / Done" lines list every
+   open AC; SPEC-0011's header lists AC-11's hover as an owner check (as the
+   checklist does); SPEC-0021 and SPEC-0022 headers say only ⏭ ACs are left.
 
 ## P2 and later (not required for v1.0)
 
@@ -284,8 +312,9 @@ None of these is implemented; SPEC-0020 states it is **not** FR-34.
 
 ## Owner sign-off
 
-- [ ] I reviewed this table and accept it as M6 exit criterion 4 (O-7),
-      with the decisions above: ____ (date, notes)
+- [ ] I reviewed this table and accept it as M6 exit criterion 4 (O-7):
+      every P0/P1 maps to a spec whose pre-publish ACs pass; post-publish ACs
+      (⏭) are tracked under O-4/O-9/O-5b: ____ (date, notes)
 
 [s01]: ../specs/SPEC-0001-project-scaffold.md
 [s02]: ../specs/SPEC-0002-menu-bar-and-panel.md

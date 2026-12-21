@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Status | In progress (owner checks pending; key committed and pinned 2026-12-20) |
+| Status | In progress (every pre-publish AC passes, AC-15 included (M6 exits 2 and 3); only AC-16 is open, after v1.0.1 is public, so it does not block O-7; tracked as O-5b) |
 | Milestone | M6 |
 | Requirements | FR-65, NFR-9 (the update part: same identity and no Gatekeeper step after the first install), NFR-4 (CSP unchanged), NFR-1, NFR-2 (no extra wake-ups worth measuring), NFR-5, NFR-6, NFR-10 |
 | Related ADRs | [ADR-0005](../architecture/decisions/0005-no-telemetry.md), [ADR-0011](../architecture/decisions/0011-free-distribution-self-signed.md), [ADR-0002](../architecture/decisions/0002-distribution-outside-app-store.md), [ADR-0003](../architecture/decisions/0003-rust-owns-sampling.md) |
@@ -652,7 +652,7 @@ done; none of them blocks merging the implementation):
       relaunch), no Gatekeeper prompt (owner's answer, also reopened from
       Finder); any App Management or password prompt during the swap is
       recorded. This is the check that answers the App Management risk (§6).
-- [ ] AC-16 (owner, after v1.0.1 is public): confirmation with real releases:
+- [ ] AC-16 (owner, **after publishing**, after v1.0.1 is public; does not block O-7): confirmation with real releases:
       a v1.0.0 install (terminal installer or manual path, SPEC-0023 §3.11)
       updates through the real endpoint and v1.0.1 opens
       with no Gatekeeper prompt and keeps FDA. Not needed for v1.0.0 (SPEC-0023
@@ -734,7 +734,7 @@ Run on 2026-12-20 from the worktree root (macOS 27, Apple silicon).
 | AC-13 | Pass | Same run: RSS idle 91,312 KB, Ready 108,976 KB (+17,664 KB) with a 13,215 KB package: growth ≤ package + 5 MB (18,335 KB). File limits as before |
 | AC-14 | Pass | 2026-12-20: key `99FFF3C4B8AFBF6C` created, pubkey committed and pinned (AC-1), the two minisign secrets in `signing`, policies `main` + `v*` (SPEC-0021 AC-10, verified with read-only `gh api`). Backup complete: the private Google Drive folder "Projetos/Breathbar/Chave de atualização (updater)" holds the key (owner upload, 348 bytes), password, `.pub` and README; the local output folder is in the Trash |
 | AC-15 | Pass | 2026-12-20 on the owner's Mac (macOS 27.0.1), `scripts/updater-e2e.sh --owner` driven by the agent with the owner present: signed 0.0.0 installed into /Applications with `ditto` (no quarantine, as `scripts/install.sh`), the owner turned on Full Disk Access (log `fda=Granted`), relaunched against the local endpoint; `update: found 0.0.1` → `ready` → the owner clicked Reiniciar para atualizar → `update: installed 0.0.1, restarting` → `Breathbar 0.0.1 started` → `fda=Granted`; reopened from Finder. Script verdicts: PASS installed 0.0.1, PASS no com.apple.quarantine, PASS check-signature.sh, PASS designated requirement unchanged, PASS Full Disk Access kept, PASS no Gatekeeper prompt (owner: none, also no App Management or password prompt). Two script fixes found on the way (§8): toggling Full Disk Access makes System Settings relaunch the app, and an unanchored `pgrep -f` also matched a monitoring shell whose command line contained the path; matching is now anchored to the binary path. |
-| AC-16 | owner | After v1.0.1 is public (owner checklist, "SPEC-0022" section) |
+| AC-16 | After publishing (do not block O-7) | After v1.0.1 is public (owner checklist, "SPEC-0022" section; O-5b). Tracked under O-5b, not by the O-7 sweep |
 
 Extra (not an AC): the same debug bundle with `BREATHBAR_UPDATER_ENDPOINT` →
 `serve-static.ts` on 127.0.0.1 (fixture manifest 1.2.3, `test.pub` via
@@ -889,3 +889,4 @@ in both locales and at Muito grande.
 | 2026-12-20 | §3.8 owner mode, AC-15, §6: the script installs 0.0.0 into `/Applications` with `ditto` (no quarantine, as `scripts/install.sh`) instead of a browser-downloaded DMG + `xattr`; FDA kept is checked automatically from the `privacy: fda=` log line after the relaunch; `PASS`/`FAIL` lines; prompts accept `BREATHBAR_E2E_AUTOCONTINUE_FILE` (atomic write, stale file removed); the agent may drive owner mode only when the owner is present and asks; log reads survive a 5 MB rotation | SPEC-0023 amendment (#46): the terminal installer is the primary install path on macOS 27; an agent can relay the owner's answers while the owner clicks |
 | 2026-12-20 | AC-12, AC-13 Pass on the owner's Mac; `updater-e2e.sh` temp path made canonical (`pwd -P`) | The trailing "/" of macOS TMPDIR broke `pgrep -f`; regression test in `src/test/updater-e2e-checks.test.ts` |
 | 2026-12-20 | AC-15 Pass (owner run); `pgrep -f`/`pkill -f` anchored in `updater-e2e.sh` | M6 exit criteria 2 and 3 met on the owner's Mac |
+| 2026-12-21 | AC-16 marked "after publishing" (does not block O-7, tracked as O-5b); status says every pre-publish AC passes | Owner approved the O-7 rule: O-7 needs every P0/P1 to map to a spec whose pre-publish ACs pass; post-publish ACs are tracked under O-4/O-9/O-5b ([requirements sweep](../process/requirements-sweep-v1.0.md)) |

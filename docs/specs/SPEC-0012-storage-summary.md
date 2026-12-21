@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Status | In progress (owner checks pending) |
+| Status | In progress (owner checks pending: AC-12 light on the device, AC-15 icon-click path and footer storage link, AC-16 keyboard on the bundle, AC-19, AC-20) |
 | Milestone | M3 |
 | Requirements | FR-16; FR-18 (the two "open" targets, System Settings › Storage and Activity Monitor, and the footer links that call them); supports FR-12 (SPEC-0010's storage suggestion), FR-20 (live refresh), FR-62 (layout at the three text sizes), FR-63, NFR-3 (panel "available" matches Finder), NFR-4, NFR-5, NFR-6, NFR-10 |
 | Related ADRs | [ADR-0003](../architecture/decisions/0003-rust-owns-sampling.md), [ADR-0005](../architecture/decisions/0005-no-telemetry.md), [ADR-0006](../architecture/decisions/0006-storage-thresholds.md) |
@@ -839,3 +839,4 @@ Test totals: Vitest 306 (18 files), `cargo test` 239 passed + 11 ignored live te
 | 2026-12-20 | Changed by SPEC-0016 | `system_links.rs` gains `open_project_page` (constant `PROJECT_URL` = `CARGO_PKG_REPOSITORY`, granted to the Settings window only), `on_main_sync` is shared with `login_item`; `acl_lists_commands` now checks `open_project_page` and that the panel-only targets stay out of `settings.json` |
 | 2026-12-20 | Changed by SPEC-0020 | `StorageDto.scan` (additive) and `storage::build` gains the scan input; the section mounts the category list, SPEC-0019's `AccessRow` and the scan line before Detalhes; the section status line also carries reveal failures (`storage.scan.revealFailed`, last failure wins); `on_main_sync` and `HideReason::Handoff` reused by `reveal_in_finder` | Storage section v2 (SPEC-0020 §3.2, §3.3, §3.4) |
 | 2026-12-20 | O-7 follow-up: AC-15 and AC-16 re-checked in the dev preview (pass there); the bundle parts (icon-click path, footer storage link, keyboard and Esc in the real panel) need real clicks and key presses and move to the owner; AC-15/AC-16 keep their boxes open with a note; Status line now lists every open AC (AC-12, AC-15, AC-16, AC-19, AC-20) | [Requirements sweep](../process/requirements-sweep-v1.0.md) items 3 and 4 |
+| 2026-12-21 | Status line lists the open owner ACs, as the "Created / Done" line does | Bookkeeping ([requirements sweep](../process/requirements-sweep-v1.0.md)) |

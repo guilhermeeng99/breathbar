@@ -50,9 +50,12 @@ links to its detailed section; the boxes live there, not here.
    install on 2026-12-20 (SPEC-0023 §3.11) (SPEC-0021 AC-11, [runbook](process/releasing.md)).
    → [SPEC-0021](#spec-0021-about-10-minutes)
 6. **Before publishing v1.0.0**: SPEC-0023's O-1, O-3a (`1.0.0-rc.1`), O-2,
-   O-5, O-6 (SPEC-0022 AC-15), O-7. → [M6 — first public release](#m6--first-public-release)
+   O-5 ✓, O-6 ✓ (SPEC-0022 AC-15), O-7. O-7 needs only the **pre-publish**
+   ACs (requirements sweep, 2026-12-21). → [M6 — first public release](#m6--first-public-release)
 7. **Publish v1.0.0** (O-3), then O-4 (follow the README on a clean Mac), O-8
-   (Homebrew decision) and O-9 (uninstall); O-5b after v1.0.1.
+   (Homebrew decision) and O-9 (uninstall); O-5b after v1.0.1. These are the
+   **after publishing** ACs (SPEC-0021 AC-13, SPEC-0022 AC-16, SPEC-0023
+   AC-11…AC-13, AC-15); they do not block O-7.
    → [M6 — first public release](#m6--first-public-release)
 
 The open decisions (icon, Homebrew, …) are under [Decisions](#decisions).
@@ -110,7 +113,7 @@ and a server on `127.0.0.1`; nothing reaches GitHub.
       **Procurar agora**, and the status line. In a plain
       `bun tauri build --debug` app the status line reads "Atualizações
       desligadas nesta versão de desenvolvimento.".
-- [ ] **AC-16 (after v1.0.1 is public):** a v1.0.0 installed with the README
+- [ ] **AC-16 (after v1.0.1 is public; after publishing, does not block O-7):** a v1.0.0 installed with the README
       updates through the real endpoint; v1.0.1 opens with no Gatekeeper
       prompt and keeps Full Disk Access. (Listed again as O-5b in the M6
       sequence; one tick covers both.)
@@ -133,6 +136,16 @@ and a server on `127.0.0.1`; nothing reaches GitHub.
       - Network → the document → the `Content-Security-Policy` header matches
         SPEC-0001 §3.5 (AC-19, and SPEC-0001 AC-6/AC-7).
 - [ ] **Optional, external display:** the panel opens under the icon on it (AC-9).
+
+### SPEC-0003 (CI), about 2 minutes
+
+- [ ] **AC-10, Dependabot page:** on GitHub, Insights › Dependency graph ›
+      Dependabot lists the three ecosystems (bun, cargo, github_actions). The
+      agent cannot read this page (the API needs
+      the `admin:repo_hook` scope). The other half of AC-10 (Dependabot's first
+      PR passes CI) is an agent re-check once a PR exists. Note: Dependabot
+      *alerts* are disabled for the repository; turning them on is your call
+      and not part of AC-10.
 
 ### SPEC-0004, about 15 minutes
 
@@ -172,6 +185,19 @@ From `src-tauri/`, with Activity Monitor open on **Memory**, View › All Proces
       `cargo test --release -- --ignored dump_snapshot --nocapture` (prints `ROW`
       lines: key, name, own row, bytes, CPU, pids). Add up the browser's processes in
       Activity Monitor; the sum matches its `ROW` bytes within ± 10% (AC-8).
+- [ ] **AC-13, long-run memory on the release app (about 35 minutes), or
+      decide to accept the debug run.** The agent ran it on a debug bundle with
+      temp data at the forced 5 s cadence (365 refreshes in 30.3 min; median
+      24 → 25 MiB, growth 1 MiB < 5 MB; SPEC-0005 §7) but the AC names the
+      release build, whose data overrides are compiled out. To run it as
+      written: quit the installed Breathbar, then
+      `open -n --env BREATHBAR_FORCE_LEVEL=strained /Applications/Breathbar.app`,
+      keep the Mac awake (`caffeinate -i -w <pid>`), keep the panel closed, and
+      take `top -l 121 -s 5 -pid <pid> -stats pid,cpu,mem` at minute 5 and at
+      minute 20 (drop the first sample of each). Pass: median `mem` grows
+      < 5 MB. It uses your real settings and history and may post real
+      notifications. **Or** tell the agent to amend AC-13 to accept the debug
+      bundle run.
 
 ### SPEC-0006, about 15 minutes
 
@@ -219,6 +245,14 @@ clicking the menu bar icon.
 - [ ] **AC-27, look and feel:** light and dark (System Settings › Appearance),
       then Accessibility › Display › Increase contrast and Reduce motion on.
       The card, its border, the heading and the Quit button read well in each.
+- [ ] **AC-20, two-finger scroll (trackpad half):** launch with
+      `open -n --env BREATHBAR_PANEL_FIXTURE=$PWD/src/test/fixtures/snapshot-critical-long.json "$APP"`
+      (content taller than 80 % of the screen), open the panel from the icon
+      and scroll the body with two fingers: it scrolls, the footer stays
+      visible and the panel's top edge does not move. The agent checked the
+      80 % cap and Page Down scrolling (window 392×786 at y 38 throughout) and
+      AC-21 (reopens at the top); synthetic scroll events go where the real
+      cursor is, so this half is yours.
 
 ### SPEC-0010 (M3 verdict and reasons), about 15 minutes
 
@@ -283,6 +317,20 @@ disk: `open -n --env BREATHBAR_FAKE_DISK=494:20:15 src-tauri/target/debug/bundle
 - [ ] **Light appearance on the device (AC-12):** the agent saved dark-mode
       screenshots of the bundle and light mode only from the browser preview
       (it does not change your Appearance setting).
+- [ ] **AC-15, open targets by click:** with the log open, (1) open the panel
+      from the **icon** and click **Gerenciar armazenamento**: System Settings
+      opens on the Storage page, the panel hides and the log has
+      `system_links: opened storage`; (2) from the icon again, the footer's
+      **Monitor de Atividade** and **Ajustes de Armazenamento** each leave that
+      app frontmost; (3) open the panel with `open "$APP"` (Reopen) and click
+      the footer's **Ajustes de Armazenamento**: System Settings is frontmost.
+      The agent checked the Reopen path for the manage button and Activity
+      Monitor, and in the dev preview that each button sends the right command.
+- [ ] **AC-16, keyboard on the bundle:** in the open panel, Tab goes through
+      Gerenciar armazenamento → (storage list buttons) → Detalhes → Monitor de
+      Atividade → Ajustes de Armazenamento in reading order, each with a
+      visible focus ring; Enter activates each (Detalhes expands); Esc hides
+      the panel. Passes in the dev preview (agent, 2026-12-20).
 
 ### SPEC-0013 (M3 settings window), about 25 minutes
 
@@ -789,15 +837,15 @@ Runbook: [releasing](process/releasing.md). Needs the SPEC-0024 identity first
       even though its release stays a draft (AC-11).
 - [x] Check the draft: six assets, `shasum -a 256 -c` OK, signature and
       updater key verified by the agent (AC-11, 2026-12-20).
-- [ ] Install from the draft's DMG, downloaded in a browser, with **Open
-      Anyway**; the app runs (AC-12; same run as SPEC-0023 O-2).
-      **Result 2026-12-20 (macOS 27.0.1):** not possible as written. The
-      browser-downloaded DMG, and the browser-downloaded zip's app, were moved
-      to the Trash on open, and System Settings showed no Open Anyway. The
-      draft's zip installed with the terminal installer from a `file://` copy
-      ("checksum OK", "signature OK", installed) and the app runs (onboarding
-      shown, log normal). See SPEC-0023 §3.11; SPEC-0021 AC-12's wording is a
-      follow-up for SPEC-0021.
+- [x] Install the draft's zip with the terminal installer from a local copy
+      (`BREATHBAR_RELEASES_URL=file://<dir> bash scripts/install.sh --version
+      0.1.0-rc.1`): "checksum OK", "signature OK", installed, the app launches
+      with no Gatekeeper prompt and runs (AC-12, reworded 2026-12-21). **Done
+      2026-12-20 (macOS 27.0.1):** "Breathbar 0.1.0-rc.1 is installed",
+      onboarding shown, log normal, Full Disk Access later Granted. The old
+      wording (browser-downloaded DMG with **Open Anyway**) cannot pass on
+      macOS 27: the DMG and the zip's app were moved to the Trash on open and
+      there was no Open Anyway (SPEC-0023 §3.11).
 - [x] Then **do not publish** (kept as a draft for O-2): delete the draft and its tag
       (`gh release delete v0.1.0-rc.1 --cleanup-tag`, then
       `git tag -d v0.1.0-rc.1`) or keep the draft.
@@ -818,8 +866,8 @@ Runbook: [releasing](process/releasing.md). Needs the SPEC-0024 identity first
 
 From [SPEC-0023](specs/SPEC-0023-install-guide.md) §3.9, the same sequence as
 SPEC-0021 AC-13 and SPEC-0022 AC-15/AC-16. **Before publishing:** O-1, O-3a,
-O-2, O-5, O-6, O-7. **Then** O-3 publishes v1.0.0. **After publishing:** O-4,
-then O-8 and O-9. A problem found in O-4 is fixed in v1.0.1, never by editing
+O-2, O-5, O-6, O-7. **Then** O-3 publishes v1.0.0. **After publishing (do not
+block O-7):** O-4, then O-8 and O-9; O-5b after v1.0.1. A problem found in O-4 is fixed in v1.0.1, never by editing
 the published v1.0.0. The agent stops before each item.
 
 **Reset O-1** (after O-3a, after O-2, after O-5/O-6, and before each of the two
@@ -870,18 +918,22 @@ upgrade, not a first install, and the checks below do not test what they claim.
       line (SPEC-0022 AC-15, SPEC-0019 AC-16). M6 exit 3.
       **Reset O-1** afterwards.
 - [ ] **O-7, requirements sweep:** every P0/P1 row of `requirements.md` maps to
-      a Done spec; the agent prepares the table, you sign off. M6 exit 4.
-      **Table ready (2026-12-20):** [requirements sweep](process/requirements-sweep-v1.0.md)
-      (45 P0/P1 rows: 2 Covered, 43 Covered with owner checks pending, 0 gaps).
-      Before ticking, decide its four "Gaps — decision needed" items
-      (post-publish ACs inside this pre-publish gate; SPEC-0021 AC-12 wording;
-      agent re-checks; status bookkeeping).
+      a spec whose **pre-publish** ACs pass; post-publish ACs (SPEC-0021
+      AC-13, SPEC-0022 AC-16, SPEC-0023 AC-11…AC-13 and AC-15's owner part)
+      are marked "after publishing" and tracked under O-4/O-9/O-5b (and O-8).
+      The agent prepares the table, you sign off. M6 exit 4.
+      **Table updated (2026-12-21):** [requirements sweep](process/requirements-sweep-v1.0.md)
+      (45 P0/P1 rows: 1 Covered, 43 Covered with owner checks pending (4 also
+      with an agent re-check), 1 Covered after publishing only (FR-65), 0
+      gaps). Its four 2026-12-20 decisions are taken (you approved all three
+      proposals; bookkeeping fixed). What is left is its "Owner checks that
+      block O-7" list and three agent re-checks.
 - [ ] **O-3, publish v1.0.0** (only after every item above): merge the
       release-prep PR; `scripts/release.sh --tag 1.0.0`; SPEC-0021's draft check
       (six assets); **Publish**, not prerelease, set as Latest; check that
       `https://github.com/guilhermeeng99/breathbar/releases/latest` opens
       `/releases/tag/v1.0.0`.
-- [ ] **O-4, follow the README** in O-1: **reset O-1**, install with the
+- [ ] **O-4, follow the README** (after publishing, does not block O-7) in O-1: **reset O-1**, install with the
       **manual path** following only `README.md` › Manual install (the zip
       downloaded with `curl -fLO`, checksum, `codesign --verify` printing
       `signature OK`, then
@@ -896,7 +948,7 @@ upgrade, not a first install, and the checks below do not test what they claim.
       with "Breathbar 1.0.0 is installed" (not "already installed", which
       means O-1 was not reset) and Breathbar opens with no Gatekeeper prompt.
       M6 exit 1, SPEC-0023 AC-11 and AC-12.
-- [ ] **O-8, Homebrew (optional, closes Q4 either way):** decide whether to ship
+- [ ] **O-8, Homebrew (optional, after publishing, closes Q4 either way):** decide whether to ship
       the tap. If yes: create `guilhermeeng99/homebrew-tap`, put the output of
       `scripts/render-cask.sh 1.0.0 SHA256SUMS.txt` in `Casks/breathbar.rb`,
       run `brew audit --cask --online breathbar`, push, and test `brew install
@@ -904,11 +956,11 @@ upgrade, not a first install, and the checks below do not test what they claim.
       downloads, so on macOS 27 expect the app to be moved to the Trash on
       open (no Open Anyway, SPEC-0023 §3.11): test this **before** pushing,
       and if it happens, do not ship the tap. Tell the agent: it uncomments README Option C (SPEC-0023 AC-15).
-- [ ] **O-9, uninstall** in O-1 following the README: afterwards nothing named
+- [ ] **O-9, uninstall** (after publishing, does not block O-7) in O-1 following the README: afterwards nothing named
       `io.github.guilhermeeng99.breathbar` is left in the listed places and
       there is no Login Items entry (AC-13). Note any other place the app
       created, so the README and the cask's `zap` list can be fixed.
-- [ ] **O-5b, later:** when v1.0.1 is public, SPEC-0022 AC-16 (v1.0.0 →
+- [ ] **O-5b, later** (after publishing, does not block O-7): when v1.0.1 is public, SPEC-0022 AC-16 (v1.0.0 →
       v1.0.1 through the real endpoint, no Gatekeeper prompt, Full Disk Access
       kept; the same box as AC-16 in the SPEC-0022 section). Confirmation
       only, not an exit gate.
