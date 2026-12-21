@@ -3,7 +3,8 @@
 Owner checklist item **O-7** ([owner checklist](../owner-checklist.md#m6--first-public-release)),
 roadmap **M6 exit criterion 4**. The agent prepared this table on 2026-12-20
 from `main` at `6a6995c` and updated it on 2026-12-21 (`main` at `5052245` plus
-the O-7 agent follow-up and the owner's decisions below). **The owner signs it
+the O-7 agent follow-up and the owner's decisions below, and the SPEC-0011
+agent checks and the SPEC-0003 AC-10 re-check on `f4b22fd`). **The owner signs it
 off** (the O-7 box stays open until then).
 
 **O-7 sign-off rule (owner decision, 2026-12-21):** every P0/P1 row of
@@ -144,11 +145,11 @@ to the owner checks:
 
 | Spec | AC | What is missing | Affects |
 | --- | --- | --- | --- |
-| SPEC-0003 | AC-10 (agent part) | Dependabot's first PR passes the three CI checks (`gh pr checks`). None opened yet: six update runs on 2026-12-20 succeeded with no PR; weekly schedule with a 7–8 day cooldown. The Insights page half is owner item 14 | NFR-7 |
+| SPEC-0003 | AC-10 (agent part) | Dependabot's first PR passes the three CI checks (`gh pr checks`). None opened yet. Re-checked 2026-12-21 00:52 UTC (read-only `gh`): `gh pr list --author app/dependabot --state all` is empty; the six update runs of 2026-12-20 (09:25Z and 12:21Z; bun, cargo, github_actions) succeeded with no PR, everything up to date or inside the cooldown (bun 8 days, cargo and github-actions 7). Weekly schedule (Monday, time chosen by GitHub): next run 2026-12-21, else 2026-12-28; grouped PRs come once cooldown-filtered versions age out. The Insights page half is owner item 14 | NFR-7 |
 
 Closed by the O-7 agent follow-up (2026-12-20/21, no code changes):
 - SPEC-0023 AC-5 ✓ (CI on `main`, run 50695919052, `23 passed, 0 failed`).
-- SPEC-0011 AC-13 ✓ (2026-12-21, debug bundle opened with `open <bundle path>`,
+- Separate run on 2026-12-21 (`main` at `f4b22fd`): SPEC-0011 AC-13 ✓ (debug bundle opened with `open <bundle path>`,
   `BREATHBAR_FAKE_DISK=494:200:200`: **Processador** selected under `yes` × 10
   with `top=CpuBusy`, **Memória** after `Strained → Ok`) and AC-15 agent part ✓
   (top 3 memory rows, 28 expanded processes within ± 10 % of `top -l 1 …
