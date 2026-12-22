@@ -16,6 +16,6 @@ export default defineConfig({
   build: {
     outDir: path("./dist"),
     emptyOutDir: true,
-    rollupOptions: { input: [path("./index.html"), path("./pt-BR/index.html"), path("./demo/index.html")] },
+    rollupOptions: { input: [path("./index.html"), path("./demo/index.html")] },
   },
 });

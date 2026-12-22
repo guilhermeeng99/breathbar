@@ -1,4 +1,4 @@
-import { createTranslator, type Locale } from "@/lib/i18n";
+import { createTranslator } from "@/lib/i18n";
 import type { PanelSnapshot } from "@/lib/ipc";
 import { isFromDemo, type ToDemo } from "./demo/messages";
 import { CULPRIT, isSceneName, type SceneName } from "./demo/scenes";
@@ -6,12 +6,11 @@ import { tooltipLines } from "./demo/tooltip";
 
 /** The landing page's behaviour (SPEC-0028 §3.4). Without it the page still reads. */
 const root = document.documentElement;
-const locale: Locale = root.lang === "pt-BR" ? "pt-BR" : "en";
-const t = createTranslator(locale);
+const t = createTranslator("en");
 
 function byId<T extends HTMLElement>(id: string): T {
   const el = document.getElementById(id);
-  if (!el) throw new Error(`#${id} missing from page.html`);
+  if (!el) throw new Error(`#${id} missing from index.html`);
   return el as T;
 }
 
@@ -35,7 +34,7 @@ function setNote(key: "note" | "tryQuit" | "quit" | "outside", announce = false)
 function showSnapshot(snapshot: PanelSnapshot) {
   const level = snapshot.health.verdict;
   root.dataset.level = level;
-  const lines = tooltipLines(snapshot, locale, t);
+  const lines = tooltipLines(snapshot, "en", t);
   const text = lines.join("\n");
   if (tooltip.textContent !== text) tooltip.textContent = text;
   if (tray) {

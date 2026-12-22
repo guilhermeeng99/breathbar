@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Renders the pictures made from the demo (SPEC-0028 §3.6): link previews and
+# Renders the pictures made from the demo (SPEC-0028 §3.6): link preview and
 # the no-JavaScript panel (site/public), and the README pictures
 # (docs/images/readme). Needs Google Chrome and `bun run site:dev` running.
 set -euo pipefail
@@ -23,11 +23,9 @@ shot() {
 }
 
 mkdir -p docs/images/readme
-for lang in en pt-BR; do
-  shot "site/public/og-$lang.png" "$base/shots/index.html?lang=$lang" 1200,630 light 1 &
-  shot "site/public/panel-$lang.png" "$base/demo/index.html?lang=$lang&scene=strained" 392,889 light 2 &
-  for scheme in light dark; do
-    shot "docs/images/readme/hero-$scheme-$lang.png" "$base/shots/index.html?lang=$lang" 1200,630 "$scheme" 1.5 &
-  done
-  wait
+shot site/public/og.png "$base/shots/index.html" 1200,630 light 1 &
+shot site/public/panel.png "$base/demo/index.html?scene=strained" 392,889 light 2 &
+for scheme in light dark; do
+  shot "docs/images/readme/hero-$scheme.png" "$base/shots/index.html" 1200,630 "$scheme" 1.5 &
 done
+wait

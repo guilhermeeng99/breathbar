@@ -33,7 +33,8 @@ Guidance for AI coding agents (and humans) working on Breathbar.
 - No telemetry, no new network calls ([ADR-0005](docs/architecture/decisions/0005-no-telemetry.md)).
 - No new dependency without a one-line justification in the PR.
 - Language: code, comments, commits and docs in English; user-facing strings in
-  `locales/pt-BR.json` **and** `locales/en.json`.
+  `locales/pt-BR.json` **and** `locales/en.json`. Public material (README, install
+  guide, website, release notes) is **English only** (owner decision, 2026-12-22).
 
 ## Tech notes
 - Stack: Tauri 2, Rust (edition 2024, `objc2`), React 19, TypeScript strict,
@@ -65,7 +66,7 @@ The same checks CI runs (`.github/workflows/ci.yml`), job by job, in order:
 # Frontend
 scripts/check-no-private-keys.sh       # no private key or keychain tracked (SPEC-0024)
 scripts/release/check-version-sync.sh  # package.json, tauri.conf.json, Cargo.toml, Cargo.lock agree (SPEC-0021)
-bash scripts/check-readme.sh          # READMEs and docs/install*.md (SPEC-0023, SPEC-0028)
+bash scripts/check-readme.sh          # README and docs/install.md (SPEC-0023, SPEC-0028)
 bash scripts/check-install-script.sh  # install.sh rules (SPEC-0023)
 bun install --frozen-lockfile
 bun run typecheck

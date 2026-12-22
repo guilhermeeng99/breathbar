@@ -31,19 +31,14 @@
     <iframe title="panel"></iframe>
     <script type="module">
       import glyph from "../../src-tauri/icons/source/tray/tray-strained.svg?raw";
-      import en from "../locales/en.json";
-      import ptBR from "../locales/pt-BR.json";
+      import copy from "../copy.json";
       import { inlineGlyph } from "../build/render.ts";
 
-      const lang = new URLSearchParams(location.search).get("lang") === "pt-BR" ? "pt-BR" : "en";
-      const text = lang === "en" ? en : ptBR;
-      const line = { en: "It lives in your menu bar and tells you why, in plain words.", "pt-BR": "Ele fica na barra de menus e diz por quê, em palavras simples." };
-      document.documentElement.lang = lang;
       document.documentElement.dataset.level = "strained";
-      document.querySelector("h1").textContent = text.hero.title;
-      document.querySelector(".line").textContent = line[lang];
+      document.querySelector("h1").textContent = copy.hero.title;
+      document.querySelector(".line").textContent = "It lives in your menu bar and tells you why, in plain words.";
       document.querySelector(".icon").innerHTML = inlineGlyph(glyph, 1);
-      document.querySelector("iframe").src = `/breathbar/demo/index.html?lang=${lang}&scene=strained`;
+      document.querySelector("iframe").src = "/breathbar/demo/index.html?scene=strained";
     </script>
   </body>
 </html>

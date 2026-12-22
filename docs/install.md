@@ -1,6 +1,6 @@
 # Installing Breathbar
 
-*[Leia em português](install.pt-BR.md)* · [Back to the README](../README.md)
+[Back to the README](../README.md)
 
 <a id="install"></a>
 ## Install with one line in Terminal

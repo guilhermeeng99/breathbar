@@ -10,9 +10,9 @@ bash site/shots/render.sh   # in another; needs Google Chrome
 
 | File | Shows |
 | --- | --- |
-| `hero-light-{en,pt-BR}.png`, `hero-dark-{en,pt-BR}.png` | The README's main picture. GitHub picks light or dark |
+| `hero-light.png`, `hero-dark.png` | The README's main picture. GitHub picks light or dark |
 
-The script also writes the link previews and the no-JavaScript panel in
+The script also writes the link preview and the no-JavaScript panel in
 `site/public/`. Run it again when the panel changes. Limits, checked by
 `scripts/check-readme.sh`: ≤ 400 KB each, used by a README, with alt text.
 

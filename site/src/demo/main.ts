@@ -2,7 +2,6 @@ import { emit } from "@tauri-apps/api/event";
 import { mockIPC } from "@tauri-apps/api/mocks";
 import { createElement } from "react";
 import { createRoot } from "react-dom/client";
-import { type Locale, pickLocale } from "@/lib/i18n";
 import { DEFAULT_SETTINGS, type SettingsView } from "@/lib/settings";
 import { Root } from "@/root";
 import { usePanelStore } from "@/stores/panel-store";
@@ -22,8 +21,6 @@ import "./demo.css";
 const CARD_WIDTH = 360;
 
 const params = new URLSearchParams(window.location.search);
-const lang = params.get("lang");
-const locale: Locale = lang === "en" || lang === "pt-BR" ? lang : pickLocale(navigator.languages);
 const first = params.get("scene");
 
 let arrowPlaced = false;
@@ -31,7 +28,7 @@ const player = createPlayer(isSceneName(first) ? first : "strained", (snapshot, 
   emit("health:update", snapshot).catch((error: unknown) => console.error("demo: emit failed", error));
   tell({ source: "breathbar-demo", type: "snapshot", scene, snapshot });
 });
-let view: SettingsView = { settings: { ...DEFAULT_SETTINGS, language: locale }, locale, revision: 0 };
+let view: SettingsView = { settings: { ...DEFAULT_SETTINGS, language: "en" }, locale: "en", revision: 0 };
 
 function tell(message: FromDemo) {
   if (window.parent !== window) window.parent.postMessage(message, window.location.origin);

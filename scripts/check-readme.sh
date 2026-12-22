@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # SPEC-0023 §3.5, §3.11 (AC-1, AC-10, AC-14) and SPEC-0028 §3.8: guards for the
-# READMEs and the install guides they link to (docs/install.md, .pt-BR.md).
+# README and the install guide it links to (docs/install.md).
 # Runs on Linux (CI Frontend) and macOS. Text inside HTML comments is ignored
 # (sections and images hidden until they apply, SPEC-0023 §3.6, §3.7).
 set -euo pipefail
 cd "$(dirname "$0")/.."
-readmes="README.md README.pt-BR.md"
-guides="docs/install.md docs/install.pt-BR.md"
+readmes="README.md"
+guides="docs/install.md"
 images=docs/images/readme fragment=packaging/release-notes-install.md
 want="install manual-install first-launch updates verify uninstall"
 max_bytes=409600
@@ -54,7 +54,7 @@ for readme in $readmes $guides; do
     path="${t%%#*}"
     [ -e "$dir/$path" ] || missing="$missing $t"
     case "$t" in
-      *install.md\#*|*install.pt-BR.md\#*) anchors "$dir/$path" | grep -qx "${t#*\#}" || missing="$missing $t" ;;
+      *install.md\#*) anchors "$dir/$path" | grep -qx "${t#*\#}" || missing="$missing $t" ;;
     esac
   done < <(targets "$readme")
   if [ -z "$missing" ]; then pass "$readme relative links exist"; else fail "$readme broken links:$missing"; fi
@@ -89,7 +89,7 @@ if [ -f "$fragment" ]; then
   if grep -qF 'codesign --verify' "$fragment" && ! grep -qF 'codesign -d -r-' "$fragment"; then
     pass "$fragment verifies with codesign --verify"
   else fail "$fragment must verify with codesign --verify, not codesign -d -r-"; fi
-  links="$(grep -oE '(README|docs/install)(\.pt-BR)?\.md#[a-z-]+' "$fragment" | sort -u || true)"
+  links="$(grep -oE '(README|docs/install)\.md#[a-z-]+' "$fragment" | sort -u || true)"
   [ -n "$links" ] || fail "$fragment links to no install guide anchor"
   for link in $links; do
     if anchors "${link%%#*}" | grep -qx "${link#*#}"; then pass "$fragment → $link"; else fail "$fragment → $link: no such anchor"; fi

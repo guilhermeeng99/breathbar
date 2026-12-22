@@ -21,9 +21,3 @@ Requires macOS 14 Sonoma or later on Apple silicon.
 `codesign --verify --strict --deep -R='…'` with the certificate SHA-1 below
 must print `signature OK`
 ([exact command](https://github.com/guilhermeeng99/breathbar/blob/main/docs/install.md#verify)).
-
-**Em português:** instale com a linha do Terminal acima. Para baixar à mão, use
-o `.zip` e rode o comando `xattr` acima antes de abrir o app pela primeira vez.
-Passo a passo em
-[install.pt-BR.md](https://github.com/guilhermeeng99/breathbar/blob/main/docs/install.pt-BR.md#install)
-e [Instalar à mão](https://github.com/guilhermeeng99/breathbar/blob/main/docs/install.pt-BR.md#manual-install).

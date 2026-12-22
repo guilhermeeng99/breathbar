@@ -6,12 +6,12 @@
 
 **Is your Mac out of breath?** Breathbar lives in your menu bar and tells you why, in plain words.
 
-[**Website and live demo**](https://guilhermeeng99.github.io/breathbar/) · [Install](#install) · [Leia em português](README.pt-BR.md)
+[**Website and live demo**](https://guilhermeeng99.github.io/breathbar/) · [Install](#install)
 
 <a href="https://guilhermeeng99.github.io/breathbar/">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/hero-dark-en.png">
-    <img src="docs/images/readme/hero-light-en.png" alt="The Breathbar panel open under the menu bar, showing Google Chrome using 6.1 GB of memory, next to the question: Is your Mac out of breath?" width="900">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/hero-dark.png">
+    <img src="docs/images/readme/hero-light.png" alt="The Breathbar panel open under the menu bar, showing Google Chrome using 6.1 GB of memory, next to the question: Is your Mac out of breath?" width="900">
   </picture>
 </a>
 

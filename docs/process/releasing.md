@@ -197,7 +197,7 @@ first-release sequence (O-1 … O-9) is in the
 **Release-prep PR (agent), every release**
 - [ ] `bash scripts/check-install-script.sh --release` passes (it also runs in
       SPEC-0021's `verify` job): `CERT_SHA1` in `scripts/install.sh` equals the
-      SHA-1 of `packaging/macos/breathbar-codesign.cer`, and both install guides (`docs/install*.md`) print it.
+      SHA-1 of `packaging/macos/breathbar-codesign.cer`, and the install guide (`docs/install.md`) prints it.
 - [ ] `bash scripts/check-readme.sh` passes; `packaging/release-notes-install.md`
       still matches `docs/install.md` (it is included verbatim in the release notes).
 
@@ -205,7 +205,7 @@ first-release sequence (O-1 … O-9) is in the
 - [ ] With an older, previously launched Breathbar in `/Applications` (quit it
       first), run the README one-liner. Note any App Management prompt
       ("Terminal was prevented from modifying apps" or similar); if one shows,
-      tell the agent, who adds it to the Updates text of `docs/install*.md`.
+      tell the agent, who adds it to the Updates text of `docs/install.md`.
 - [ ] In the download folder: `shasum -a 256 -c SHA256SUMS.txt --ignore-missing`
       prints `OK` for each downloaded file.
 - [ ] The in-app updater offers the new version (SPEC-0022).

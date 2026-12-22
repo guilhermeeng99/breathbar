@@ -1,34 +1,29 @@
 import { describe, expect, it } from "vitest";
-import { compareLocales, flatten } from "../../src/lib/locale-parity";
+import { flatten } from "../../src/lib/locale-parity";
 import critical from "../../src-tauri/icons/source/tray/tray-critical.svg?raw";
 import criticalDisk from "../../src-tauri/icons/source/tray/tray-critical-disk.svg?raw";
 import strained from "../../src-tauri/icons/source/tray/tray-strained.svg?raw";
 import ok from "../../src-tauri/icons/source/tray/tray-template.svg?raw";
-import en from "../locales/en.json";
-import ptBR from "../locales/pt-BR.json";
-import template from "../page.html?raw";
+import copy from "../copy.json";
+import template from "../index.html?raw";
 import { escapeHtml, inlineGlyph, renderPage } from "./render";
 
 const glyphs = { ok, strained, critical, "critical-disk": criticalDisk };
-const pages = { en: renderPage(template, "en", en, glyphs), "pt-BR": renderPage(template, "pt-BR", ptBR, glyphs) };
+const page = renderPage(template, copy, glyphs);
+const doc = new DOMParser().parseFromString(page, "text/html");
 
-describe("site catalogs (SPEC-0028 AC-2)", () => {
-  it("match key by key", () => {
-    expect(compareLocales({ en, "pt-BR": ptBR })).toEqual([]);
-  });
-
-  it("have no string the page does not use", () => {
-    const unused = [...flatten(en).keys()].filter((key) => !template.includes(`{{${key}}}`));
+describe("site copy (SPEC-0028 AC-2)", () => {
+  it("has no string the page does not use", () => {
+    const unused = [...flatten(copy).keys()].filter((key) => !template.includes(`{{${key}}}`));
     expect(unused).toEqual([]);
   });
 });
 
-describe.each(["en", "pt-BR"] as const)("page in %s", (locale) => {
-  const doc = new DOMParser().parseFromString(pages[locale], "text/html");
-
-  it("is complete and in its language", () => {
-    expect(pages[locale]).not.toContain("{{");
-    expect(doc.documentElement.lang).toBe(locale);
+describe("page", () => {
+  it("is complete, in English and links to no other language", () => {
+    expect(page).not.toContain("{{");
+    expect(doc.documentElement.lang).toBe("en");
+    expect(page).not.toMatch(/pt-BR|portugu/i);
     expect(doc.querySelectorAll("h1")).toHaveLength(1);
   });
 
@@ -37,10 +32,6 @@ describe.each(["en", "pt-BR"] as const)("page in %s", (locale) => {
     const urls = loaded.map((el) => el.getAttribute("src") ?? el.getAttribute("data-src") ?? el.getAttribute("href"));
     expect(urls.length).toBeGreaterThan(3);
     expect(urls.filter((url) => !url?.startsWith("/") || url.startsWith("//"))).toEqual([]);
-  });
-
-  it("writes the sample numbers in its language", () => {
-    expect(doc.querySelector(".before tbody")?.textContent).toContain(locale === "en" ? "1.12 GB" : "1,12 GB");
   });
 
   it("has unique ids and links that resolve inside the page", () => {
@@ -59,8 +50,8 @@ describe.each(["en", "pt-BR"] as const)("page in %s", (locale) => {
 
 describe("rendering", () => {
   it("fails on an unknown key instead of shipping a hole", () => {
-    expect(() => renderPage("{{nope.key}}", "en", en, glyphs)).toThrow(/unknown key/);
-    expect(() => renderPage("{{glyph.nope}}", "en", en, glyphs)).toThrow(/unknown glyph/);
+    expect(() => renderPage("{{nope.key}}", copy, glyphs)).toThrow(/unknown key/);
+    expect(() => renderPage("{{glyph.nope}}", copy, glyphs)).toThrow(/unknown glyph/);
   });
 
   it("escapes text", () => {

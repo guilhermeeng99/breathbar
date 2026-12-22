@@ -942,8 +942,7 @@ upgrade, not a first install, and the checks below do not test what they claim.
       `xattr -dr com.apple.quarantine /Applications/Breathbar.app` before the
       first open; Breathbar must open, not go to the Trash; its icon appears
       in the menu bar on first run); **reset O-1 again**, then install with the
-      one-liner following only `README.pt-BR.md` (swap languages if time
-      allows). The DMG is no longer a README path (SPEC-0023 §3.11). Also
+      one-liner following only `README.md`. The DMG is no longer a README path (SPEC-0023 §3.11). Also
       download the zip once in Safari with default settings and note whether
       it unzips it and deletes the zip (the guide says so; confirm on
       macOS 27). Note any unclear step. The one-liner prints "checksum OK", ends
@@ -957,7 +956,7 @@ upgrade, not a first install, and the checks below do not test what they claim.
       --cask guilhermeeng99/tap/breathbar` in O-1. Homebrew quarantines cask
       downloads, so on macOS 27 expect the app to be moved to the Trash on
       open (no Open Anyway, SPEC-0023 §3.11): test this **before** pushing,
-      and if it happens, do not ship the tap. Tell the agent: it uncomments Option C in `docs/install*.md` (SPEC-0023 AC-15).
+      and if it happens, do not ship the tap. Tell the agent: it uncomments Option C in `docs/install.md` (SPEC-0023 AC-15).
 - [ ] **O-9, uninstall** (after publishing, does not block O-7) in O-1 following the README: afterwards nothing named
       `io.github.guilhermeeng99.breathbar` is left in the listed places and
       there is no Login Items entry (AC-13). Note any other place the app
