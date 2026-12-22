@@ -6,6 +6,8 @@ All notable user-facing changes. Format based on
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-22
+
 ### Changed
 - New app icon (SPEC-0027): the menu bar's ring with a breath wave, on green,
   instead of the placeholder "B".
