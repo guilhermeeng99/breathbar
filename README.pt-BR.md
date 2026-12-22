@@ -12,31 +12,18 @@ feito para quem só quer saber:
 
 O Monitor de Atividade só responde a essas perguntas se você já sabe ler gráficos
 de pressão de memória, porcentagens de CPU por núcleo e 400 nomes de processos
-misteriosos. O Breathbar faz essa leitura por você e entrega um **veredito**, os
-**motivos** e **uma ação honesta**.
+misteriosos. O Breathbar faz essa leitura por você: o ícone dá o **veredito**,
+passar o mouse mostra o **motivo**, e um clique mostra **quais apps e pastas**
+estão por trás.
 
 > [!NOTE]
-> **Status: completo para a v1.0, aguardando os passos de lançamento do dono.**
-> Todos os marcos do [roadmap](docs/roadmap.md) estão implementados, e a
-> identidade de assinatura e a chave do atualizador já existem. Faltam as
-> verificações finais do dono num Mac real (VoiceOver e as outras checagens
-> antes de publicar), a aprovação da revisão de requisitos (O-7) e a
-> publicação da v1.0.0.
-> Ainda não há app para baixar: a primeira versão pública será a **v1.0.0**.
-> O ícone atual é provisório até o definitivo ser desenhado. O projeto é
-> construído em público seguindo um [processo guiado por specs](docs/process/spec-driven-development.md).
->
-> O Breathbar será sempre gratuito. As versões sairão no GitHub Releases,
-> assinadas com o certificado do próprio projeto, mas **sem notarização da
-> Apple**. A forma de instalar é **uma linha no Terminal**; baixar à mão também
-> funciona, com um comando a mais. Veja o
-> [ADR-0011](docs/architecture/decisions/0011-free-distribution-self-signed.md).
+> **O Breathbar 1.0.0 já saiu.** É gratuito e sempre será: assinado com o
+> certificado do próprio projeto, mas **sem notarização da Apple**. Por isso a
+> forma de instalar é **uma linha no Terminal**
+> ([por quê](docs/architecture/decisions/0011-free-distribution-self-signed.md)).
 
 <a id="install"></a>
 ## Instalar
-
-**Disponível a partir da v1.0.0.** Até lá não há versão para instalar, e o
-script do Terminal para com "no release published yet".
 
 Você precisa do **macOS 14 Sonoma ou mais novo**, de um Mac com **Apple
 silicon** (M1 ou mais novo) e de uma **conta de administrador**. Numa conta
@@ -88,7 +75,7 @@ tabela é um aviso do macOS, não do script:
 
 | Mensagem | O que fazer |
 | --- | --- |
-| no release published yet | Ainda não há versão publicada: aguarde a v1.0.0. |
+| no release published yet | O GitHub não informou a versão mais recente. Tente de novo em alguns minutos. |
 | Breathbar is running | O Breathbar está aberto. Saia dele (painel › Sair do Breathbar) e rode o comando de novo. |
 | cannot write to /Applications | Sem permissão para gravar em Aplicativos. Use uma conta de administrador ou acrescente `--dir ~/Applications`. |
 | checksum mismatch / not signed by the Breathbar project certificate | O download não bate com o publicado; nada foi instalado. Tente mais tarde; se repetir, [abra uma issue](https://github.com/guilhermeeng99/breathbar/issues). |
@@ -244,10 +231,10 @@ assinatura (para informação); não o confere.
 
 Finder e Lixo, não um comando no Terminal, para que um engano possa ser desfeito.
 
-## Como vai ser
+## Como é
 
 <!-- Capturas do app (SPEC-0023 §3.6), sem comentário no PR de capturas do dono:
-![O painel do Breathbar no modo claro: o veredito, os motivos, os apps que mais usam memória e o resumo do armazenamento](docs/images/readme/panel-light-pt-BR.png)
+![O painel do Breathbar no modo claro: os cartões de memória, processador e armazenamento, cada um com o que mais usa](docs/images/readme/panel-light-pt-BR.png)
 ![O painel do Breathbar no modo escuro](docs/images/readme/panel-dark-pt-BR.png)
 ![O ícone da barra de menus nos três níveis: tudo certo, pesado e crítico, cada um com sua forma](docs/images/readme/menubar-levels.png)
 -->
@@ -255,13 +242,13 @@ Finder e Lixo, não um comando no Terminal, para que um engano possa ser desfeit
 | Onde | O que você vê |
 | --- | --- |
 | **Barra de menus** | Um ícone discreto quando está tudo bem. Muda de forma e cor só quando o Mac está pesado ou o disco está enchendo. |
-| **Passar o mouse** | Um resumo curto: *"Pesado — pouca memória: o Chrome está usando 6,1 GB · 38 GB livres"* |
-| **Clicar** | Um painel com o veredito, até três motivos, os apps que mais usam memória/processador (agrupados por app, com ícone) e o que está ocupando o disco. |
+| **Passar o mouse** | Um resumo curto: *"Pesado. Pouca memória: Google Chrome usa 6,1 GB. Disco: 38 GB livres."* |
+| **Clicar** | Um painel com três cartões: memória, processador e armazenamento. Cada um mostra quanto está em uso e o que mais usa, com os processos auxiliares agrupados no app deles. Dá para fechar um app ali mesmo. |
 | **Notificações** | Raras e úteis: disco quase cheio, lentidão crítica que não passa, ou um app gastando processador em segundo plano. Nada de spam. |
 
 ## Princípios
 
-1. **Resposta primeiro, dados depois.** Toda tela começa com uma frase, não com um gráfico.
+1. **Resposta primeiro, dados depois.** O ícone e o resumo dão o veredito; os números vêm depois.
 2. **Interpretar, não despejar números.** "92% de RAM usada" é normal no Mac; o que importa é a *pressão* de memória.
 3. **Apps, não processos.** 30 processos "Chrome Helper" são um app só: o Chrome.
 4. **Só ações honestas.** Nada de botão falso de "liberar RAM". Nada é apagado automaticamente.

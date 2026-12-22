@@ -11,30 +11,17 @@ Breathbar is a free, open-source macOS menu bar app for people who just want to 
 
 Activity Monitor answers these questions only if you already know how to read
 memory pressure graphs, per-core CPU percentages and 400 cryptic process names.
-Breathbar does the reading for you and gives you a **verdict**, the **reasons**
-behind it, and **one honest action**.
+Breathbar does the reading for you: the icon gives a **verdict**, hovering over
+it gives the **reason**, and one click shows **which apps and folders** are behind it.
 
 > [!NOTE]
-> **Status: feature-complete for v1.0, awaiting the owner's release steps.**
-> Every milestone of the [roadmap](docs/roadmap.md) is implemented, and the
-> signing identity and updater key are in place. What is left is the owner's
-> final checks on a real Mac (VoiceOver and the other pre-publish checks),
-> approving the requirements sweep (O-7), and publishing v1.0.0. There
-> is no app to download yet: the first public release will be **v1.0.0**. The
-> current app icon is a placeholder until a real one is designed. The project
-> is built in the open following a [spec-driven process](docs/process/spec-driven-development.md).
->
-> Breathbar will always be free. Releases will be published on GitHub Releases,
-> signed with the project's own certificate but **not notarized by Apple**. The
-> way to install it is **one line in Terminal**; a manual download also works,
-> with one extra command. See
-> [ADR-0011](docs/architecture/decisions/0011-free-distribution-self-signed.md).
+> **Breathbar 1.0.0 is out.** It is free and always will be: signed with the
+> project's own certificate but **not notarized by Apple**, so the way to
+> install it is **one line in Terminal**
+> ([why](docs/architecture/decisions/0011-free-distribution-self-signed.md)).
 
 <a id="install"></a>
 ## Install
-
-**Available from v1.0.0.** Until then there is no release to install, and the
-terminal script stops with "no release published yet".
 
 You need **macOS 14 Sonoma or later**, a Mac with **Apple silicon** (M1 or
 later) and an **admin account**. On a standard account, add
@@ -84,7 +71,7 @@ not the script's:
 
 | Message | What to do |
 | --- | --- |
-| no release published yet | Wait for v1.0.0. |
+| no release published yet | GitHub did not name a latest release. Try again in a few minutes. |
 | Breathbar is running | Quit it (panel › Quit Breathbar) and run the command again. |
 | cannot write to /Applications | Use an admin account, or add `--dir ~/Applications`. |
 | checksum mismatch / not signed by the Breathbar project certificate | Nothing was installed. Try again later; if it repeats, [open an issue](https://github.com/guilhermeeng99/breathbar/issues). |
@@ -235,10 +222,10 @@ stored in the signature (for information); it does not check it.
 
 Finder and the Trash, not a terminal command, so a slip can be undone.
 
-## What it will look like
+## What it looks like
 
 <!-- App screenshots (SPEC-0023 §3.6), uncommented in the owner's screenshot PR:
-![The Breathbar panel in light mode: the verdict, its reasons, the apps using the most memory and the storage summary](docs/images/readme/panel-light-en.png)
+![The Breathbar panel in light mode: the memory, processor and storage cards, each with what uses the most](docs/images/readme/panel-light-en.png)
 ![The Breathbar panel in dark mode](docs/images/readme/panel-dark-en.png)
 ![The menu bar icon in its three levels: all good, under strain and critical, each with its own shape](docs/images/readme/menubar-levels.png)
 -->
@@ -246,13 +233,13 @@ Finder and the Trash, not a terminal command, so a slip can be undone.
 | Where | What you get |
 | --- | --- |
 | **Menu bar** | A quiet icon while everything is fine. It changes shape and color only when your Mac is under strain or the disk is filling up. |
-| **Hover** | A short summary: *"Under strain — low memory: Chrome is using 6.1 GB · 38 GB free"* |
-| **Click** | A panel with the verdict, up to three reasons, the apps using the most memory/CPU (grouped per app, with icons), and what is taking your storage. |
+| **Hover** | A short summary: *"Under strain. Low memory: Google Chrome uses 6.1 GB. Disk: 38 GB free."* |
+| **Click** | A panel with three cards: memory, processor and storage. Each shows how much is in use and what is using it the most, with helper processes grouped under their app. You can quit an app from there. |
 | **Notifications** | Rare and actionable: disk almost full, a critical slowdown that lasts, or an app burning CPU in the background. Never spam. |
 
 ## Principles
 
-1. **Answer first, data second.** Every screen starts with a sentence, not a chart.
+1. **Answer first, data second.** The icon and its summary give the verdict; the numbers come after.
 2. **Interpret, don't report.** "92% RAM used" is normal on a Mac; memory *pressure* is what matters.
 3. **Apps, not processes.** 30 "Chrome Helper" processes are one app: Chrome.
 4. **Honest actions only.** No fake "free up RAM" buttons. No automatic deletion.
