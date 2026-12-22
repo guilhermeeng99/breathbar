@@ -2,13 +2,13 @@
 
 | Field | Value |
 | --- | --- |
-| Status | In progress |
+| Status | Done |
 | Milestone | Post-M6 polish |
 | Requirements | NFR-5 (shape + colour), ADR-0005 (no telemetry) |
 | Related ADRs | ADR-0005, ADR-0011 |
 | Depends on | SPEC-0025 (panel), SPEC-0027 (icon), SPEC-0023 (install guide) |
 | Branch / PR | `spec/0028-website` |
-| Created / Done | 2026-12-22 / — |
+| Created / Done | 2026-12-22 / 2026-12-22 |
 
 ## 1. Summary
 
@@ -103,7 +103,7 @@ guide, page or release-note lines. The app keeps both languages (NFR-6).
 
 ## 4. Acceptance criteria
 
-- [ ] AC-1: `bun run site:build` produces the page; CI runs it.
+- [x] AC-1: `bun run site:build` produces the page; CI runs it.
 - [x] AC-2: Every string is used and the page is in English only.
 - [x] AC-3: In every scene the numbers add up and the storage level matches the
       health model.
@@ -113,7 +113,7 @@ guide, page or release-note lines. The app keeps both languages (NFR-6).
 - [x] AC-6: The page loads nothing from another site.
 - [x] AC-7: `check-readme.sh` and `check-install-script.sh` pass and still fail on a
       broken picture, a broken guide anchor and a missing `codesign --verify`.
-- [ ] AC-8: The published site answers.
+- [x] AC-8: The published site answers.
 
 ## 5. Verification
 
@@ -139,3 +139,5 @@ guide, page or release-note lines. The app keeps both languages (NFR-6).
   page width = screen width; 1366 px light, 1440 px dark. Not tested on a real iPhone.
 - 2026-12-22: the owner saw the preview and asked for English only. The Portuguese
   page, README, guide and pictures, already built, were removed.
+- 2026-12-22, AC-8: published by `site.yml` after #61; page, demo, pictures and the
+  quit flow checked on the public address, no console error, one host only.

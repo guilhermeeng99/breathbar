@@ -64,4 +64,4 @@ ships with the next version); the website (SPEC-0028).
 
 - The owner approved the direction ("start from the circle already used in the menu
   bar") on 2026-12-22 and asked the agent to carry it through.
-- **Follow-up:** the icon reaches users with the next release.
+- The icon reached users with v1.0.1 (2026-12-22).
