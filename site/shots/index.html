@@ -1,0 +1,44 @@
+<!doctype html>
+<!-- Dev only, not built: the picture behind the link preview and the README (SPEC-0028 §3.6). -->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Breathbar shots</title>
+    <link rel="stylesheet" href="/src/base.css" />
+    <style>
+      body { position: relative; width: 1200px; height: 630px; overflow: hidden; }
+      .glow { position: absolute; left: 900px; top: 300px; }
+      .glow i { position: absolute; width: var(--d); height: var(--d); margin: calc(var(--d) / -2); border-radius: 50%; background: var(--breath); opacity: 0.13; }
+      .copy { position: absolute; left: 72px; top: 150px; width: 600px; }
+      .name { display: flex; align-items: center; gap: 14px; font: 700 30px/1 var(--display); }
+      h1 { margin-top: 34px; font-size: 82px; line-height: 0.98; }
+      .line { margin-top: 28px; max-width: 24ch; color: var(--muted); font-size: 28px; line-height: 1.35; }
+      .bar { position: absolute; inset: 0 0 auto; height: 40px; border-bottom: 1px solid var(--line); background: var(--menubar); }
+      .icon { position: absolute; left: 886px; top: 6px; width: 28px; color: var(--strained); }
+      .icon svg { display: block; width: 100%; height: auto; }
+      iframe { position: absolute; left: 704px; top: 38px; width: 392px; height: 889px; border: 0; color-scheme: light dark; }
+    </style>
+  </head>
+  <body>
+    <div class="glow"><i style="--d: 540px"></i><i style="--d: 780px"></i><i style="--d: 1040px; opacity: 0.08"></i></div>
+    <div class="copy">
+      <div class="name"><img src="/icon-256.png" alt="" width="60" height="60" />Breathbar</div>
+      <h1></h1>
+      <p class="line"></p>
+    </div>
+    <div class="bar"></div>
+    <div class="icon"></div>
+    <iframe title="panel"></iframe>
+    <script type="module">
+      import glyph from "../../src-tauri/icons/source/tray/tray-strained.svg?raw";
+      import copy from "../copy.json";
+      import { inlineGlyph } from "../build/render.ts";
+
+      document.documentElement.dataset.level = "strained";
+      document.querySelector("h1").textContent = copy.hero.title;
+      document.querySelector(".line").textContent = "It lives in your menu bar and tells you why, in plain words.";
+      document.querySelector(".icon").innerHTML = inlineGlyph(glyph, 1);
+      document.querySelector("iframe").src = "/breathbar/demo/index.html?scene=strained";
+    </script>
+  </body>
+</html>

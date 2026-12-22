@@ -898,7 +898,9 @@ upgrade, not a first install, and the checks below do not test what they claim.
       scripts/install.sh --version 1.0.0-rc.1` with no `BREATHBAR_CERT_SHA1`.
       Expect "checksum OK", "signature OK" and 1.0.0-rc.1 installed. Keep the
       draft until O-2 is done, then delete or keep it (AC-17). **Reset O-1.**
-- [ ] **O-2, screenshots** of [the shot list](images/readme/SHOTS.md) in O-1, in
+- [x] **O-2, screenshots.** Not needed any more (2026-12-22): the README pictures
+      are rendered from the real panel with made-up data
+      ([SPEC-0028](specs/SPEC-0028-website.md) §3.6). Original text: screenshots of [the shot list](images/readme/SHOTS.md) in O-1, in
       both system languages, after O-3a: the panel (light, dark) and the menu
       bar strip, from the app O-3a installed. **The Gatekeeper shots cannot be
       taken** (2026-12-20, macOS 27.0.1, draft `v0.1.0-rc.1`): a
@@ -934,16 +936,15 @@ upgrade, not a first install, and the checks below do not test what they claim.
       `https://github.com/guilhermeeng99/breathbar/releases/latest` opens
       `/releases/tag/v1.0.0`.
 - [ ] **O-4, follow the README** (after publishing, does not block O-7) in O-1: **reset O-1**, install with the
-      **manual path** following only `README.md` › Manual install (the zip
+      **manual path** following only `docs/install.md` › Manual install (the zip
       downloaded with `curl -fLO`, checksum, `codesign --verify` printing
       `signature OK`, then
       `xattr -dr com.apple.quarantine /Applications/Breathbar.app` before the
       first open; Breathbar must open, not go to the Trash; its icon appears
       in the menu bar on first run); **reset O-1 again**, then install with the
-      one-liner following only `README.pt-BR.md` (swap languages if time
-      allows). The DMG is no longer a README path (SPEC-0023 §3.11). Also
+      one-liner following only `README.md`. The DMG is no longer a README path (SPEC-0023 §3.11). Also
       download the zip once in Safari with default settings and note whether
-      it unzips it and deletes the zip (the README says so; confirm on
+      it unzips it and deletes the zip (the guide says so; confirm on
       macOS 27). Note any unclear step. The one-liner prints "checksum OK", ends
       with "Breathbar 1.0.0 is installed" (not "already installed", which
       means O-1 was not reset) and Breathbar opens with no Gatekeeper prompt.
@@ -955,7 +956,7 @@ upgrade, not a first install, and the checks below do not test what they claim.
       --cask guilhermeeng99/tap/breathbar` in O-1. Homebrew quarantines cask
       downloads, so on macOS 27 expect the app to be moved to the Trash on
       open (no Open Anyway, SPEC-0023 §3.11): test this **before** pushing,
-      and if it happens, do not ship the tap. Tell the agent: it uncomments README Option C (SPEC-0023 AC-15).
+      and if it happens, do not ship the tap. Tell the agent: it uncomments Option C in `docs/install.md` (SPEC-0023 AC-15).
 - [ ] **O-9, uninstall** (after publishing, does not block O-7) in O-1 following the README: afterwards nothing named
       `io.github.guilhermeeng99.breathbar` is left in the listed places and
       there is no Login Items entry (AC-13). Note any other place the app

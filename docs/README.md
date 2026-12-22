@@ -3,6 +3,10 @@
 Start here. Everything is written before it is built
 ([why](architecture/decisions/0010-spec-driven-development.md)).
 
+## Using it
+- [Install guide](install.md) — messages, manual install, updates, verify, uninstall
+- [Website](https://guilhermeeng99.github.io/breathbar/) — source in `site/`
+
 ## Product — what and why
 - [Vision](product/vision.md) — problem, audience, goals, non-goals, principles
 - [Requirements](product/requirements.md) — numbered `FR-*` / `NFR-*`

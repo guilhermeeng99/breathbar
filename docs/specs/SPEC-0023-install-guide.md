@@ -281,6 +281,13 @@ as the first command of Install, and no `.dmg` in Install).
 
 ### 3.6 Screenshots
 
+> **Amended 2026-12-22 ([SPEC-0028](SPEC-0028-website.md) §3.6, §3.8):** the README
+> pictures are rendered from the real panel with made-up data, so no owner shot is
+> needed. The long install guide (this spec's sections) is in `docs/install.md`;
+> the README keeps the one-liner and the anchors. Public material is English only
+> (owner decision, 2026-12-22), so `README.pt-BR.md` and the Portuguese lines of the
+> release notes are gone.
+
 > **Amended 2026-12-20 (§3.11):** the three `gatekeeper-*` shots are dropped
 > (macOS 27 shows no Open Anyway); the panel and menu bar shots stay.
 

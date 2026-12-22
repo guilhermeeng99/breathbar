@@ -33,3 +33,4 @@ milestone are listed in the [roadmap](../roadmap.md).
 | [SPEC-0025](SPEC-0025-visual-refresh.md) | Visual refresh (cards, less text) | Post-M6 | In progress |
 | [SPEC-0026](SPEC-0026-remove-onboarding.md) | Remove the first-launch onboarding | Post-M6 | Done (owner check AC-6 pending) |
 | [SPEC-0027](SPEC-0027-app-icon.md) | App icon and final menu bar glyphs | Post-M6 | Done |
+| [SPEC-0028](SPEC-0028-website.md) | Website and short README | Post-M6 | In progress |

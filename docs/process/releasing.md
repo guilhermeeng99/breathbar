@@ -104,7 +104,7 @@ On the release page (or `gh release view v1.0.0`):
 - [ ] Install it on your Mac with the terminal installer from the folder you
       downloaded (`BREATHBAR_RELEASES_URL=file://<dir> bash scripts/install.sh
       --version X.Y.Z`, the zip under `<dir>/download/vX.Y.Z/`), or by the
-      README's manual path (zip, checksum, `xattr -dr` before the first open).
+      manual path of `docs/install.md` (zip, checksum, `xattr -dr` before the first open).
       Not with a browser-downloaded DMG and Open Anyway: on macOS 27 that copy
       is moved to the Trash and there is no Open Anyway (SPEC-0023 §3.11). It
       runs: tray icon, panel, log lines.
@@ -191,21 +191,21 @@ first-release sequence (O-1 … O-9) is in the
 [owner checklist](../owner-checklist.md#m6--first-public-release).
 
 **Release-prep PR (agent), first release only**
-- [ ] Remove the "Available from v1.0.0" paragraph at the top of the Install
+- [x] Remove the "Available from v1.0.0" paragraph at the top of the Install
       section in `README.md` **and** `README.pt-BR.md`.
 
 **Release-prep PR (agent), every release**
 - [ ] `bash scripts/check-install-script.sh --release` passes (it also runs in
       SPEC-0021's `verify` job): `CERT_SHA1` in `scripts/install.sh` equals the
-      SHA-1 of `packaging/macos/breathbar-codesign.cer`, and both READMEs print it.
+      SHA-1 of `packaging/macos/breathbar-codesign.cer`, and the install guide (`docs/install.md`) prints it.
 - [ ] `bash scripts/check-readme.sh` passes; `packaging/release-notes-install.md`
-      still matches the README (it is included verbatim in the release notes).
+      still matches `docs/install.md` (it is included verbatim in the release notes).
 
 **After Publish (owner)**
 - [ ] With an older, previously launched Breathbar in `/Applications` (quit it
       first), run the README one-liner. Note any App Management prompt
       ("Terminal was prevented from modifying apps" or similar); if one shows,
-      tell the agent, who adds it to the README Updates text.
+      tell the agent, who adds it to the Updates text of `docs/install.md`.
 - [ ] In the download folder: `shasum -a 256 -c SHA256SUMS.txt --ignore-missing`
       prints `OK` for each downloaded file.
 - [ ] The in-app updater offers the new version (SPEC-0022).

@@ -1,0 +1,7 @@
+@import "../../../src/styles.css";
+@source "../../../src";
+
+/* The frame is as tall as the panel, so it never scrolls (SPEC-0028 §3.3). */
+.panel-scroll {
+  overflow: hidden;
+}

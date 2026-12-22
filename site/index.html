@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en" data-level="strained">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{{meta.title}}</title>
+    <meta name="description" content="{{meta.description}}" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f3f7f5" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0f1614" />
+    <link rel="canonical" href="{{page.url}}" />
+    <link rel="icon" type="image/png" href="/icon-64.png" />
+    <link rel="apple-touch-icon" href="/icon-256.png" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Breathbar" />
+    <meta property="og:title" content="{{meta.title}}" />
+    <meta property="og:description" content="{{meta.description}}" />
+    <meta property="og:url" content="{{page.url}}" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:image" content="{{page.url}}og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="{{meta.ogAlt}}" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="stylesheet" href="/src/styles.css" />
+    <script type="module" src="/src/main.ts"></script>
+  </head>
+  <body>
+    <a class="skip" href="#content">{{nav.skip}}</a>
+    <header class="menubar">
+      <div class="menubar-inner">
+        <a class="brand" href="{{page.path}}" aria-current="page"><img src="/icon-64.png" alt="" width="22" height="22" />Breathbar</a>
+        <nav class="menus" aria-label="{{nav.label}}">
+          <a href="#how">{{nav.how}}</a>
+          <a href="#install">{{nav.install}}</a>
+          <a href="#faq">{{nav.faq}}</a>
+          <a href="{{page.repo}}">GitHub</a>
+        </nav>
+        <div class="extras">
+          <span class="tray" role="img" aria-label="{{nav.icon}}">
+            <span class="glyph" data-for="ok">{{glyph.ok}}</span>
+            <span class="glyph" data-for="strained">{{glyph.strained}}</span>
+            <span class="glyph" data-for="critical">{{glyph.critical-disk}}</span>
+          </span>
+        </div>
+      </div>
+    </header>
+
+    <main id="content">
+      <section class="hero wrap">
+        <div class="breath" aria-hidden="true"><i></i><i></i><i></i></div>
+        <div class="hero-text">
+          <h1>{{hero.title}}</h1>
+          <p class="lede">{{hero.lede}}</p>
+          <div class="actions">
+            <a class="button button--primary" href="#install">{{hero.install}}</a>
+            <a class="button" href="{{page.repo}}">{{hero.source}}</a>
+          </div>
+          <p class="facts">{{hero.facts}}</p>
+
+          <div class="try js-only">
+            <fieldset class="levels">
+              <legend>{{demo.legend}}</legend>
+              <label><input type="radio" name="level" value="ok" /><span>{{glyph.ok}}{{demo.ok}}</span></label>
+              <label><input type="radio" name="level" value="strained" checked /><span>{{glyph.strained}}{{demo.strained}}</span></label>
+              <label><input type="radio" name="level" value="critical" /><span>{{glyph.critical}}{{demo.critical}}</span></label>
+            </fieldset>
+            <p class="hover-label">{{demo.hover}}</p>
+            <p id="tooltip" class="tooltip"></p>
+          </div>
+        </div>
+        <div class="stage">
+          <iframe id="panel" class="js-only" title="{{demo.panelTitle}}" data-src="/breathbar/demo/index.html?scene=strained" width="392" height="850"></iframe>
+          <p id="demo-note" class="demo-note js-only" data-note="{{demo.note}}" data-try-quit="{{demo.tryQuit}}" data-quit="{{demo.quit}}" data-outside="{{demo.outside}}">{{demo.tryQuit}}</p>
+          <p id="demo-status" class="sr-only" role="status"></p>
+          <noscript>
+            <p>{{demo.noscript}}</p>
+            <img src="/panel.png" alt="{{demo.imageAlt}}" width="392" />
+          </noscript>
+        </div>
+      </section>
+
+      <section class="problem">
+        <div class="wrap">
+          <h2>{{problem.title}}</h2>
+          <p class="section-lede">{{problem.body}}</p>
+          <div class="versus">
+            <figure class="before">
+              <figcaption>{{problem.before}}</figcaption>
+              <table>
+                <thead><tr><th scope="col">{{problem.colProcess}}</th><th scope="col">% CPU</th><th scope="col">{{problem.colMemory}}</th><th scope="col">PID</th></tr></thead>
+                <tbody>
+                  <tr><td>WindowServer</td><td>11.4</td><td>1.12 GB</td><td>402</td></tr>
+                  <tr><td>Google Chrome Helper (Renderer)</td><td>6.2</td><td>812.4 MB</td><td>7713</td></tr>
+                  <tr><td>Google Chrome Helper (Renderer)</td><td>0.8</td><td>640.9 MB</td><td>7729</td></tr>
+                  <tr><td>kernel_task</td><td>4.1</td><td>598.3 MB</td><td>0</td></tr>
+                  <tr><td>Google Chrome Helper (GPU)</td><td>3.3</td><td>511.0 MB</td><td>7698</td></tr>
+                  <tr><td>mds_stores</td><td>2.7</td><td>388.2 MB</td><td>611</td></tr>
+                  <tr><td>Google Chrome Helper (Renderer)</td><td>0.1</td><td>371.6 MB</td><td>7802</td></tr>
+                  <tr><td>com.apple.WebKit.WebContent</td><td>0.4</td><td>342.7 MB</td><td>9120</td></tr>
+                </tbody>
+              </table>
+              <p class="more">{{problem.tableNote}}</p>
+            </figure>
+            <figure class="after">
+              <figcaption>{{problem.after}}</figcaption>
+              <p class="answer"><span class="glyph-inline">{{glyph.strained}}</span>{{problem.answer}}</p>
+              <p class="answer-note">{{problem.answerNote}}</p>
+            </figure>
+          </div>
+        </div>
+      </section>
+
+      <section id="how" class="how wrap">
+        <h2>{{how.title}}</h2>
+        <p class="section-lede">{{how.body}}</p>
+        <ul class="shapes">
+          <li data-shape="ok"><span class="shape">{{glyph.ok}}</span><h3>{{how.okName}}</h3><p>{{how.okText}}</p></li>
+          <li data-shape="strained"><span class="shape">{{glyph.strained}}</span><h3>{{how.strainedName}}</h3><p>{{how.strainedText}}</p></li>
+          <li data-shape="critical"><span class="shape">{{glyph.critical}}</span><h3>{{how.criticalName}}</h3><p>{{how.criticalText}}</p></li>
+        </ul>
+        <dl class="gestures">
+          <div><dt>{{how.hoverTitle}}</dt><dd>{{how.hoverText}}</dd></div>
+          <div><dt>{{how.clickTitle}}</dt><dd>{{how.clickText}}</dd></div>
+          <div><dt>{{how.notifyTitle}}</dt><dd>{{how.notifyText}}</dd></div>
+        </dl>
+      </section>
+
+      <section class="honest">
+        <div class="wrap honest-inner">
+          <div>
+            <h2>{{honest.title}}</h2>
+            <p class="section-lede">{{honest.body}}</p>
+          </div>
+          <dl>
+            <div><dt>{{honest.ramTitle}}</dt><dd>{{honest.ramText}}</dd></div>
+            <div><dt>{{honest.deleteTitle}}</dt><dd>{{honest.deleteText}}</dd></div>
+            <div><dt>{{honest.dataTitle}}</dt><dd>{{honest.dataText}}</dd></div>
+          </dl>
+        </div>
+      </section>
+
+      <section id="install" class="install wrap">
+        <h2>{{install.title}}</h2>
+        <p class="section-lede">{{install.body}}</p>
+        <div class="command">
+          <code id="command" tabindex="0" role="textbox" aria-readonly="true" aria-label="{{install.commandLabel}}">{{page.command}}</code>
+          <button id="copy" class="button button--primary js-only" type="button" data-copied="{{install.copied}}" data-failed="{{install.copyFailed}}">{{install.copy}}</button>
+        </div>
+        <p id="copy-status" class="sr-only" role="status"></p>
+        <div class="install-more">
+          <ol>
+            <li>{{install.step1Html}}</li>
+            <li>{{install.step2Html}}</li>
+            <li>{{install.step3Html}}</li>
+          </ol>
+          <div class="why">
+            <h3>{{install.whyTitle}}</h3>
+            <p>{{install.why}}</p>
+            <p class="links"><a href="{{page.repo}}/blob/main/scripts/install.sh">{{install.readScript}}</a><a href="{{page.guide}}#manual-install">{{install.manual}}</a></p>
+          </div>
+        </div>
+      </section>
+
+      <section id="faq" class="faq wrap">
+        <h2>{{faq.title}}</h2>
+        <div class="questions">
+          <details><summary>{{faq.freeQ}}</summary><p>{{faq.freeA}}</p></details>
+          <details><summary>{{faq.safeQ}}</summary><p>{{faq.safeA}}</p></details>
+          <details><summary>{{faq.slowQ}}</summary><p>{{faq.slowA}}</p></details>
+          <details><summary>{{faq.fdaQ}}</summary><p>{{faq.fdaA}}</p></details>
+          <details><summary>{{faq.intelQ}}</summary><p>{{faq.intelA}}</p></details>
+          <details><summary>{{faq.removeQ}}</summary><p>{{faq.removeAHtml}}</p></details>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div class="wrap footer-inner">
+        <p>{{footer.line}} {{footer.privacy}}<br />{{footer.independent}}</p>
+        <p class="links">
+          <a href="{{page.repo}}">GitHub</a>
+          <a href="{{page.repo}}/releases">{{footer.releases}}</a>
+          <a href="{{page.repo}}/issues">{{footer.issues}}</a>
+          <a href="https://www.linkedin.com/in/guigapassos/">Guilherme Passos</a>
+        </p>
+      </div>
+    </footer>
+  </body>
+</html>

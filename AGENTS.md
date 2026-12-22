@@ -33,7 +33,8 @@ Guidance for AI coding agents (and humans) working on Breathbar.
 - No telemetry, no new network calls ([ADR-0005](docs/architecture/decisions/0005-no-telemetry.md)).
 - No new dependency without a one-line justification in the PR.
 - Language: code, comments, commits and docs in English; user-facing strings in
-  `locales/pt-BR.json` **and** `locales/en.json`.
+  `locales/pt-BR.json` **and** `locales/en.json`. Public material (README, install
+  guide, website, release notes) is **English only** (owner decision, 2026-12-22).
 
 ## Tech notes
 - Stack: Tauri 2, Rust (edition 2024, `objc2`), React 19, TypeScript strict,
@@ -52,6 +53,7 @@ installs it), Xcode command line tools.
 
 ```bash
 bun install            # first time; CI uses: bun install --frozen-lockfile
+bun run site:dev       # the website, http://localhost:1430/breathbar/ (SPEC-0028)
 bun tauri dev          # run the app (no CSP in dev; check CSP on `bun tauri build --debug`)
 scripts/sign-local.sh  # build signed with the project identity (needs it in your keychain; docs/process/code-signing.md)
 scripts/release/dry-run-local.sh  # whole release path, no secret, output in a temp dir (docs/process/releasing.md)
@@ -64,12 +66,13 @@ The same checks CI runs (`.github/workflows/ci.yml`), job by job, in order:
 # Frontend
 scripts/check-no-private-keys.sh       # no private key or keychain tracked (SPEC-0024)
 scripts/release/check-version-sync.sh  # package.json, tauri.conf.json, Cargo.toml, Cargo.lock agree (SPEC-0021)
-bash scripts/check-readme.sh          # README install guide (SPEC-0023)
+bash scripts/check-readme.sh          # README and docs/install.md (SPEC-0023, SPEC-0028)
 bash scripts/check-install-script.sh  # install.sh rules (SPEC-0023)
 bun install --frozen-lockfile
 bun run typecheck
 bun run test
 bun run build
+bun run site:build                    # website (SPEC-0028); .github/workflows/site.yml publishes it
 
 # Rust (from the repo root)
 mkdir -p dist

@@ -1,0 +1,110 @@
+{
+  "meta": {
+    "title": "Breathbar: is your Mac out of breath?",
+    "description": "A free, open-source menu bar app that tells you in plain words why your Mac is slow and when your disk is filling up.",
+    "ogAlt": "The Breathbar panel open under the menu bar, with the question: Is your Mac out of breath?"
+  },
+  "nav": {
+    "skip": "Skip to content",
+    "label": "Main",
+    "how": "How it works",
+    "install": "Install",
+    "faq": "Questions",
+    "icon": "Breathbar in the menu bar"
+  },
+  "hero": {
+    "title": "Is your Mac out of breath?",
+    "lede": "Breathbar lives in your menu bar and tells you, in plain words, why your Mac is slow and when your disk is about to fill up.",
+    "install": "Install Breathbar",
+    "source": "View on GitHub",
+    "facts": "Free and open source. macOS 14 or later, Apple silicon."
+  },
+  "demo": {
+    "legend": "See how it reacts",
+    "ok": "All good",
+    "strained": "Under strain",
+    "critical": "Critical",
+    "hover": "Hover over the icon and it says",
+    "panelTitle": "The Breathbar panel, with demo data",
+    "note": "This is the app's real panel with made-up data. Click an app to see its processes.",
+    "tryQuit": "This is the app's real panel with made-up data. Try quitting Google Chrome.",
+    "quit": "That's the idea: one app closed and the Mac can breathe. (Sped up here; the real app waits 3 minutes to be sure.)",
+    "outside": "In the app, that button opens another window. Here it does nothing.",
+    "noscript": "The live demo needs JavaScript. This is what the panel looks like:",
+    "imageAlt": "The Breathbar panel: memory, processor and storage, each with what uses the most"
+  },
+  "problem": {
+    "title": "You shouldn't have to read a table to know what's wrong",
+    "body": "Activity Monitor has the answer, spread over five tabs and hundreds of process names. Breathbar reads it for you and gives you the sentence.",
+    "before": "What your Mac shows you",
+    "after": "What Breathbar tells you",
+    "colProcess": "Process Name",
+    "colMemory": "Memory",
+    "tableNote": "and 412 more",
+    "answer": "Low memory: Google Chrome uses 6.1 GB",
+    "answerNote": "38 processes, one name you know."
+  },
+  "how": {
+    "title": "Quiet until it matters",
+    "body": "Most of the time you'll forget it is there. Each level has its own shape, so you never depend on color alone.",
+    "okName": "All good",
+    "okText": "A plain icon, the same color as the rest of your menu bar.",
+    "strainedName": "Under strain",
+    "strainedText": "Memory is short, the processor is overloaded or the disk drops below 25 GB.",
+    "criticalName": "Critical",
+    "criticalText": "Your Mac is struggling to keep up, or the disk has less than 10 GB left.",
+    "hoverTitle": "Hover for the reason",
+    "hoverText": "The level, the app behind it and how much disk is left, in four short lines.",
+    "clickTitle": "Click for the culprits",
+    "clickText": "Memory, processor and storage, each with what uses the most. Helper processes are counted under the app they belong to.",
+    "notifyTitle": "A warning before it's too late",
+    "notifyText": "If the disk keeps filling up, Breathbar estimates how many days are left. Notifications are rare: three a day at most."
+  },
+  "honest": {
+    "title": "What it will never do",
+    "body": "Plenty of apps promise to speed up your Mac. Breathbar only tells you the truth about it.",
+    "ramTitle": "No “free up RAM” button",
+    "ramText": "It doesn't work, and macOS manages memory better by itself. What helps is closing the app that is using too much.",
+    "deleteTitle": "No deleting your files",
+    "deleteText": "It shows what takes up space and opens the folder in Finder. What goes to the Trash is up to you.",
+    "dataTitle": "No data collection",
+    "dataText": "No account, no analytics. The only thing it asks the internet is whether there is a new version, and you can turn that off."
+  },
+  "install": {
+    "title": "Install it with one line",
+    "body": "Open Terminal, paste this line and press Return.",
+    "copy": "Copy",
+    "copied": "Copied",
+    "copyFailed": "Select the line and copy it",
+    "commandLabel": "Install command",
+    "step1Html": "Downloads the latest version from GitHub.",
+    "step2Html": "Checks the file and the project's signature. If either is wrong, it installs nothing.",
+    "step3Html": "Copies the app to Applications and opens it. It never asks for your password.",
+    "whyTitle": "Why not a download button?",
+    "why": "Apple charges a yearly fee to approve apps, and Breathbar is free. Without that approval, macOS 27 moves an app downloaded in the browser to the Trash when you open it. The Terminal line avoids that, and the script is short enough to read first.",
+    "readScript": "Read the script",
+    "manual": "Install by hand instead"
+  },
+  "faq": {
+    "title": "Questions",
+    "freeQ": "Is it really free?",
+    "freeA": "Yes, and it always will be. The code is open under the MIT license.",
+    "safeQ": "Is it safe if Apple hasn't approved it?",
+    "safeA": "Every version is signed with the project's own certificate, and the installer refuses anything that isn't. The code, the installer and the steps to check a download yourself are all public.",
+    "slowQ": "Won't it slow down my Mac too?",
+    "slowA": "It is built not to. On the Mac we tested, it used about 100 MB of memory and practically no processor while idle.",
+    "fdaQ": "Does it need access to my files?",
+    "fdaA": "Not to work. If you want it to measure protected places such as the Trash and iPhone backups, you can give it Full Disk Access in System Settings; the panel shows you how. Breathbar reads sizes, never contents.",
+    "intelQ": "Does it work on Intel Macs?",
+    "intelA": "No. It needs an M1 or later and macOS 14 Sonoma or later.",
+    "removeQ": "How do I uninstall it?",
+    "removeAHtml": "If you turned on Open at login, turn it off in Settings. Then quit Breathbar and drag it from Applications to the Trash. <a href=\"https://github.com/guilhermeeng99/breathbar/blob/main/docs/install.md#uninstall\">The install guide lists the settings files</a>, if you want to remove those too."
+  },
+  "footer": {
+    "line": "Open source, MIT license.",
+    "privacy": "This page has no cookies and no analytics.",
+    "releases": "Releases",
+    "issues": "Report a problem",
+    "independent": "Breathbar is an independent project, not affiliated with Apple."
+  }
+}

@@ -243,6 +243,8 @@ Specs:
   onboarding window (owner decision 2026-12-21; FR-64 removed) — done
 - [`SPEC-0027`](specs/SPEC-0027-app-icon.md) App icon and final menu bar
   glyphs (Q2) — done
+- [`SPEC-0028`](specs/SPEC-0028-website.md) Website with a live demo, short
+  README, install guide in `docs/install.md` — in progress
 
 Covers: FR-65, NFR-9.
 

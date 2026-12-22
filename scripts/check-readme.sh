@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
-# SPEC-0023 §3.5, §3.11 (AC-1, AC-10, AC-14): guards for README.md and README.pt-BR.md.
+# SPEC-0023 §3.5, §3.11 (AC-1, AC-10, AC-14) and SPEC-0028 §3.8: guards for the
+# README and the install guide it links to (docs/install.md).
 # Runs on Linux (CI Frontend) and macOS. Text inside HTML comments is ignored
 # (sections and images hidden until they apply, SPEC-0023 §3.6, §3.7).
 set -euo pipefail
 cd "$(dirname "$0")/.."
-readmes="README.md README.pt-BR.md"
+readmes="README.md"
+guides="docs/install.md"
 images=docs/images/readme fragment=packaging/release-notes-install.md
 want="install manual-install first-launch updates verify uninstall"
 max_bytes=409600
@@ -14,13 +16,13 @@ failures=0
 pass() { echo "PASS  $*"; }
 fail() { echo "FAIL  $*"; failures=$((failures + 1)); }
 visible() { perl -0777 -pe 's/<!--.*?-->//gs' "$1"; }
-# targets <file>: every Markdown link/image target and <img src>, one per line.
+# targets <file>: every Markdown link/image target, <img src> and <source srcset>, one per line.
 targets() {
-  visible "$1" | perl -ne 'while (/\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g) { print "$1\n" } while (/<img[^>]*\ssrc="([^"]+)"/g) { print "$1\n" }'
+  visible "$1" | perl -ne 'while (/\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g) { print "$1\n" } while (/<img[^>]*\ssrc="([^"]+)"/g) { print "$1\n" } while (/<source[^>]*\ssrcset="([^"\s]+)"/g) { print "$1\n" }'
 }
 anchors() { visible "$1" | sed -n 's/^<a id="\([a-z-]*\)"><\/a>$/\1/p'; }
 
-for readme in $readmes; do
+for readme in $readmes $guides; do
   # AC-1: fixed, language-neutral anchors in a fixed order.
   got="$(anchors "$readme" | paste -sd ' ' -)"
   if [ "$got" = "$want" ]; then pass "$readme anchors: $got"; else fail "$readme anchors: got '$got', want '$want'"; fi
@@ -36,18 +38,24 @@ for readme in $readmes; do
   # §3.11: Manual install and Verify check the signature with a real
   # `codesign --verify -R=<pinned DR>` that prints "signature OK", not with
   # `codesign -d -r-` (which only prints the stored requirement).
-  for sec in manual-install verify; do
+  # They live in the guides; the READMEs only link there (SPEC-0028 §3.8).
+  case "$readme" in docs/*) sections="manual-install verify" ;; *) sections="" ;; esac
+  for sec in $sections; do
     if visible "$readme" | awk -v s="$sec" '$0=="<a id=\""s"\"></a>"{f=1; next} /^<a id="[a-z-]*"><\/a>$/{f=0} f' | grep -qF "$verify_cmd"; then
       pass "$readme $sec has the codesign --verify command"
     else fail "$readme $sec must contain: $verify_cmd"; fi
   done
 
-  # Every relative link and image exists.
+  # Every relative link and image exists, and so does its anchor in a guide.
   missing=""
+  dir="$(dirname "$readme")"
   while IFS= read -r t; do
     case "$t" in http://*|https://*|mailto:*|\#*) continue ;; esac
     path="${t%%#*}"
-    [ -e "$path" ] || missing="$missing $t"
+    [ -e "$dir/$path" ] || missing="$missing $t"
+    case "$t" in
+      *install.md\#*) anchors "$dir/$path" | grep -qx "${t#*\#}" || missing="$missing $t" ;;
+    esac
   done < <(targets "$readme")
   if [ -z "$missing" ]; then pass "$readme relative links exist"; else fail "$readme broken links:$missing"; fi
 
@@ -81,8 +89,8 @@ if [ -f "$fragment" ]; then
   if grep -qF 'codesign --verify' "$fragment" && ! grep -qF 'codesign -d -r-' "$fragment"; then
     pass "$fragment verifies with codesign --verify"
   else fail "$fragment must verify with codesign --verify, not codesign -d -r-"; fi
-  links="$(grep -oE 'README(\.pt-BR)?\.md#[a-z-]+' "$fragment" | sort -u || true)"
-  [ -n "$links" ] || fail "$fragment links to no README anchor"
+  links="$(grep -oE '(README|docs/install)\.md#[a-z-]+' "$fragment" | sort -u || true)"
+  [ -n "$links" ] || fail "$fragment links to no install guide anchor"
   for link in $links; do
     if anchors "${link%%#*}" | grep -qx "${link#*#}"; then pass "$fragment → $link"; else fail "$fragment → $link: no such anchor"; fi
   done
