@@ -1,10 +1,17 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
-  <!-- Placeholder app icon until Q2 (M1). The "B" is drawn as paths, not text,
-       so it renders the same on every machine. -->
-  <rect x="64" y="64" width="896" height="896" rx="200" fill="#2f6f5e"/>
-  <path fill="#ffffff" fill-rule="evenodd"
-        d="M340 260 H560 C660 260 720 315 720 395 C720 445 695 485 650 505
-           C710 525 745 570 745 635 C745 715 680 770 580 770 H340 Z
-           M430 340 V470 H550 C600 470 630 445 630 405 C630 365 600 340 550 340 Z
-           M430 545 V690 H565 C620 690 652 665 652 617 C652 570 620 545 565 545 Z"/>
+  <!-- Breathbar app icon (SPEC-0027): the menu bar's "All good" glyph, a ring
+       with a breath wave, on the accent green. The two soft halos around
+       it are the breath. 824 px body inside 1024, Apple's macOS icon grid. -->
+  <defs>
+    <linearGradient id="body" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#43a287"/>
+      <stop offset="1" stop-color="#1d5143"/>
+    </linearGradient>
+  </defs>
+  <rect x="100" y="100" width="824" height="824" rx="186" fill="url(#body)"/>
+  <circle cx="512" cy="512" r="339" fill="none" stroke="#ffffff" stroke-opacity="0.08" stroke-width="38"/>
+  <circle cx="512" cy="512" r="299" fill="none" stroke="#ffffff" stroke-opacity="0.17" stroke-width="42"/>
+  <circle cx="512" cy="512" r="250" fill="none" stroke="#ffffff" stroke-width="56"/>
+  <path d="M348 512 C402 404 457 404 512 512 S622 620 676 512" fill="none" stroke="#ffffff"
+        stroke-width="56" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>

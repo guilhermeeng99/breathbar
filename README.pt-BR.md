@@ -273,7 +273,6 @@ A documentação técnica fica em inglês (padrão de projetos open source) e co
   anunciado (ex.: "Breathbar: Pesado — …"), mas acioná-lo não faz nada.
   Alternativa: abra o Breathbar de novo pelo Finder ou pelo Spotlight, o que
   mostra o painel. Não resolvido na v1.0.
-- O ícone do app e o da barra de menus são provisórios até o design definitivo.
 
 ## Contribuir
 

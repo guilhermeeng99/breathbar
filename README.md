@@ -282,7 +282,6 @@ Everything is documented before it is built. Start at the
   announced (e.g. "Breathbar: Under strain — …"), but pressing it does nothing.
   Workaround: open Breathbar again from Finder or Spotlight, which shows the
   panel. Not fixed in v1.0.
-- The app icon and the menu bar glyph are placeholders until a real design.
 
 ## Contributing
 

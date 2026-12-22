@@ -335,6 +335,9 @@ tauri_plugin_log::Builder::new()
 
 ### 3.7 App icon (placeholder until Q2)
 
+> The placeholder "B" was replaced on 2026-12-22 by
+> [SPEC-0027](SPEC-0027-app-icon.md); the file rules below still apply.
+
 - Source: `src-tauri/icons/source/app-icon.svg`, a rounded square with a "B" drawn
   as a **path**, not `<text>`. Text would render with whatever fonts each machine
   has.

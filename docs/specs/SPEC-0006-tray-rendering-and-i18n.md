@@ -592,9 +592,9 @@ SVG: the output is "44 x 44, 8-bit/color RGBA", which `include_image!` accepts
 - **Lookup.** `glyph::image(glyph, disk_badge) -> (Image<'static>, bool /* template */)`
   is a total `match` over the six `include_image!` constants. It is called inside
   `apply`, so only the small `Glyph` and `bool` cross threads.
-- **Placeholder status.** The glyph design is still owner question Q2. These
-  assets are clean placeholders that follow the UX rules, and the owner checklist
-  gets an item for them.
+- **Final (2026-12-22).** These glyphs were placeholders while question Q2 was
+  open; [SPEC-0027](SPEC-0027-app-icon.md) keeps them and builds the app icon on
+  them.
 
 ### 3.9 `get_locale` and the panel
 

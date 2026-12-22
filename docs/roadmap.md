@@ -241,6 +241,8 @@ Specs:
   O-9 (AC-11, AC-12, AC-13), optional O-8 (AC-15 owner part), O-5b
 - [`SPEC-0026`](specs/SPEC-0026-remove-onboarding.md) Remove the first-launch
   onboarding window (owner decision 2026-12-21; FR-64 removed) — done
+- [`SPEC-0027`](specs/SPEC-0027-app-icon.md) App icon and final menu bar
+  glyphs (Q2) — done
 
 Covers: FR-65, NFR-9.
 
@@ -270,7 +272,6 @@ Exit criteria:
 
 | # | Question | Needed by |
 | --- | --- | --- |
-| Q2 | App icon and menu bar glyph design (who draws them?) | M1 |
 | Q4 | Homebrew: does Homebrew still accept un-notarized casks in a third-party tap? If yes, ship `guilhermeeng99/tap`; if not, skip Homebrew. **Answered (2026-12-20, [SPEC-0023](specs/SPEC-0023-install-guide.md) §3.7): allowed** (the notarization audit applies only to official taps), but un-notarized casks still get the quarantine attribute; on macOS 27 that means the app is expected to be moved to the Trash with no Open Anyway (SPEC-0023 §3.11), so the tap must be re-tested before it could ship. The cask template and `scripts/render-cask.sh` are ready. **Ship the tap? Owner decision, O-8** in the [owner checklist](owner-checklist.md); moves to Resolved then | M6 |
 | Q6 | Is the native tooltip enough for "hover = summary", or should the rich hover card (FR-6) move up? Decide at M1 exit | M1 |
 
@@ -280,6 +281,7 @@ Exit criteria:
 | --- | --- | --- |
 | Q1 | Will we get an Apple Developer Program membership (US$ 99/yr)? | **No.** Free distribution, self-signed, not notarized ([ADR-0011](architecture/decisions/0011-free-distribution-self-signed.md)) |
 | Q5 | Bring a basic disk view, launch at login and storage notifications forward to M3? | **No.** Nothing is used before v1.0, so storage insights stay in M5 |
+| Q2 | App icon and menu bar glyph design (who draws them?) | **The agent, from the menu bar glyph** (2026-12-22, [SPEC-0027](specs/SPEC-0027-app-icon.md)): the glyphs stay, the icon is the "All good" glyph on the accent green |
 | Q3 | Bundle identifier? | `io.github.guilhermeeng99.breathbar` (approved with [SPEC-0001](specs/SPEC-0001-project-scaffold.md), 2026-12-20) |
 | Q8 | Should signing arrive by M5, so Full Disk Access can be verified? | **Yes, for free:** the self-signed identity is SPEC-0024 in M4 |
 | Q7 | Add a short-window storage rule (e.g. available dropped > 10 GB in 60 min) to catch sudden fills like Docker pulls or Xcode builds? | **No for M2:** daily forecast and the 25/10/5 GB bands only; revisit with real-use data ([SPEC-0008](specs/SPEC-0008-disk-forecast.md) §6, 2026-12-20) |

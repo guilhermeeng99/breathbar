@@ -32,3 +32,4 @@ milestone are listed in the [roadmap](../roadmap.md).
 | [SPEC-0024](SPEC-0024-self-signed-identity.md) | Self-signed code-signing identity | M4 | Done |
 | [SPEC-0025](SPEC-0025-visual-refresh.md) | Visual refresh (cards, less text) | Post-M6 | In progress |
 | [SPEC-0026](SPEC-0026-remove-onboarding.md) | Remove the first-launch onboarding | Post-M6 | Done (owner check AC-6 pending) |
+| [SPEC-0027](SPEC-0027-app-icon.md) | App icon and final menu bar glyphs | Post-M6 | Done |
