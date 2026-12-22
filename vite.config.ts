@@ -10,15 +10,17 @@ export default defineConfig({
   resolve: {
     alias: { "@": "/src" },
   },
+  // Not the website's pages (SPEC-0028).
+  optimizeDeps: { entries: ["index.html"] },
   server: {
     port: 1420,
     strictPort: true,
-    watch: { ignored: ["**/src-tauri/**"] },
+    watch: { ignored: ["**/src-tauri/**", "**/site/**"] },
   },
   test: {
     environment: "jsdom",
     setupFiles: ["./src/test/setup.ts"],
-    include: ["src/**/*.test.{ts,tsx}"],
+    include: ["src/**/*.test.{ts,tsx}", "site/**/*.test.ts"],
     // `?raw` CSS imports (tokens.test.ts) need CSS processing on.
     css: { include: [/src\/.*\.css/] },
     clearMocks: true,

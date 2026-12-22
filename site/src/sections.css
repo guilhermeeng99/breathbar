@@ -1,0 +1,301 @@
+/* Sections below the hero, top to bottom (SPEC-0028 §3.5). Colours: base.css. */
+
+.problem,
+.honest {
+  background: var(--bg-2);
+}
+
+.problem > .wrap,
+.honest > .wrap,
+.how,
+.install,
+.faq {
+  padding-block: clamp(4rem, 10vw, 7.5rem);
+}
+
+.versus {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: clamp(1.5rem, 5vw, 4rem);
+  align-items: center;
+  margin-top: 3rem;
+}
+
+.versus figcaption {
+  margin-bottom: 0.75rem;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.before table {
+  width: 100%;
+  border-collapse: collapse;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
+}
+
+.before th,
+.before td {
+  padding: 0.4rem 0.5rem;
+  border-bottom: 1px solid var(--line);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.before th:first-child,
+.before td:first-child {
+  max-width: 0;
+  width: 100%;
+  padding-left: 0;
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+}
+
+.before .more {
+  margin-top: 0.6rem;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.answer {
+  font-family: var(--display);
+  font-size: clamp(1.7rem, 3.4vw, 2.5rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+
+.glyph-inline {
+  display: block;
+  width: 3rem;
+  margin-bottom: 1rem;
+  color: var(--strained);
+}
+
+.glyph-inline svg {
+  display: block;
+}
+
+.answer-note {
+  margin-top: 1rem;
+  color: var(--muted);
+}
+
+.shapes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2.5rem;
+  margin-top: 3.5rem;
+  list-style: none;
+}
+
+.shape {
+  display: block;
+  width: 5.5rem;
+  margin-bottom: 1.1rem;
+}
+
+.shape svg {
+  display: block;
+}
+
+[data-shape="strained"] .shape {
+  color: var(--strained);
+}
+
+[data-shape="critical"] .shape {
+  color: var(--critical);
+}
+
+h3,
+dt {
+  font-size: 1.2rem;
+  font-weight: 650;
+  line-height: 1.3;
+}
+
+.shapes p,
+dd {
+  max-width: 44ch;
+  margin-top: 0.4rem;
+  color: var(--muted);
+}
+
+.gestures {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2.5rem;
+  margin-top: 3.5rem;
+  padding-top: 2.5rem;
+  border-top: 1px solid var(--line);
+}
+
+.honest-inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  gap: clamp(2rem, 6vw, 5rem);
+}
+
+.honest dl > div {
+  padding-block: 1.6rem;
+  border-top: 1px solid var(--line);
+}
+
+.honest dl > div:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.honest dd {
+  max-width: 52ch;
+}
+
+.command {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 2rem;
+  padding: 0.75rem 0.75rem 0.75rem 1.25rem;
+  border-radius: 1rem;
+  background: var(--code);
+  color: var(--code-fg);
+}
+
+.command code {
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  padding-block: 0.6rem;
+  font: 0.9375rem/1.5 ui-monospace, "SF Mono", Menlo, monospace;
+  white-space: nowrap;
+}
+
+.command code:focus-visible {
+  outline-color: #7ab8ff;
+}
+
+.command .button {
+  flex: none;
+  min-width: 7rem;
+  background: #4cc49a;
+  color: #03241a;
+}
+
+.command .button:hover {
+  background: #6ad3ae;
+}
+
+.install-more {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(2rem, 6vw, 5rem);
+  margin-top: 3rem;
+}
+
+.install-more ol {
+  padding-left: 1.4rem;
+}
+
+.install-more li + li {
+  margin-top: 0.8rem;
+}
+
+.install-more li::marker {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.why p {
+  margin-top: 0.5rem;
+  color: var(--muted);
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.5rem;
+}
+
+.links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+}
+
+.faq {
+  padding-top: 0;
+}
+
+.questions {
+  max-width: 48rem;
+  margin-top: 2rem;
+}
+
+.questions details {
+  border-bottom: 1px solid var(--line);
+}
+
+.questions summary {
+  padding-block: 1.1rem;
+  font-size: 1.15rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.questions summary::marker {
+  color: var(--accent);
+}
+
+.questions details p {
+  max-width: 62ch;
+  padding: 0 0 1.4rem 1.2rem;
+  color: var(--muted);
+}
+
+.footer {
+  padding-block: 2.5rem;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
+.footer-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem 2.5rem;
+}
+
+@media (max-width: 62rem) {
+  .shapes,
+  .gestures,
+  .versus,
+  .honest-inner,
+  .install-more {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 34rem) {
+  .command {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 1rem;
+  }
+
+  .shapes li {
+    display: grid;
+    grid-template-columns: 3.5rem minmax(0, 1fr);
+    column-gap: 1.1rem;
+  }
+
+  .shape {
+    grid-row: 1 / 3;
+    width: 3.5rem;
+    margin: 0;
+  }
+}

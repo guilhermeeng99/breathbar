@@ -44,6 +44,8 @@ jobs:
       - run: bun run typecheck
       - run: bun run test
       - run: bun run build
+      # The website (SPEC-0028); published by site.yml after the merge.
+      - run: bun run site:build
 
   rust:
     name: Rust

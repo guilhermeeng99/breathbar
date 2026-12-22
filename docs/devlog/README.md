@@ -23,6 +23,7 @@ Entry template:
 
 | Date | Entry |
 | --- | --- |
+| 2026-12-22 | [SPEC-0028: website and short README](2026-12-22-spec-0028-website.md) |
 | 2026-12-22 | [SPEC-0027: app icon](2026-12-22-spec-0027-app-icon.md) |
 | 2026-12-21 | [SPEC-0026: remove the first-launch onboarding](2026-12-21-spec-0026-remove-onboarding.md) |
 | 2026-12-21 | [Docs refresh after M6 and the owner checks](2026-12-21-docs-refresh.md) |

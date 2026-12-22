@@ -73,12 +73,12 @@ conf_id="$(sed -n 's/^ *"identifier": *"\([^"]*\)".*/\1/p' src-tauri/tauri.conf.
 script_id="$(sed -n 's/^BUNDLE_ID=//p' "$script")"
 if [ "$script_id" = "$conf_id" ]; then pass "BUNDLE_ID=$script_id"; else fail "BUNDLE_ID '$script_id' != tauri.conf.json '$conf_id'"; fi
 
-# AC-9: CERT_SHA1 equals the committed certificate, and both READMEs print it.
+# AC-9: CERT_SHA1 equals the committed certificate, and both install guides print it.
 sha1="$(sed -n 's/^CERT_SHA1=//p' "$script")"
 if [ -f "$cert" ]; then
   want="$(shasum -a 1 "$cert" | awk '{print tolower($1)}')"
   if [ "$sha1" = "$want" ]; then pass "CERT_SHA1 = shasum -a 1 $cert"; else fail "CERT_SHA1 '$sha1' != $want ($cert)"; fi
-  for readme in README.md README.pt-BR.md; do
+  for readme in docs/install.md docs/install.pt-BR.md; do
     if visible "$readme" | grep -q "certificate root = H\"$want\""; then
       pass "$readme prints the certificate SHA-1"
     else
@@ -87,7 +87,7 @@ if [ -f "$cert" ]; then
   done
 else
   if [ "$sha1" = UNSET ]; then pass "CERT_SHA1=UNSET (no $cert yet)"; else fail "CERT_SHA1 must be UNSET while $cert does not exist"; fi
-  for readme in README.md README.pt-BR.md; do
+  for readme in docs/install.md docs/install.pt-BR.md; do
     if visible "$readme" | grep -qE 'certificate root = H"[0-9a-f]{40}"'; then
       fail "$readme shows a certificate SHA-1 but $cert does not exist"
     else
