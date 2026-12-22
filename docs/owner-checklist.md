@@ -220,8 +220,8 @@ panel's Quit button before the next one.
       Accessibility › Display › Color Filters › Grayscale) (AC-17; the
       screenshots also close AC-13's glyph-preview step). The agent
       could only check the amber glyph on this Mac's dark, transparent bar.
-- [ ] **Placeholder glyphs (Q2):** the shapes in `src-tauri/icons/source/tray/`
-      are acceptable for now, or tell the agent what to change.
+- [x] **Glyphs (Q2):** final since 2026-12-22, unchanged
+      ([SPEC-0027](specs/SPEC-0027-app-icon.md)).
 - [ ] **Tooltip:** hover the icon after launching with
       `open -n "$APP" --args -AppleLanguages "(pt-BR, en-US)"` and again with
       `"(en-US)"`. The tooltip shows the lines of the latest `tray: apply` line in
@@ -967,7 +967,5 @@ upgrade, not a first install, and the checks below do not test what they claim.
 
 ## Decisions
 
-- [ ] **Q2:** the app icon and the menu bar glyphs. The current ones are
-      placeholders (`src-tauri/icons/source/app-icon.svg` and the six
-      `src-tauri/icons/source/tray/*.svg`; redraws keep the file names and the
-      palette test of SPEC-0006 AC-9).
+- [x] **Q2:** the app icon and the menu bar glyphs: decided 2026-12-22,
+      [SPEC-0027](specs/SPEC-0027-app-icon.md).
