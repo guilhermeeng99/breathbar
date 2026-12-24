@@ -67,6 +67,7 @@
     "status": {
       "quitting": "Saindo…",
       "stillRunning": "{app} ainda está aberto. Se ele estiver pedindo para salvar, responda na janela dele.",
+      "stillRunningProcesses": "{app} ainda tem processos em execução.",
       "forcing": "Encerrando…",
       "failed": "Não consegui encerrar {app}. Tente pelo Monitor de Atividade."
     },

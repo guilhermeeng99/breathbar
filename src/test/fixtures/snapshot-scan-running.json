@@ -38,7 +38,7 @@
         ],
         "canQuit": true,
         "ownRow": false,
-        "quitAsksApp": true,
+        "quitAsksApp": false,
         "quit": null,
         "quitExtra": [],
         "quitExtraCount": 0
@@ -148,7 +148,7 @@
         ],
         "canQuit": true,
         "ownRow": false,
-        "quitAsksApp": true,
+        "quitAsksApp": false,
         "quit": null,
         "quitExtra": [],
         "quitExtraCount": 0

@@ -15,6 +15,7 @@ in the spec that implements them.
 | `mach2` | 0.8.x | `host_statistics64(HOST_VM_INFO64)`, `host_processor_info` |
 | `objc2-foundation` / `objc2-app-kit` | 0.3.x | `NSProcessInfo`, `NSURL` resource keys, `NSBundle` (app names), `NSRunningApplication`, `NSWorkspace`, `NSImage` |
 | `objc2-service-management` | 0.3.x | `SMAppService` (launch at login) |
+| `objc2-core-graphics` | 0.3.x | `CGDisplayIsAsleep` (dark wakes, SPEC-0004 rule 10) |
 
 ## CPU
 
@@ -173,7 +174,9 @@ and cached per key (cap 128).
   with `NSWorkspace::sharedWorkspace().frontmostApplication()`. Each fast sample
   carries the current pid plus every pid activated since the previous one
   (`Sample.front_pids`), so short activations are not missed.
-- Sleep/wake: `NSWorkspace` `willSleep` / `didWake` notifications.
+- Sleep/wake: `NSWorkspace` `willSleep` / `didWake` notifications. A sampler that
+  is paused also asks `CGDisplayIsAsleep` before its 30 min safety net resumes it
+  (SPEC-0004 rule 10).
 
 ## Quitting apps
 

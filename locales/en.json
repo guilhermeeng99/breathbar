@@ -67,6 +67,7 @@
     "status": {
       "quitting": "Quitting…",
       "stillRunning": "{app} is still open. If it's asking to save, answer in its window.",
+      "stillRunningProcesses": "Some processes of {app} are still running.",
       "forcing": "Ending…",
       "failed": "Couldn't end {app}. Try Activity Monitor."
     },

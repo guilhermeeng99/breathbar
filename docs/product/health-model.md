@@ -213,9 +213,11 @@ throttling" from per-process data; the thermal state covers that.
     window is ≤ 3 min (memory pressure, CPU busy) and as **unknown** (the rule keeps
     its state) for swap growth (600 s), whose window cannot be re-covered inside
     the 3-min hold (D7).
-  - A runaway (300 s) needs the full window only to **start**. Once active, it
-    holds whenever the app is over the threshold in the background again, so one
-    quieter snapshot or a wake does not end it (D7).
+  - A runaway (300 s) needs the full window only to **start**. Once active, 60 s
+    over the threshold in the background again are enough to keep it, so one
+    quieter snapshot or a wake does not end it, and isolated spikes do not keep
+    it. When the app comes to the front the episode is over: it leaves 3 min
+    later and needs the full 5 min to start again (SPEC-0007 §3.6).
 - Per-app rules (runaway) are evaluated only on samples that carry a process
   snapshot (`Sample { system, processes: Option<ProcessSnapshot> }`).
 - **Entering** a worse level happens as soon as its condition holds.

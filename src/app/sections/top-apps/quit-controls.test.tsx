@@ -149,6 +149,22 @@ describe("quit controls (SPEC-0014 AC-9)", () => {
     expect(x.getByText("git (process 701)")).toBeInTheDocument();
   });
 
+  it("a row with no app process never talks about a save window", () => {
+    renderPanel();
+    accept(
+      snapshotWith(
+        1,
+        readyApps([
+          quittable("s", { quit: "stillRunning" }),
+          quittable("xcode", { quit: "stillRunning", quitAsksApp: false }),
+        ]),
+      ),
+    );
+    expect(within(li("s")).getByText(/answer in its window/)).toBeInTheDocument();
+    expect(within(li("xcode")).queryByText(/answer in its window/)).toBeNull();
+    expect(within(li("xcode")).getByText("Some processes of xcode are still running.")).toBeInTheDocument();
+  });
+
   it("force is offered only in stillRunning/failed and sends force: true after its own confirmation", () => {
     renderPanel();
     accept(

@@ -7,7 +7,9 @@ use std::time::{Duration, Instant};
 
 use super::causes::{Culprit, app_culprit};
 use super::rules::{Eval, RuleState, Transition};
-use super::thresholds::{EXIT_HOLD, MAX_SNAPSHOT_GAP, RUNAWAY_CORE_PCT, RUNAWAY_FOR};
+use super::thresholds::{
+    EXIT_HOLD, MAX_SNAPSHOT_GAP, RUNAWAY_CORE_PCT, RUNAWAY_FOR, RUNAWAY_RESUME_FOR,
+};
 use super::window::Sustained;
 use crate::processes::ProcessSnapshot;
 use crate::processes::hosts::is_dev_host;
@@ -16,6 +18,9 @@ struct Entry {
     streak: Sustained,
     rule: RuleState,
     eval: Eval,
+    /// The app was in front while its rule was active: the episode is over, so
+    /// the short way back (`RUNAWAY_RESUME_FOR`) is closed until the rule leaves.
+    fronted: bool,
     /// From the latest snapshot that had the app.
     culprit: Culprit,
 }
@@ -60,7 +65,7 @@ impl Runaway {
         }
         let in_front = |pids: &[i32]| pids.iter().any(|p| self.front.contains(p));
         // D10: an own row also counts as frontmost when any terminal/IDE host
-        // was. Computed lazily: only a hot own row needs it.
+        // was. Computed lazily: only a hot or tracked own row needs it.
         let mut host_front: Option<bool> = None;
         let cpus = snap.logical_cpus as f32;
         let mut seen: HashSet<&str> = HashSet::new();
@@ -68,33 +73,39 @@ impl Runaway {
         let mut updates = Vec::new();
         for app in &snap.apps {
             let is_hot = app.cpu_pct * cpus >= RUNAWAY_CORE_PCT;
-            let cond = is_hot
-                && !in_front(&app.pids)
-                && !(app.own_row
+            // Entries are few (0–2): skip hashing every row when there are none.
+            let tracked = !self.apps.is_empty() && self.apps.contains_key(&app.key);
+            if !is_hot && !tracked {
+                continue;
+            }
+            if is_hot {
+                hot.push(app.key.clone());
+            }
+            let front = in_front(&app.pids)
+                || (app.own_row
                     && *host_front.get_or_insert_with(|| {
                         snap.apps.iter().any(|a| {
                             a.bundle_id.as_deref().is_some_and(is_dev_host) && in_front(&a.pids)
                         })
                     }));
-            if is_hot {
-                hot.push(app.key.clone());
-            }
-            // Entries are few (0–2): skip hashing every row when there are none.
-            if cond || (!self.apps.is_empty() && self.apps.contains_key(&app.key)) {
+            if tracked || !front {
                 seen.insert(&app.key);
-                updates.push((app, cond));
+                updates.push((app, is_hot && !front, front));
             }
         }
-        for (app, cond) in updates {
+        for (app, cond, front) in updates {
             let e = self.apps.entry(app.key.clone()).or_insert_with(|| Entry {
                 streak: Sustained::default(),
                 rule: RuleState::default(),
                 eval: Eval::Clear,
+                fronted: false,
                 culprit: app_culprit(app),
             });
             e.streak.update(snap.at, cond, MAX_SNAPSHOT_GAP);
             e.culprit = app_culprit(app);
-            e.eval = eval(&e.streak, e.rule.is_active());
+            let active = e.rule.is_active();
+            e.fronted = active && (e.fronted || front);
+            e.eval = eval(&e.streak, active && !e.fronted);
         }
         for (key, e) in self.apps.iter_mut() {
             if !seen.contains(key.as_str()) {
@@ -154,15 +165,20 @@ impl Runaway {
     }
 }
 
-/// §3.6: Holds after `RUNAWAY_FOR`. An active rule holds while its app is hot
-/// in the background again, however short the new streak is: the exit hold is
-/// shorter than `RUNAWAY_FOR`, so waiting for a full streak would end the rule
-/// after one quieter snapshot or a wake, and bring it back later.
-fn eval(streak: &Sustained, active: bool) -> Eval {
-    match (streak.held(), streak.start()) {
-        (Some(held), Some(start)) if active || held >= RUNAWAY_FOR => {
-            Eval::Holds { cond_start: start }
-        }
-        _ => Eval::Clear,
+/// §3.6: Holds after `RUNAWAY_FOR`. An active rule whose app was not in front
+/// (`resumable`) needs only `RUNAWAY_RESUME_FOR` to hold again, and a shorter
+/// streak neither holds nor clears. The exit hold is shorter than `RUNAWAY_FOR`,
+/// so asking for a full streak would end the rule after one quieter snapshot or
+/// a wake; accepting any streak would let isolated spikes keep it forever.
+fn eval(streak: &Sustained, resumable: bool) -> Eval {
+    let (Some(held), Some(start)) = (streak.held(), streak.start()) else {
+        return Eval::Clear;
+    };
+    if held >= RUNAWAY_FOR || (resumable && held >= RUNAWAY_RESUME_FOR) {
+        Eval::Holds { cond_start: start }
+    } else if resumable {
+        Eval::Unknown
+    } else {
+        Eval::Clear
     }
 }

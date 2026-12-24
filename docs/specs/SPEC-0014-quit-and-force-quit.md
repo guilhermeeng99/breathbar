@@ -264,7 +264,8 @@ a toolchain `git` run in the same terminal; they are named in the confirmation
 | Case | Graceful (`force = false`) | Force (`force = true`) |
 | --- | --- | --- |
 | App row, `gui` non-empty | `terminate()` each `gui` pid; `SIGTERM` each `via_extra` target; every other target (the app's helpers and renderers, `via_host` or not) untouched, they exit with the app | `forceTerminate()` each live `gui` pid; `SIGKILL` each live force target that is not `gui` (§3.5: the signalled pids and their descendants, not every pid of the row); after 3 s, `SIGKILL` any `gui` pid still alive (re-checked, below) |
-| App row, `gui` empty (background agent in a bundle, or tools of an app that is closed) | `SIGTERM` each target; the confirmation listed them all (§3.1 item 3) | `SIGKILL` each live target |
+| App row, `gui` empty and none predicted (`quitAsksApp` false: no executable in `Contents/MacOS`, e.g. tools of an app that is closed) | `SIGTERM` each target; the confirmation listed them all (§3.1 item 3) | `SIGKILL` each live target |
+| App row, `gui` empty but predicted (`quitAsksApp` true: a background agent or a command-line program in `Contents/MacOS`) | `SIGTERM` only the shown pids; none shown → `failed` (§6, §8 code review fix 3) | `SIGKILL` each live target |
 | Own row | `SIGTERM` each target, never the host app (SPEC-0005 §3.5) | `SIGKILL` each live target |
 
 The 3 s escalation exists because `forceTerminate()` was observed to deliver
@@ -426,6 +427,7 @@ last phase seen for the key: `missing` with a last phase of `quitting`,
 | `quit.confirm.cancel` / `.ok` | Cancelar / Sair | Cancel / Quit |
 | `quit.status.quitting` | Saindo… | Quitting… |
 | `quit.status.stillRunning` | {app} ainda está aberto. Se ele estiver pedindo para salvar, responda na janela dele. | {app} is still open. If it's asking to save, answer in its window. |
+| `quit.status.stillRunningProcesses` (`quitAsksApp` false) | {app} ainda tem processos em execução. | Some processes of {app} are still running. |
 | `quit.status.forcing` | Encerrando… | Ending… |
 | `quit.status.failed` | Não consegui encerrar {app}. Tente pelo Monitor de Atividade. | Couldn't end {app}. Try Activity Monitor. |
 | `quit.done` | {app} fechou. | {app} has closed. |
@@ -656,7 +658,11 @@ check** items go to the [owner checklist](../owner-checklist.md).
   confirmation's list is a prediction (`main_exe` stands in for AppKit's GUI
   set, which needs the main thread); the command never signals a pid outside
   that list, so a wrong prediction can only leave a process unsignalled, never
-  signal one the user was not shown.
+  signal one the user was not shown. **Known gap (2026-12-24):** command-line
+  programs that live in an app bundle and are run from a terminal, such as
+  Homebrew's Python (`Python.app/Contents/MacOS/Python`), are predicted as GUI but
+  have no `NSRunningApplication`. Their confirmation shows the app copy and every
+  graceful quit ends in `failed`; force quit works.
 - **Path canonicalisation.** `bundle:` GUI matching canonicalises both sides
   (symlinks, cryptex, `/System/Volumes/Data` firmlink form); the deny rule 3
   accepts both cryptex spellings without touching the file system, so
@@ -728,8 +734,8 @@ owner check (exact steps in the [owner checklist](../owner-checklist.md)).
 - **Deviations / decisions not spelled out in the spec:**
   1. pid ≤ 1 (rule 5) reports `DenyReason::Listed` (the enum has no own variant).
   2. The command's "shown" set is the whole predicted `via_extra` set (the ≤ 5
-     listed lines plus the "e mais N" it counts), recomputed from Rust's
-     current snapshot.
+     listed lines plus the "e mais N" it counts), or every pid of the row when
+     `quitAsksApp` is false, recomputed from Rust's current snapshot.
   3. `quitExtra` is empty when no target has `main_exe` (no predicted GUI pid);
      the command then follows the table's "`gui` empty" row. Such rows kept the
      app copy until 2026-12-24, which promised that the app would ask about
@@ -792,4 +798,4 @@ owner check (exact steps in the [owner checklist](../owner-checklist.md)).
 | 2026-12-20 | Implemented; status In progress (owner checks pending) | AC-1…AC-10 pass, AC-11/AC-15/AC-16 in part, AC-12…AC-14 and AC-17…AC-19 to the owner (§7); deviations in §8 (shown set = whole predicted `via_extra`, empty `quitExtra` without a predicted GUI pid, local `sent`/`seen`, status line outside the region, expandable rule includes a quit phase, focus fallback to the row button) |
 | 2026-12-20 | Code review fixes | (1) A resolved request from `stillRunning`/`failed` reads `forcing`/`quitting` until a snapshot carries a different phase (`sentFrom`), so the force offer does not come back early; (2) the main-thread GUI job is cancelled on timeout, so a late job makes no AppKit call; (3) a predicted GUI set that AppKit does not find signals only the shown pids. Regression tests for each (§8) | Code review findings, confirmed |
 | 2026-12-20 | Changed by SPEC-0015 (merged after this spec) | `isExpandable` is true for every app row (rule 9, §3.1 item 2); the mute toggle closes every expanded region, outside the actions group. `quit-controls.test.tsx` updated: a one-process row without `canQuit` now expands to the toggle only; the region order is `group`, `UL`, toggle. The four region combinations live in `app-row.test.tsx` |
-| 2026-12-24 | App rows with no app process to ask list every process that gets `SIGTERM` instead of "O app vai fechar normalmente" (`AppRowDto.quitAsksApp`, `plan::shown`; §3.1 item 3, §3.2, §3.4, AC-6, deviation 3) | Post-release audit: quitting "Xcode" while only its toolchain `git` ran from a terminal ended those processes with a text that said the app would ask about unsaved work (NFR-11) |
+| 2026-12-24 | App rows with no app process to ask list every process that gets `SIGTERM` instead of "O app vai fechar normalmente" (`AppRowDto.quitAsksApp`, `plan::shown`), and their "still running" line does not mention a save window (§3.1 item 3, §3.2, §3.4, §3.9, §6, AC-6, deviations 2 and 3) | Post-release audit: quitting "Xcode" while only its toolchain `git` ran from a terminal ended those processes with a text that said the app would ask about unsaved work (NFR-11) |

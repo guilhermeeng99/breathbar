@@ -393,7 +393,7 @@ carries `now: Instant`, so tests drive it with synthetic times.
 
 ```rust
 pub enum Job { Fast, DiskFree, DiskAvailable, Processes }
-pub enum Event { Start, Due, PanelShown, PanelHidden, WillSleep, DidWake, SystemChanged }
+pub enum Event { Start, Due, DarkWake, PanelShown, PanelHidden, WillSleep, DidWake, SystemChanged }
 
 pub struct Plan { pub run: JobSet, pub rebaseline: bool }
 
@@ -518,7 +518,11 @@ sched = Scheduler::new(now()); plan = sched.handle(Start, now()); execute(plan) 
 loop {
     match rx.recv_timeout(sched.deadline().saturating_duration_since(now())) {
         Ok(msg)            => plan = sched.handle(msg.into(), now()),
-        Err(Timeout)       => { drift.record(now() − sched.deadline()); plan = sched.handle(Due, now()) }
+        Err(Timeout)       => {                       // rule 10
+            event = if sched.paused() && display_asleep() { DarkWake } else { Due }
+            if event == Due { drift.record(now() − sched.deadline()) }
+            plan = sched.handle(event, now())
+        }
         Err(Disconnected)  => break,     // defensive only: never happens in the app (below)
     }
     execute(plan)

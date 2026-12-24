@@ -70,8 +70,9 @@ pub struct AppRowDto {
     pub can_quit: bool,
     /// `AppUsage.own_row`: a terminal/IDE child row.
     pub own_row: bool,
-    /// `plan::predicts_gui`: quitting asks the app itself, so the confirmation
-    /// shows the app copy; false = it lists every process of the row.
+    /// `plan::predicts_gui`, from the executable paths: quitting asks the app
+    /// itself, so the confirmation shows the app copy; false = it lists every
+    /// process of the row. A prediction (SPEC-0014 §6).
     pub quit_asks_app: bool,
     /// From the quit tracker; `None` when idle.
     pub quit: Option<QuitPhaseDto>,

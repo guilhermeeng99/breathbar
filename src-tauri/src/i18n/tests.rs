@@ -132,7 +132,8 @@ fn interpolate_edge_cases() {
     assert_eq!(interpolate("{a", &[("a", "x")]), "{a");
 }
 
-/// UX spec §6: technical words only inside "Detalhes", never in tray strings.
+/// UX spec §6: no technical words in tray strings (mode D's compact text is
+/// the exception).
 #[test]
 fn tray_strings_avoid_technical_words() {
     fn walk(prefix: &str, v: &serde_json::Value, out: &mut Vec<(String, String)>) {

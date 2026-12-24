@@ -60,7 +60,7 @@ export function QuitStatus({ row, missing, origin }: { row: AppRowDto; missing: 
   useEffect(() => {
     if (row.quit !== null && entry.sent) dispatch(row.key, { type: "seen", phase: row.quit });
   }, [row.quit, entry.sent, row.key, dispatch]);
-  const key = mine ? statusKey(shown, entry.notice) : null;
+  const key = mine ? statusKey(shown, entry.notice, row.quitAsksApp) : null;
   return (
     <p role="status" className="quit-status text-secondary" data-failed={shown === "failed" || undefined}>
       {key === null ? "" : t(key, { app: row.name })}
