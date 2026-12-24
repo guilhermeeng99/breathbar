@@ -1,7 +1,7 @@
 # Contributing to Breathbar
 
-Thanks for your interest! Breathbar is feature-complete for v1.0 and is going
-through its final checks before the first public release.
+Thanks for your interest! Breathbar 1.0 is out
+([releases](https://github.com/guilhermeeng99/breathbar/releases)).
 Ideas, feedback, doc fixes and small code fixes are welcome; larger changes start
 with a spec (below).
 

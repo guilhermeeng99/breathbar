@@ -570,7 +570,7 @@ After the owner step (owner checklist; the spec stays *In progress* until done):
   in SPEC-0021; a failing `check-signature.sh` catches it.
 - **Launch at login and notifications** with this signature are not proven here.
   ADR-0011 makes them exit criteria of SPEC-0016 / SPEC-0015, with the
-  LaunchAgent fallback for the login item and the conditional `SPEC-0025`
+  LaunchAgent fallback for the login item and a conditional future spec
   (`UNUserNotificationCenter` delivery, SPEC-0015 §6) for notifications. Both
   use `sign-local.sh` (SPEC-0015 with `--debug`, since its test hooks and
   scratchpad state paths are debug-only; the DR is the same, AC-9); until the
@@ -730,3 +730,4 @@ read-only `gh api` / `gh secret list` calls of AC-13.
 | 2026-12-20 | AC-10 recorded; status Done | The owner opened the signed release bundle from `/Applications` (CDHash `e0db8538…1012`, DR = `expected_dr`): tray, panel, sampler, process snapshot, scan without TCC prompts, Settings and display modes all worked under the hardened runtime (§7). Every AC passes |
 | 2026-12-20 | §3.7 step 5: note on macOS 27 Gatekeeper behaviour for quarantined copies | SPEC-0023 §3.11 (owner's `v0.1.0-rc.1` test); no change to the identity or checks |
 | 2026-12-21 | AC-13 reworded to the live `signing` environment (`main` branch and `v*` tag policies; SPEC-0021's two `TAURI_SIGNING_*` secrets next to this spec's two); §7 re-read noted | Docs refresh: §9 already said AC-13 reads `main` plus `v*` after SPEC-0021, but §4 was never amended |
+| 2026-12-24 | §6: the conditional notification fallback is "a future spec" with no number; it was called SPEC-0025, a number the [visual refresh](SPEC-0025-visual-refresh.md) uses | One number named two specs (post-release audit) |
