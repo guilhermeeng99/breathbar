@@ -215,6 +215,37 @@ fn ac10_r6_across_a_break() {
     }
 }
 
+/// One quieter snapshot is not the end of a runaway: the exit hold (180 s) is
+/// shorter than `RUNAWAY_FOR` (300 s), so the hot app cancels it.
+#[test]
+fn ac11_runaway_survives_short_dips() {
+    let f = RUNAWAY_FOR.as_secs();
+    let mut s = Stream::new();
+    s.apps = Some(vec![docker(9.0)]);
+    s.run_with_snapshots(0, f);
+    assert!(runaway_active(&s));
+    let since = s.last.as_ref().unwrap().dims.cpu.since;
+    // A dip every 240 s: longer than the hold, shorter than a full streak.
+    let mut t = f + 5;
+    while t < f + 4 * 240 {
+        let dip = (t - f) % 240 < 30;
+        s.apps = Some(vec![docker(if dip { 8.0 } else { 9.0 })]);
+        s.run_with_snapshots(t, t);
+        assert!(runaway_active(&s), "t={t}");
+        t += 5;
+    }
+    let cpu = s.last.as_ref().unwrap().dims.cpu;
+    assert_eq!(cpu.since, since, "one episode");
+    // Quiet for good: leaves one hold after the first quiet snapshot.
+    s.apps = Some(vec![docker(8.0)]);
+    let quiet = t.next_multiple_of(30);
+    s.run_with_snapshots(t, quiet + HOLD - 5);
+    assert!(runaway_active(&s));
+    assert!(s.last.as_ref().unwrap().dims.cpu.clearing);
+    s.run_with_snapshots(quiet + HOLD, quiet + HOLD);
+    assert!(!runaway_active(&s));
+}
+
 #[test]
 fn ac10_rule_state_hold_survives_unknown() {
     let s = Stream::new();

@@ -148,6 +148,7 @@ impl<P: Publisher, R: ProcessRunner> Worker<P, R> {
         match event {
             Event::WillSleep => log::info!("sampler: paused (will sleep)"),
             Event::DidWake => log::info!("sampler: resumed (did wake)"),
+            Event::DarkWake => log::info!("sampler: still paused (display asleep)"),
             _ => {}
         }
         // Objective-C objects autoreleased by the collectors are freed every tick.
@@ -316,6 +317,16 @@ pub fn sample_line(s: &Sample) -> String {
     )
 }
 
+/// A timeout is `Due`, except while paused with the display asleep: macOS wakes
+/// for maintenance without `didWake`, and nobody is watching (rule 10).
+fn timeout_event(paused: bool, display_asleep: impl FnOnce() -> bool) -> Event {
+    if paused && display_asleep() {
+        Event::DarkWake
+    } else {
+        Event::Due
+    }
+}
+
 /// The thread body. Never returns while the app runs (a `Sender` is always alive).
 pub fn run(
     app: AppHandle,
@@ -347,7 +358,7 @@ pub fn run(
         let (event, late) = match rx.recv_timeout(wait) {
             Ok(msg) => (Event::from(msg), Duration::ZERO),
             Err(RecvTimeoutError::Timeout) => (
-                Event::Due,
+                timeout_event(worker.sched.paused(), system::display_asleep),
                 Instant::now().saturating_duration_since(deadline),
             ),
             Err(RecvTimeoutError::Disconnected) => break,

@@ -121,7 +121,7 @@ describe("quit controls (SPEC-0014 AC-9)", () => {
         1,
         readyApps([
           quittable("electron", { quitExtra: [git], quitExtraCount: 1 }),
-          quittable("node", { ownRow: true, processCount: 3, processes: node }),
+          quittable("node", { ownRow: true, quitAsksApp: false, processCount: 3, processes: node }),
         ]),
       ),
     );
@@ -135,6 +135,18 @@ describe("quit controls (SPEC-0014 AC-9)", () => {
     expect(n.getByText("Breathbar will ask these 3 processes to end:")).toBeInTheDocument();
     expect(n.getByText("node (process 671)")).toBeInTheDocument();
     expect(n.queryByText(/close normally/)).toBeNull();
+  });
+
+  // Xcode closed, its toolchain git run from a terminal: no app window will ask.
+  it("lists every process of an app row that has no app process to ask", () => {
+    renderPanel();
+    const git = [700, 701].map((pid) => ({ pid, name: "git", memoryBytes: 1, cpuPct: 0 }));
+    accept(snapshotWith(1, readyApps([quittable("xcode", { quitAsksApp: false, processCount: 2, processes: git })])));
+    openConfirm("xcode");
+    const x = within(li("xcode"));
+    expect(x.queryByText(/close normally/)).toBeNull();
+    expect(x.getByText("Breathbar will ask these 2 processes to end:")).toBeInTheDocument();
+    expect(x.getByText("git (process 701)")).toBeInTheDocument();
   });
 
   it("force is offered only in stillRunning/failed and sends force: true after its own confirmation", () => {

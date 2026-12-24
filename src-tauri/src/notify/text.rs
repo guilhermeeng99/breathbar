@@ -4,7 +4,7 @@
 use super::Event;
 use crate::health::{Dimension, Reason, ReasonKind};
 use crate::i18n::format::format_disk;
-use crate::i18n::names::{display_name, fit_name};
+use crate::i18n::names::{app_display_name, display_name};
 use crate::i18n::{Catalog, Locale};
 
 /// `(title, body)`.
@@ -23,8 +23,8 @@ pub fn render(event: &Event, locale: Locale, catalog: &Catalog) -> (String, Stri
             t("notify.critical.title", &[]),
             critical_body(reason.as_ref(), locale, catalog),
         ),
-        Event::Runaway { name, minutes, .. } => {
-            let app = fit_name(name);
+        Event::Runaway { key, name, minutes } => {
+            let app = app_display_name(key, name, locale, catalog);
             let minutes = minutes.to_string();
             (
                 t("notify.runaway.title", &[("app", &app)]),

@@ -20,30 +20,13 @@ struct Entry {
     culprit: Culprit,
 }
 
+#[derive(Default)]
 pub struct Runaway {
     apps: HashMap<String, Entry>,
     /// Pids frontmost since the previous snapshot (§3.6).
     front: HashSet<i32>,
     last_at: Option<Instant>,
-    /// Set at start and by a reset; the next snapshot becomes `reset_at`.
-    reset_pending: bool,
-    /// `snap_reset_at`: the first snapshot after the last reset.
-    reset_at: Option<Instant>,
     hot: Vec<String>,
-}
-
-impl Default for Runaway {
-    /// At start the next snapshot is `snap_reset_at` (§3.3).
-    fn default() -> Self {
-        Self {
-            apps: HashMap::new(),
-            front: HashSet::new(),
-            last_at: None,
-            reset_pending: true,
-            reset_at: None,
-            hot: Vec::new(),
-        }
-    }
 }
 
 impl Runaway {
@@ -57,7 +40,6 @@ impl Runaway {
             e.streak.reset();
         }
         self.front.clear();
-        self.reset_pending = true;
     }
 
     /// True when `snap` is newer than the last snapshot seen.
@@ -75,15 +57,10 @@ impl Runaway {
             for e in self.apps.values_mut() {
                 e.streak.reset();
             }
-            self.reset_pending = true;
-        }
-        if self.reset_pending {
-            self.reset_at = Some(snap.at);
-            self.reset_pending = false;
         }
         let in_front = |pids: &[i32]| pids.iter().any(|p| self.front.contains(p));
-        // D10: an own row counts as frontmost when any terminal/IDE host was.
-        // Computed lazily: only a hot own row needs it.
+        // D10: an own row also counts as frontmost when any terminal/IDE host
+        // was. Computed lazily: only a hot own row needs it.
         let mut host_front: Option<bool> = None;
         let cpus = snap.logical_cpus as f32;
         let mut seen: HashSet<&str> = HashSet::new();
@@ -92,15 +69,13 @@ impl Runaway {
         for app in &snap.apps {
             let is_hot = app.cpu_pct * cpus >= RUNAWAY_CORE_PCT;
             let cond = is_hot
-                && !if app.own_row {
-                    *host_front.get_or_insert_with(|| {
+                && !in_front(&app.pids)
+                && !(app.own_row
+                    && *host_front.get_or_insert_with(|| {
                         snap.apps.iter().any(|a| {
                             a.bundle_id.as_deref().is_some_and(is_dev_host) && in_front(&a.pids)
                         })
-                    })
-                } else {
-                    in_front(&app.pids)
-                };
+                    }));
             if is_hot {
                 hot.push(app.key.clone());
             }
@@ -111,7 +86,6 @@ impl Runaway {
             }
         }
         for (app, cond) in updates {
-            let reset_at = self.reset_at;
             let e = self.apps.entry(app.key.clone()).or_insert_with(|| Entry {
                 streak: Sustained::default(),
                 rule: RuleState::default(),
@@ -120,7 +94,7 @@ impl Runaway {
             });
             e.streak.update(snap.at, cond, MAX_SNAPSHOT_GAP);
             e.culprit = app_culprit(app);
-            e.eval = eval(&e.streak, cond, reset_at);
+            e.eval = eval(&e.streak, e.rule.is_active());
         }
         for (key, e) in self.apps.iter_mut() {
             if !seen.contains(key.as_str()) {
@@ -180,12 +154,15 @@ impl Runaway {
     }
 }
 
-/// §3.6: Holds after `RUNAWAY_FOR`; Unknown while re-covering since a reset
-/// (D7); else Clear.
-fn eval(streak: &Sustained, cond: bool, reset_at: Option<Instant>) -> Eval {
+/// §3.6: Holds after `RUNAWAY_FOR`. An active rule holds while its app is hot
+/// in the background again, however short the new streak is: the exit hold is
+/// shorter than `RUNAWAY_FOR`, so waiting for a full streak would end the rule
+/// after one quieter snapshot or a wake, and bring it back later.
+fn eval(streak: &Sustained, active: bool) -> Eval {
     match (streak.held(), streak.start()) {
-        (Some(held), Some(start)) if held >= RUNAWAY_FOR => Eval::Holds { cond_start: start },
-        (Some(_), Some(start)) if cond && Some(start) == reset_at => Eval::Unknown,
+        (Some(held), Some(start)) if active || held >= RUNAWAY_FOR => {
+            Eval::Holds { cond_start: start }
+        }
         _ => Eval::Clear,
     }
 }

@@ -228,7 +228,8 @@
       "checking": "Procurando…",
       "upToDate": "Você está na versão mais recente.",
       "downloading": "Baixando a versão {version}…",
-      "failed": "Não consegui verificar agora. Vou tentar de novo mais tarde."
+      "failed": "Não consegui verificar agora. Vou tentar de novo mais tarde.",
+      "failedManual": "Não consegui verificar agora."
     },
     "unavailable": {
       "translocated": "Mova o Breathbar para a pasta Aplicativos para receber atualizações.",

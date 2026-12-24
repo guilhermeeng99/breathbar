@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createTranslator } from "@/lib/i18n";
 import type { PanelSnapshot } from "@/lib/ipc";
+import { verdictSentence } from "@/lib/reasons";
 import { CULPRIT, GB, GIB, quitting, SCENES, sceneSnapshot, withoutApp } from "./scenes";
 import { tooltipLines } from "./tooltip";
 
@@ -35,6 +36,15 @@ describe.each(SCENES)("scene %s (SPEC-0028 AC-3)", (name) => {
     expect(s.storage?.level).toBe(level);
     expect(s.health.verdict).toBe(name);
   });
+
+  it("gives VoiceOver the sentence of its level", () => {
+    const sentence = {
+      ok: "Memory, processor and disk have room to spare.",
+      strained: "Not enough memory: open apps need more than your Mac has free.",
+      critical: "The disk is full: only 6.2 GB left. Your Mac may freeze and cannot update.",
+    };
+    expect(verdictSentence(s.health, createTranslator("en"), "en")).toBe(sentence[name]);
+  });
 });
 
 describe("quitting the culprit (SPEC-0028 AC-4)", () => {
@@ -48,11 +58,13 @@ describe("quitting the culprit (SPEC-0028 AC-4)", () => {
     expect((strained.usage.memoryUsedBytes - after.usage.memoryUsedBytes) / GIB).toBeCloseTo(6.1);
     expect(after.health.verdict).toBe("ok");
     expect(after.usage.memoryLevel).toBe("ok");
+    expect(after.health.reasons).toEqual([]);
   });
 
   it("does not clear a full disk", () => {
     const after = withoutApp(sceneSnapshot("critical", 1, 1_800_000_000), "chrome", 2);
     expect(after.health.verdict).toBe("critical");
+    expect(after.health.reasons[0]?.kind).toBe("diskFull");
   });
 });
 
@@ -65,5 +77,10 @@ describe("tooltip", () => {
       "Disk: 38 GB free — full in ~12 days",
       "Click for details",
     ]);
+  });
+
+  it("has no click line when all is good, like the app", () => {
+    const lines = tooltipLines(sceneSnapshot("ok", 1, 0), "en", createTranslator("en"));
+    expect(lines).toEqual(["Breathbar — All good", "Memory OK · Processor 11%", "Disk: 210 GB free"]);
   });
 });

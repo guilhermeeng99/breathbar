@@ -93,8 +93,8 @@ pub struct RowInfo {
     pub own_row: bool,
     pub bundle_path: Option<PathBuf>,
     pub targets: Vec<Target>,
-    /// `plan::predicted_extra`: what the confirmation listed.
-    pub shown_extra: HashSet<i32>,
+    /// `plan::shown`: the pids the confirmation listed.
+    pub shown: HashSet<i32>,
     /// `plan::predicts_gui`: the confirmation showed the app copy.
     pub gui_predicted: bool,
 }
@@ -119,10 +119,7 @@ pub fn row_info(shared: &SharedAppState, key: &str) -> Option<RowInfo> {
         own_row: a.own_row,
         bundle_path: a.bundle_path.clone(),
         targets: a.processes.iter().map(Target::from).collect(),
-        shown_extra: plan::predicted_extra(a.own_row, &a.processes)
-            .iter()
-            .map(|p| p.pid)
-            .collect(),
+        shown: plan::shown(a.own_row, &a.processes),
         gui_predicted: plan::predicts_gui(a.own_row, &a.processes),
     })
 }
@@ -253,7 +250,7 @@ pub fn execute(
     let plan = if force {
         plan::force(&alive, &gui)
     } else {
-        plan::graceful(&alive, &gui, &row.shown_extra, row.gui_predicted)
+        plan::graceful(&alive, &gui, &row.shown, row.gui_predicted)
     };
     if plan.mismatch > 0 {
         log::info!("quit: extra mismatch={}", plan.mismatch);

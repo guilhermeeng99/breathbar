@@ -243,6 +243,24 @@ fn rule10_paused_safety_net() {
     assert!(s.handle(Event::Due, at + secs(1)).run.contains(Job::Fast));
 }
 
+/// Maintenance work with the lid closed also counts as awake time.
+#[test]
+fn rule10_dark_wake_waits_again() {
+    let (mut s, t) = started();
+    s.handle(Event::WillSleep, t);
+    let at = t + PAUSE_SAFETY_NET;
+    assert_eq!(s.handle(Event::DarkWake, at), Plan::default());
+    assert!(s.paused());
+    assert_eq!(s.deadline(), at + PAUSE_SAFETY_NET);
+    // The display is on at the next check: the net works as before.
+    assert!(s.handle(Event::Due, at + PAUSE_SAFETY_NET).safety_net);
+    // Not paused: nothing to put off.
+    let next = s.deadline();
+    assert_eq!(s.handle(Event::DarkWake, next), Plan::default());
+    assert!(!s.paused());
+    assert_eq!(s.deadline(), next);
+}
+
 #[test]
 fn did_wake_while_running_is_harmless() {
     let (mut s, t) = started();

@@ -1,6 +1,5 @@
 //! SPEC-0014 AC-4 (state machine) and AC-5/AC-6 (the command over a fake OS).
 
-use std::collections::HashSet;
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
@@ -20,7 +19,7 @@ fn app_row(key: &str, targets: &[Target], shown: &[i32]) -> RowInfo {
         own_row: false,
         bundle_path: Some(PathBuf::from("/Applications/X.app")),
         targets: targets.to_vec(),
-        shown_extra: shown.iter().copied().collect(),
+        shown: shown.iter().copied().collect(),
         gui_predicted: true,
     }
 }
@@ -31,7 +30,7 @@ fn own_row(targets: &[Target]) -> RowInfo {
         own_row: true,
         bundle_path: None,
         targets: targets.to_vec(),
-        shown_extra: HashSet::new(),
+        shown: targets.iter().map(|t| t.pid).collect(),
         gui_predicted: false,
     }
 }

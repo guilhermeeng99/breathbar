@@ -1,4 +1,13 @@
-import type { AppRowDto, CategoryDto, CategoryId, Level, PanelSnapshot, ProcessRowDto, StorageLevel } from "@/lib/ipc";
+import type {
+  AppRowDto,
+  CategoryDto,
+  CategoryId,
+  Level,
+  PanelSnapshot,
+  ProcessRowDto,
+  ReasonDto,
+  StorageLevel,
+} from "@/lib/ipc";
 
 /**
  * The demo's made-up Macs (SPEC-0028 §3.3), one per level. Same shape as
@@ -141,6 +150,7 @@ function row([key, name, gib, cpu, count]: AppSpec, index: number): AppRowDto {
     processes: processes(name, count, memoryBytes, cpu, 500 + index * 90),
     canQuit: true,
     ownRow: false,
+    quitAsksApp: true,
     quit: null,
     quitExtra: [],
     quitExtraCount: 0,
@@ -149,6 +159,20 @@ function row([key, name, gib, cpu, count]: AppSpec, index: number): AppRowDto {
 
 function category([id, gb]: CategorySpec): CategoryDto {
   return { id, bytes: Math.round(gb * GB), count: null, complete: true, revealable: true };
+}
+
+/** What VoiceOver reads after the level (SPEC-0010 §3.5), as the engine sends it. */
+function reasons(s: Scene, rows: AppRowDto[], sinceUnix: number): ReasonDto[] {
+  const base = { sinceUnix, temporary: false, byRealFree: false, appKey: null };
+  if (s.storageLevel === "critical") {
+    const value = Math.round(s.freeGb * GB);
+    return [{ ...base, kind: "diskFull", severity: "critical", dimension: "storage", value, culprits: [] }];
+  }
+  if (s.memoryLevel === "ok") return [];
+  const culprits = rows
+    .slice(0, 1)
+    .map(({ key, name, memoryBytes, cpuPct }) => ({ key, name, memoryBytes, cpuPct, cause: null }));
+  return [{ ...base, kind: "memoryPressure", severity: "strained", dimension: "memory", value: 0, culprits }];
 }
 
 /** A full snapshot of a scene. `seq` must grow with every one the panel gets. */
@@ -163,7 +187,7 @@ export function sceneSnapshot(name: SceneName, seq: number, nowUnix: number): Pa
   return {
     seq,
     atUnix: nowUnix,
-    health: { verdict: s.verdict, sinceUnix: nowUnix - 240, reasons: [] },
+    health: { verdict: s.verdict, sinceUnix: nowUnix - 240, reasons: reasons(s, rows, nowUnix - 240) },
     apps: {
       status: "ready",
       rows,
@@ -226,7 +250,11 @@ export function withoutApp(snapshot: PanelSnapshot, key: string, seq: number): P
   return {
     ...snapshot,
     seq,
-    health: { ...snapshot.health, verdict, sinceUnix: snapshot.atUnix },
+    health: {
+      verdict,
+      sinceUnix: snapshot.atUnix,
+      reasons: verdict === "ok" ? [] : snapshot.health.reasons,
+    },
     apps: {
       ...apps,
       rows: apps.rows.filter((r) => keep(r.key)),

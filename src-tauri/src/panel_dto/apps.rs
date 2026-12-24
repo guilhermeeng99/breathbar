@@ -68,8 +68,11 @@ pub struct AppRowDto {
     pub processes: Vec<ProcessRowDto>,
     /// Not deny-listed and not `Done` (SPEC-0014 §3.2).
     pub can_quit: bool,
-    /// `AppUsage.own_row`: picks the confirmation copy.
+    /// `AppUsage.own_row`: a terminal/IDE child row.
     pub own_row: bool,
+    /// `plan::predicts_gui`: quitting asks the app itself, so the confirmation
+    /// shows the app copy; false = it lists every process of the row.
+    pub quit_asks_app: bool,
     /// From the quit tracker; `None` when idle.
     pub quit: Option<QuitPhaseDto>,
     /// App rows only: the predicted `via_extra` pids, ≤ `QUIT_EXTRA_SHOWN`.
@@ -177,6 +180,7 @@ fn row(a: &AppUsage, quit: &QuitInputs) -> AppRowDto {
         processes: top_processes(&a.processes),
         can_quit: !denied && phase != Some(QuitPhase::Done),
         own_row: a.own_row,
+        quit_asks_app: plan::predicts_gui(a.own_row, &a.processes),
         quit: phase.map(QuitPhaseDto::from),
         quit_extra: extra
             .iter()

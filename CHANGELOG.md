@@ -6,6 +6,22 @@ All notable user-facing changes. Format based on
 
 ## [Unreleased]
 
+### Fixed
+- Quitting an app that has no window to ask (for example Xcode's `git`, started
+  from a terminal while Xcode is closed) now lists the processes that will end,
+  instead of saying that the app will ask about unsaved work.
+- An app you are using is no longer reported as busy "in the background" when it
+  was started from a terminal and has its own window, such as the Android emulator.
+- The processor warning about a busy background app no longer goes away and comes
+  back when the app slows down for a moment.
+- The notification about a busy background app names known macOS tasks in plain
+  words ("Photos analysing the library") instead of the process name.
+- With the lid closed, Breathbar stays paused while macOS does its own maintenance.
+- Two messages now say what really failed: allowing the Downloads folder, and
+  checking for updates with automatic checks off.
+- Installer: a version that does not exist, or a failed download, is reported as
+  such on macOS 27 instead of ending in an unrelated error.
+
 ## [1.0.1] - 2026-12-22
 
 ### Changed

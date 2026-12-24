@@ -71,7 +71,8 @@ thermal dimension.
 pid activated since the previous sample) and checked at each process snapshot. A
 terminal/IDE child row (SPEC-0005 own row) counts as frontmost when any
 terminal/IDE host was frontmost: someone watching `cargo build` is not running it
-"in the background" (SPEC-0007 D10).
+"in the background" (SPEC-0007 D10). It also counts when one of its own processes
+was frontmost, as with the Android emulator's window.
 
 Reason examples: *"O processador está muito ocupado há 3 min. Quem mais usa:
 Xcode."* / *"O Docker está usando o processador em segundo plano há 7 min."*
@@ -210,8 +211,11 @@ throttling" from per-process data; the thermal state covers that.
     clock does not advance during sleep (D11). Levels are kept across a reset.
   - After a reset, an uncovered window counts as **clear** for the rules whose
     window is ≤ 3 min (memory pressure, CPU busy) and as **unknown** (the rule keeps
-    its state) for swap growth (600 s) and runaway (300 s), whose windows cannot be
-    re-covered inside the 3-min hold (D7).
+    its state) for swap growth (600 s), whose window cannot be re-covered inside
+    the 3-min hold (D7).
+  - A runaway (300 s) needs the full window only to **start**. Once active, it
+    holds whenever the app is over the threshold in the background again, so one
+    quieter snapshot or a wake does not end it (D7).
 - Per-app rules (runaway) are evaluated only on samples that carry a process
   snapshot (`Sample { system, processes: Option<ProcessSnapshot> }`).
 - **Entering** a worse level happens as soon as its condition holds.

@@ -86,8 +86,8 @@ fn own(key: &str, targets: Vec<Target>) -> RowInfo {
         key: key.into(),
         own_row: true,
         bundle_path: None,
+        shown: targets.iter().map(|t| t.pid).collect(),
         targets,
-        shown_extra: HashSet::new(),
         gui_predicted: false,
     }
 }
@@ -151,7 +151,7 @@ fn live_helper_outlives_the_gui() {
         own_row: false,
         bundle_path: Some(PathBuf::from("/Applications/Fixture.app")),
         targets: vec![gui_t, helper_t],
-        shown_extra: HashSet::new(),
+        shown: HashSet::new(),
         gui_predicted: true,
     };
     execute(&os, &tr, Some(row), &ctx(), false, Instant::now()).unwrap();

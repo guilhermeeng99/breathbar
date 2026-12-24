@@ -472,6 +472,11 @@ Every period is a multiple of the `Fast` period of the same panel state (closed:
     30 min of **awake** time (`Instant` does not advance during sleep, §3.8), the
     scheduler resumes as on `DidWake` and the worker logs a `warn` ("no didWake
     received"). That covers a lost notification without polling during sleep.
+    Dark wakes (maintenance with the lid closed) count as awake time but send no
+    `didWake`, so on a timeout while paused the worker first asks CoreGraphics
+    whether the main display is asleep (`system::display_asleep`). If it is, the
+    event is `DarkWake` instead of `Due`: the pause goes on and the 30 min start
+    again. A Mac with no display counts as awake.
 
 `Processes` is part of the planner now so its cadence is tested once. Until
 SPEC-0005 lands, the worker's process runner and the priming step are no-ops.
@@ -649,12 +654,13 @@ worker measures it.
   | `info` | `WillSleep` handled | `sampler: paused (will sleep)` |
   | `info` | `DidWake` handled | `sampler: resumed (did wake)` |
   | `warn` | rule 10 | `sampler: resumed (safety net: no didWake received)` |
+  | `info` | rule 10, display asleep | `sampler: still paused (display asleep)` |
   | `info` | every 10 min awake | the drift line (§3.9) |
   | `error` | collector error, rate-limited | `sampler: <job> failed: <CollectError> (repeated <n>×)` |
 
   `<jobs>` lists the jobs in run order (`Fast`, `DiskFree`, `DiskAvailable`,
   `Processes`); `<event>` is `Start`, `Due`, `PanelShown`, `PanelHidden`, `DidWake` or
-  `SystemChanged` (the `Event` names of §3.6). The rule-10 resume is handled from a
+  `SystemChanged` (the `Event` names of §3.6; `DarkWake` runs no job, so it has no `ran` line). The rule-10 resume is handled from a
   `Due` event, so its `ran` line says `on=Due` and ends with `cause=safety_net`
   (after the `warn` line above). Memory sizes in the `sample` line are binary
   (GiB written "GB", as Activity Monitor), disk sizes decimal (GB, as Finder),
@@ -685,6 +691,7 @@ budget there. AC-7 measures the whole app.
 | `block2` | new direct `0.6` (already in the lock file, 0.6.2) | `RcBlock` for notification observers |
 | `objc2-foundation` | add features `NSURL`, `NSArray`, `NSDictionary`, `NSError`, `NSValue`, `NSProcessInfo`, `NSNotification`, `NSOperation`, `block2` | disk keys, `NSNumber`, thermal/power, observers |
 | `objc2-app-kit` | add feature `NSWorkspace` | sleep/wake notifications |
+| `objc2-core-graphics` | new direct `0.3.2`, features `CGDirectDisplay`, `CGDisplayConfiguration`, `libc` (already in the lock file via `objc2-app-kit`; added 2026-12-24) | `CGDisplayIsAsleep` for rule 10; callable off the main thread, unlike `NSScreen` |
 
 **Why both libc and mach2.** Verified in the sources:
 - mach2 0.8.1 has the functions and `vm_statistics64` but **not** the flavour
@@ -780,7 +787,8 @@ changes a system setting. Results go in §7.
       `uptime_secs > 0`; the QoS of a thread after the call is
       `QOS_CLASS_UTILITY` (`pthread_get_qos_class_np`).
 - [x] AC-3: Collectors never leak: 10 000 calls to the CPU reader in a test do not
-      grow the process's footprint by more than 1 MB (checks `mach_vm_deallocate`).
+      grow the process's footprint by more than 16 MB (checks `mach_vm_deallocate`;
+      a leak would be about 160 MB).
 - [x] AC-4: **Agent.** `scripts/check-sampler.sh` prints one live sample (the
       `#[ignore]` printer) and, within the same 2 s, the reference values, then
       prints PASS/FAIL per line (NFR-3, system values):
@@ -880,7 +888,8 @@ changes a system setting. Results go in §7.
       rebaselines and runs `Fast` and both disk reads together at `now + 1 s`;
       `SystemChanged` twice 0.5 s apart runs `Fast` now and once more at first run
       + 1 s (trailing edge), and a third within that window adds nothing; elevated
-      moves `Processes` to 5 s and back (snapped); the 30-min paused safety net.
+      moves `Processes` to 5 s and back (snapped); the 30-min paused safety net,
+      put off while the display is asleep.
 - [x] AC-13: `DriftStats` tests: empty summary, mean and max, p95 bucket boundaries,
       reset after the 10-min window.
 - [x] AC-14: `cargo tree -d --target aarch64-apple-darwin` shows a single version
@@ -1103,3 +1112,4 @@ PID    COMMAND          %CPU MEM    POWER
 | 2026-12-20 | Implementation deviations | `sysctl::read<T: Plain>` (a sealed marker for `i32`, `u32`, `u64`, `xsw_usage`, `timeval`) instead of `T: Copy`, so the safe function cannot produce an invalid value of a type such as `bool`; `disk::merge(DiskParts, DiskUpdate) -> DiskParts` plus `DiskParts::sample()` instead of `Option<DiskSample>` in and out (the first read must be remembered until the second succeeds); `Plan` gains `safety_net: bool`, and the worker appends ` cause=safety_net` to the next `ran` line (the resume itself runs no job; its first jobs run 1 s later, `on=Due`); `spawn(app, publisher: impl Publisher)` (the `Send + 'static` bounds are the trait's supertraits, clippy `implied_bounds_in_impls`); scheduler and worker tests in `schedule_tests.rs` and `worker_tests.rs` (`#[path]`) to keep each file under 400 lines; the process slot is a `ProcessRunner` trait with a no-op `NoProcesses`; the `sample` line prints `available=n/a real_free=n/a` until both disk reads succeeded; the first error line of a kind says `(repeated 0×)`; the AC-3 test takes the smallest growth of three batches |
 | 2026-12-20 | Changed by SPEC-0007 | `Sample` gains `epoch: u32` (0 at start, +1 on every later rebaseline: `DidWake` or the safety-net resume; carried in disk-only republishes) and `front_pids: Vec<i32>` (drained from the new `sampler/frontmost.rs` observer on each fast read); `spawn` seeds and registers the frontmost observer; `TrayPublisher` now owns the health engine |
 | 2026-12-20 | Changed by SPEC-0012 | Debug-only `BREATHBAR_FAKE_DISK=<capacity>:<available>:<real_free>` (decimal GB, `sampler::disk::parse_fake_disk`): `spawn` takes `fake_disk: Option<DiskSample>` and every built `Sample` carries it instead of the real disk (the disk jobs still run, cadences unchanged); release builds always pass `None` |
+| 2026-12-24 | Rule 10: a dark wake no longer resumes the sampler (`Event::DarkWake`, `system::display_asleep`; new direct dependency `objc2-core-graphics`, same copy). AC-3's limit is 16 MB instead of 1 MB | Post-release audit: with the lid closed, 30 min of dark-wake time added up and the sampler ran at full rate for 35 min. `cpu::tests::no_leak` failed in 6 of 20 full runs of the unchanged code, because other tests allocate 1–2 MB in parallel; a real leak is ~160 MB per batch |

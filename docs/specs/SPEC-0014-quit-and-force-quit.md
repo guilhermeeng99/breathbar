@@ -81,7 +81,9 @@ same confirmation.
    If this spec lands first, a row whose region would be empty (one process and
    no `canQuit`) stays plain until SPEC-0015 adds the toggle to it.
 3. **Confirmation** (inline, replaces the action bar; no modal): title
-   `quit.confirm.title`, one body sentence (app rows `quit.confirm.app`; own rows
+   `quit.confirm.title`, one body sentence (rows whose quit asks the app itself,
+   `quitAsksApp`, §3.2: `quit.confirm.app`; own rows and app rows with no app
+   process to ask, e.g. Xcode's `git` run from a terminal with Xcode closed:
    `quit.confirm.processes.*` plus a list of up to 5 "name (pid)" lines and
    "e mais N processos", SPEC-0011's `apps.processes.more.*`; an app row with a
    non-empty `quitExtra` (§3.2: the `via_host` pids the graceful path will
@@ -153,7 +155,8 @@ pub main_exe: bool,    // RawProc.path is <row's bundle_path>/Contents/MacOS/<fi
 
 ```rust
 pub can_quit: bool,              // deny::check(..).is_none() && quit != Some(Done)
-pub own_row: bool,               // AppUsage.own_row; picks the confirmation copy
+pub own_row: bool,               // AppUsage.own_row
+pub quit_asks_app: bool,         // plan::predicts_gui: an app row with a `main_exe` pid; picks the confirmation copy
 pub quit: Option<QuitPhaseDto>,  // from the tracker; null when idle
 pub quit_extra: Vec<ProcessRowDto>, // app rows only: predicted `via_extra` pids (below), ≤ 5; count in quit_extra_count
 pub quit_extra_count: u32,
@@ -168,12 +171,13 @@ pub enum QuitPhaseDto { Quitting, StillRunning, Forcing, Failed, Done }
   if its `via_extra` holds a pid not in the shown list, the command signals
   only the intersection with the row's predicted list and logs `quit: extra
   mismatch=<n>` (counts only), so nothing gets `SIGTERM` that the user was not
-  shown. Own rows and rows with `gui` empty keep their own copy (own rows list
-  every pid; §3.1 item 3).
+  shown. Own rows and app rows with no `main_exe` pid (`quit_asks_app` false)
+  list every pid instead (§3.1 item 3), and the command's shown set
+  (`plan::shown`) is then every pid of the row.
 - `apps::build` gains `quit: &QuitInputs` (`phases: HashMap<String, QuitPhase>`,
   `deny: DenyContext`); SPEC-0009's `build` gains the same argument and passes it
   through (SPEC-0009 §3.1 allows a builder parameter). `build` stays pure.
-- TS mirror in `ipc.ts`: `AppRowDto` gains `canQuit`, `ownRow`,
+- TS mirror in `ipc.ts`: `AppRowDto` gains `canQuit`, `ownRow`, `quitAsksApp`,
   `quit: QuitPhase | null`, `quitExtra`, `quitExtraCount`. Fixtures gain the fields; `snapshot-quit.json` (new)
   has one row in each phase (`done` included), a deny-listed row and an own row
   with 3 pids. `can_quit` is false while the phase is `done`.
@@ -260,7 +264,7 @@ a toolchain `git` run in the same terminal; they are named in the confirmation
 | Case | Graceful (`force = false`) | Force (`force = true`) |
 | --- | --- | --- |
 | App row, `gui` non-empty | `terminate()` each `gui` pid; `SIGTERM` each `via_extra` target; every other target (the app's helpers and renderers, `via_host` or not) untouched, they exit with the app | `forceTerminate()` each live `gui` pid; `SIGKILL` each live force target that is not `gui` (§3.5: the signalled pids and their descendants, not every pid of the row); after 3 s, `SIGKILL` any `gui` pid still alive (re-checked, below) |
-| App row, `gui` empty (background agent in a bundle) | `SIGTERM` each target | `SIGKILL` each live target |
+| App row, `gui` empty (background agent in a bundle, or tools of an app that is closed) | `SIGTERM` each target; the confirmation listed them all (§3.1 item 3) | `SIGKILL` each live target |
 | Own row | `SIGTERM` each target, never the host app (SPEC-0005 §3.5) | `SIGKILL` each live target |
 
 The 3 s escalation exists because `forceTerminate()` was observed to deliver
@@ -487,7 +491,8 @@ check** items go to the [owner checklist](../owner-checklist.md).
 - [x] AC-5: command tests with a fake OS trait: denied and unknown keys make no OS
       call; `QuitError`/`QuitOutcome` serialise to `"denied"`, `"tooEarly"`,
       `"sent"`, …; the signature takes only `key` and `force` from JS.
-- [x] AC-6: `panel_dto::apps` tests: `canQuit`, `ownRow`, `quit` phases in
+- [x] AC-6: `panel_dto::apps` tests: `canQuit`, `ownRow`, `quitAsksApp` (false for
+      an own row and for an app row with no main executable), `quit` phases in
       camelCase JSON; `quitExtra` for a terminal-run Electron row (main
       executable and renderers `via_host`, plus an unrelated `via_host` `git`)
       lists only `git`; a `via_extra` pid missing from that predicted list is
@@ -725,9 +730,10 @@ owner check (exact steps in the [owner checklist](../owner-checklist.md)).
   2. The command's "shown" set is the whole predicted `via_extra` set (the ≤ 5
      listed lines plus the "e mais N" it counts), recomputed from Rust's
      current snapshot.
-  3. `quitExtra` is empty when no target has `main_exe` (no predicted GUI pid):
-     such rows keep the app copy, and the command then follows the table's
-     "`gui` empty" row.
+  3. `quitExtra` is empty when no target has `main_exe` (no predicted GUI pid);
+     the command then follows the table's "`gui` empty" row. Such rows kept the
+     app copy until 2026-12-24, which promised that the app would ask about
+     unsaved work; they now list their processes (`quitAsksApp`, §9).
   4. `QuitInputs` are built by one helper, `panel_feed::quit_inputs`, used only
      by `get_snapshot` and `panel_feed::emit_for` (the publisher's visible
      path); `emit_live`/`snapshot_for` take it as a closure so hidden and
@@ -786,3 +792,4 @@ owner check (exact steps in the [owner checklist](../owner-checklist.md)).
 | 2026-12-20 | Implemented; status In progress (owner checks pending) | AC-1…AC-10 pass, AC-11/AC-15/AC-16 in part, AC-12…AC-14 and AC-17…AC-19 to the owner (§7); deviations in §8 (shown set = whole predicted `via_extra`, empty `quitExtra` without a predicted GUI pid, local `sent`/`seen`, status line outside the region, expandable rule includes a quit phase, focus fallback to the row button) |
 | 2026-12-20 | Code review fixes | (1) A resolved request from `stillRunning`/`failed` reads `forcing`/`quitting` until a snapshot carries a different phase (`sentFrom`), so the force offer does not come back early; (2) the main-thread GUI job is cancelled on timeout, so a late job makes no AppKit call; (3) a predicted GUI set that AppKit does not find signals only the shown pids. Regression tests for each (§8) | Code review findings, confirmed |
 | 2026-12-20 | Changed by SPEC-0015 (merged after this spec) | `isExpandable` is true for every app row (rule 9, §3.1 item 2); the mute toggle closes every expanded region, outside the actions group. `quit-controls.test.tsx` updated: a one-process row without `canQuit` now expands to the toggle only; the region order is `group`, `UL`, toggle. The four region combinations live in `app-row.test.tsx` |
+| 2026-12-24 | App rows with no app process to ask list every process that gets `SIGTERM` instead of "O app vai fechar normalmente" (`AppRowDto.quitAsksApp`, `plan::shown`; §3.1 item 3, §3.2, §3.4, AC-6, deviation 3) | Post-release audit: quitting "Xcode" while only its toolchain `git` ran from a terminal ended those processes with a text that said the app would ask about unsaved work (NFR-11) |

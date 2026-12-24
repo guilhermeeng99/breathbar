@@ -191,11 +191,9 @@ swapouts_total }>` for the two swap rules.
   `info!("health: windows reset (epoch {n})")`.
 - A process snapshot whose `at` is more than `MAX_SNAPSHOT_GAP` after the previous
   one restarts the runaway streaks (§3.6).
-- After a reset that touches the runaway streaks (epoch or snapshot gap), and at
-  start, the engine records `snap_reset_at`, the `at` of the first snapshot after
-  it. The ring needs no such mark: it is uncovered exactly until an anchor exists
-  again. §3.6 uses both to tell "not covered yet since a reset" (unknown) from
-  "clear".
+- The ring needs no mark for a reset: it is uncovered exactly until an anchor
+  exists again. §3.6 uses that to tell "not covered yet since a reset" (unknown)
+  from "clear".
 
 Wake has to be signalled, because `Instant` does not advance during sleep
 (SPEC-0004 §3.8): across a sleep the samples look continuous. Rule **levels are
@@ -399,11 +397,12 @@ pub fn update(&mut self, eval: Eval, now: Instant, wall_of: impl Fn(Instant) -> 
     in §3.3. Cost: with pressure still ≥ 70 but growth gone, a stale
     `SwapGrowth` can last up to `SWAP_GROWTH_WINDOW + EXIT_HOLD` (13 min) after a
     wake.
-  - **R6** (runaway, 300 s > `EXIT_HOLD`), per app: `Unknown` when the app's
-    per-snapshot condition holds now, its streak has been unbroken since
-    `snap_reset_at` (`streak.start() == Some(snap_reset_at)`), and `held() <
-    RUNAWAY_FOR`. Not hot, frontmost, or missing from the snapshot → `Clear` at
-    once, so a runaway that ended across the wake still leaves `EXIT_HOLD` later.
+  - **R6** (runaway, 300 s > `EXIT_HOLD`), per app: while its rule is **active**,
+    the per-snapshot condition alone makes it `Holds`, however short the new
+    streak is. That covers a wake, a snapshot gap, and one quieter snapshot in the
+    middle of a long runaway. Not hot, frontmost, or missing from the snapshot →
+    `Clear` at once, so a runaway that ended still leaves `EXIT_HOLD` later.
+    Entering always needs the full `RUNAWAY_FOR`.
   - Without this, R3 and R6 would drop 180 s after every wake while their cause
     persisted, then come back at 600 s or 300 s: the flapping the hold exists to
     prevent, with a reset `DimState.since` that SPEC-0015's "sustained" logic
@@ -425,13 +424,16 @@ pub fn update(&mut self, eval: Eval, now: Instant, wall_of: impl Fn(Instant) -> 
     sample (§3.9). The set is cleared after each snapshot evaluation, and on a
     reset.
   - A normal row was frontmost if any of its `pids` is in the set.
-  - An **own row** (`own_row`, a terminal or IDE child, SPEC-0005 §3.5) has no
-    window of its own. It counts as frontmost if any **host** row
+  - An **own row** (`own_row`, a terminal or IDE child, SPEC-0005 §3.5) usually
+    has no window of its own. It counts as frontmost if any **host** row
     (`hosts::is_host(bundle_id)`) has a pid in the set. Someone watching
-    `cargo build` in Terminal is not running it "in the background" (D10).
+    `cargo build` in Terminal is not running it "in the background" (D10). Some
+    own rows do have a window (the Android emulator, a dev build started from the
+    terminal), so, like a normal row, it also counts when one of its own `pids`
+    is in the set.
 - **Streaks.** Each app key has a `Sustained`, updated at the snapshot's `at` with
-  `MAX_SNAPSHOT_GAP`. The rule holds when `held() ≥ RUNAWAY_FOR`. Being frontmost
-  once breaks the streak.
+  `MAX_SNAPSHOT_GAP`. The rule starts when `held() ≥ RUNAWAY_FOR`; once active it
+  holds as in §3.5's R6 rule. Being frontmost once breaks the streak.
 - **Pruning.** An app missing from a snapshot gets `update(holds = false)`. Its
   entry is dropped once its streak is gone and its `RuleState` is inactive.
 - **`cpu_hot_apps`.** Keys with `core_pct ≥ RUNAWAY_CORE_PCT` in the latest
@@ -874,10 +876,11 @@ snapshots. Boundary inputs are written from `thresholds::*` ± 1 unit (1 byte,
     `EXIT_HOLD` after the first covered evaluation. `pressure_pct = 69` right
     after the wake → `Clear` at once, leaves `EXIT_HOLD` later.
   - R6 across an epoch change: `CpuRunaway` active; the app stays hot and in the
-    background → still active at wake + `EXIT_HOLD` and wake + `RUNAWAY_FOR − 30
-    s`, `Holds` again at the first snapshot ≥ `RUNAWAY_FOR` after
-    `snap_reset_at`. The app frontmost, below `RUNAWAY_CORE_PCT`, or gone after
-    the wake → leaves `EXIT_HOLD` after that snapshot.
+    background → still active at wake + `EXIT_HOLD` and for `RUNAWAY_FOR` after
+    the first snapshot. The app frontmost, below `RUNAWAY_CORE_PCT`, or gone
+    after the wake → leaves `EXIT_HOLD` after that snapshot.
+  - R6 with one snapshot below the threshold every 240 s → one episode, same
+    `since`; quiet for good → leaves `EXIT_HOLD` after the first quiet snapshot.
   - The same three cases with a fast gap of `MAX_SAMPLE_GAP + 1 s` (R1, R3) and a
     snapshot gap of `MAX_SNAPSHOT_GAP + 1 s` (R6) instead of an epoch change.
   - An exit hold running before an unknown stretch completes at the first later
@@ -1239,3 +1242,4 @@ are numbered D1–D13 and referenced above.
 | 2026-12-20 | Changed by SPEC-0012 | §3.5: `rules::by_real_free` is re-exported as `health::by_real_free`, the one predicate also used by `panel_dto/storage.rs` (`StorageDto.byRealFree`); behaviour unchanged |
 | 2026-12-20 | Changed by SPEC-0015 | `DimState.clearing` (memory and CPU: the level is kept only by `EXIT_HOLD`, every active rule at that level has `clear_since`; thermal and storage always false; `RuleState::clearing`, `Runaway::all_clearing`) and `HealthReport.runaways: Vec<Runaway { key, name, since_wall }>` (every active R6, untruncated, sorted by key). `forced` copies `runaways` and clears `clearing` on memory, CPU and thermal. Tests in `health/tests/notify_fields.rs` (SPEC-0015 AC-9) |
 | 2026-12-21 | Status header lists AC-23 (optional owner item) | Docs refresh: §4 had AC-23 open but the header left it out |
+| 2026-12-24 | R6: an active runaway holds while its app is hot in the background again (replaces the `Unknown` / `snap_reset_at` case); an own row also counts as frontmost by its own pids (§3.3, §3.5 "Uncovered windows", §3.6, AC-6, AC-10, AC-11) | Post-release audit: the 180 s exit hold is shorter than the 300 s streak, so one quieter snapshot ended a runaway that was still going and brought it back 2 min later; the Android emulator, with its window in front, was reported as running "in the background" |

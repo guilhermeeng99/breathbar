@@ -141,3 +141,7 @@ guide, page or release-note lines. The app keeps both languages (NFR-6).
   page, README, guide and pictures, already built, were removed.
 - 2026-12-22, AC-8: published by `site.yml` after #61; page, demo, pictures and the
   quit flow checked on the public address, no console error, one host only.
+- 2026-12-24, post-release audit: the demo gave VoiceOver "Memory, processor and disk
+  have room to spare" in "Under strain" and "Critical"; each scene now carries the
+  reason the app would send. The hover text no longer adds "Click for details" when all
+  is good, like the app.

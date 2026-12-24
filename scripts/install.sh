@@ -94,15 +94,15 @@ main() {
     command -v "$tool" >/dev/null 2>&1 || fail "the command '$tool' is missing on this Mac"
   done
 
-  # 2. Version: --version, or the tag that /releases/latest redirects to.
+  # 2. Version: --version, or the tag that /releases/latest redirects to. Here and
+  # in step 3 the result is checked too: with --retry, macOS 27's curl exits 0 on a 404.
   if [ -n "$version" ]; then
     valid_version "$version" || fail "--version must look like 1.2.3 or 1.2.3-rc.1"
   else
     [ "$TEST_MODE" = 0 ] || fail "--version is required with BREATHBAR_RELEASES_URL"
-    local final_url
-    final_url="$(curl -fsSLI --proto "$PROTO" --tlsv1.2 --retry 3 -o /dev/null -w '%{url_effective}' "$RELEASES_URL/latest")" \
-      || fail "could not reach GitHub Releases; check your connection"
-    version="$(tag_from_url "$final_url")" || fail "no release published yet"
+    local final; final="$(curl -fsSLI --proto "$PROTO" --tlsv1.2 --retry 3 -o /dev/null -w '%{http_code} %{url_effective}' "$RELEASES_URL/latest")" \
+      && [ "${final%% *}" = 200 ] || fail "could not reach GitHub Releases; check your connection"
+    version="$(tag_from_url "${final#* }")" || fail "no release published yet"
   fi
   local zip="Breathbar_${version}_aarch64.zip" base="$RELEASES_URL/download/v$version"
   say "Installing Breathbar $version into $dir"
@@ -112,7 +112,7 @@ main() {
   trap 'rm -rf "$tmp"' EXIT
   for f in SHA256SUMS.txt "$zip"; do
     curl -fsSL --proto "$PROTO" --tlsv1.2 --retry 3 -o "$tmp/$f" "$base/$f" \
-      || fail "could not download $f of version $version"
+      && [ -s "$tmp/$f" ] || fail "could not download $f of version $version"
   done
 
   # 4. Checksum: exactly one line names the zip, and its hash matches.

@@ -370,7 +370,8 @@ Expanded (a native `<button aria-expanded>` disclosure; focus stays on it):
 Below, a nested **Quais lugares** disclosure lists `displayPath` with its
 reason text, then `access.more` when `blockedCount > places.length`. Buttons
 use SPEC-0009's `Button` and SPEC-0012's open-target guard and failure line
-(`storage.openFailed`). Paths are technical, so they stay inside the
+(`storage.openFailed`; a failed **Permitir** saves nothing and opens nothing, so
+it shows `settings.error.save`). Paths are technical, so they stay inside the
 disclosure (UX §6). Hidden on `panel:hidden` reset like other disclosures.
 
 **Opt-in only.** The row is the only FDA surface: no notification, no
@@ -560,7 +561,8 @@ Still to edit in this spec's implementation PR:
       `open_system_settings { pane: "fullDiskAccess" }`, `relaunch_breathbar`,
       `allow_downloads`, `open_system_settings { pane: "filesAndFolders" }`;
       the `downloadsDenied` item names "Privacidade e Segurança › Arquivos e
-      Pastas"; failure shows `storage.openFailed`; reset on `panel:hidden`;
+      Pastas"; failure shows `storage.openFailed`, or `settings.error.save` for
+      `allow_downloads`; reset on `panel:hidden`;
       axe has no violations.
 - [x] AC-9: Settings: `scanDownloads` and `scanNodeModules` default `false`;
       the hand-written `Settings::default()` equals
@@ -816,3 +818,4 @@ the real settings, disk history and home were never touched.
 | 2026-12-20 | Changed by SPEC-0020 | §3.6: `<AccessRow access={storage.access} />` moved from the section end to SPEC-0020's slot (after the category list, before the scan line and Detalhes); the component is unchanged. `access-row.test.tsx`'s placement test asserts the new slot | Storage section v2 (SPEC-0020 §3.3) |
 | 2026-12-20 | AC-16 Pass: Full Disk Access granted to 0.0.0 in /Applications survived the in-app update to 0.0.1 (log `fda=Granted` after the relaunch; SPEC-0022 AC-15 run) | Owner run of `updater-e2e.sh --owner` |
 | 2026-12-21 | AC-20: "no scrollbar" replaced by "fits the work area, content scrolls where `height_for` exceeds it, every group reachable"; §7 records AC-16's pass (was only in §9) | Docs refresh: Grande and Muito grande clamp and scroll (§7 AC-20 row); §7 and §4 disagreed on AC-16 |
+| 2026-12-24 | §3.6, AC-8: a failed **Permitir** shows `settings.error.save` | Post-release audit: it said "Não consegui abrir os Ajustes do Sistema", which the button never tries |

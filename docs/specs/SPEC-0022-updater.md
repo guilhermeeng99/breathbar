@@ -539,6 +539,7 @@ asked and when.
 | `update.status.upToDate` | Você está na versão mais recente. | You're on the latest version. |
 | `update.status.downloading` | Baixando a versão {version}… | Downloading version {version}… |
 | `update.status.failed` | Não consegui verificar agora. Vou tentar de novo mais tarde. | Couldn't check right now. I'll try again later. |
+| `update.status.failedManual` (automatic check off) | Não consegui verificar agora. | Couldn't check right now. |
 | `update.unavailable.translocated` | Mova o Breathbar para a pasta Aplicativos para receber atualizações. | Move Breathbar to the Applications folder to get updates. |
 | `update.unavailable.dev` | Atualizações desligadas nesta versão de desenvolvimento. | Updates are off in this development build. |
 
@@ -894,3 +895,4 @@ in both locales and at Muito grande.
 | 2026-12-20 | AC-15 Pass (owner run); `pgrep -f`/`pkill -f` anchored in `updater-e2e.sh` | M6 exit criteria 2 and 3 met on the owner's Mac |
 | 2026-12-21 | AC-16 marked "after publishing" (does not block O-7, tracked as O-5b); status says every pre-publish AC passes | Owner approved the O-7 rule: O-7 needs every P0/P1 to map to a spec whose pre-publish ACs pass; post-publish ACs are tracked under O-4/O-9/O-5b ([requirements sweep](../process/requirements-sweep-v1.0.md)) |
 | 2026-12-21 | Cross-references fixed: SPEC-0023 O-5b (not O-5/O-6) tracks AC-16 (header, AC-16, §6); §6 App Management risk marked answered by AC-15 | Docs refresh |
+| 2026-12-24 | §3.11: `update.status.failedManual`, shown after a failed check when the automatic check is off | Post-release audit: the line promised "Vou tentar de novo mais tarde", which only the automatic check does |
