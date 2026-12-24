@@ -245,6 +245,8 @@ Specs:
   glyphs (Q2) — done
 - [`SPEC-0028`](specs/SPEC-0028-website.md) Website with a live demo, short
   README, install guide in `docs/install.md` — done
+- [`SPEC-0029`](specs/SPEC-0029-memory-level.md) Memory level that matches what
+  macOS reports, and a visible reason — draft, waiting for the owner's approval
 
 Covers: FR-65, NFR-9.
 
