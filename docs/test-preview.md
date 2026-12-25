@@ -35,6 +35,20 @@ but counts 1,073,741,824, so 100 GB here is 93 GB there. That is not an error.
       `TrustedInstaller.exe`, `MoUsoCoreWorker.exe`, `SetupHost.exe`, `CompatTelRunner.exe`,
       `defrag.exe`, `wbengine.exe` and `OneDrive.exe`. Tell which ones you saw.
       (0031 §3.9)
+- [ ] **Apps and names.** Open a browser with several tabs, a code editor, a chat app and an
+      app from the Microsoft Store. Each has **one** row in the Memory card, with the name you
+      know it by and its icon. Then open Command Prompt and run
+      `powershell -Command "$x = 'a' * 500MB; Read-Host"`, which takes about 1 GB until you
+      press Enter: "powershell" has a row of its own, not inside the terminal's. Write down
+      every row whose name or icon is wrong or missing, and every app with two rows.
+      (0032 AC-14)
+- [ ] **Memory of an app.** In Task Manager › Details, right-click a column title › Select
+      columns › "Memory (active private working set)". Open an app in Breathbar's panel and
+      choose three of its processes that are not busy: the numbers agree within 10%. Minimised
+      apps from the Store may show 0 there and more here. Try Windows 10 and 11. (0032 AC-14)
+- [ ] **What a look costs.** Start Breathbar and leave the panel closed for 11 minutes. The
+      log has one line `processes: median refresh … ms`: 50 or less. Send that line; it holds
+      only numbers. (0032 AC-18)
 
 ### Linux, GNOME
 
@@ -53,6 +67,15 @@ but counts 1,073,741,824, so 100 GB here is 93 GB there. That is not an error.
       `apt-get`, `dpkg`, `unattended-upgr`, `dnf`, `dnf5`, `rpm-ostree`, `pacman`, `zypper`.
       At other times: `updatedb.plocat`, `updatedb.mlocat`, `mandb`, `fstrim`, `dkms`,
       `restic`, `borg`, `duplicity`, `timeshift`. Tell which ones you saw. (0031 §3.9)
+- [ ] **Apps and names.** Open Firefox with several tabs, a Flatpak app, and a Snap or an
+      AppImage. Each has **one** row in the Memory card, with the name and icon of its menu
+      entry. Run `python3 -c "x = b'a' * 10**9; input()"` in a terminal, which takes about
+      1 GB until you press Enter: it has a row of its own, not inside the terminal's. On
+      Ubuntu open Files from the dock: it has a row too. Write down every row whose name or
+      icon is wrong or missing, and every app with two rows. (0032 AC-16)
+- [ ] **What a look costs.** Start Breathbar and leave the panel closed for 11 minutes. The
+      log has one line `processes: median refresh … ms`: 50 or less. Send that line; it holds
+      only numbers. (0032 AC-18)
 
 ### Linux, KDE
 
@@ -62,3 +85,11 @@ but counts 1,073,741,824, so 100 GB here is 93 GB there. That is not an error.
       desktop that has it, such as Cinnamon or Xfce). Let an app keep one processor core
       busy in front for 10 minutes: Breathbar does not say "in the background". Minimise
       it and work in another app: about 6 minutes later it does. (0031 AC-14)
+- [ ] **Apps and names.** Open Firefox with several tabs, a Flatpak app, a Snap or an AppImage,
+      and Konsole with a tab that runs `python3 -c "x = b'a' * 10**9; input()"`, which takes
+      about 1 GB until you press Enter. Each app has **one** row in the Memory card, with the
+      name and icon of its menu entry, and Python has a row of its own, not inside Konsole's.
+      Write down every row whose name or icon is wrong or missing, and every app with two rows.
+      (0032 AC-16)
+- [ ] **What a look costs.** As on GNOME: the line `processes: median refresh … ms` says 50 or
+      less after 11 minutes with the panel closed. (0032 AC-18)

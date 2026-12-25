@@ -157,6 +157,48 @@ the main thread to a 40 px PNG `data:` URL via `NSBitmapImageRep`, requested laz
 by row key (≤ 16 per call; the path comes from Rust's own snapshot, never from JS)
 and cached per key (cap 128).
 
+### Processes on Windows and Linux
+
+[SPEC-0032](../specs/SPEC-0032-windows-linux-processes-and-quit.md) §3.2 to §3.5 and §3.7.
+The sums, the order of the rows and the CPU figure are those of the Mac
+(`processes/aggregate.rs`); who reads and who groups is different. **No row was compared on
+a real desktop yet**; `processes/live_ci_*.rs` compares the readings with a second source on
+the CI computers.
+
+| | Windows | Linux |
+| --- | --- | --- |
+| Every process | one `NtQuerySystemInformation` call, no handle | `/proc/<pid>/stat` |
+| Memory | private working set, as Task Manager's Processes tab | resident − shared pages of `statm`, as GNOME's system monitor |
+| Program | `QueryFullProcessImageNameW`, asked once per `(pid, start)` | the `exe` link; again at the next refresh and when the name changes (`exec`) |
+| "Ours" | same session and user, no system account, not elevated unless Breathbar is | the uid of `status` is ours, and not 0 |
+| CPU | user + kernel time, all processor groups | user + system ticks |
+| If it fails | the documented calls (`CreateToolhelp32Snapshot`, `GetProcessTimes`, `GetProcessMemoryInfo`) for the rest of the run | the process is left out |
+
+- **The Windows call may change**, says Microsoft. So the parser checks every offset, the
+  build checks those that the `windows` crate knows, and at the start our own entry must
+  agree with the documented calls. If neither way has the figure (a Windows without the
+  update of September 2023), the panel says that the apps are unavailable: working set and
+  commit are other numbers and never stand in.
+- **A program can hide its path on Linux.** Chrome and Electron do it for the helpers that
+  hold most of their memory. Owner and memory are still readable; the parent or the systemd
+  unit says whose they are.
+- `cmdline` and `environ` are never read. Logs hold counts, no names and no paths.
+
+**Rows** (`classify_windows.rs`, `classify_linux.rs`): neither system has bundles or a
+responsible process. The rules look at the parents (older than the child, or the pid was
+reused), the install folder, the lists of terminals and editors, and on Linux the desktop
+entries (`desktop_linux.rs`, `apps_linux.rs`) and the systemd unit (`units_linux.rs`). What
+belongs to the system, or to another user, stays in the system row by subtraction, as on the
+Mac. A program with a window of its own is never put in the row of the one that started it:
+closing Outlook must not touch Word.
+
+**Keys:** the entry id in lower case (Linux), `exe:<path>`, `name:<name>`, and `own:` for the
+programs of a terminal or an editor. On Windows the path is in lower case, without version
+folders, and with `%systemroot%`, so a muted app stays muted after an update.
+
+**Cost:** ≤ 50 ms per refresh is the budget; one `info` line after 20 refreshes tells the
+median.
+
 ## Disk
 
 | Value | Source |

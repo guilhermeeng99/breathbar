@@ -316,15 +316,15 @@ leaves the computer.
 only; [real] = a person on a real desktop.
 
 - [ ] AC-1 [macOS]: The tests of `group()` pass unchanged; no row's JSON has `quitNote`.
-- [ ] AC-2 [all]: The Windows parser reads a made-up two-process buffer; a cut buffer, a
+- [x] AC-2 [all]: The Windows parser reads a made-up two-process buffer; a cut buffer, a
       bad next offset or a name pointer outside it gives `Err`, never a panic.
 - [ ] AC-3 [Windows]: For the test process, start and parent equal the documented calls
       and private memory is within 20% (two reads, moments apart); the fallback finds it
       too.
-- [ ] AC-4 [all]: `stat` with spaces and `)` in the name, `statm`, `status` and each unit
+- [x] AC-4 [all]: `stat` with spaces and `)` in the name, `statm`, `status` and each unit
       form of §3.7 parse as written; broken text gives `None`.
 - [ ] AC-5 [Linux]: The test process has its path, start and memory; pid 1 is not ours.
-- [ ] AC-6 [all]: Each rule of §3.5 has a test per system. Also: Chrome with children is one
+- [x] AC-6 [all]: Each rule of §3.5 has a test per system. Also: Chrome with children is one
       row; `node` under an editor or terminal is an own row; a windowed program from a
       terminal is not; a Steam game is not Steam; a WebView2 helper is in its app's row; a
       cycle of parents ends. Word started by Outlook, an IDE started by JetBrains Toolbox, a
@@ -334,7 +334,7 @@ only; [real] = a person on a real desktop.
       from a terminal, whose unit it then has. A renderer with `path: None` in the unit of
       VS Code is in VS Code's row. `/usr/bin/nautilus` in `…/session.slice/dbus.service` has
       its own row; a program without a desktop entry there is system.
-- [ ] AC-7 [all]: Every row but own rows has a `bundle_path`. A process with a window there
+- [x] AC-7 [all]: Every row but own rows has a `bundle_path`. A process with a window there
       has `main_exe`, except in a row that rule 9 made from a shared runtime (§3.2). A new
       version of Discord or of a store app keeps its key.
 - [ ] AC-8 [all]: Every name of §3.10 is denied, on Linux also cut to 15 characters; so
@@ -412,9 +412,84 @@ change rows in SPEC-0005, 0011 and 0014, `requirements.md` (FR-30 to FR-32),
 
 ## 7. Verification
 
+### Processes and rows (§3.2 to §3.5, §3.7)
+
+On 2026-12-25, on the branch `spec/0032-processes`, on a Mac. **Nothing ran on Windows or
+Linux yet**: their code is type-checked and linted for its system. "Pass" means on the Mac;
+the same test runs on the other two with the first CI run. "Open: CI" means that only a real
+system can show it.
+
+| AC | Result | Evidence |
+| --- | --- | --- |
+| AC-1, first part | Pass | the tests of `group()` have no diff. All 609 tests of the foundation are still there; 686 pass |
+| AC-2 | Pass | `nt_windows::tests::{two_processes, rejects_broken_buffers, pids_that_are_left_out, our_own_entry_must_agree}`: the buffer cut at every length, wrong next offsets, pointers, times and base address |
+| AC-3 | Open: CI | `processes::live_ci` on Windows: `own_entry_matches_the_documented_calls` (also after taking 64 MB), `the_whole_list_matches_the_documented_calls` (parent, session, name, memory of every readable process), `a_small_buffer_grows`, `whose_processes` |
+| AC-4 | Pass | `procfs_linux::tests`, `units_linux::tests` (every form of §3.7, escapes, paths) |
+| AC-5 | Open: CI | `processes::live_ci` on Linux: `self_process` (memory against `RssAnon`, before and after taking 64 MB), `constants_match_getconf`, `the_system_is_not_ours` |
+| AC-6 | Pass | `classify_windows::tests`, `classify_linux::tests` (one test per rule, and every case of the criterion), `apps_linux::tests`, `desktop_linux::tests`, `install_{windows,linux}::tests`, `place::tests`, `hosts_{windows,linux}::tests` |
+| AC-7 | Pass | `every_row_but_own_rows_has_a_bundle_path` (both), `assemble::tests::windows_that_can_be_asked`, `an_update_keeps_the_key`, `stable_path_table` |
+| AC-8, its rows | Pass | `classify_linux::tests::{rule_4_the_system, rule_2_breathbar_and_its_appimage}`. The names and "denied" are in the other half |
+| AC-14, AC-16, AC-18 | Real computers | boxes in [`docs/test-preview.md`](../test-preview.md) |
+
+14 parts of the rules and parsers were changed one at a time (who is let go, nested desktops,
+games, helpers, Explorer, own rows, the next offset, the last `)`, shared runtimes, version
+folders, reading the folders again): at least one test failed for each. Three were not
+noticed at first; their tests were made sharper.
+
+**What else the CI computers check** (`processes::live_ci`): Windows: `FileDescription` of
+three programs, a `ping` below `cmd` gets its own row and leaves with it. Linux: a program
+called `a) S 1 (b`, a program whose file was deleted, one that ended and waits for its
+parent, one that becomes another through `exec`, one that hides its path as Chrome's helpers
+do, the desktop entries of the computer. Both: one busy second is about one core, the number
+of rows, the cost of a refresh.
+
+**Not proven:** everything on a real desktop. Above all: the lists of terminals, editors and
+system programs; the unit names of KDE, Snap, Konsole and Ptyxis tabs (taken from the
+documentation and source of systemd, GLib, KDE, Flatpak and snapd); that a Flatpak program
+shows itself as `/app/…` to programs outside; the display name of a store app; the cost on
+a slow computer.
+
 ## 8. Implementation log
+
+### Processes and rows (§3.2 to §3.5, §3.7)
+
+**2026-12-25.** More files than §3.1 had, each for one thing:
+
+| File in `processes/` | Content |
+| --- | --- |
+| `assemble.rs` (pure) | places and figures → `ProcessSnapshot`; `main_exe`; the line of §3.12 |
+| `install_{windows,linux}.rs` (pure) | install folder, the path in a key |
+| `system_names_{windows,linux}.rs` (pure) | the names of §3.10, for rule 4. `quit/deny_*.rs` can use the same tables |
+| `units_linux.rs` (pure), `apps_linux.rs` | units → ids; the index of desktop entries and its folders |
+| `owner_windows.rs`, `names_windows.rs` | the token of a process; the name of a program |
+
+- **Parents and helpers.** `Walk` fills the places oldest first and drops a parent that is
+  not older than its child. That alone makes a cycle impossible, so there is no hop limit.
+- **What the tests found while writing:** the outer `bwrap` of a Flatpak has only
+  `systemd --user` above it, so rule 3 put it in the system row; a Steam game came back to
+  Steam's row through rule 6; a desktop opened in a window (`sway` in a terminal) turned that
+  terminal into a part of the session.
+- **Quit on Linux** gets `stat()` and `uid()` from `procfs_linux.rs`, on Windows `ours()`
+  from `ffi_windows.rs`: the sampler and quit ask the same question.
+- **Files that macOS compiles:** `processes/mod.rs` (new `mod` lines with `cfg`; one
+  `cfg_attr` for the other systems is gone) and `processes/aggregate.rs` (one such line moved
+  from the enum to its variant). No line that macOS runs has changed.
 
 ## 9. Changes to this spec
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-25 | §3.5, rule 3 (Linux): a helper whose nearest other ancestor is in the system row follows its unit: the place of the helper above it in that unit, else the next rules | The outer `bwrap` of a Flatpak has only `systemd --user` above it. The app's row would be without it, and without helpers that have no other parent |
+| 2026-12-25 | §3.5, rules 3, 5 and 7: a helper's window counts as a window of the program it works for | Steam's windows belong to `steamwebhelper`; without this Steam itself has none |
+| 2026-12-25 | §3.5, rule 4 (Linux): the ancestors of a session program are not marked when one of them belongs to an app | `sway` opened in a window from a terminal must not hide the terminal |
+| 2026-12-25 | §3.5, rule 5: a process with a window never joins an own row | Quit asks windows only outside own rows (§3.2), so an own row would end it at once |
+| 2026-12-25 | §3.5, rule 5 (Linux): not for a program that is the `Exec` of another entry than that of the row. Rule 6: a neighbour in the folder is let go as in rule 5; a Steam game never joins an entry outside its folder | A native Wayland window is unknown (§3.6), and an IDE is still no part of JetBrains Toolbox. The rest closes a way back into the row that rule 5 has just refused |
+| 2026-12-25 | §3.5, rule 7: with several processes in the unit of a terminal whose parent is outside, only the oldest is the host | A server that outlived its shell has its parent outside too |
+| 2026-12-25 | §3.5, rule 8 (Windows): the look for a terminal above stops at `explorer` | After `explorer .` in a terminal, what is opened from that folder window is no program of the terminal |
+| 2026-12-25 | §3.5: own rows are named after the file, without `.exe`. The folder of an AppImage file is no install folder. `~/bin`, `~/Applications`, `~/Desktop`, `~/Documents`, `~/Downloads`, `/snap` are shared folders. A program in `/tmp/.mount_*` in a terminal has the key `own:name:<file name>` | As on macOS; AppImages of any maker lie side by side; its folder is new at every start |
+| 2026-12-25 | §3.2: the shared runtimes also match `nodejs`, `mono-sgen*`, `gjs-console*`, `ruby<n>`, `perl<n>` | These are the names of the programs behind `node`, `mono`, `gjs`, `ruby` and `perl` on some systems |
+| 2026-12-25 | §3.7: all parts of the cgroup path are looked at, the last one first, not only the last. Also `dbus-<n>-<id>@<n>.service` (dbus-broker, Fedora), `snap.<snap>.<app>.service`. The launcher in the name is optional, so both readings are tried. A linked folder is not entered; files are read up to 256 KiB, folders 6 deep | GNOME Terminal's tabs are below its unit; the id counts only when an entry exists, so trying more is safe |
+| 2026-12-25 | §3.7: the programs that never identify an app also include `electron*`, `gapplication`, `busybox` and the other names of §3.2, asked before and after links are resolved. `DesktopEntry` has `no_display` and no `icon` | `/snap/bin/firefox` is a link to `snap`; the icon is read from the file when it is asked for (§3.8) |
+| 2026-12-25 | §3.5, names: Linux also follows `LANGUAGE`, as the rest of Breathbar. For a person who reads English the plain `Name` comes before a later language | `Name` is the English one by custom, and few files have `Name[en]` |
+| 2026-12-25 | §3.4: a process that is gone, or whose `stat` cannot be read, is left out instead of `Footprint::Gone`. A `cgroup` that cannot be read only means no unit | It counts in no total either way |
+| 2026-12-25 | §5: the live tests are `processes::live_ci`, one file per system | SPEC-0030 runs all of them by that name |
