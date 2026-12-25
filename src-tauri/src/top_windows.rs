@@ -33,13 +33,8 @@ pub fn try_list() -> Option<Vec<TopWindow>> {
     let param = LPARAM(&raw mut found as isize);
     // SAFETY: `add_window` gets `param` back only during this call, while
     // `found` is alive and not used here.
-    match unsafe { EnumWindows(Some(add_window), param) } {
-        Ok(()) => Some(found),
-        Err(e) => {
-            log::warn!("windows: no list: {e}");
-            None
-        }
-    }
+    unsafe { EnumWindows(Some(add_window), param) }.ok()?;
+    Some(found)
 }
 
 /// Goes on to the next window in any case.

@@ -118,7 +118,10 @@ pub fn ask_windows(job: &GuiJob) -> Result<GuiOutcome, MainThreadTimeout> {
         return Ok(GuiOutcome::default());
     }
     // "I cannot see the windows" must not become "it has none, so end it".
-    let windows = top_windows::try_list().ok_or(MainThreadTimeout)?;
+    let windows = top_windows::try_list().ok_or_else(|| {
+        log::warn!("quit: Windows did not list its windows");
+        MainThreadTimeout
+    })?;
     let theirs = windows.iter().filter(|w| job.pids.contains(&w.pid));
     Ok(state_rules::outcome(
         theirs.map(|w| (w.pid, top_windows::ask_to_close(w))),
