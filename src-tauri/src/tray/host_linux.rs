@@ -3,7 +3,9 @@
 
 use std::sync::atomic::{AtomicBool, Ordering};
 
-/// `false` until something says that there is a tray.
+/// `false` until something says that there is a tray. Nothing does yet, so every
+/// start by hand opens the panel.
+// SPEC-0033 fills this.
 static PRESENT: AtomicBool = AtomicBool::new(false);
 
 /// In `setup`, before the panel and the icon.

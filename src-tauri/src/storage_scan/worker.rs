@@ -323,9 +323,12 @@ pub fn run(app: AppHandle, rx: Receiver<ScanMsg>, config: ScanConfig) {
     if forbid_materialisation() != 0 {
         #[cfg(target_os = "macos")]
         log::warn!("scan: setiopolicy_np failed; dataless files are still skipped");
-        // SPEC-0034 fills this: no scan then, because cloud files look local.
+        // SPEC-0034 §3.7: reading a cloud file would download it.
         #[cfg(not(target_os = "macos"))]
-        log::warn!("scan: cloud files cannot be told apart");
+        {
+            log::error!("scan: cloud files look like local ones; no scan");
+            return;
+        }
     }
     let home = config.home.clone().or_else(privacy::real_home);
     // SPEC-0019 §3.6: blocked roots are shown relative to this home.
