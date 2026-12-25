@@ -70,6 +70,11 @@ check_macs() {
   info "ok: Macs read $tag"
 }
 
+# An error does not say that nothing happened.
+unsure() {
+  die "GitHub gave an error. Look at $target there, and run 'scripts/preview/prerelease.sh check'"
+}
+
 draft() {
   local run tag exists version sha release
   [[ "$target" =~ ^[0-9]+$ ]] || usage
@@ -103,7 +108,7 @@ publish() {
   release="$(release_json "$target")"
   check_draft "$target" "$release"
   need_typed_tag "shows $target to everybody"
-  gh release edit "$target" --draft=false --prerelease --latest=false
+  gh release edit "$target" --draft=false --prerelease --latest=false || unsure
   check_macs
   info "published: https://github.com/$repo/releases/tag/$target"
 }
@@ -118,7 +123,7 @@ delete() {
   # A draft that was never published has no tag yet.
   exists="$(tag_exists "$target")"
   if [ "$exists" = yes ]; then options+=(--cleanup-tag); fi
-  gh release delete "$target" "${options[@]}"
+  gh release delete "$target" "${options[@]}" || unsure
   check_macs
   info "$target is deleted"
 }

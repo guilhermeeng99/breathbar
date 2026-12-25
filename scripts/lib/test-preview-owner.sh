@@ -21,7 +21,8 @@ case "$1 $2" in
       exit 1
     fi ;;
   "release create") cp "$STATE/created.json" "$STATE/release.json" ;;
-  "release edit") [ ! -f "$STATE/latest-after" ] || cp "$STATE/latest-after" "$STATE/latest" ;;
+  "release edit") [ ! -f "$STATE/edit-error" ] || exit 1
+    [ ! -f "$STATE/latest-after" ] || cp "$STATE/latest-after" "$STATE/latest" ;;
   "release delete") rm "$STATE/release.json" ;;
   *) echo "fake gh: unknown call: $*" >&2; exit 99 ;;
 esac
@@ -157,6 +158,8 @@ ready; echo preview-6 >"$state/latest"
 refused_publish "Macs read a preview already" "gh release edit preview-6 --draft" preview-7 preview-7
 ready; echo preview-7 >"$state/latest-after"; owner preview-7 publish preview-7
 check "Macs read the preview afterwards" stops "gh release edit preview-7 --draft"
+ready; touch "$state/edit-error"; owner preview-7 publish preview-7
+check "GitHub gives an error" stops "prerelease.sh check"
 
 echo "--- prerelease.sh delete"
 published() { fresh; release_with '.isDraft = false' >"$state/release.json"; echo refs/tags/preview-7 >>"$state/tags"; }

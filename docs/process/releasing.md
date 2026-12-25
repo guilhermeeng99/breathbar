@@ -229,7 +229,7 @@ first-release sequence (O-1 … O-9) is in the
 Steps from [SPEC-0035](../specs/SPEC-0035-windows-linux-packages.md) §3.7. A preview is a
 **pre-release** with the tag `preview-<N>` and five files; it has nothing to do with the
 `v*` releases above. Only the owner publishes one, when the owner decides, in a terminal.
-Agents may start the workflow, and never run `prerelease.sh`.
+Agents never run `prerelease.sh`.
 
 ```bash
 gh auth switch                                     # the admin account

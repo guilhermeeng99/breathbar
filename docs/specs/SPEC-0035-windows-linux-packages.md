@@ -401,7 +401,7 @@ Windows or Linux yet: for them the code was type-checked, with lints, tests incl
 | AC-4 | Pass | the tests of §5; a cooldown and a runaway that had calmed down also cross a sleep in `notify::tests::sleep` |
 | AC-6 | Pass | the tests of §5. For macOS also: the old and the new component side by side gave the same HTML in 12 states of the update and 5 of the switch, in two languages |
 | AC-8 | Pass | `preview-workflow.test.ts`; it fails with `contents: write` |
-| AC-9 | Pass | `scripts/test-preview.sh`, 144 checks, on a Mac with bash 3.2; the CI job `Linux` repeats it. Eight rules were undone in turn in a copy: checks failed every time |
+| AC-9 | Pass | `scripts/test-preview.sh`, 145 checks, on a Mac with bash 3.2; the CI job `Linux` repeats it. Eight rules were undone in turn in a copy: checks failed every time |
 | AC-10 | Open | needs the workflow on `main` |
 | AC-11 | Open | the five paths have no diff with `main`. In Rust, only code behind `cfg(test)` or another system changed; in `src/`, the two components of AC-6. Open: CI, and the rehearsal of the release path (SPEC-0030 §3.2 h) |
 | AC-12 to AC-15 | Open | the owner's Mac and [`docs/test-preview.md`](../test-preview.md) |
