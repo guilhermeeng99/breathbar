@@ -11,8 +11,9 @@ pub const SYSTEM_PIDS: i32 = 1;
 /// The kernel cuts the name of a process to this many characters.
 const COMM: usize = 15;
 
-/// Desktops, compositors and window managers. The session ends with them.
-const SESSION: &[&str] = &[
+/// Desktops and window managers, with which the session ends, and then what it
+/// needs to work: buses, sound, keyrings, panels, portals.
+const NAMES: &[&str] = &[
     "gnome-shell*",
     "gnome-session*",
     "startplasma*",
@@ -38,10 +39,6 @@ const SESSION: &[&str] = &[
     "qtile",
     "river",
     "wayfire",
-];
-
-/// What a session needs to work: buses, sound, keyrings, panels, portals.
-const SERVICES: &[&str] = &[
     "systemd*",
     "(sd-pam)",
     "dbus-daemon",
@@ -102,14 +99,8 @@ const IDS: &[&str] = &["org.gnome.shell*", "org.freedesktop.impl.portal.*"];
 
 /// `name` is a part of the system. `cut`: it is the name of a process, which the
 /// kernel may have shortened, and not a file name.
-pub fn listed(name: &str, cut: bool) -> bool {
-    starts_session(name, cut) || any(SERVICES, name, cut)
-}
-
-/// `name` is a program that a whole session hangs from.
-#[allow(dead_code)] // rule 4 of SPEC-0032 §3.5 needs it
-pub fn starts_session(name: &str, cut: bool) -> bool {
-    any(SESSION, name, cut)
+fn listed(name: &str, cut: bool) -> bool {
+    any(NAMES, name, cut)
 }
 
 /// `Some(reason)` when the row must never be quit.
@@ -180,8 +171,8 @@ mod tests {
         check(key, None, &[500], &ctx()) == Some(DenyReason::Listed)
     }
 
-    fn table(part: &str) -> impl Iterator<Item = &str> {
-        part.split(", ").map(str::trim)
+    fn table() -> impl Iterator<Item = &'static str> {
+        TABLE.split([',', ';']).map(str::trim)
     }
 
     #[test]
@@ -198,24 +189,21 @@ mod tests {
     /// AC-8.
     #[test]
     fn names() {
-        let (session, services) = TABLE.split_once("; ").expect("two parts");
-        for (part, first) in [(session, true), (services, false)] {
-            for pattern in table(part) {
-                let base = pattern.trim_end_matches('*');
-                let longer = pattern.ends_with('*').then(|| format!("{base}zz"));
-                for name in std::iter::once(base.to_owned()).chain(longer) {
-                    for key in [
-                        format!("exe:/usr/libexec/{name}"),
-                        format!("own:exe:/usr/bin/{name}"),
-                        format!("name:{name}"),
-                        name.to_lowercase(),
-                    ] {
-                        assert!(denied(&key), "{key}");
-                    }
-                    assert_eq!(starts_session(&name, false), first, "{name}");
+        for pattern in table() {
+            let base = pattern.trim_end_matches('*');
+            let longer = pattern.ends_with('*').then(|| format!("{base}zz"));
+            for name in std::iter::once(base.to_owned()).chain(longer) {
+                for key in [
+                    format!("exe:/usr/libexec/{name}"),
+                    format!("own:exe:/usr/bin/{name}"),
+                    format!("name:{name}"),
+                    name.to_lowercase(),
+                ] {
+                    assert!(denied(&key), "{key}");
                 }
             }
         }
+        assert_eq!(table().count(), NAMES.len());
         for id in [
             "org.kde.plasmashell",
             "org.gnome.shell.extensions",
@@ -241,7 +229,7 @@ mod tests {
     /// AC-8: `/proc/<pid>/stat` has at most 15 characters of the name.
     #[test]
     fn cut_names() {
-        for pattern in table(&TABLE.replace("; ", ", ")) {
+        for pattern in table() {
             let base = pattern.trim_end_matches('*');
             let whole = [base.to_owned(), format!("{base}-and-more")];
             let names = &whole[..if pattern.ends_with('*') { 2 } else { 1 }];

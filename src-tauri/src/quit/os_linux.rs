@@ -103,7 +103,10 @@ pub fn ask_windows(job: &GuiJob) -> Result<GuiOutcome, MainThreadTimeout> {
         return Ok(GuiOutcome::default());
     }
     // "I cannot see the windows" must not become "it has none, so end it".
-    let asked = x11::ask_to_close(&job.pids).ok_or(MainThreadTimeout)?;
+    let asked = x11::ask_to_close(&job.pids).ok_or_else(|| {
+        log::warn!("quit: the X server did not list its windows");
+        MainThreadTimeout
+    })?;
     Ok(state_rules::outcome(asked))
 }
 

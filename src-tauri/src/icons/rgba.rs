@@ -61,6 +61,12 @@ mod tests {
             converted(&[[200, 100, 50, 128], [1, 2, 3, 4], [9, 8, 7, 0]]),
             [[50, 100, 200, 128], [3, 2, 1, 4], [7, 8, 9, 0]]
         );
+        // Any one channel of any one pixel is enough.
+        for [b, g, r] in [[129, 0, 9], [0, 129, 9], [9, 0, 129]] {
+            let image = [[64, 64, 64, 128], [b, g, r, 128]];
+            let want = [[64, 64, 64, 128], [r, g, b, 128]];
+            assert_eq!(converted(&image), want);
+        }
         // Multiplied: half-transparent white, orange, and clear.
         assert_eq!(
             converted(&[

@@ -54,7 +54,7 @@ const TOOLS: [&str; 8] = [
 ];
 
 /// `name` is a program of Windows itself. Without case, with or without `.exe`.
-pub fn listed(name: &str) -> bool {
+fn listed(name: &str) -> bool {
     NAMES.contains(&stem(name).as_str())
 }
 
@@ -148,6 +148,7 @@ mod tests {
             searchapp, textinputhost, logonui, lockapp, securityhealthsystray, msmpeng, system, \
             registry, memory compression";
         let listed = Some(DenyReason::Listed);
+        assert_eq!(table.split(", ").count(), NAMES.len());
         for name in table.split(", ").map(str::trim) {
             for key in [
                 format!("exe:%systemroot%\\system32\\{name}.exe"),
