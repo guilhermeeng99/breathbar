@@ -75,6 +75,12 @@ unsure() {
   die "GitHub gave an error. Look at $target there, and run 'scripts/preview/prerelease.sh check'"
 }
 
+# gh keeps the draft when an upload fails, with the files that came through.
+incomplete() {
+  die "the draft $1 is not complete. If GitHub shows it, delete it, then make it again:
+  scripts/preview/prerelease.sh delete $1"
+}
+
 draft() {
   local run tag exists version sha release
   [[ "$target" =~ ^[0-9]+$ ]] || usage
@@ -94,9 +100,10 @@ draft() {
     printf '\nVersion %s, built from commit %s.\n' "$version" "$sha"
   } >"$work/notes.md"
   gh release create "$tag" --draft --prerelease --latest=false --target "$sha" \
-    --title "Breathbar $version for Windows and Linux" --notes-file "$work/notes.md" "$work/files"/*
+    --title "Breathbar $version for Windows and Linux" --notes-file "$work/notes.md" "$work/files"/* \
+    || incomplete "$tag"
   release="$(release_json "$tag")"
-  check_draft "$tag" "$release"
+  (check_draft "$tag" "$release") || incomplete "$tag"
   info "$tag is a draft: nobody else sees it. Read it on GitHub, then:"
   echo "    scripts/preview/prerelease.sh publish $tag"
 }

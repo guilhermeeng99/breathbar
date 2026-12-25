@@ -228,11 +228,14 @@ top of that:
 2. `draft` accepts only a successful `Preview` run of `main`, started by hand, whose
    number gives the tag. It checks `SHA256SUMS.txt`, and that `BUILD.txt` names the
    run's commit. It refuses a tag that exists. It creates the release with
-   `--draft --prerelease --latest=false --target <commit>`.
+   `--draft --prerelease --latest=false --target <commit>`. `gh` keeps the draft when an
+   upload fails; `draft` then stops and prints the `delete` command for that tag.
 3. `publish` refuses another tag form, a release that is not a draft and a pre-release,
    and any list of files other than the five expected, so no `latest.json` and no
-   `.sig`. It needs a terminal and the typed tag; no variable skips that. It runs `gh
-   release edit <tag> --draft=false --prerelease --latest=false`.
+   `.sig`. GitHub must report every file as `uploaded` and larger than 0: after a failed
+   upload it can keep a name with no file. It needs a terminal and the typed tag; no
+   variable skips that. It runs
+   `gh release edit <tag> --draft=false --prerelease --latest=false`.
 4. `check` runs before and after `publish`, and alone at any time. It reads what a Mac
    reads: the latest tag is `vX.Y.Z`; `latest.json` downloads, has that version, and has
    exactly the keys `darwin-aarch64` and `darwin-aarch64-app`. If the latest tag has the
@@ -339,8 +342,9 @@ Automated, with the system that runs it:
       `git tag` or `latest.json`.
 - [x] AC-9 (Linux): `lib.sh` refuses another workflow, branch or event, a failed run, a
       `v` tag, a full release, an extra or missing file, a `latest.json` in the list, a
-      latest tag `preview-7`, and a third platform key. `check` prints no command when the
-      latest tag is `vX.Y.Z`; `delete` refuses `v1.0.1` and a full release.
+      latest tag `preview-7`, a third platform key, and a file that was not uploaded.
+      `check` prints no command when the latest tag is `vX.Y.Z`; `delete` refuses `v1.0.1`
+      and a full release. After a failed upload `draft` prints the `delete` command.
 - [ ] AC-10 (`preview.yml`, after the merge): one green run, with every check of §3.6,
       gives `breathbar-preview` with the five files.
 - [ ] AC-11 (review): `release.yml`, `scripts/release/`, `scripts/install.sh`,
@@ -401,7 +405,7 @@ Windows or Linux yet: for them the code was type-checked, with lints, tests incl
 | AC-4 | Pass | the tests of §5; a cooldown and a runaway that had calmed down also cross a sleep in `notify::tests::sleep` |
 | AC-6 | Pass | the tests of §5. For macOS also: the old and the new component side by side gave the same HTML in 12 states of the update and 5 of the switch, in two languages |
 | AC-8 | Pass | `preview-workflow.test.ts`; it fails with `contents: write` |
-| AC-9 | Pass | `scripts/test-preview.sh`, 145 checks, on a Mac with bash 3.2; the CI job `Linux` repeats it. Eight rules were undone in turn in a copy: checks failed every time |
+| AC-9 | Pass | `scripts/test-preview.sh`, 157 checks, on a Mac with bash 3.2; the CI job `Linux` repeats it. Ten rules were undone in turn: checks failed every time |
 | AC-10 | Open | needs the workflow on `main` |
 | AC-11 | Open | the five paths have no diff with `main`. In Rust, only code behind `cfg(test)` or another system changed; in `src/`, the two components of AC-6. Open: CI, and the rehearsal of the release path (SPEC-0030 §3.2 h) |
 | AC-12 to AC-15 | Open | the owner's Mac and [`docs/test-preview.md`](../test-preview.md) |
@@ -442,3 +446,4 @@ bytes of the real files are those of §3.6; how long a run takes.
 | 2026-12-25 | §3.2: the switch has no button on Linux for "needs approval" either | AC-6 says never; the state cannot happen there, so one rule is enough |
 | 2026-12-25 | §3.2, §3.6: a log line names the package, and the two checks wait for it | Without it a green run would not show that "open at login" is available in a package |
 | 2026-12-25 | §5: the tests of AC-3 and AC-4 have other places | The check of the Windows source runs on every system, and the epoch belongs to `Notifier` |
+| 2026-12-25 | §3.7, AC-9: a draft must have every file `uploaded` and larger than 0; `draft` prints the `delete` command when it fails | `gh` keeps the draft after a failed upload, and only the names were compared |

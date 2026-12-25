@@ -102,9 +102,10 @@ check_tag() {
   [[ "$1" =~ $preview_tag_re ]] || die "'$1' is not a preview tag (preview-<N>); this script touches nothing else"
 }
 
-# check_draft <tag> <release JSON>: a draft and a pre-release with the five files of <tag>.
+# check_draft <tag> <release JSON>: a draft and a pre-release with the five files of <tag>,
+# all of them there to download: after a failed upload GitHub can keep a name with no file.
 check_draft() {
-  local state names version
+  local state names version whole
   check_tag "$1"
   state="$(printf '%s' "$2" | json '"\(.tagName) \(.isDraft) \(.isPrerelease)"')"
   [ "$state" = "$1 true true" ] || die "$1 is not a draft and a pre-release: '${state:-unreadable}'"
@@ -112,6 +113,9 @@ check_draft() {
   version="$(printf '%s\n' "$names" | sed -n 's/^Breathbar_\(.*\)_x64-setup\.exe$/\1/p')"
   check_assets "$version" "$names"
   [ "preview-${version##*.}" = "$1" ] || die "the files are of $version, not of $1"
+  whole="$(printf '%s' "$2" | json '.assets[] | select(.state == "uploaded" and .size > 0) | .name')"
+  [ "$whole" = "$names" ] || die "not every file was uploaded, only
+${whole:-none}"
 }
 
 # check_deletable <tag> <release JSON>: a draft or a pre-release, never a full release.

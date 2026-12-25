@@ -62,7 +62,7 @@ check "no file" refuses "none" check_assets "$v" ""
 check "a normal version" refuses "not a preview version" check_assets 1.0.1 "$five"
 
 release="$(jq -Rn --argjson names "$(jq -Rn '[inputs]' <<<"$five")" '{tagName: "preview-7", isDraft: true,
-  isPrerelease: true, assets: [$names[] | {name: .}]}')"
+  isPrerelease: true, assets: [$names[] | {name: ., state: "uploaded", size: 8}]}')"
 release_with() { jq -c "$1" <<<"$release"; }
 echo "--- check_draft"
 check "a draft with the five files" passes check_draft preview-7 "$release"
@@ -76,6 +76,10 @@ check "another tag" refuses "not a draft and a pre-release" check_draft preview-
 check "files of another preview" refuses "not of preview-8" check_draft preview-8 "$(release_with '.tagName = "preview-8"')"
 check "a latest.json in the draft" refuses "must be exactly" check_draft preview-7 "$(release_with '.assets += [{name: "latest.json"}]')"
 check "no release" refuses "not a draft and a pre-release" check_draft preview-7 ""
+# What a failed upload can leave behind: the name, with no file.
+for change in '.state = "starter" | .size = 0' '.state = "starter"' '.size = 0' 'del(.state)' 'del(.size)'; do
+  check "a file with '$change'" refuses "not every file was uploaded" check_draft preview-7 "$(release_with ".assets[1] |= ($change)")"
+done
 
 echo "--- check_deletable"
 check "a published preview" passes check_deletable preview-7 "$(release_with '.isDraft = false')"

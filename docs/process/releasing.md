@@ -254,6 +254,8 @@ Then send friends the link of the pre-release. It leads to the guides
 - **If `check` fails and names a preview**, run the command it prints: it hides that preview.
   In every other case it prints no command, because a `v*` release is never edited or
   hidden: see section 5.
+- **If `draft` stops at the upload**, GitHub keeps a draft with a file missing, and `publish`
+  refuses it. Run the `delete` command that the script prints, then `draft` again.
 - **A preview is never edited.** Publish a new one, and remove the old one with
   `scripts/preview/prerelease.sh delete preview-6`.
 - The files of a run stay on GitHub for 30 days. After that, start a new run.

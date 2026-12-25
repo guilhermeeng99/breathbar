@@ -20,7 +20,8 @@ case "$1 $2" in
       cat "$STATE/view-error" >&2
       exit 1
     fi ;;
-  "release create") cp "$STATE/created.json" "$STATE/release.json" ;;
+  "release create") cp "$STATE/created.json" "$STATE/release.json"
+    [ ! -f "$STATE/create-error" ] || exit 1 ;;
   "release edit") [ ! -f "$STATE/edit-error" ] || exit 1
     [ ! -f "$STATE/latest-after" ] || cp "$STATE/latest-after" "$STATE/latest" ;;
   "release delete") rm "$STATE/release.json" ;;
@@ -135,6 +136,14 @@ fresh; printf 'x' >>"$state/artifact/Breathbar_${v}_amd64.deb"; refused_draft "a
 fresh; touch "$state/artifact/latest.json"; refused_draft "a latest.json" "must be exactly"
 fresh; owner "" draft preview-7
 check "a tag in place of a run" stops "usage:"
+# The AppImage, the largest file, did not come through; gh keeps the draft.
+half() { release_with '(.assets[] | select(.name | endswith(".AppImage"))) |= (.state = "starter" | .size = 0)'; }
+fresh; half >"$state/created.json"; touch "$state/create-error"; owner "" draft 4242
+check "an upload that failed" stops "prerelease.sh delete preview-7"
+check "... does not say how to publish" [ "$(grep -c "prerelease.sh publish" <<<"$out")" = 0 ]
+fresh; half >"$state/created.json"; owner "" draft 4242
+check "a file with no content, and no error" stops "prerelease.sh delete preview-7"
+check "... says what is there" says "not every file was uploaded"
 
 echo "--- prerelease.sh publish"
 ready() { fresh; printf '%s' "$release" >"$state/release.json"; }
@@ -154,6 +163,8 @@ ready; release_with '.isDraft = false' >"$state/release.json"
 refused_publish "published already" "not a draft and a pre-release" preview-7 preview-7
 ready; release_with '.assets += [{name: "latest.json"}]' >"$state/release.json"
 refused_publish "a latest.json" "must be exactly" preview-7 preview-7
+ready; half >"$state/release.json"
+refused_publish "a file that was not uploaded" "not every file was uploaded" preview-7 preview-7
 ready; echo preview-6 >"$state/latest"
 refused_publish "Macs read a preview already" "gh release edit preview-6 --draft" preview-7 preview-7
 ready; echo preview-7 >"$state/latest-after"; owner preview-7 publish preview-7
@@ -169,6 +180,8 @@ check "... only that one" called "release delete preview-7 --yes --cleanup-tag"
 ready; owner preview-7 delete preview-7
 check "deletes a draft" works
 check "... which has no tag" called "release delete preview-7 --yes"
+ready; half >"$state/release.json"; owner preview-7 delete preview-7
+check "deletes a draft that is not complete" works
 refused_delete() { # <name> <words> <typed> <tag>
   owner "$3" delete "$4"
   check "$1" stops "$2"
