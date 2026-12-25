@@ -162,6 +162,11 @@ mod windows_only {
     #[ignore = "real computer: CI"]
     fn live_app_in_front() {
         println!("live_ci front: {:?}", frontmost::front());
+        // Asked at every fast read, so its cost matters. 1 = not locked.
+        let start = Instant::now();
+        let flags = frontmost::session_flags();
+        println!("live_ci session flags: {flags:?} in {:?}", start.elapsed());
+        assert!(flags.is_ok(), "{flags:?}");
     }
 
     /// For the names of §3.9 that nobody has seen yet.

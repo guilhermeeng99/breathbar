@@ -117,9 +117,9 @@ terminal/IDE host was frontmost: someone watching `cargo build` is not running i
 was frontmost, as with the Android emulator's window.
 
 On Windows and Linux Breathbar asks which app is in front at each fast sample, because
-nothing tells it. When the system cannot say (always on Wayland), every app counts as in
-front until it can: no app is then called a background app, and only "the processor is
-busy" can appear (SPEC-0031 §3.8).
+nothing tells it. When the system cannot say (always on Wayland, and while Windows is
+locked), every app counts as in front until it can: no app is then called a background app,
+and only "the processor is busy" can appear (SPEC-0031 §3.8).
 
 Reason examples: *"O processador está muito ocupado há 3 min. Quem mais usa:
 Xcode."* / *"O Docker está usando o processador em segundo plano há 7 min."*

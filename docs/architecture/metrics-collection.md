@@ -240,7 +240,7 @@ yet**; `sampler/live_ci.rs` compares them with the systems' own tools on the CI 
 | Power saver | `GetSystemPowerStatus` | `/sys/firmware/acpi/platform_profile` = `low-power`, `cool` or `quiet` |
 | Uptime, with sleep | `GetTickCount64` | `/proc/uptime` |
 | Sleep noticed by | `GetTickCount64` − `QueryUnbiasedInterruptTime` | `CLOCK_BOOTTIME` − `CLOCK_MONOTONIC` |
-| App in front | `GetForegroundWindow`; for store apps the program inside the frame | X11 only, through GDK on the GTK thread; the answer is that of the tick before |
+| App in front | `GetForegroundWindow`; for store apps the program inside the frame; not known while the session is locked (`WTSQuerySessionInformationW`) | X11 only, through GDK on the GTK thread; the answer is that of the tick before |
 | Low priority | efficiency mode of the thread | nice 5 for the thread |
 | Local day | `SystemTimeToTzSpecificLocalTime` | `tzset`, `localtime_r` |
 

@@ -2,6 +2,7 @@
 //! `health::thresholds::windows`.
 
 use super::PressureLevel;
+use super::front_tracker::Front;
 use crate::health::thresholds::windows::{
     CRITICAL_AVAILABLE, CRITICAL_COMMIT_LEFT, WARN_AVAILABLE_MAX, WARN_AVAILABLE_MIN,
     WARN_AVAILABLE_PCT, WARN_COMMIT_LEFT_MAX, WARN_COMMIT_LEFT_PCT,
@@ -30,6 +31,19 @@ pub fn level(m: &Memory) -> PressureLevel {
         PressureLevel::Warn
     } else {
         PressureLevel::Normal
+    }
+}
+
+/// `SessionFlags` of a session that nobody locked.
+pub const SESSION_UNLOCKED: i32 = 1;
+
+/// What the window in front says, with the `SessionFlags` of the session (`None`:
+/// Windows did not tell). On the lock screen it is the window of the lock screen,
+/// while the user's app works on: then no app may be called a background app.
+pub fn front_in_session(front: Front, session_flags: Option<i32>) -> Front {
+    match session_flags {
+        Some(SESSION_UNLOCKED) => front,
+        _ => Front::CannotSay,
     }
 }
 
@@ -157,6 +171,19 @@ mod tests {
             ..memory(16 * GIB)
         };
         assert_eq!(level(&both), PressureLevel::Critical);
+    }
+
+    /// SPEC-0031 §3.8: on the lock screen the window in front is no answer.
+    #[test]
+    fn locked_session() {
+        use Front::{CannotSay, Nobody, Pid};
+        for front in [Pid(7), Nobody, CannotSay] {
+            assert_eq!(front_in_session(front, Some(1)), front, "unlocked");
+            // Locked, "unknown" as Windows writes it, and a failed call.
+            for flags in [Some(0), Some(-1), None] {
+                assert_eq!(front_in_session(front, flags), CannotSay, "{flags:?}");
+            }
+        }
     }
 
     /// AC-4: kernel time holds idle time, and 50 ticks are 0.5 s of the PC.

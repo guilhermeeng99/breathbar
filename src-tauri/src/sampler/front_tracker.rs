@@ -48,11 +48,11 @@ pub fn known(src: &FrontSource) -> bool {
 }
 
 /// How one look at the desktop ends off macOS (SPEC-0031 §3.8).
-#[cfg(not(target_os = "macos"))]
+#[cfg(any(test, not(target_os = "macos")))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Front {
     Pid(i32),
-    /// No window is in front, as on the lock screen: the last answer stays.
+    /// No window is in front: the last answer stays.
     Nobody,
     /// Unknown until the next pid.
     CannotSay,

@@ -27,6 +27,9 @@ but counts 1,073,741,824, so 100 GB here is 93 GB there. That is not an error.
 - [ ] **Too little memory.** Open browser tabs until the computer feels slow: the icon turns
       amber or red. In a day of normal use it stays calm. Send the log lines with
       "calibration": they hold only numbers. (0031 AC-13)
+- [ ] **Lock screen.** Keep a program that works hard in front (a video conversion), lock the
+      computer with Windows+L for 10 minutes and sign in again. No notification says that it
+      used the processor in the background. (0031 §3.8)
 - [ ] **Names of system tasks.** While Windows installs an update, scans for viruses or
       makes a backup, look in Task Manager › Details for `TiWorker.exe`,
       `TrustedInstaller.exe`, `MoUsoCoreWorker.exe`, `SetupHost.exe`, `CompatTelRunner.exe`,

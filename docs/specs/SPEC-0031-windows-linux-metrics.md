@@ -81,9 +81,10 @@ The whole diff in files that macOS compiles, besides `cfg`, moves and `pub use`:
   numbers and error codes, never names or paths.
 - **Dependencies.** Windows: `windows` 0.62.2 with `Win32_Foundation`,
   `Win32_Storage_FileSystem`, `Win32_UI_WindowsAndMessaging` and `Win32_System_` +
-  `Performance`, `Power`, `ProcessStatus`, `SystemInformation`, `Threading`, `Time`,
-  `WindowsProgramming`. Linux: `libc` 0.2.192, `gtk` 0.19 (with its `gdk` and `glib`).
-  All are in `Cargo.lock` and linked on their system through Tauri. No network call.
+  `Performance`, `Power`, `ProcessStatus`, `RemoteDesktop`, `SystemInformation`,
+  `Threading`, `Time`, `WindowsProgramming`. Linux: `libc` 0.2.192, `gtk` 0.19 (with its
+  `gdk` and `glib`). All are in `Cargo.lock` and linked on their system through Tauri. No
+  network call.
 
 ### 3.3 Memory on Windows
 
@@ -229,12 +230,12 @@ is cleared with the set of pids.
 `frontmost::known(&FrontSource) -> bool` fills the field; on macOS it always returns
 `true`. Off macOS `run_fast` first calls `frontmost::poll(&Arc<FrontSource>)`, and the
 tracker starts as unknown. A poll ends in one of three ways: a **pid** (pushed as today,
-known), **nobody** in front (no window, lock screen: the last answer stays), or **cannot
-say** (unknown until the next pid).
+known), **nobody** in front (no window: the last answer stays), or **cannot say** (unknown
+until the next pid).
 
 | System | How |
 | --- | --- |
-| Windows, on the sampler thread | `GetForegroundWindow`, `GetWindowThreadProcessId`. For the class `ApplicationFrameWindow` (store apps) the pid is that of its first child window from another process (`EnumChildWindows`); none: cannot say. The function is `store_app_pid(hwnd) -> Option<u32>` in `src/top_windows.rs`; SPEC-0032 §3.6 uses it too |
+| Windows, on the sampler thread | `GetForegroundWindow`, `GetWindowThreadProcessId`. Then `WTSQuerySessionInformationW` (`WTSSessionInfoEx`): unless `SessionFlags` is "unlocked", cannot say. On the lock screen the window in front is that of `LockApp.exe`, while the app that was in front works on (`rules_windows::front_in_session`). For the class `ApplicationFrameWindow` (store apps) the pid is that of its first child window from another process (`EnumChildWindows`); none: cannot say. The function is `store_app_pid(hwnd) -> Option<u32>` in `src/top_windows.rs`; SPEC-0032 §3.6 uses it too |
 | Linux on X11 | `poll` posts a job with `glib::idle_add_once`, at most one at a time; the next tick uses its answer. On the GTK main thread, between `gdk_error_trap_push` and `gdk_error_trap_pop_ignored`: `gdk_screen_get_active_window` (null: nobody), then `gdk::property_get` of `_NET_WM_PID` (`CARDINAL`, 8 bytes per value). No pid, a `/proc/<pid>` that is not ours (a sandbox reports its inner pid), or `gtk::is_initialized_main_thread() == false`: cannot say. Not `x11-dl`: a second connection needs an error handler for the whole program, because Xlib's default one ends it |
 | Linux on Wayland, or no `DISPLAY` | always "cannot say", and one info line. Decided once at start by the pure `is_wayland(session_type: Option<&str>, wayland_display: Option<&str>) -> bool`, from `XDG_SESSION_TYPE` and `WAYLAND_DISPLAY`. GDK is not asked, because SPEC-0033 runs Breathbar through XWayland, which sees only some windows |
 
@@ -330,7 +331,8 @@ On the list "never shown there" of SPEC-0030 §3.5: `tray.reason.hot`, `tray.sho
       true at 5 s and above 60 s late; (Windows, Linux, CI) a wake raises the epoch by
       one before the next sample.
 - [x] AC-7 (all): with `front_known = false` a hot app starts no R6, an active R6 ends
-      after its hold, and R5 still appears with its culprit.
+      after its hold, and R5 still appears with its culprit. A window in front of a locked
+      Windows session, or of one whose state is not known, gives `front_known = false`.
 - [ ] AC-8 (Windows, Linux, CI): the real collectors run on the runner: total > 0,
       `used ≤ total`, CPU 0 to 100, `available ≤ capacity`, uptime > 0, heat `Nominal`;
       no PSI is accepted. On Windows `local_day(now)` equals the date of `GetLocalTime`.
@@ -362,7 +364,7 @@ On the list "never shown there" of SPEC-0030 §3.5: `tray.reason.hot`, `tray.sho
 | AC-4 | `sampler::meters::tests::{swapouts, cpu}`, `sampler::rules_windows::tests::cpu_row`, `sampler::rules_linux::tests::stat_rows` | yes |
 | AC-5 | `health::thresholds::tests::{windows,linux}_values_match_the_health_model`, `health::tests::linux_bands` | yes |
 | AC-6 | `sampler::meters::tests::sleep`, `sampler::worker::tests::a_wake_raises_the_epoch` | yes |
-| AC-7 | `health::tests::cpu::{unknown_front_keeps_r6_quiet, front_becoming_unknown_ends_r6}` | yes |
+| AC-7 | `health::tests::cpu::{unknown_front_keeps_r6_quiet, front_becoming_unknown_ends_r6}`, `sampler::rules_windows::tests::locked_session` | yes |
 | AC-8 | `sampler::live_other_tests`, `forecast_io::tests::windows_local_day` | yes |
 | AC-9, AC-10 | `health::causes_{windows,linux}::tests`, `i18n::tests`, `src/lib/reasons.test.ts` | yes |
 | AC-11 to AC-14 | steps in [`docs/test-preview.md`](../test-preview.md) | no |
@@ -402,6 +404,9 @@ On 2026-12-25, on the branch `spec/0031-metrics`, on a Mac. **Nothing ran on Win
 Linux yet**: their code is type-checked and linted for its system. "Pass" means on the
 Mac; the same test runs on the other two with the first CI run. "Open: CI" means that a
 part of the criterion can only be shown there.
+- While Windows is locked no app is called a background app; the 5 minutes start again
+  after signing in. Not known: how long the question about the lock takes (`live_ci` prints
+  it), and whether some computer answers "unknown" (the log says so once).
 
 | AC | Result | Evidence |
 | --- | --- | --- |
@@ -411,7 +416,7 @@ part of the criterion can only be shown there.
 | AC-4 | Pass | `meters::tests::{swapouts, cpu}`, `rules_windows::tests::cpu_row`, `rules_linux::tests::stat_rows` |
 | AC-5 | Open: CI | constants: pass. `linux_bands` runs only on Linux; it passed on the Mac with the six constants changed for a moment |
 | AC-6 | Open: CI | `meters::tests::sleep`: pass. `a_wake_raises_the_epoch` passed on the Mac with its `cfg` removed for a moment |
-| AC-7 | Pass | `health::tests::cpu::{unknown_front_keeps_r6_quiet, front_becoming_unknown_ends_r6}` |
+| AC-7 | Pass | `health::tests::cpu::{unknown_front_keeps_r6_quiet, front_becoming_unknown_ends_r6}`, `rules_windows::tests::locked_session`. A real lock screen: box in [`docs/test-preview.md`](../test-preview.md) |
 | AC-8 | Open: CI | `sampler::live_other_tests`, `forecast_io::tests::windows_local_day` |
 | AC-9 | Pass | `causes_{windows,linux}::tests::tables_are_consistent` |
 | AC-10 | Pass | `i18n::tests::every_cause_has_a_text_in_both_locales`, `reasons.test.ts`, `locales.test.ts` |
@@ -425,8 +430,8 @@ files against `GetPerformanceInfo` and Windows' management data; the swap-out co
 between two reads of ours; `free`, `df`; the processor under a load that the test makes;
 the clocks, which must not drift apart; the priority of one thread only. For X11 a test
 plays the window manager and shows a window with our pid, with none, with a foreign one,
-no window, and a window that is gone. Two of these tests only print: the app in front of
-Windows, and which names of §3.9 exist there as files.
+no window, and a window that is gone. Some only print: the app in front of Windows, the time
+that the question about the lock takes, and which names of §3.9 exist there as files.
 
 **macOS before and after:** `cargo test` 609 and 634 passed, 16 ignored both times;
 `quit::live` 3 of 3; `scripts/check-sampler.sh` gives the same 13 PASS and 2 FAIL ("app"
@@ -473,3 +478,4 @@ words on macOS).
 | 2026-12-25 | §3.1: `sampler/calibration.rs` and `pdh_windows.rs` | See §8 |
 | 2026-12-25 | §3.7: `cool` and `quiet` are the power saver too | power-profiles-daemon writes them where the firmware has no `low-power`, as on ASUS laptops |
 | 2026-12-25 | §3.11: 14 of the 15 tests get `cfg_attr(target_os = "linux", ignore = …)` instead of `cfg(not(target_os = "linux"))`; `values_match_the_health_model` keeps a `cfg` on its storage lines | With `cfg` seven test files also need one on their imports and helpers. This is one line per test, and Linux lists them as ignored |
+| 2026-12-25 | §3.8: a locked Windows session is "cannot say", asked with `WTSQuerySessionInformationW` | The lock screen has a window of its own (`LockApp.exe`, says the [source of NVDA](https://github.com/nvaccess/nvda/blob/master/source/utils/security.py)): the app that was in front would be a "background" app after 5 minutes |
