@@ -15,8 +15,6 @@ pub struct FrontTracker {
 pub type FrontSource = Mutex<FrontTracker>;
 
 impl FrontTracker {
-    // SPEC-0031 calls it off macOS.
-    #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
     pub fn push(&mut self, pid: i32) {
         self.current = Some(pid);
         self.since_drain.push(pid);
@@ -49,6 +47,27 @@ pub fn known(src: &FrontSource) -> bool {
     lock(src).known
 }
 
+/// How one look at the desktop ends off macOS (SPEC-0031 §3.8).
+#[cfg(not(target_os = "macos"))]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Front {
+    Pid(i32),
+    /// No window is in front, as on the lock screen: the last answer stays.
+    Nobody,
+    /// Unknown until the next pid.
+    CannotSay,
+}
+
+#[cfg(not(target_os = "macos"))]
+pub(super) fn apply(src: &FrontSource, front: Front) {
+    let mut tracker = lock(src);
+    match front {
+        Front::Pid(pid) => tracker.push(pid),
+        Front::Nobody => {}
+        Front::CannotSay => tracker.known = false,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -64,13 +83,25 @@ mod tests {
         assert_eq!(t.drain(), vec![7], "current stays after a drain");
     }
 
-    /// SPEC-0031 §3.8: unknown until the first pid.
+    /// SPEC-0031 §3.8: unknown until the first pid, and again when the system
+    /// cannot say; an empty desktop changes nothing.
     #[cfg(not(target_os = "macos"))]
     #[test]
     fn a_pid_makes_it_known() {
         let src = FrontSource::default();
+        apply(&src, Front::Nobody);
         assert!(!known(&src));
-        lock(&src).push(7);
+        apply(&src, Front::Pid(7));
         assert!(known(&src));
+        apply(&src, Front::Nobody);
+        assert!(known(&src));
+        apply(&src, Front::CannotSay);
+        assert!(!known(&src));
+        assert_eq!(drain(&src), vec![7]);
+        apply(&src, Front::Nobody);
+        assert!(!known(&src), "still nobody can say");
+        apply(&src, Front::Pid(9));
+        assert!(known(&src));
+        assert_eq!(drain(&src), vec![9]);
     }
 }

@@ -22,7 +22,6 @@ pub fn list() -> Vec<TopWindow> {
 /// The program inside the frame of a store app. `hwnd` is a window of the class
 /// `ApplicationFrameWindow`, which belongs to a program of Windows itself: the
 /// app is its first child window from another process. `None`: cannot say.
-#[allow(dead_code)] // SPEC-0031 (the app in front) and SPEC-0032 (`list`) call it
 pub fn store_app_pid(hwnd: HWND) -> Option<u32> {
     let mut search = Search {
         frame: window_pid(hwnd)?,
