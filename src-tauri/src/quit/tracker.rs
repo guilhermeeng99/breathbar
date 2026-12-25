@@ -8,9 +8,11 @@ use std::time::Instant;
 use super::deny::DenyContext;
 use super::machine::Entry;
 use super::os::{ProcOs, SysProcs};
-use super::{QuitInputs, view_with};
+use super::plan::Target;
+use super::{QuitInputs, view_with, whole_row};
 use crate::panel_dto::PanelSnapshot;
 use crate::panel_dto::apps::AppsDto;
+use crate::processes::ProcessSnapshot;
 
 /// Snapshots that a request can refer to with their `seq` (SPEC-0032 §3.9).
 const KEPT: usize = 4;
@@ -22,6 +24,8 @@ pub struct Shown {
     pub asks_app: bool,
     /// `(pid, start_secs)` of every process it names.
     pub procs: HashSet<(i32, u64)>,
+    /// `AppRowDto.quit_row`: always empty on macOS.
+    pub row: Vec<(Target, bool)>,
 }
 
 #[derive(Debug, Default)]
@@ -49,12 +53,15 @@ impl QuitTracker {
         self.lock().shown.back()?.1.get(key).cloned()
     }
 
-    /// What the snapshot `seq` showed for `key`. The outer `None`: that snapshot
-    /// is too old, or never went to the panel (SPEC-0032 §3.9).
+    /// What the panel showed for `key` at the snapshot `seq`. The outer `None`:
+    /// that snapshot is too old, or never went to the panel (SPEC-0032 §3.9). A
+    /// row that is missing in it stays on screen with its last data (SPEC-0011
+    /// rule 8), so the newest older record of the row counts.
     pub fn shown_at(&self, seq: u64, key: &str) -> Option<Option<Shown>> {
         let t = self.lock();
-        let (_, rows) = t.shown.iter().find(|(s, _)| *s == seq)?;
-        Some(rows.get(key).cloned())
+        let at = t.shown.iter().position(|(s, _)| *s == seq)?;
+        let mut until = t.shown.range(..=at).rev();
+        Some(until.find_map(|(_, rows)| rows.get(key).cloned()))
     }
 
     /// Call it once `snap` has gone to the panel, never before: from here on a
@@ -73,6 +80,7 @@ impl QuitTracker {
                     let shown = Shown {
                         asks_app: r.quit_asks_app,
                         procs: r.quit_shown.iter().copied().collect(),
+                        row: r.quit_row.clone(),
                     };
                     (r.key.clone(), shown)
                 })
@@ -95,14 +103,27 @@ pub struct QuitSource {
 
 impl QuitSource {
     /// Refreshes the tracker: only for a snapshot of the shown panel (NFR-1).
-    pub fn inputs(&self, now: Instant) -> QuitInputs {
-        self.inputs_with(&SysProcs, now)
+    /// `procs`: the processes of that snapshot.
+    pub fn inputs(&self, procs: Option<&ProcessSnapshot>, now: Instant) -> QuitInputs {
+        self.inputs_with(&SysProcs, procs, now)
     }
 
-    pub fn inputs_with(&self, os: &impl ProcOs, now: Instant) -> QuitInputs {
+    pub fn inputs_with(
+        &self,
+        os: &impl ProcOs,
+        procs: Option<&ProcessSnapshot>,
+        now: Instant,
+    ) -> QuitInputs {
+        if let Some(procs) = procs {
+            whole_row::follow(&mut self.tracker.lock().entries, procs);
+        }
+        let phases = view_with(&self.tracker, os, now);
+        // One guard: a second `lock()` in the same expression would never return.
+        let t = self.tracker.lock();
         QuitInputs {
-            phases: view_with(&self.tracker, os, now),
-            no_app: self.tracker.lock().no_app.clone(),
+            phases,
+            no_app: t.no_app.clone(),
+            running: whole_row::running(&t.entries),
             deny: self.deny.clone(),
         }
     }

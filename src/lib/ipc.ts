@@ -123,6 +123,8 @@ export type TopAppsDto = {
   /** `null` without a CPU reading. */
   systemBucketCpuPct: number | null;
   ramBytes: number;
+  /** Keys not in `rows` whose quit is not done; never sent on macOS (SPEC-0032 §3.9). */
+  quitRunning?: string[];
 };
 
 export type AppsDto =

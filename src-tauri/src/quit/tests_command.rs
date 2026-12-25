@@ -23,6 +23,7 @@ fn app_row(key: &str, targets: &[Target], shown: &[i32]) -> RowInfo {
         targets: targets.to_vec(),
         shown: Some(shown.iter().copied().collect()),
         gui_predicted: true,
+        whole: None,
     }
 }
 
@@ -34,6 +35,7 @@ fn own_row(targets: &[Target]) -> RowInfo {
         targets: targets.to_vec(),
         shown: Some(targets.iter().map(|t| t.pid).collect()),
         gui_predicted: false,
+        whole: None,
     }
 }
 

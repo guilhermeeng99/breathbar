@@ -8,11 +8,12 @@ use std::time::Instant;
 
 use super::os::{ProcState, Signal};
 use super::tests::{FakeOs, ctx, t};
+use super::whole_row::row_info_at;
 use super::{Executed, QuitError, QuitPhase, QuitSource, QuitTracker};
-use super::{execute, row_info, row_info_at, view_with};
+use super::{execute, row_info, view_with};
 use crate::health::tests::{app, ok_sample, snapshot};
 use crate::panel_dto::PanelSnapshot;
-use crate::panel_dto::apps::{self, AppRowDto, AppsDto};
+use crate::panel_dto::apps::{self, AppRowDto, AppsDto, TopAppsDto};
 use crate::processes::{AppUsage, ProcUsage};
 use crate::state::{AppState, SharedAppState};
 
@@ -29,6 +30,9 @@ pub fn proc_(pid: i32, ppid: i32, main_exe: bool) -> ProcUsage {
         main_exe,
     }
 }
+
+/// A program that the row under test once started.
+pub const OTHER: &str = "exe:c:\\games\\game\\game.exe";
 
 pub struct Panel {
     pub os: FakeOs,
@@ -61,21 +65,24 @@ impl Panel {
     /// New process data in `AppState`; the panel has not seen it yet. Empty =
     /// the row is gone.
     pub fn sample(&self, processes: Vec<ProcUsage>) {
-        for p in &processes {
+        self.sample_with(processes, Vec::new());
+    }
+
+    /// `other`: the processes of a second row, `OTHER`.
+    pub fn sample_with(&self, processes: Vec<ProcUsage>, other: Vec<ProcUsage>) {
+        for p in processes.iter().chain(&other) {
             let mut procs = self.os.procs.borrow_mut();
             procs.insert(p.pid, (p.start_secs, ProcState::Alive));
         }
-        let rows = if processes.is_empty() {
-            Vec::new()
-        } else {
-            vec![self.row(processes)]
-        };
+        let rows = [(self.key.as_str(), processes), (OTHER, other)];
+        let rows = rows.into_iter().filter(|(_, procs)| !procs.is_empty());
+        let rows = rows.map(|(key, procs)| Self::row(key, procs)).collect();
         let mut state = crate::state::lock(&self.state);
         state.processes = Some(snapshot(Instant::now(), rows));
     }
 
-    fn row(&self, processes: Vec<ProcUsage>) -> AppUsage {
-        let mut row = app(&self.key, "Python", 0, 1, 0.0);
+    fn row(key: &str, processes: Vec<ProcUsage>) -> AppUsage {
+        let mut row = app(key, "Python", 0, 1, 0.0);
         if !row.own_row {
             row.bundle_path = Some(PathBuf::from("/opt/homebrew/x/Python.app"));
         }
@@ -86,14 +93,20 @@ impl Panel {
 
     /// The panel gets the current data; the row it shows, if any.
     pub fn show(&self, now: Instant) -> Option<AppRowDto> {
+        let mut rows = self.show_all(now).rows.into_iter();
+        rows.find(|row| row.key == self.key)
+    }
+
+    pub fn show_all(&self, now: Instant) -> TopAppsDto {
         let source = QuitSource {
             tracker: self.tracker.clone(),
             deny: ctx(),
         };
-        let quit = source.inputs_with(&self.os, now);
         let apps = {
             let state = crate::state::lock(&self.state);
-            apps::build(&ok_sample(), state.processes.as_ref(), false, &quit)
+            let procs = state.processes.as_ref();
+            let quit = source.inputs_with(&self.os, procs, now);
+            apps::build(&ok_sample(), procs, false, &quit)
         };
         self.seq.set(self.seq.get() + 1);
         let base: PanelSnapshot =
@@ -105,7 +118,7 @@ impl Panel {
         };
         self.tracker.record_shown(&snap);
         match snap.apps {
-            AppsDto::Ready(top) => top.rows.into_iter().next(),
+            AppsDto::Ready(top) => top,
             other => panic!("{other:?}"),
         }
     }
@@ -124,6 +137,7 @@ impl Panel {
         now: Instant,
     ) -> Result<Executed, QuitError> {
         let row = row_info_at(&self.state, &self.tracker, &self.key, force, seq);
+        let row = row.map(Some);
         row.and_then(|row| execute(&self.os, &self.tracker, row, &ctx(), force, now))
     }
 

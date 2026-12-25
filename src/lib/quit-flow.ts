@@ -47,7 +47,9 @@ export type Display =
   | "stillRunning"
   | "forcing"
   | "failed"
-  | "done";
+  | "done"
+  /** Not in the panel, but not closed: Windows and Linux only (SPEC-0032 §3.9). */
+  | "outOfSight";
 
 /** `unknownApp` reads as gone; `tooEarly` cannot come from the UI. */
 export function noticeFor(error: unknown): Notice {
@@ -106,10 +108,12 @@ export function reduce(local: Local, event: QuitEvent): Local {
 /**
  * What the row shows. A local confirmation or send wins; then a frozen row
  * missing from the snapshot (`missing`, `phase` = its last phase) whose quit
- * was under way reads `done`; then Rust's phase; then idle.
+ * was under way reads `done`, unless Rust says that it is `running`; then
+ * Rust's phase; then idle.
  */
-export function display(local: Local, phase: QuitPhase | null, missing = false): Display {
+export function display(local: Local, phase: QuitPhase | null, missing = false, running = false): Display {
   if (local.step !== "idle") return local.step;
+  if (missing && running) return local.dismissed ? "idle" : "outOfSight";
   if (missing && (phase === "quitting" || phase === "forcing" || phase === "done" || local.sent)) {
     return "done";
   }
@@ -137,6 +141,8 @@ export function statusKey(shown: Display, notice: Notice | null, asksApp: boolea
       return "quit.status.quitting";
     case "stillRunning":
       return asksApp ? "quit.status.stillRunning" : "quit.status.stillRunningProcesses";
+    case "outOfSight":
+      return "quit.status.stillRunningProcesses";
     case "forcing":
       return "quit.status.forcing";
     case "failed":

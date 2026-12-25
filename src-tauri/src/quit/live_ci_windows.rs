@@ -28,6 +28,7 @@ use super::os::{
     GuiJob, GuiOutcome, KillResult, MainThreadTimeout, Opened, ProcOs, ProcState, QuitOs, Signal,
     SysProcs, ask_windows,
 };
+use super::whole_row::WholeRow;
 use super::{QuitError, QuitOutcome, QuitPhase, QuitTracker, RowInfo, execute, view_with};
 use crate::quit::plan::Target;
 use crate::test_child::{self, Started, wait_for};
@@ -169,15 +170,20 @@ impl QuitOs for RealOs {
     }
 }
 
-/// A row as the panel showed it: with a window, or as a list of `shown`.
-fn row(targets: Vec<Target>, shown: &[i32], asks_app: bool) -> RowInfo {
+/// A row as the panel showed it: with a window, or as a list.
+fn row(targets: Vec<Target>, asks_app: bool) -> RowInfo {
+    let pids: HashSet<i32> = targets.iter().map(|t| t.pid).collect();
     RowInfo {
         key: KEY.into(),
         own_row: false,
         bundle_path: Some(PathBuf::from("C:\\test\\child.exe")),
         targets,
-        shown: Some(shown.iter().copied().collect::<HashSet<i32>>()),
+        shown: Some(pids.clone()),
         gui_predicted: asks_app,
+        whole: Some(WholeRow {
+            windows: pids,
+            left: Vec::new(),
+        }),
     }
 }
 
@@ -302,7 +308,7 @@ fn a_window_is_asked_to_close() {
     let mut child = start_with_window("closes");
     let mut other = start_with_window("closes");
     let (os, tracker, now) = (RealOs::default(), QuitTracker::default(), Instant::now());
-    let asked = row(vec![target(&child)], &[], true);
+    let asked = row(vec![target(&child)], true);
     let done = execute(&os, &tracker, Some(asked), &ctx(), false, now).expect("asked");
     assert_eq!(done.outcome, QuitOutcome::Sent);
     assert_eq!(exit_code(&mut child), 0, "it ended itself");
@@ -317,7 +323,7 @@ fn a_window_is_asked_to_close() {
 fn a_window_that_stays_is_ended_by_the_force_only() {
     let mut child = start_with_window("stays");
     let (os, tracker, now) = (RealOs::default(), QuitTracker::default(), Instant::now());
-    let asked = row(vec![target(&child)], &[], true);
+    let asked = row(vec![target(&child)], true);
     execute(&os, &tracker, Some(asked.clone()), &ctx(), false, now).expect("asked");
     std::thread::sleep(Duration::from_secs(1));
     assert!(child.runs());
@@ -330,6 +336,30 @@ fn a_window_that_stays_is_ended_by_the_force_only() {
     assert_eq!(exit_code(&mut child), ENDED);
 }
 
+/// AC-10, like Steam: the one with the window is asked and closes, and the others
+/// stay, so the row has not closed. The force leaves what is in another row.
+#[test]
+#[ignore = "real computer: CI"]
+fn a_row_has_closed_when_all_of_it_is_gone() {
+    let (mut helper, mut app) = (start_with_window("closes"), start("quiet"));
+    let mut elsewhere = start("quiet");
+    let (os, tracker, now) = (RealOs::default(), QuitTracker::default(), Instant::now());
+    let (stays, moves) = (target(&app), target(&elsewhere));
+    let listed = row(vec![target(&helper), stays, moves], false);
+    execute(&os, &tracker, Some(listed), &ctx(), false, now).expect("asked");
+    assert_eq!(exit_code(&mut helper), 0, "it ended itself");
+    assert!(app.runs() && elsewhere.runs(), "nothing is ended");
+    let at5 = now + FORCE_AFTER;
+    let phase = |now| view_with(&tracker, &SysProcs, now).get(KEY).copied();
+    assert_eq!(phase(at5), Some(QuitPhase::StillRunning));
+    let mut rest = row(vec![stays], false);
+    rest.whole.as_mut().expect("the row").left.push(moves);
+    execute(&RealOs::default(), &tracker, Some(rest), &ctx(), true, at5).expect("ended");
+    assert_eq!(exit_code(&mut app), ENDED);
+    assert!(elsewhere.runs());
+    assert_eq!(phase(at5), Some(QuitPhase::Forcing), "one still runs");
+}
+
 /// AC-10: an app with an open dialog refuses, and nothing is ended in its place.
 #[test]
 #[ignore = "real computer: CI"]
@@ -337,8 +367,7 @@ fn a_disabled_window_refuses() {
     let mut child = start_with_window("waits");
     let (os, tracker, now) = (RealOs::default(), QuitTracker::default(), Instant::now());
     for asks_app in [true, false] {
-        let shown = [child.pid()];
-        let asked = row(vec![target(&child)], &shown, asks_app);
+        let asked = row(vec![target(&child)], asks_app);
         let done = execute(&os, &tracker, Some(asked), &ctx(), false, now);
         assert_eq!(done, Err(QuitError::Failed));
     }
@@ -352,12 +381,12 @@ fn a_disabled_window_refuses() {
 fn a_listed_process_ends_at_once() {
     let (mut child, mut other) = (start("quiet"), start("quiet"));
     let (os, tracker, now) = (RealOs::default(), QuitTracker::default(), Instant::now());
-    let listed = row(vec![target(&child)], &[child.pid()], false);
+    let listed = row(vec![target(&child)], false);
     execute(&os, &tracker, Some(listed), &ctx(), false, now).expect("ended");
     assert_eq!(exit_code(&mut child), ENDED);
     assert!(other.runs());
     // The panel promised a window that is not there: nothing is touched.
-    let promised = row(vec![target(&other)], &[], true);
+    let promised = row(vec![target(&other)], true);
     let done = execute(
         &os,
         &QuitTracker::default(),

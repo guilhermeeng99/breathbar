@@ -345,6 +345,31 @@ fn macos_has_no_quit_note() {
     }
 }
 
+/// SPEC-0032 AC-10: a row that is shown says it itself. macOS has none, so the
+/// field is not even there.
+#[test]
+fn only_a_row_out_of_sight_is_named_as_running() {
+    let named = |running: &[&str]| {
+        let mut quit = q();
+        quit.running = running.iter().map(|key| (*key).to_owned()).collect();
+        let top = ready(build(&ok_sample(), Some(&forty()), false, &quit));
+        assert!(
+            running
+                .iter()
+                .all(|key| *key == "gone" || top.rows.iter().any(|r| r.key == *key))
+        );
+        serde_json::to_value(top)
+            .unwrap()
+            .get("quitRunning")
+            .cloned()
+    };
+    let top = ready(build(&ok_sample(), Some(&forty()), false, &q()));
+    let shown = top.rows[0].key.as_str();
+    assert_eq!(named(&[]), None);
+    assert_eq!(named(&[shown]), None);
+    assert_eq!(named(&[shown, "gone"]), Some(json!(["gone"])));
+}
+
 /// SPEC-0032 AC-11: which sentence the confirmation adds, per system.
 #[test]
 fn quit_note_per_system() {

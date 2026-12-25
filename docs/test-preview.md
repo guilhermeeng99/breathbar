@@ -60,7 +60,13 @@ others, or give it something large to open.
       it, read the second question and cancel. (0032 AC-15)
 - [ ] **Apps near the clock.** Do the same with an app that stays near the clock when its
       window closes, such as Discord, Telegram or Steam. Its window goes, and the row then
-      offers "End task…". Only the second confirmation ends the app. (0032 AC-15)
+      offers "End task…". Only the second confirmation ends the app, and its icon near the
+      clock goes too. (0032 AC-15)
+- [ ] **A game and its starter.** Start a game from GOG Galaxy, or from another starter that
+      keeps its games below its own folder. As soon as you have pressed Play, before the
+      window of the game is there, close the starter from Breathbar's panel. When the game
+      is on screen, choose "End task…" in the row of the starter and confirm, within two
+      minutes. The starter ends and the game keeps running. (0032 AC-10)
 - [ ] **No window, no question.** Run the `powershell` line of the box "Apps and names" and
       close that row. The title is "End powershell?", the button is red, one process is
       listed, and the text says that it happens at once. Confirm: it ends, and the window of

@@ -41,7 +41,7 @@ fn a_row_with_a_window_is_asked_and_gets_no_signal() {
     assert_eq!(done.outcome, QuitOutcome::Sent);
     assert!(done.escalate.is_empty());
     let jobs = panel.os.jobs.borrow().clone();
-    assert_eq!((jobs.len(), &jobs[0].pids), (1, &vec![20, 21]));
+    assert_eq!((jobs.len(), &jobs[0].pids), (1, &vec![20]));
     assert!(!jobs[0].force);
     assert!(panel.kills().is_empty());
 }

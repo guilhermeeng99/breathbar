@@ -16,6 +16,7 @@ pub mod plan;
 #[cfg(any(test, not(target_os = "macos")))]
 mod state_rules;
 pub mod tracker;
+mod whole_row;
 
 #[cfg(all(test, any(target_os = "windows", target_os = "linux")))]
 #[cfg_attr(target_os = "windows", path = "live_ci_windows.rs")]
@@ -35,6 +36,8 @@ mod tests_no_app;
 mod tests_other_systems;
 #[cfg(test)]
 mod tests_shown;
+#[cfg(test)]
+mod tests_whole_row;
 
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
@@ -48,8 +51,8 @@ pub use self::machine::QuitPhase;
 use self::machine::{Decision, Entry};
 use self::os::{AppOs, GuiJob, KillResult, ProcOs, ProcState, QuitOs, Signal, SysProcs};
 use self::plan::Target;
-use self::tracker::Shown;
 pub use self::tracker::{QuitSource, QuitTracker};
+use self::whole_row::{WholeRow, row_info_at};
 use crate::state::{self, SharedAppState};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
@@ -77,6 +80,8 @@ pub struct QuitInputs {
     pub phases: HashMap<String, QuitPhase>,
     /// Rows for which AppKit had no app to ask, last time (§3.5).
     pub no_app: HashSet<String>,
+    /// Requests of Windows and Linux that are not done (SPEC-0032 §3.9).
+    pub running: Vec<String>,
     pub deny: DenyContext,
 }
 
@@ -87,6 +92,7 @@ impl QuitInputs {
         Self {
             phases: HashMap::new(),
             no_app: HashSet::new(),
+            running: Vec::new(),
             deny: DenyContext {
                 self_key: "io.github.guilhermeeng99.breathbar".into(),
                 self_pid: 99_998,
@@ -115,6 +121,8 @@ pub struct RowInfo {
     pub shown: Option<HashSet<i32>>,
     /// The confirmation showed the app copy.
     pub gui_predicted: bool,
+    /// Windows and Linux only (SPEC-0032 §3.9).
+    pub whole: Option<WholeRow>,
 }
 
 impl RowInfo {
@@ -127,31 +135,7 @@ impl RowInfo {
 /// newer than the panel, so what the user was shown comes from the tracker's
 /// record: a process that joined the row since is no target (§3.5).
 pub fn row_info(shared: &SharedAppState, tracker: &QuitTracker, key: &str) -> Option<RowInfo> {
-    row_with(shared, key, tracker.shown(key))
-}
-
-/// `row_info` for a page that says which snapshot the person read (SPEC-0032
-/// §3.9): the row as that one showed it. Without a known `seq` there is no
-/// telling what was read, so nothing may be touched. A force needs none: the
-/// first request bounds it.
-pub fn row_info_at(
-    shared: &SharedAppState,
-    tracker: &QuitTracker,
-    key: &str,
-    force: bool,
-    seq: Option<u64>,
-) -> Result<Option<RowInfo>, QuitError> {
-    if force {
-        return Ok(row_info(shared, tracker, key));
-    }
-    let Some(shown) = seq.and_then(|seq| tracker.shown_at(seq, key)) else {
-        log::info!("quit: the request names no snapshot the panel still has");
-        return Err(QuitError::NoApp);
-    };
-    Ok(row_with(shared, key, shown))
-}
-
-fn row_with(shared: &SharedAppState, key: &str, shown: Option<Shown>) -> Option<RowInfo> {
+    let shown = tracker.shown(key);
     let guard = state::lock(shared);
     let a = guard
         .processes
@@ -181,13 +165,19 @@ fn row_with(shared: &SharedAppState, key: &str, shown: Option<Shown>) -> Option<
             .collect(),
         shown: named,
         gui_predicted,
+        whole: None,
     })
 }
 
 fn alive_watched(os: &impl ProcOs, entry: &Entry) -> usize {
     entry
         .watched_targets()
-        .filter(|t| os.state(t.pid, t.start_secs) == ProcState::Alive)
+        .filter(|t| match os.state(t.pid, t.start_secs) {
+            ProcState::Alive => true,
+            // Off macOS also a call that failed: then nobody knows that it is gone.
+            ProcState::NotOwned => entry.whole_row,
+            ProcState::Gone => false,
+        })
         .count()
 }
 
@@ -276,7 +266,7 @@ pub fn execute(
         }
     };
     let candidates = match (&entry, force) {
-        (Some(e), true) => e.force_targets(),
+        (Some(e), true) if row.whole.is_none() => e.force_targets(),
         _ => row.targets.clone(),
     };
     let mut alive = Vec::new();
@@ -291,17 +281,25 @@ pub fn execute(
     if alive.is_empty() {
         return if not_owned > 0 {
             Err(QuitError::NotOwned)
+        } else if row.whole.is_some_and(|w| w.left_runs(os)) {
+            log::info!("quit: what still runs is not in this row any more");
+            Err(QuitError::Failed)
         } else {
             Ok(Executed::idle(QuitOutcome::Gone))
         };
     }
     // Step 4: the main-thread job, only for rows that can have GUI members.
     let gui_out = match (&row.bundle_path, row.own_row) {
+        // Off macOS a force asks nobody: every target is ended directly.
+        _ if force && row.whole.is_some() => os::GuiOutcome::default(),
         (Some(bundle), false) => os
             .gui(GuiJob {
                 key: row.key.clone(),
                 bundle_path: bundle.clone(),
-                pids: alive.iter().map(|t| t.pid).collect(),
+                pids: match &row.whole {
+                    None => alive.iter().map(|t| t.pid).collect(),
+                    Some(w) => w.askable(&alive),
+                },
                 force,
             })
             .map_err(|_| {
@@ -313,6 +311,8 @@ pub fn execute(
     let gui: HashSet<i32> = gui_out.gui.iter().copied().collect();
     let plan = if force {
         plan::force(&alive, &gui)
+    } else if row.whole.is_some() {
+        whole_row::plan(&alive, &gui, row.gui_predicted)
     } else {
         plan::graceful(&alive, &gui, &shown, row.gui_predicted)
     };
@@ -354,7 +354,11 @@ pub fn execute(
             e.forced_at = Some(now);
         }
     } else {
-        map.insert(row.key, Entry::new(alive, plan.watched, now));
+        let entry = match row.whole {
+            None => Entry::new(alive, plan.watched, now),
+            Some(whole) => whole.entry(row.targets, now),
+        };
+        map.insert(row.key, entry);
     }
     Ok(Executed {
         outcome: QuitOutcome::Sent,
@@ -375,7 +379,7 @@ pub async fn run(
     let row = if cfg!(target_os = "macos") {
         Ok(row_info(state, tracker, &key))
     } else {
-        row_info_at(state, tracker, &key, force, seq)
+        row_info_at(state, tracker, &key, force, seq).map(Some)
     };
     let tracker = tracker.clone();
     let deny = deny_context(&app);

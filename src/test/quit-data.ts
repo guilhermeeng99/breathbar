@@ -11,9 +11,9 @@ export function quittable(key: string, extra: Partial<AppRowDto> = {}): AppRowDt
   return row(key, 100 * MB, 1, { canQuit: true, ...extra });
 }
 
-export function readyApps(rows: AppRowDto[]): AppsDto {
+export function readyApps(rows: AppRowDto[], quitRunning?: string[]): AppsDto {
   const keys = rows.map((r) => r.key);
-  return { status: "ready", ...apps({ rows, memoryOrder: keys, cpuOrder: keys }) };
+  return { status: "ready", ...apps({ rows, memoryOrder: keys, cpuOrder: keys, quitRunning }) };
 }
 
 export function snapshotWith(seq: number, dto: AppsDto, reasons: ReasonDto[] = []): PanelSnapshot {

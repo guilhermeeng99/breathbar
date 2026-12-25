@@ -34,7 +34,11 @@ const CONFIRMING: ReadonlySet<Display> = new Set(["confirm", "confirmForce", "se
 export function useQuit(row: AppRowDto, missing: boolean) {
   const entry = useQuitStore((s) => entryOf(s.entries, row.key));
   const dispatch = useQuitStore((s) => s.dispatch);
-  return { entry, dispatch, shown: display(entry, row.quit, missing) };
+  const running = usePanelStore((s) => {
+    const apps = s.snapshot?.apps;
+    return apps?.status === "ready" && apps.quitRunning?.includes(row.key) === true;
+  });
+  return { entry, dispatch, shown: display(entry, row.quit, missing, running) };
 }
 
 /**

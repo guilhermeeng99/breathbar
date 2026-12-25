@@ -112,7 +112,7 @@ pub fn emit_live(
         state.processes_unavailable,
         &shown,
         seq,
-        &quit.inputs(Instant::now()),
+        &quit.inputs(procs, Instant::now()),
         &state.access,
         ScanInput {
             scan: &state.storage_scan,
@@ -161,7 +161,7 @@ pub fn snapshot_for(
         state.processes_unavailable,
         &shown,
         state.panel_seq,
-        &quit.inputs(Instant::now()),
+        &quit.inputs(procs, Instant::now()),
         &state.access,
         ScanInput {
             scan: &state.storage_scan,

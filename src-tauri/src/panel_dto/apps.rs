@@ -7,7 +7,8 @@ use serde::{Deserialize, Serialize};
 
 use crate::health::causes::cpu_bucket;
 use crate::processes::{AppUsage, ProcUsage, ProcessSnapshot};
-use crate::quit::{QuitInputs, QuitPhase, deny, plan};
+use crate::quit::plan::{self, Target};
+use crate::quit::{QuitInputs, QuitPhase, deny};
 use crate::sampler::Sample;
 
 /// Rows per order: the union of the memory and CPU top lists (≤ 2 × this).
@@ -51,6 +52,10 @@ pub struct TopAppsDto {
     pub system_bucket_cpu_pct: Option<f32>,
     /// `MemorySample.total`, for "38% da memória".
     pub ram_bytes: u64,
+    /// Rows that are not in `rows` and have not closed: a quit that is not done.
+    /// Always empty on macOS, and then left out (SPEC-0032 §3.9).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub quit_running: Vec<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -87,6 +92,10 @@ pub struct AppRowDto {
     /// process the confirmation names (SPEC-0014 §3.5).
     #[serde(skip)]
     pub quit_shown: Vec<(i32, u64)>,
+    /// Every process of the row and whether it has a window, for the requests of
+    /// Windows and Linux (SPEC-0032 §3.9). A build for macOS leaves it empty.
+    #[serde(skip)]
+    pub quit_row: Vec<(Target, bool)>,
 }
 
 /// Why quitting may lose what is not saved, in a row that cannot be asked.
@@ -166,6 +175,11 @@ pub fn build(
         .filter(|a| keep.contains(a.key.as_str()))
         .map(|a| row(a, quit))
         .collect();
+    let out_of_sight = quit
+        .running
+        .iter()
+        .filter(|key| !keep.contains(key.as_str()));
+    let quit_running = out_of_sight.cloned().collect();
     let total = sample.cpu.total_pct;
     AppsDto::Ready(TopAppsDto {
         rows,
@@ -180,6 +194,7 @@ pub fn build(
         total_cpu_pct: p.readable_cpu_pct(),
         system_bucket_cpu_pct: total.is_finite().then(|| cpu_bucket(p, total)),
         ram_bytes: sample.memory.total,
+        quit_running,
     })
 }
 
@@ -212,6 +227,12 @@ fn row(a: &AppUsage, quit: &QuitInputs) -> AppRowDto {
             .iter()
             .map(|p| (p.pid, p.start_secs))
             .collect(),
+        quit_row: if cfg!(all(target_os = "macos", not(test))) {
+            Vec::new()
+        } else {
+            let procs = a.processes.iter();
+            procs.map(|p| (Target::from(p), p.main_exe)).collect()
+        },
     }
 }
 

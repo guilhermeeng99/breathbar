@@ -35,6 +35,18 @@ describe("display (SPEC-0014 AC-8)", () => {
     expect(display(IDLE, phase, true)).toBe(want);
   });
 
+  // SPEC-0032 §3.9: off macOS Rust names the rows that left the panel and still run.
+  it.each(["quitting", "forcing", "stillRunning", "failed", null] as const)(
+    "a missing frozen row that still runs has not closed (last phase %s)",
+    (phase) => {
+      expect(display(local({ sent: true }), phase, true, true)).toBe("outOfSight");
+      expect(display(local({ dismissed: true }), phase, true, true)).toBe("idle");
+      expect(display(local({ step: "confirmForce" }), phase, true, true)).toBe("confirmForce");
+      // Back in the panel, or on macOS: as ever.
+      expect(display(IDLE, phase, false, true)).toBe(display(IDLE, phase));
+    },
+  );
+
   it("an accepted request reads quitting until its phase arrives, done if the row leaves", () => {
     const sent = reduce(local({ step: "sending" }), { type: "resolved", outcome: "sent" });
     expect(display(sent, null)).toBe("quitting");
@@ -121,6 +133,7 @@ describe("reduce (SPEC-0014 AC-8)", () => {
     expect(statusKey("quitting", null, true)).toBe("quit.status.quitting");
     expect(statusKey("stillRunning", null, true)).toBe("quit.status.stillRunning");
     expect(statusKey("stillRunning", null, false)).toBe("quit.status.stillRunningProcesses");
+    expect(statusKey("outOfSight", null, true)).toBe("quit.status.stillRunningProcesses");
     expect(statusKey("forcing", null, true)).toBe("quit.status.forcing");
     expect(statusKey("failed", null, true)).toBe("quit.status.failed");
     expect(statusKey("done", "gone", true)).toBe("quit.done");

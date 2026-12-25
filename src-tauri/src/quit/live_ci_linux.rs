@@ -14,6 +14,7 @@ use super::os::{
     SysProcs, ask_windows,
 };
 use super::plan::Target;
+use super::whole_row::WholeRow;
 use super::{QuitError, QuitOutcome, QuitPhase, QuitTracker, RowInfo, execute, view_with};
 use crate::test_child::{Started, wait_for};
 
@@ -71,14 +72,19 @@ impl QuitOs for RealOs {
     }
 }
 
-fn row(targets: Vec<Target>, shown: &[i32], asks_app: bool) -> RowInfo {
+fn row(targets: Vec<Target>, asks_app: bool) -> RowInfo {
+    let pids: HashSet<i32> = targets.iter().map(|t| t.pid).collect();
     RowInfo {
         key: KEY.into(),
         own_row: false,
         bundle_path: Some(PathBuf::from("/usr/bin/sleep")),
         targets,
-        shown: Some(shown.iter().copied().collect::<HashSet<i32>>()),
+        shown: Some(pids.clone()),
         gui_predicted: asks_app,
+        whole: Some(WholeRow {
+            windows: pids,
+            left: Vec::new(),
+        }),
     }
 }
 
@@ -179,14 +185,14 @@ fn system_processes_are_not_ours() {
 fn a_listed_process_gets_the_signal() {
     let (mut child, mut other) = (start(), start());
     let (os, tracker, now) = (RealOs::default(), QuitTracker::default(), Instant::now());
-    let listed = row(vec![target(&child)], &[child.pid()], false);
+    let listed = row(vec![target(&child)], false);
     let done = execute(&os, &tracker, Some(listed), &ctx(), false, now).expect("signalled");
     assert_eq!(done.outcome, QuitOutcome::Sent);
     assert_eq!(ended_by(&mut child), Some(libc::SIGTERM));
     let phase = view_with(&tracker, &SysProcs, now).get(KEY).copied();
     assert_eq!(phase, Some(QuitPhase::Done));
     // The panel promised a window that is not there: nothing is touched.
-    let promised = row(vec![target(&other)], &[], true);
+    let promised = row(vec![target(&other)], true);
     let done = execute(
         &os,
         &QuitTracker::default(),
@@ -200,23 +206,30 @@ fn a_listed_process_gets_the_signal() {
 }
 
 /// AC-10: `SIGKILL` only after the second question. A stopped process does not
-/// answer `SIGTERM`, like a program that hangs.
+/// answer `SIGTERM`, like a program that hangs. The force leaves the second one,
+/// which is in another row by then, and the row has not closed while it runs.
 #[test]
 #[ignore = "real computer: CI"]
 fn a_process_that_hangs_is_ended_by_the_force_only() {
-    let mut child = start();
-    let t = target(&child);
-    // SAFETY: a signal to a child that this test has not waited for.
-    assert_eq!(unsafe { libc::kill(t.pid, libc::SIGSTOP) }, 0);
+    let (mut child, mut other) = (start(), start());
+    let (t, moves) = (target(&child), target(&other));
+    for pid in [t.pid, moves.pid] {
+        // SAFETY: a signal to a child that this test has not waited for.
+        assert_eq!(unsafe { libc::kill(pid, libc::SIGSTOP) }, 0);
+    }
     let (tracker, now) = (QuitTracker::default(), Instant::now());
-    let listed = || Some(row(vec![t], &[t.pid], false));
-    execute(&RealOs::default(), &tracker, listed(), &ctx(), false, now).expect("signalled");
+    let listed = Some(row(vec![t, moves], false));
+    execute(&RealOs::default(), &tracker, listed, &ctx(), false, now).expect("signalled");
     std::thread::sleep(Duration::from_millis(500));
-    assert!(child.runs());
+    assert!(child.runs() && other.runs());
     let at5 = now + FORCE_AFTER;
-    let phase = view_with(&tracker, &SysProcs, at5).get(KEY).copied();
-    assert_eq!(phase, Some(QuitPhase::StillRunning));
-    let done = execute(&RealOs::default(), &tracker, listed(), &ctx(), true, at5);
+    let phase = || view_with(&tracker, &SysProcs, at5).get(KEY).copied();
+    assert_eq!(phase(), Some(QuitPhase::StillRunning));
+    let mut rest = row(vec![t], false);
+    rest.whole.as_mut().expect("the row").left.push(moves);
+    let done = execute(&RealOs::default(), &tracker, Some(rest), &ctx(), true, at5);
     assert!(done.expect("ended").escalate.is_empty());
     assert_eq!(ended_by(&mut child), Some(libc::SIGKILL));
+    assert!(other.runs());
+    assert_eq!(phase(), Some(QuitPhase::Forcing), "one still runs");
 }

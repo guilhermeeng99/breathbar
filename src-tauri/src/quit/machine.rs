@@ -36,6 +36,8 @@ pub struct Entry {
     pub sent_at: Instant,
     pub forced_at: Option<Instant>,
     pub done_at: Option<Instant>,
+    /// Windows and Linux only: `targets` follow the row (SPEC-0032 §3.9).
+    pub whole_row: bool,
 }
 
 impl Entry {
@@ -46,6 +48,7 @@ impl Entry {
             sent_at: now,
             forced_at: None,
             done_at: None,
+            whole_row: false,
         }
     }
 
