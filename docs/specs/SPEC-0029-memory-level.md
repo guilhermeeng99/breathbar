@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Status | Draft (waiting for the owner's approval; three decisions in §6.1) |
+| Status | Approved (owner, 2026-12-25: D1, D2 and D3 of §6.1) |
 | Milestone | Post-M6 polish |
 | Requirements | FR-12, FR-13 (visible reason, reduced form), FR-2 (icon level), NFR-6 |
 | Related ADRs | — |
@@ -268,7 +268,9 @@ still has none); `CHANGELOG.md`, the roadmap and a devlog entry.
 
 ## 6. Risks and open questions
 
-### 6.1 Decisions for the owner
+### 6.1 Decisions by the owner
+
+All three were approved as recommended on 2026-12-25.
 
 | # | Question | Recommendation |
 | --- | --- | --- |
@@ -295,9 +297,10 @@ Filled when implementation is complete.
 
 ## 8. Implementation log
 
-Not started. No code before approval.
+Not started.
 
 ## 9. Changes to this spec
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-25 | Status Approved; D1, D2 and D3 as recommended | Owner decision |
