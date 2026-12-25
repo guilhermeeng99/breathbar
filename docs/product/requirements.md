@@ -39,9 +39,9 @@ The milestone column maps to the [roadmap](../roadmap.md).
 
 | ID | Requirement | Priority | Milestone |
 | --- | --- | --- | --- |
-| FR-30 | "Quit" on an app row: graceful quit (`NSRunningApplication.terminate`) after confirmation | P0 | M4 |
-| FR-31 | If the app is still running ~5 s after quit, offer "Force quit" with a second confirmation | P1 | M4 |
-| FR-32 | A deny-list prevents quitting Finder, Dock, WindowServer, loginwindow, SystemUIServer and Breathbar itself | P0 | M4 |
+| FR-30 | "Quit" on an app row: graceful quit (`NSRunningApplication.terminate`) after confirmation. On Windows and Linux the windows of the app are asked to close; an app without a window that can be asked is ended, and the confirmation says before that unsaved work is lost or may be lost ([SPEC-0032](../specs/SPEC-0032-windows-linux-processes-and-quit.md)) | P0 | M4 |
+| FR-31 | If the app is still running ~5 s after quit, offer "Force quit" with a second confirmation. On Windows and Linux it is the same, and on Windows it is called "End task" | P1 | M4 |
+| FR-32 | A deny-list prevents quitting Finder, Dock, WindowServer, loginwindow, SystemUIServer and Breathbar itself. On Windows and Linux the list is that of [SPEC-0032](../specs/SPEC-0032-windows-linux-processes-and-quit.md) §3.10 | P0 | M4 |
 | FR-33 | "Show in Finder" for any storage item | P1 | M5 |
 | FR-34 | Destructive cleanups (empty Trash, delete unused simulators, clear DerivedData) — always to Trash or via the official tool, always confirmed | P2 | Later |
 

@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Status | Approved (autonomous mode, 2026-12-25) |
+| Status | Implemented (real computers open). Approved in autonomous mode on 2026-12-25 |
 | Milestone | M7 |
 | Requirements | FR-14, FR-15, FR-30, FR-31, FR-32, FR-67, FR-68, NFR-1, NFR-3, NFR-11, NFR-12 |
 | Related ADRs | ADR-0012, ADR-0005 |
@@ -47,6 +47,7 @@ on every system.
 | `processes/desktop_linux.rs` (pure parser) | desktop entries and their index (§3.7) |
 | `top_windows.rs` (Windows), `x11.rs` (Linux) | windows that can be asked to close (§3.6) |
 | `icons/render_*.rs` | `data_url(&Path) -> Option<String>` (§3.8) |
+| `close_rules.rs`, `quit/state_rules.rs`, `icons/{rgba,desktop_icon}.rs` (pure) | the rules behind the calls of `top_windows.rs`, `x11.rs`, `quit/os_*.rs` and `icons/render_*.rs` |
 | `quit/os_*.rs`; `quit/deny_*.rs` (pure) | `SysProcs` and `AppOs` (§3.9); `check`, same signature as today (§3.10) |
 
 The whole diff in files that macOS compiles (first two rows: step 2 of SPEC-0030):
@@ -351,17 +352,18 @@ only; [real] = a person on a real desktop.
       request with the `seq` of an older snapshot never signals a pid that only a newer one
       has, and gives `NoApp` when the older one said that the app would be asked and its
       window is gone; so does a request with an unknown `seq`.
-- [ ] AC-11 [all]: `quitNote` is absent with a window; without one it is `endsNow`
+- [x] AC-11 [all]: `quitNote` is absent with a window; without one it is `endsNow`
       (Windows), `mayLose` (Linux), absent (macOS). Panel: the sentence shows, `endsNow`
       changes title and button, a change closes the confirmation; without the field the
       markup equals today's. A `python3` row with a window lists its processes.
-- [ ] AC-12 [all]: The texts of §3.11 pass the override rules of SPEC-0030 §3.5.
+- [x] AC-12 [all]: The texts of §3.11 pass the override rules of SPEC-0030 §3.5.
 - [ ] AC-13 [all]: `to_rgba` handles straight, premultiplied and missing alpha. [Windows]
       `notepad.exe` and [Linux] a PNG named in a test desktop file give a 40 × 40 PNG.
 - [ ] AC-14 [real]: Windows 10 and 11: a browser, an editor, a chat app and a store app
       have one row each, right name and icon; three processes are within 10% of Task
       Manager's "Memory (active private working set)".
-- [ ] AC-15 [real]: Windows: Notepad with unsaved text asks first; an app that hides near
+- [ ] AC-15 [real]: Windows: Paint, or the Notepad of Windows 10, with unsaved work asks
+      first; an app that hides near
       the clock gets "End task…"; a program run as administrator has no row; Word opened
       from an Outlook attachment stays open when Outlook is closed.
 - [ ] AC-16 [real]: GNOME and KDE: Firefox, a Flatpak, a Snap or AppImage, and a command
@@ -381,8 +383,8 @@ only; [real] = a person on a real desktop.
 | AC-4, AC-5 | `procfs_linux::tests::{stat_with_parentheses, units}`; `live_linux::self_process` | yes |
 | AC-6, AC-7 | `classify_windows::tests` (with `stable_path_table`), `classify_linux::tests`; `desktop_linux::tests::{exec_program, bare_entry_wins, localized_name}` | yes |
 | AC-8 | `deny_windows::tests::{names, windows_folder}`, `deny_linux::tests::{names, cut_names}` | yes |
-| AC-9, AC-10 | `quit::live_windows`, `quit::live_linux`: `{ends_own_child, other_start_is_gone, unopened_pid_is_refused}`; `quit::tests_other_systems` | yes |
-| AC-12, AC-13 | override tests of SPEC-0030; `icons::render_windows::tests`, `icons::render_linux::tests` (in `xvfb-run`) | yes |
+| AC-9, AC-10 | `quit::live_ci`: `{ends_own_child, other_start_is_gone, unopened_pid_is_refused, system_processes_are_not_ours}` and real windows (`--ignored live_ci`); `quit::tests_other_systems`; `quit::state_rules`, `close_rules`, `x11::live_ci` | yes |
+| AC-12, AC-13 | override tests of SPEC-0030; `icons::{rgba, desktop_icon, render}::tests`, `icons::render::live_ci` (in `xvfb-run`) | yes |
 | AC-14 to AC-18 | steps in [`docs/test-preview.md`](../test-preview.md) | no |
 
 All GTK checks are in one test function, because GTK works only on the thread that called
@@ -449,6 +451,36 @@ documentation and source of systemd, GLib, KDE, Flatpak and snapd); that a Flatp
 shows itself as `/app/…` to programs outside; the display name of a store app; the cost on
 a slow computer.
 
+### Windows, icons and quit (§3.6, §3.8 to §3.10)
+
+On 2026-12-25, on the branch `spec/0032-quit`, on a Mac. **Nothing of this ran on Windows
+or Linux yet**: the code for them, tests included, is type-checked and linted
+(`scripts/check-other-systems.sh`, no warning). "Pass" means on the Mac; the CI jobs of the
+other two systems repeat it.
+
+| AC | Result | Evidence |
+| --- | --- | --- |
+| AC-1 (`quitNote`) | Pass | `macos_has_no_quit_note`; SPEC-0030 §3.2: no text, bundle or release file changed |
+| AC-8 (what is denied) | Pass | `deny_windows::tests::{names, windows_folder}`, `deny_linux::tests::{names, cut_names}`: the tables of §3.10 written a second time, each name in up to six forms of a key. The grouping parts are in the other half |
+| AC-9 | Open: CI | rules: `state_rules::tests` pass. `quit::live_ci` ends children of the test, and asks about every service of the computer without touching it |
+| AC-10 | Open: CI | `quit::tests_other_systems`, 9 tests with fake windows, pass on the Mac. `quit::live_ci` repeats the main ones with real windows (Windows) and real signals (Linux), `x11::live_ci` with a test that plays the window manager |
+| AC-11 | Pass | `apps_tests::{quit_note_per_system, a_row_that_cannot_be_asked_has_the_note_of_its_system}`; Vitest `quit-other-systems.test.tsx`, 13 tests; `quit-confirm.test.tsx` unchanged |
+| AC-12 | Pass | the override tests of SPEC-0030; each text of §3.11 compared with the locale files by a script |
+| AC-13 | Open: CI | `rgba::tests`, `desktop_icon::tests` pass. `icons::render::tests` draws Notepad's icon on Windows and a PNG on Linux; `icons::render::live_ci` a name of the icon theme |
+| AC-15, AC-17; icons in AC-14, AC-16 | Real computers | boxes in [`docs/test-preview.md`](../test-preview.md) |
+
+13 changes were made to the rules, one at a time (which snapshot a click names, how many are
+kept, what a force needs, owner, critical process, ended process, folder and cut names, computer name, tool
+windows, the form of the alpha). Twelve made a test fail at once; the last one did after its
+test was made stricter.
+
+Tests on macOS: Rust 609 before, 636 after, 16 ignored both times; Frontend 1,007 before,
+1,021 after. No test was removed or changed; the fake system and the fake panel of the
+quit tests gained one field and two functions.
+
+**Not proven:** that apps react to the request as they do to their X button; the shell's
+form of alpha; the error handler beside GTK's in the real app; every name of §3.10.
+
 ## 8. Implementation log
 
 ### Processes and rows (§3.2 to §3.5, §3.7)
@@ -475,6 +507,30 @@ a slow computer.
   `cfg_attr` for the other systems is gone) and `processes/aggregate.rs` (one such line moved
   from the enum to its variant). No line that macOS runs has changed.
 
+### Windows, icons and quit (§3.6, §3.8 to §3.10)
+
+- **Pure rules, thin calls.** `close_rules.rs` (which window counts and for whom),
+  `quit/state_rules.rs` (alive, gone, not ours; only "alive" lets a request act),
+  `icons/rgba.rs`, `icons/desktop_icon.rs`. Whatever is unknown is "not ours".
+- **One request, one set of handles.** `AppOs` holds what `state` opened; the last answer
+  for a pid counts, so after a "no" there is nothing left to end. `SysProcs` cannot end
+  anything.
+- **`seq`.** The tracker keeps `(seq, rows)` of 4 snapshots; `shown()` is the newest, as
+  before. `row_info_at` is only used off macOS. The page takes the `seq` after the frame that
+  drew it, not when it arrives.
+- **Tests that need a program to end** start one themselves (`test_child.rs`): the test
+  program again on Windows, `sleep` on Linux. It is ended when the test ends.
+
+Problems found while building:
+
+| Problem | Solution |
+| --- | --- |
+| A window list that cannot be read looked like "no window", and the processes would have been ended | `try_list` and `ask_to_close` give `None`, the request fails and nothing is touched |
+| Windows ignores the two lowest bits of a pid, so `OpenProcess(pid + 1)` opens the process `pid` | `GetProcessId` of the handle must be the pid that was asked for |
+| An icon of which nothing was drawn has no alpha, and would have become a black square | An image of only zeros is no icon |
+| Desktop entries have names such as `org.gnome.Shell.desktop`, which no file name of §3.10 matches | Desktop ids are compared too (§9) |
+| A name cut to 15 characters can be the whole name of another program | Cut names count only when the row has nothing but the process name |
+
 ## 9. Changes to this spec
 
 | Date | Change | Why |
@@ -493,3 +549,11 @@ a slow computer.
 | 2026-12-25 | §3.5, names: Linux also follows `LANGUAGE`, as the rest of Breathbar. For a person who reads English the plain `Name` comes before a later language | `Name` is the English one by custom, and few files have `Name[en]` |
 | 2026-12-25 | §3.4: a process that is gone, or whose `stat` cannot be read, is left out instead of `Footprint::Gone`. A `cgroup` that cannot be read only means no unit | It counts in no total either way |
 | 2026-12-25 | §5: the live tests are `processes::live_ci`, one file per system | SPEC-0030 runs all of them by that name |
+| 2026-12-25 | §3.9: a window list that cannot be read gives `Failed`, and nothing is touched | It is not the same as no window. Going on would end a program that could have asked about unsaved work |
+| 2026-12-25 | §3.9: a known `seq` whose snapshot has no such row gives `Failed`, not `NoApp` | The contract of SPEC-0014 §3.5 for a row that left the panel |
+| 2026-12-25 | §3.9, Windows: the pid of the opened handle is compared too | `OpenProcess` ignores the two lowest bits of a pid |
+| 2026-12-25 | §3.10, Linux: also denied are the desktop ids `org.gnome.shell*` and `org.freedesktop.impl.portal.*`, and an id whose last part is a name of the table. A cut name counts only for a row that has just a process name | A row with a desktop entry has the id as its key, so the table alone would not match it. Otherwise `cosmic-settings` would be denied as a cut `cosmic-settings-daemon` |
+| 2026-12-25 | §3.10, Windows: a `bundle_path` below `Windows` at the top of a drive is denied like `%systemroot%\` in the key | A second way to notice a program of Windows |
+| 2026-12-25 | §3.8: `to_rgba` is in `icons/rgba.rs`; an image of only zeros is no icon; no icon is read from a network share (`\\server`) or for a bare name; the `icons` thread answers window messages | Tests on every system; no black square; no network use; the rule for a COM apartment |
+| 2026-12-25 | §5: the tests for real computers are in modules named `live_ci`, not `live_windows` and `live_linux`, and run with `--ignored live_ci`. The check of the icon theme starts a process of its own | SPEC-0030 §3.7. GTK works only on the thread that started it |
+| 2026-12-25 | AC-15 names Paint, or the Notepad of Windows 10 | The Notepad of Windows 11 [keeps unsaved text and closes without a question](https://blogs.windows.com/windows-insider/2023/08/31/new-updates-for-snipping-tool-and-notepad-for-windows-insiders/) |

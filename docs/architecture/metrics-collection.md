@@ -262,6 +262,28 @@ SPEC-0014 (`src-tauri/src/quit/`).
   `System/Library/CoreServices/Applications/` (also inside a cryptex, so
   Safari stays quittable), and own rows of shared `.xpc` services.
 
+### Quitting and icons on Windows and Linux
+
+[SPEC-0032](../specs/SPEC-0032-windows-linux-processes-and-quit.md) §3.6 and §3.8 to §3.10.
+The command, the times and the tracker are those of the Mac; `quit/os_windows.rs` and
+`quit/os_linux.rs` are the only files that end a process there. **No app was closed on a
+real desktop yet.**
+
+| | Windows | Linux |
+| --- | --- | --- |
+| An app that can be asked | a visible window without an owner, not a tool window or a console (`top_windows.rs`) | an X11 window of this computer that accepts `WM_DELETE_WINDOW` (`x11.rs`); a Wayland window is not in the list |
+| How it is asked | `WM_CLOSE`; never to a disabled window, which waits for its own dialog | `_NET_CLOSE_WINDOW` to the window manager |
+| No such window | `TerminateProcess`, at once: the confirmation says so | `SIGTERM` |
+| Force | `TerminateProcess` | `SIGKILL` |
+| The pid cannot be another program | the open handle that was checked is the one that is used | the same with a pidfd |
+| Never | not ours, another start time, a process that Windows calls critical, the list of `deny_windows.rs` | not ours, uid 0, another start time, the list of `deny_linux.rs` |
+| Icon | the shell's image of the program or store app, on a thread of its own | `Icon=` of the desktop entry, from the GTK icon theme, on the main thread |
+
+- **The click names its snapshot.** The page sends the `seq` that was painted, and Rust
+  keeps what the last 4 said. With an unknown `seq` nothing is touched.
+- **Not knowing is not "no".** If the windows cannot be listed the request fails; it does
+  not go on as if the app had none. A process whose facts cannot be read is not ours.
+
 ## Windows and Linux
 
 System values ([SPEC-0031](../specs/SPEC-0031-windows-linux-metrics.md)); processes and

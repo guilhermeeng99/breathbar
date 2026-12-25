@@ -16,6 +16,9 @@ is the criterion in its spec. Each port pull request writes its own boxes here.
 Breathbar's GB for disks is 1,000,000,000 bytes, as on a Mac. Windows also writes "GB"
 but counts 1,073,741,824, so 100 GB here is 93 GB there. That is not an error.
 
+The panel shows the five apps that use the most. If the app of a test is not there, close
+others, or give it something large to open.
+
 - [ ] **Numbers.** Open Task Manager › Performance beside Breathbar's panel. Memory: "In
       use" agrees within 5%. Processor: start something heavy that lasts (a video
       conversion), wait 20 seconds: both agree within 10 points. Disk: File Explorer ›
@@ -49,6 +52,23 @@ but counts 1,073,741,824, so 100 GB here is 93 GB there. That is not an error.
 - [ ] **What a look costs.** Start Breathbar and leave the panel closed for 11 minutes. The
       log has one line `processes: median refresh … ms`: 50 or less. Send that line; it holds
       only numbers. (0032 AC-18)
+- [ ] **Closing asks first.** Draw something in Paint and do not save it. (Notepad also asks,
+      but the one of Windows 11 keeps the text without asking.) In Breathbar's panel open the
+      row of Paint and choose "Close". The confirmation says that its windows will close, and
+      then Paint asks about the drawing. Cancel in Paint: it stays open with the drawing.
+      After 5 seconds the row says that it is still running and offers "End task…". Choose
+      it, read the second question and cancel. (0032 AC-15)
+- [ ] **Apps near the clock.** Do the same with an app that stays near the clock when its
+      window closes, such as Discord, Telegram or Steam. Its window goes, and the row then
+      offers "End task…". Only the second confirmation ends the app. (0032 AC-15)
+- [ ] **No window, no question.** Run the `powershell` line of the box "Apps and names" and
+      close that row. The title is "End powershell?", the button is red, one process is
+      listed, and the text says that it happens at once. Confirm: it ends, and the window of
+      Command Prompt stays. (0032 AC-15)
+- [ ] **Programs of the administrator.** Right-click a large app › Run as administrator. It
+      has no row of its own. (0032 AC-15)
+- [ ] **One of two.** With Outlook and Word: open a Word attachment from a mail, then close
+      Outlook from Breathbar. Word stays open with the document. (0032 AC-15)
 
 ### Linux, GNOME
 
@@ -76,6 +96,15 @@ but counts 1,073,741,824, so 100 GB here is 93 GB there. That is not an error.
 - [ ] **What a look costs.** Start Breathbar and leave the panel closed for 11 minutes. The
       log has one line `processes: median refresh … ms`: 50 or less. Send that line; it holds
       only numbers. (0032 AC-18)
+- [ ] **Closing asks first.** Start LibreOffice with `SAL_USE_VCLPLUGIN=gen libreoffice --writer`
+      (this makes it an X11 window, also in a Wayland session), write a line and do not save.
+      In Breathbar's panel open its row and choose "Quit". The confirmation says that its
+      windows will close, and then LibreOffice asks about the text. Cancel there: it stays
+      open with the text. (0032 AC-17)
+- [ ] **A Wayland window.** In a Wayland session (`echo $XDG_SESSION_TYPE` prints it) open
+      Firefox from the dock with an empty page. The confirmation of its row lists its
+      processes and says that unsaved work may be lost. Confirm: Firefox ends.
+      (0032 AC-17)
 
 ### Linux, KDE
 
@@ -93,3 +122,7 @@ but counts 1,073,741,824, so 100 GB here is 93 GB there. That is not an error.
       (0032 AC-16)
 - [ ] **What a look costs.** As on GNOME: the line `processes: median refresh … ms` says 50 or
       less after 11 minutes with the panel closed. (0032 AC-18)
+- [ ] **Closing asks first.** As for GNOME, with `QT_QPA_PLATFORM=xcb kate` and a line that is
+      not saved: Kate asks. (0032 AC-17)
+- [ ] **A Wayland window.** As for GNOME, with Kate from the menu and nothing unsaved.
+      (0032 AC-17)
