@@ -5,6 +5,14 @@ import type { Locale } from "@/lib/i18n";
 import { LocaleProvider } from "@/lib/i18n-context";
 import { LoginItemSwitch } from "./login-item-switch";
 
+const system = vi.hoisted(() => ({ os: "macos" }));
+vi.mock("@/lib/os", async (original) => ({
+  ...(await original<typeof import("@/lib/os")>()),
+  get OS() {
+    return system.os;
+  },
+}));
+
 const TEXT = {
   "pt-BR": {
     label: "Abrir ao iniciar sessão",
@@ -45,7 +53,10 @@ async function show(locale: Locale = "pt-BR") {
   return screen.getByRole("switch", { name: TEXT[locale].label });
 }
 
-afterEach(() => vi.mocked(invoke).mockImplementation(() => Promise.resolve()));
+afterEach(() => {
+  system.os = "macos";
+  vi.mocked(invoke).mockImplementation(() => Promise.resolve());
+});
 
 const sets = () => vi.mocked(invoke).mock.calls.filter(([c]) => c === "set_login_item");
 
@@ -170,5 +181,49 @@ describe("LoginItemSwitch (SPEC-0016 AC-7)", () => {
     await act(async () => answer("on"));
     expect(sw).toBeEnabled();
     expect(sw).toBeChecked();
+  });
+});
+
+/** SPEC-0035 AC-6. */
+describe("LoginItemSwitch off macOS", () => {
+  async function shownOn(os: string, state: string) {
+    system.os = os;
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.mocked(invoke).mockImplementation((cmd) => {
+      if (cmd === "get_login_item") return Promise.resolve(state);
+      if (cmd === "set_login_item") return Promise.reject("failed");
+      return Promise.resolve();
+    });
+    render(
+      <LocaleProvider locale="en">
+        <LoginItemSwitch />
+      </LocaleProvider>,
+    );
+    await act(async () => {});
+    return screen.getByRole("switch");
+  }
+
+  it("windows: turned off in Task Manager shows the note and the button", async () => {
+    const sw = await shownOn("windows", "needsApproval");
+    expect(sw).toHaveAccessibleName("Start with Windows");
+    expect(sw).not.toBeChecked();
+    expect(sw).toHaveAccessibleDescription(/Settings › Apps › Startup/);
+    fireEvent.click(screen.getByRole("button", { name: "Open Startup settings" }));
+    expect(invoke).toHaveBeenCalledWith("open_login_items_settings");
+  });
+
+  it("linux: no button, whatever happens", async () => {
+    const sw = await shownOn("linux", "off");
+    expect(sw).toHaveAccessibleName("Open at login");
+    await act(async () => {
+      fireEvent.click(sw);
+    });
+    expect(screen.getByRole("alert")).toHaveTextContent("Couldn't change that. Try again.");
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+
+  it("linux: no button for a state it never sends", async () => {
+    await shownOn("linux", "needsApproval");
+    expect(screen.queryByRole("button")).toBeNull();
   });
 });
