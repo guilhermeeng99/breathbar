@@ -7,7 +7,7 @@
 use std::collections::{HashMap, HashSet};
 use std::time::Instant;
 
-use super::machine::Entry;
+use super::machine::{EXPIRE, Entry};
 use super::os::{ProcOs, ProcState};
 use super::plan::{Plan, Target};
 use super::{QuitError, QuitTracker, RowInfo};
@@ -21,6 +21,9 @@ pub struct WholeRow {
     /// The pids whose windows may be asked. After the app text: those that had a
     /// window when it was read. A window that came since may be another app's.
     pub windows: HashSet<i32>,
+    /// The pids of the app itself: they had a window, or no other process of the
+    /// row started them. The rest works for them, or was only started by them.
+    pub itself: HashSet<i32>,
     /// The other processes that the request knows. They ended, or they are in
     /// another row now, or in none.
     pub left: Vec<Target>,
@@ -38,7 +41,7 @@ impl WholeRow {
         let targets = [here, self.left].concat();
         let watched = targets.iter().map(|t| t.pid).collect();
         Entry {
-            whole_row: true,
+            whole_row: Some(self.itself),
             ..Entry::new(targets, watched, now)
         }
     }
@@ -92,6 +95,12 @@ fn row_info(
     known: Vec<(Target, bool)>,
     asks_app: bool,
 ) -> RowInfo {
+    let pids: HashSet<i32> = known.iter().map(|(t, _)| t.pid).collect();
+    let started_here = |t: &Target| t.ppid.is_some_and(|ppid| pids.contains(&ppid));
+    let itself = known
+        .iter()
+        .filter(|(t, window)| *window || !started_here(t));
+    let itself = itself.map(|(t, _)| t.pid).collect();
     let here = |t: &Target| {
         let mut procs = row.iter().flat_map(|row| &row.processes);
         // The start time rules out a reused pid.
@@ -110,6 +119,7 @@ fn row_info(
         gui_predicted: asks_app,
         whole: Some(WholeRow {
             windows,
+            itself,
             left: left.into_iter().map(|(t, _)| t).collect(),
         }),
     }
@@ -130,9 +140,9 @@ pub fn plan(targets: &[Target], gui: &HashSet<i32>, asks_app: bool) -> Plan {
 }
 
 /// Lets go of what has a place in another row since, for good: a game that its
-/// starter's row had until its window opened. When everything is elsewhere, the
-/// app itself has moved (Word, behind Outlook, once its window is closed). It
-/// still runs, so it stays in the request.
+/// starter's row had until its window opened. The app itself can move too (Word,
+/// behind Outlook, once its window is closed). It still runs, so it stays in the
+/// request, whatever became of the processes that worked for it.
 pub fn follow(entries: &mut HashMap<String, Entry>, now: &ProcessSnapshot) {
     if !entries.values().any(open) {
         return;
@@ -144,9 +154,9 @@ pub fn follow(entries: &mut HashMap<String, Entry>, now: &ProcessSnapshot) {
     }
     for (key, entry) in entries.iter_mut().filter(|(_, e)| open(e)) {
         let elsewhere = |t: &Target| rows.get(&(t.pid, t.start_secs)).is_some_and(|r| r != key);
-        if !entry.targets.iter().all(elsewhere) {
-            entry.targets.retain(|t| !elsewhere(t));
-        }
+        let itself = entry.whole_row.as_ref();
+        let stays = |t: &Target| itself.is_some_and(|pids| pids.contains(&t.pid));
+        entry.targets.retain(|t| stays(t) || !elsewhere(t));
     }
 }
 
@@ -160,6 +170,13 @@ pub fn running(entries: &HashMap<String, Entry>) -> Vec<String> {
     keys
 }
 
+/// Its phase is over because of the time alone. Such a request stays while
+/// something of it runs: without it the panel would say "has closed".
+pub fn expired(entry: &Entry, now: Instant) -> bool {
+    let last = entry.forced_at.unwrap_or(entry.sent_at);
+    open(entry) && now.saturating_duration_since(last) >= EXPIRE
+}
+
 fn open(entry: &Entry) -> bool {
-    entry.whole_row && entry.done_at.is_none()
+    entry.whole_row.is_some() && entry.done_at.is_none()
 }

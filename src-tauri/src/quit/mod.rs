@@ -169,16 +169,19 @@ pub fn row_info(shared: &SharedAppState, tracker: &QuitTracker, key: &str) -> Op
     })
 }
 
-fn alive_watched(os: &impl ProcOs, entry: &Entry) -> usize {
+fn still_running<'a>(os: &impl ProcOs, entry: &'a Entry) -> impl Iterator<Item = &'a Target> {
     entry
         .watched_targets()
         .filter(|t| match os.state(t.pid, t.start_secs) {
             ProcState::Alive => true,
             // Off macOS also a call that failed: then nobody knows that it is gone.
-            ProcState::NotOwned => entry.whole_row,
+            ProcState::NotOwned => entry.whole_row.is_some(),
             ProcState::Gone => false,
         })
-        .count()
+}
+
+fn alive_watched(os: &impl ProcOs, entry: &Entry) -> usize {
+    still_running(os, entry).count()
 }
 
 /// Refreshes every entry (a few `proc_pidinfo` calls), drops finished and
@@ -191,6 +194,9 @@ pub fn view_with(
 ) -> HashMap<String, QuitPhase> {
     let mut phases = HashMap::new();
     tracker.lock().entries.retain(|key, entry| {
+        if whole_row::expired(entry, now) {
+            return still_running(os, entry).next().is_some();
+        }
         let alive = if entry.done_at.is_some() {
             0
         } else {
@@ -238,7 +244,11 @@ pub fn execute(
     // Force guard (§3.5), with the entry's phase as of now.
     let entry = {
         let map = &mut tracker.lock().entries;
-        let phase = map.get_mut(&row.key).and_then(|e| {
+        let expired = map
+            .get(&row.key)
+            .is_some_and(|e| whole_row::expired(e, now));
+        let entry = map.get_mut(&row.key).filter(|_| !expired);
+        let phase = entry.and_then(|e| {
             let alive = if e.done_at.is_some() {
                 0
             } else {
@@ -246,7 +256,7 @@ pub fn execute(
             };
             machine::phase(e, alive, now)
         });
-        if phase.is_none() {
+        if phase.is_none() && !(expired && force) {
             map.remove(&row.key);
         }
         match machine::decide(phase, force) {

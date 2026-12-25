@@ -108,12 +108,13 @@ export function reduce(local: Local, event: QuitEvent): Local {
 /**
  * What the row shows. A local confirmation or send wins; then a frozen row
  * missing from the snapshot (`missing`, `phase` = its last phase) whose quit
- * was under way reads `done`, unless Rust says that it is `running`; then
- * Rust's phase; then idle.
+ * was under way reads `done`; then Rust's phase; then idle. Off macOS Rust says
+ * whether such a row is still `running`, so there its last phase is no guess.
  */
-export function display(local: Local, phase: QuitPhase | null, missing = false, running = false): Display {
+export function display(local: Local, phase: QuitPhase | null, missing = false, running?: boolean): Display {
   if (local.step !== "idle") return local.step;
   if (missing && running) return local.dismissed ? "idle" : "outOfSight";
+  if (missing && running === false && phase !== null) return "done";
   if (missing && (phase === "quitting" || phase === "forcing" || phase === "done" || local.sent)) {
     return "done";
   }

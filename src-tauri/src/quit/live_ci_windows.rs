@@ -181,6 +181,7 @@ fn row(targets: Vec<Target>, asks_app: bool) -> RowInfo {
         shown: Some(pids.clone()),
         gui_predicted: asks_app,
         whole: Some(WholeRow {
+            itself: pids.clone(),
             windows: pids,
             left: Vec::new(),
         }),

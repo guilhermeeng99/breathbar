@@ -4,7 +4,7 @@
 
 use std::time::Instant;
 
-use super::machine::FORCE_AFTER;
+use super::machine::{EXPIRE, FORCE_AFTER};
 use super::os::ProcState;
 use super::os::Signal::{Kill, Term};
 use super::test_panel::{Panel, proc_};
@@ -146,6 +146,85 @@ fn an_app_that_moved_to_another_row_is_left_alone_and_not_closed() {
     assert!(panel.kills().is_empty());
     panel.os.exit(20);
     assert!(panel.show_all(at5).quit_running.is_empty());
+}
+
+/// The same with processes that worked for it: a window's own process ends with
+/// the window, and others end whenever they like.
+#[test]
+fn an_app_that_moved_has_not_closed_because_a_part_of_it_ended() {
+    let (main, part) = (process(20, 1, true), process(21, 20, false));
+    let mut panel = Panel::new(KEY, vec![main, part, process(22, 20, false)]);
+    panel.os.gui = [20].into();
+    let at5 = asked(&panel);
+    let behind = |parts: &[i32]| {
+        let parts = parts.iter().map(|&pid| process(pid, 20, false));
+        let row = [process(1, 0, true), process(20, 1, false)];
+        panel.sample_with(Vec::new(), row.into_iter().chain(parts).collect());
+    };
+    panel.os.exit(22);
+    behind(&[21]);
+    assert_eq!(panel.show_all(at5).quit_running, [KEY], "at once");
+    panel.os.exit(21);
+    behind(&[]);
+    assert_eq!(panel.show_all(at5).quit_running, [KEY], "later");
+    panel.os.exit(20);
+    assert!(panel.show_all(at5).quit_running.is_empty());
+}
+
+/// The window can be that of a program that a small one started, which then ended.
+#[test]
+fn an_app_that_moved_has_not_closed_because_its_starter_ended() {
+    let mut panel = Panel::new(KEY, vec![process(10, 1, false), process(20, 10, true)]);
+    panel.os.gui = [20].into();
+    let at5 = asked(&panel);
+    panel.os.exit(10);
+    panel.sample_with(Vec::new(), vec![process(20, 10, false)]);
+    assert_eq!(panel.show_all(at5).quit_running, [KEY]);
+}
+
+/// The same after a list: nothing had a window, so the first one is the app.
+#[test]
+fn an_app_without_a_window_that_moved_has_not_closed() {
+    let listed = vec![process(20, 1, false), process(21, 20, false)];
+    let mut panel = Panel::new(KEY, listed);
+    panel.os.traps_term = [20].into();
+    let at5 = asked(&panel);
+    // It asks about unsaved work, in a window: that gives it another row.
+    panel.sample_with(Vec::new(), vec![process(20, 1, true)]);
+    panel.os.exit(21);
+    assert_eq!(panel.show_all(at5).quit_running, [KEY]);
+}
+
+/// After two minutes a row offers nothing any more. But a row that is not in the
+/// panel would then read "has closed".
+#[test]
+fn a_request_that_expired_has_not_closed() {
+    let mut panel = Panel::new(KEY, vec![process(20, 1, true)]);
+    panel.os.gui = [20].into();
+    let late = asked(&panel) + EXPIRE;
+    let row = panel.show(late).expect("the row");
+    assert!(row.quit.is_none() && row.can_quit);
+    let behind = vec![process(1, 0, true), process(20, 1, false)];
+    panel.sample_with(Vec::new(), behind);
+    assert_eq!(panel.show_all(late).quit_running, [KEY]);
+    // Too late for the second question, and still not closed.
+    assert_eq!(panel.quit_at(None, true, late), Err(QuitError::TooEarly));
+    assert_eq!(panel.show_all(late).quit_running, [KEY]);
+    // Back in the panel, with a second one. The first ends by itself: the old
+    // request has nothing to say about the other, neither at the click nor after.
+    panel.sample(vec![process(20, 1, true), process(30, 1, true)]);
+    panel.show(late).expect("the row");
+    panel.os.exit(20);
+    panel.os.gui = [30].into();
+    let done = panel.quit_at(panel.seq(), false, late).unwrap();
+    assert_eq!(done.outcome, QuitOutcome::Sent);
+    assert_eq!(panel.phase(late), Some(QuitPhase::Quitting));
+    // Nor does it stay when nothing of it runs any more.
+    let later = late + EXPIRE;
+    panel.sample(Vec::new());
+    assert_eq!(panel.show_all(later).quit_running, [KEY]);
+    panel.os.exit(30);
+    assert!(panel.show_all(later).quit_running.is_empty());
 }
 
 /// The confirmation was open when the row went away. It is still on screen.

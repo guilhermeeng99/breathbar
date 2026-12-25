@@ -64,7 +64,7 @@ The whole diff in files that macOS compiles (first two rows: step 2 of SPEC-0030
 | `quit/plan.rs`, `quit/mod.rs`, `icons/mod.rs` | `cfg` on `canon` and `gui_match`; choice of `os` and `AppOs::new(app)`; choice of `render` and `dispatch` |
 | `panel_dto/apps.rs`, `src/lib/ipc.ts`, `quit-controls.tsx` | `quit_note` (§3.9) |
 | `commands.rs`, `quit/mod.rs`, `quit/tracker.rs`, `src/lib/ipc.ts`, `src/stores/quit-store.ts` | the optional `seq` of `quit_app` (§3.9). On macOS it is not sent, and the last record is used, as today |
-| `quit/mod.rs`, `quit/machine.rs`, `quit/tracker.rs`, `panel_feed.rs`, `panel_dto/apps.rs`, `src/lib/{ipc,quit-flow}.ts`, `quit-controls.tsx` | requests for the whole row (§3.9). On macOS `RowInfo.whole` is `None`, `Entry.whole_row` false, `quit_row` empty and `quitRunning` not in the JSON, so the code of today runs |
+| `quit/mod.rs`, `quit/machine.rs`, `quit/tracker.rs`, `panel_feed.rs`, `panel_dto/apps.rs`, `src/lib/{ipc,quit-flow}.ts`, `quit-controls.tsx` | requests for the whole row (§3.9). On macOS `RowInfo.whole` is `None`, `Entry.whole_row` too, `quit_row` empty and `quitRunning` not in the JSON, so the code of today runs |
 
 ### 3.2 Shared shape
 
@@ -292,8 +292,8 @@ belong to a helper, and a process joins or leaves a row with its window (rules 5
 | First request | Its processes are those that the snapshot on screen had in the row. Asked or ended are only those that are still in it. After "its windows will close" only the processes that had a window then are asked. After a list each named one that has a window is asked, and then none is ended: gentler than the text said, never harsher |
 | "Has closed" | Every process of the request is gone. One that cannot be read counts as running |
 | Force | Ends the processes of the first request that are in the row in the newest data, nothing else. If something still runs but not in this row, the answer is `Failed` and nothing is ended |
-| Moved | A process that has a place in another row is let go for good: its new row speaks for it. If all of them are elsewhere, the app itself went behind the one that started it, and stays in the request |
-| Row not in the panel | `quitRunning` has the keys of requests that are not done and have no row in the panel. The panel then says that processes still run, not "has closed". Never sent on macOS |
+| Moved | A process that has a place in another row is let go for good: its new row speaks for it. Not so the app itself: the processes that had a window in that snapshot, and those that no other process of the row started. When they are elsewhere, the app went behind the one that started it. It has not closed, whatever ended beside it |
+| Row not in the panel | `quitRunning` has the keys of requests that are not done and have no row in the panel, also after the two minutes in which a row offers to end them. The panel then says that processes still run. Without the key such a row has closed, whatever its last phase was. Never sent on macOS, where the last phase decides as before |
 
 Many Windows apps only hide near the clock when their window closes; after 5 s the row says
 so and offers "End task…".
@@ -407,7 +407,8 @@ only; [real] = a person on a real desktop.
       window is gone; so does a request with an unknown `seq`. A program that got its own
       row since the first request is neither asked, ended nor waited for. "Has closed" needs
       every process of the request gone, also when the window belongs to a helper, a list
-      had one with a window, or the row left the panel.
+      had one with a window, the row left the panel, or the app moved to another row and a
+      part of it ended.
 - [x] AC-11 [all]: `quitNote` is absent with a window; without one it is `endsNow`
       (Windows), `mayLose` (Linux), absent (macOS). Panel: the sentence shows, `endsNow`
       changes title and button, a change closes the confirmation; without the field the
@@ -569,8 +570,8 @@ other two systems repeat it.
 | AC-1 (`quitNote`) | Pass | `macos_has_no_quit_note`; SPEC-0030 §3.2: no text, bundle or release file changed |
 | AC-8 (what is denied) | Pass | `deny_windows::tests::{names, windows_folder}`, `deny_linux::tests::{names, cut_names}`: each name in up to six forms of a key; `system_names_{windows,linux}::tests::the_spec_has_the_same_names` reads the table of §3.10 itself. The grouping parts are in the other half |
 | AC-9 | Open: CI | rules: `state_rules::tests` pass. `quit::live_ci` ends children of the test, and asks about every service of the computer without touching it |
-| AC-10 | Open: CI | `quit::tests_other_systems`, 9 tests, and `quit::tests_whole_row`, 9 tests with a second row, with fake windows, pass on the Mac; also `only_a_row_out_of_sight_is_named_as_running` and Vitest `quit-flow.test.ts`, `quit-controls.test.tsx`. `quit::live_ci` repeats the main ones with real windows (Windows) and real signals (Linux), `x11::live_ci` with a test that plays the window manager |
-| AC-11 | Pass | `apps_tests::{quit_note_per_system, a_row_that_cannot_be_asked_has_the_note_of_its_system}`; Vitest `quit-other-systems.test.tsx`, 13 tests; `quit-confirm.test.tsx` unchanged |
+| AC-10 | Open: CI | `quit::tests_other_systems`, 9 tests, and `quit::tests_whole_row`, 13 tests with a second row, with fake windows, pass on the Mac; also `only_a_row_out_of_sight_is_named_as_running` and Vitest `quit-flow.test.ts`, `quit-other-systems.test.tsx`. `quit::live_ci` repeats the main ones with real windows (Windows) and real signals (Linux), `x11::live_ci` with a test that plays the window manager |
+| AC-11 | Pass | `apps_tests::{quit_note_per_system, a_row_that_cannot_be_asked_has_the_note_of_its_system}`; Vitest `quit-other-systems.test.tsx`; `quit-confirm.test.tsx` unchanged |
 | AC-12 | Pass | the override tests of SPEC-0030; each text of §3.11 compared with the locale files by a script |
 | AC-13 | Open: CI | `rgba::tests`, `desktop_icon::tests` pass. `icons::render::tests` draws Notepad's icon on Windows and a PNG on Linux; `icons::render::live_ci` a name of the icon theme |
 | AC-15, AC-17; icons in AC-14, AC-16 | Real computers | boxes in [`docs/test-preview.md`](../test-preview.md) |
@@ -584,9 +585,9 @@ Tests on macOS: Rust 609 before, 636 after, 16 ignored both times; Frontend 1,00
 1,021 after. No test was removed or changed; the fake system and the fake panel of the
 quit tests gained one field and two functions.
 
-After the review of the same day (§9: whole row, one list of names) the Rust tests are 751 and
-the Frontend tests 1,038. The rules of the whole row were taken out one at a time, 14
-changes, and each made a test fail.
+After the two reviews of the same day (§9: whole row, one list of names) the Rust tests are
+755 and the Frontend tests 1,042. The rules of the whole row were taken out one at a time, 16
+changes in the end, and each made a test fail.
 
 **Not proven:** that apps react to the request as they do to their X button; the shell's
 form of alpha; the error handler beside GTK's in the real app; every name of §3.10.
@@ -663,6 +664,8 @@ Problems found while building:
 | Rows depend on windows, so a game that had none at the first question was ended with its starter by the second one, although it had its own row by then | A force ends only what is still in the row |
 | "Watched" were only the processes with a window. Steam's belong to a helper: the force ended the helper, and the row said that Steam has closed. In a list with one window the others were forgotten | The whole row is watched, and is what the force can end |
 | An app near the clock can be in the row of the app that started it. Its old row left the panel, which then said "has closed" | `quitRunning` |
+| It said so again when a process of that app ended (the one that drew the window), and two minutes after the request | The app itself is never let go, and a request stays while something of it runs |
+| A row that left the panel while it said "still running" kept saying so after the app had closed | Off macOS the panel knows from `quitRunning` that it has |
 | A name cut to 15 characters can be the whole name of another program | Cut names count only when the row has nothing but the process name |
 
 ## 9. Changes to this spec
@@ -706,6 +709,7 @@ Problems found while building:
 | 2026-12-25 | §3.9: a known `seq` with no record of the row up to it gives `Failed`, not `NoApp` | The contract of SPEC-0014 §3.5 for a row that left the panel |
 | 2026-12-25 | §3.9: a request covers its whole row, and only what is in the row in the newest data can be ended. A window that opened since the text was read is not asked | A row changes with the windows. The old rule, the processes with a window and what they started, ended programs of other rows and missed the app behind a helper |
 | 2026-12-25 | §3.9: new field `quitRunning`; a request for a row that is missing in its snapshot uses the last record of that row, and what cannot be read is not "closed" | The panel must not say "has closed" about something that runs |
+| 2026-12-25 | §3.9, "Moved": the app itself is what had a window or was started by nothing else in the row, instead of "all of them are elsewhere". A request outlives its two minutes while something of it runs | A second review: one process that ended was enough for "has closed" |
 | 2026-12-25 | AC-6: programs with a window, not "never" | Without a window rule 5 puts them in the starter's row, and nothing better is known then |
 | 2026-12-25 | §3.9, Windows: the pid of the opened handle is compared too | `OpenProcess` ignores the two lowest bits of a pid |
 | 2026-12-25 | §3.10, Linux: also denied are the desktop ids `org.gnome.shell*` and `org.freedesktop.impl.portal.*`, and an id whose last part is a name of the table. A cut name counts only for a row that has just a process name | A row with a desktop entry has the id as its key, so the table alone would not match it. Otherwise `cosmic-settings` would be denied as a cut `cosmic-settings-daemon` |

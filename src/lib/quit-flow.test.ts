@@ -42,8 +42,11 @@ describe("display (SPEC-0014 AC-8)", () => {
       expect(display(local({ sent: true }), phase, true, true)).toBe("outOfSight");
       expect(display(local({ dismissed: true }), phase, true, true)).toBe("idle");
       expect(display(local({ step: "confirmForce" }), phase, true, true)).toBe("confirmForce");
-      // Back in the panel, or on macOS: as ever.
+      // Back in the panel: as ever.
       expect(display(IDLE, phase, false, true)).toBe(display(IDLE, phase));
+      // Rust does not name it any more: it closed. Without a request there is nothing to say.
+      expect(display(IDLE, phase, true, false)).toBe(phase === null ? "idle" : "done");
+      expect(display(IDLE, phase, false, false)).toBe(display(IDLE, phase));
     },
   );
 

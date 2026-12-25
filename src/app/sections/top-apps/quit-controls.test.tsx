@@ -312,22 +312,6 @@ describe("quit controls (SPEC-0014 AC-9)", () => {
     },
   );
 
-  // SPEC-0032 §3.9: near the clock it can be in the row of the app that started it.
-  it("a row that left the panel and still runs has not closed", async () => {
-    renderPanel();
-    accept(snapshotWith(1, readyApps([quittable("a"), quittable("b")])));
-    openConfirm("a");
-    fireEvent.click(within(li("a")).getAllByRole("button", { name: "Quit" })[0] as HTMLElement);
-    await vi.waitFor(() => expect(status("a")).toHaveTextContent("Quitting…"));
-    accept(snapshotWith(2, readyApps([quittable("a", { quit: "quitting" }), quittable("b")])));
-    accept(snapshotWith(3, readyApps([quittable("b")], ["a"])));
-    expect(status("a")).toHaveTextContent("Some processes of a are still running.");
-    expect(within(li("a")).queryByRole("button", { name: "Force quit…" })).toBeNull();
-    accept(snapshotWith(4, readyApps([quittable("b")])));
-    expect(status("a")).toHaveTextContent("a has closed.");
-    act(() => rowButton("a").blur());
-  });
-
   it("the same app in both cards: the confirmation opens only in the card it was opened from", () => {
     renderPanel();
     accept(snapshotWith(1, readyApps([quittable("a")])));

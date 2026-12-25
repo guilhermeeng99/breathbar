@@ -128,6 +128,39 @@ describe("the note of a row that cannot be asked (SPEC-0032 AC-11)", () => {
   });
 });
 
+// Near the clock an app can be in the row of the app that started it.
+describe("a row that left the panel after a request (SPEC-0032 §3.9)", () => {
+  const status = () => within(li()).getByRole("status");
+  /** The person closes it; its last phase in the panel is `last`, and then the row goes. */
+  const leave = async (os: Os, last: AppRowDto["quit"], running?: string[]) => {
+    open(os, {});
+    fireEvent.click(button(os === "windows" ? "Close" : "Quit"));
+    await act(async () => {});
+    show(2, { quit: last });
+    accept(snapshotWith(3, readyApps([quittable("b")], running)));
+  };
+
+  it.each(["quitting", "stillRunning", "failed"] as const)("still runs, then has closed (last phase %s)", async (last) => {
+    await leave("linux", last, ["a"]);
+    expect(status()).toHaveTextContent("Some processes of a are still running.");
+    expect(within(li()).queryByRole("button", { name: "Force quit…" })).toBeNull();
+    accept(snapshotWith(4, readyApps([quittable("b")])));
+    expect(status()).toHaveTextContent("a has closed.");
+    expect(within(li()).queryByRole("button", { name: "Force quit…" })).toBeNull();
+  });
+
+  it("Windows says that it may be near the clock", async () => {
+    await leave("windows", "quitting", ["a"]);
+    expect(status()).toHaveTextContent("a is still running. Some apps stay near the clock after their window closes.");
+  });
+
+  it("macOS says what the last phase says, as ever", async () => {
+    await leave("macos", "stillRunning");
+    expect(status()).toHaveTextContent("a is still open. If it's asking to save, answer in its window.");
+    expect(within(li()).getByRole("button", { name: "Force quit…" })).toBeInTheDocument();
+  });
+});
+
 describe("the request names the snapshot on screen (SPEC-0032 §3.9)", () => {
   it.each(["windows", "linux"] as const)("%s: the one that was painted, not the newest", (os) => {
     open(os, NO_WINDOW);
