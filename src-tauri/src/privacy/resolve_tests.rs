@@ -127,3 +127,47 @@ fn windows_links_stay_on_the_drive() {
         assert_eq!(follow(target).0, found(r"C:\Files"), "{target}");
     }
 }
+
+/// A variable of the cloud may be empty or wrong. That must not hide the home.
+#[test]
+fn clouds_hold_only_what_is_in_them() {
+    let home = Path::new(r"C:\Users\ana");
+    let hold = |named: &[&str], path: &str| {
+        let named = named.iter().map(PathBuf::from);
+        Clouds::new(named, home).hold(Path::new(path))
+    };
+    let cloud = [r"C:\Users\ana\OneDrive"];
+    for inside in [
+        r"C:\Users\ana\OneDrive\Desktop",
+        r"c:\users\ANA\onedrive\x\y",
+    ] {
+        assert!(hold(&cloud, inside), "{inside}");
+    }
+    for outside in [
+        r"C:\Users\ana\OneDrive",
+        r"C:\Users\ana\OneDrive2\x",
+        r"C:\Users\ana\Files",
+    ] {
+        assert!(!hold(&cloud, outside), "{outside}");
+    }
+    for wrong in ["", r"C:\", r"C:\Users", r"C:\Users\ana", "OneDrive"] {
+        for place in [r"C:\Users", r"C:\Users\ana", r"C:\Users\ana\Files"] {
+            assert!(!hold(&[wrong], place), "{wrong:?} hides {place}");
+        }
+        assert!(hold(&[wrong, cloud[0]], r"C:\Users\ana\OneDrive\x"));
+    }
+}
+
+/// No place is given for it: `Bases::with_downloads` and the list of closed
+/// folders go by the name then.
+#[cfg(unix)]
+#[test]
+fn a_name_in_another_encoding_has_no_place() {
+    use std::os::unix::ffi::OsStrExt;
+    let name = std::ffi::OsStr::from_bytes(b"/home/ana/T\xe9l\xe9chargements");
+    let home = Path::new(HOME[0]);
+    let real = resolve(Style::Linux, &[home], Path::new(name), |_| {
+        Some(Look::Itself)
+    });
+    assert_eq!(real, None);
+}

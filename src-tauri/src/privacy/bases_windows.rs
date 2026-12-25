@@ -22,7 +22,7 @@ use windows::Win32::UI::Shell::{
 use windows::core::GUID;
 
 use super::{Bases, Style, same_drive, without_verbatim};
-use crate::privacy::resolve::{Look, resolve};
+use crate::privacy::resolve::{Clouds, Look, resolve};
 
 /// The longest path that the system can answer.
 const LONGEST: usize = 32 * 1024;
@@ -76,22 +76,15 @@ fn as_on_disk(path: &Path) -> Option<PathBuf> {
 struct Drive {
     /// `C:\`.
     system: PathBuf,
-    /// The gate refuses these with all that is in them, so nobody looks there.
-    clouds: Vec<PathBuf>,
+    clouds: Clouds,
 }
 
 impl Drive {
-    fn is_in_cloud(&self, path: &Path) -> bool {
-        let style = Style::Windows;
-        let mut inside = self.clouds.iter().filter_map(|c| style.below(path, c));
-        inside.any(|mut rest| rest.next().is_some())
-    }
-
     /// Where `path` really is. `None`: it is not there, or it is elsewhere, and
     /// nobody looked elsewhere.
     fn real(&self, path: Option<PathBuf>) -> Option<PathBuf> {
         let real = resolve(Style::Windows, &[&self.system], &path?, |at| {
-            (!self.is_in_cloud(at)).then(|| look(at)).flatten()
+            (!self.clouds.hold(at)).then(|| look(at)).flatten()
         })?;
         as_on_disk(&real).filter(|real| same_drive(real, &self.system))
     }
@@ -103,12 +96,13 @@ pub fn find() -> Option<Bases> {
     let mut system = std::env::var_os("SystemDrive")?;
     system.push("\\");
     let clouds = ["OneDrive", "OneDriveConsumer", "OneDriveCommercial"];
+    let home = known(&FOLDERID_Profile)?;
     let drive = Drive {
         system: system.into(),
-        clouds: clouds.into_iter().filter_map(folder).collect(),
+        clouds: Clouds::new(clouds.into_iter().filter_map(folder), &home),
     };
     // The card shows the drive of Windows, so a home elsewhere is not scanned.
-    let home = drive.real(known(&FOLDERID_Profile))?;
+    let home = drive.real(Some(home))?;
     // By name and where the name leads: `Documents` may be a junction. This only
     // resolves names; no folder is listed.
     let never = [
@@ -122,11 +116,12 @@ pub fn find() -> Option<Bases> {
     ]
     .into_iter()
     .filter_map(known)
-    .chain(drive.clouds.iter().cloned())
+    .chain(drive.clouds.0.iter().cloned())
     .flat_map(|p| [drive.real(Some(p.clone())), Some(p)])
     .flatten()
     .collect();
     let downloads = known(&FOLDERID_Downloads).unwrap_or_else(|| home.join("Downloads"));
+    let real_downloads = drive.real(Some(downloads.clone()));
     Bases {
         style: Style::Windows,
         cache: None,
@@ -134,11 +129,12 @@ pub fn find() -> Option<Bases> {
         local: drive.real(known(&FOLDERID_LocalAppData)),
         roaming: drive.real(known(&FOLDERID_RoamingAppData)),
         program_data: drive.real(folder("ProgramData")),
-        downloads: drive.real(Some(downloads)),
+        downloads: None,
         system: Some(drive.system),
         home,
         never,
     }
+    .with_downloads(downloads, real_downloads)
     .checked()
 }
 
@@ -157,7 +153,8 @@ mod tests {
         link(&home.at("OneDrive/Desktop"), &home.at("Desktop"));
         let drive = Drive {
             system: home.0.ancestors().last().unwrap().into(),
-            clouds: vec![home.at("OneDrive")],
+            // A variable may be empty.
+            clouds: Clouds::new([home.at("OneDrive"), "".into()], &home.0),
         };
         let real = |path: PathBuf| drive.real(Some(path));
         let docs = Some(home.at("Files/Docs of Ana"));

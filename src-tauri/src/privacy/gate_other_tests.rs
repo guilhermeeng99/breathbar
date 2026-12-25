@@ -90,6 +90,27 @@ fn no_place_without_a_row() {
     }
 }
 
+/// With no switch that could open it, it is one of the user's own folders. The
+/// search of `node_modules` would list it otherwise.
+#[test]
+fn downloads_without_a_known_place_are_closed() {
+    for (style, home, name) in [
+        (Style::Windows, r"C:\Users\ana", r"C:\Users\ana\Baixados"),
+        (Style::Linux, "/home/ana", "/home/ana/Baixados"),
+    ] {
+        let place = style.join(Path::new(name), "app/node_modules");
+        let verdicts = |real: Option<&str>| {
+            let bases = Bases::layout(style, Path::new(home));
+            let bases = bases.with_downloads(name.into(), real.map(PathBuf::from));
+            let bases = bases.checked().unwrap();
+            [true, false].map(|switch| verdict(&place, &ctx(home, switch), &bases))
+        };
+        let blocked = Gate::Blocked(BlockReason::DownloadsNotAllowed);
+        assert_eq!(verdicts(Some(name)), [Gate::Open, blocked], "{name}");
+        assert_eq!(verdicts(None), [Gate::Skip, Gate::Skip], "{name}");
+    }
+}
+
 #[test]
 fn refused_places() {
     let windows = [

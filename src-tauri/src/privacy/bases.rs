@@ -81,6 +81,12 @@ impl Style {
         self.below(path, base).is_some()
     }
 
+    /// Whether `folder` can be closed with all that is in it: it is a path, and it
+    /// does not hold the home.
+    pub fn can_close(self, folder: &Path, home: &Path) -> bool {
+        self.is_clean(folder) && !self.is_below(home, folder)
+    }
+
     /// `root` with the parts of `rel` (which uses `/`) after it.
     pub fn join(self, root: &Path, rel: &str) -> PathBuf {
         let mut text = root.as_os_str().to_owned();
@@ -214,6 +220,17 @@ impl Bases {
         }
     }
 
+    /// `name` is what the system calls Downloads, `real` is where that leads. When
+    /// nobody can say where, its switch guards nothing, so the name is closed like
+    /// the user's other folders.
+    pub fn with_downloads(mut self, name: PathBuf, real: Option<PathBuf>) -> Bases {
+        if real.is_none() {
+            self.never.push(name);
+        }
+        self.downloads = real;
+        self
+    }
+
     /// The rules of §3.5 about folders that the user or the system may have put
     /// anywhere. `None` when there is no home that can be scanned.
     pub fn checked(mut self) -> Option<Bases> {
@@ -251,7 +268,7 @@ impl Bases {
         }
         self.never
             .extend(["Desktop", "Documents"].map(|name| style.join(&home, name)));
-        self.never.retain(|p| style.is_clean(p) && !holds_home(p));
+        self.never.retain(|p| style.can_close(p, &home));
         self.never.sort();
         self.never.dedup();
         Some(self)

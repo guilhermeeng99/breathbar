@@ -95,6 +95,28 @@ pub fn resolve(
     Some(style.join(root, &real.join("/")))
 }
 
+/// The cloud folders of Windows. The gate refuses them with all that is in them,
+/// so nobody looks there either: that could already ask the program of the cloud.
+#[cfg(any(test, target_os = "windows"))]
+pub struct Clouds(pub Vec<PathBuf>);
+
+#[cfg(any(test, target_os = "windows"))]
+impl Clouds {
+    /// `named` comes from variables, which may be empty or wrong. Every place is
+    /// below an empty path, so with one the home itself would not be looked at.
+    pub fn new(named: impl IntoIterator<Item = PathBuf>, home: &Path) -> Self {
+        let mut named: Vec<PathBuf> = named.into_iter().collect();
+        named.retain(|folder| Style::Windows.can_close(folder, home));
+        Self(named)
+    }
+
+    /// Whether `path` is in one of them. They themselves may be looked at.
+    pub fn hold(&self, path: &Path) -> bool {
+        let mut inside = self.0.iter().filter_map(|c| Style::Windows.below(path, c));
+        inside.any(|mut rest| rest.next().is_some())
+    }
+}
+
 #[cfg(test)]
 #[path = "resolve_tests.rs"]
 mod tests;

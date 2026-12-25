@@ -161,12 +161,14 @@ off. It asks for one name after the other and never looks at a place outside:
 | | Windows | Linux |
 | --- | --- | --- |
 | At the start | the known folders with `KF_FLAG_DONT_VERIFY`: without it the system looks whether each one is there, also on a server | the home itself is made canonical: the session already uses it |
-| Inside means | on the drive of Windows, and not in a OneDrive folder | in the home (with `$HOME` as a second name of it) and on its mount |
+| Inside means | on the drive of Windows, and not in a OneDrive folder of the three variables | in the home (with `$HOME` as a second name of it) and on its mount |
 | What is at a place | the link itself (`symlink_metadata`, `read_link`), junctions too | `openat2` with `PATH \| NOFOLLOW` and `BENEATH \| NO_XDEV`, then `readlinkat` |
 | At the end | `GetFinalPathNameByHandleW` for the spelling of the disk, on a handle without access | – |
 
 A base that does not exist, or is not inside, is `None`: its places give no row. Of a `never`
-folder the name counts in any case, and where it leads if that is inside. A home
+folder the name counts in any case, and where it leads if that is inside. A Downloads that is
+`None` puts its name into `never`: no switch could guard it. A variable of OneDrive that is no
+path, or a folder that holds the home, is ignored: an empty one would close the drive. A home
 on another drive than Windows gives no scan (`real_home()` is `None`), because the card
 shows the Windows drive (SPEC-0031). A `never` or `Downloads` that is the home, or
 contains it, is dropped.
@@ -398,10 +400,10 @@ a check on a real computer.
 
 ## 6. Risks and open questions
 
-- **Nothing here ran on Windows or Linux.** `NtCreateFile` below a drive root with
-  `OBJ_DONT_REPARSE` rests on one published test and on its use in Rust's standard
-  library, not on a clear statement in the documentation. AC-3 and AC-4 are the first
-  proof.
+- **CI has run this once, before the last changes (§7), and no person has.** `NtCreateFile`
+  below a drive root with `OBJ_DONT_REPARSE` rests on one published test and on its use in
+  Rust's standard library, not on a clear statement in the documentation. On the Windows of CI
+  the tests of AC-3 and AC-4 passed; other versions are not proven.
 - We do not know whether a normal user may list `$Recycle.Bin`, the Windows Update
   folder, `Windows.old` or `$WINDOWS.~BT`. If not, those rows never appear. CI cannot
   tell: its Windows user is an administrator. For the bin, `SHQueryRecycleBinW` is the
@@ -473,6 +475,11 @@ second window, three forbidden calls): a test failed each time.
 - **Paths on other computers.** To resolve a user folder means to ask the disk, and a server
   may not answer. A check of the text before `canonicalize` is not enough: `~/Documents` can
   be a link to an automount folder. Links are followed by hand now (§3.5).
+- **An empty variable is a path that holds everything.** Compared part by part, each place is
+  below an empty path. An empty `OneDrive` variable closed the whole drive to `resolve`, and
+  no home was found. Such values are dropped first now (`resolve::Clouds`).
+- **Downloads without a known place** (a link that leads out, a name that is not UTF-8) was a
+  normal folder of the home for the gate, so its switch did not guard it. Its name is closed.
 - **`RECALL_ON_OPEN` has two meanings.** Of an open folder its bit is "has extended
   attributes", like the folders that Linux on Windows makes with the option `metadata`. Such a
   local folder was refused. The bit counts only in a listing now, and there not for an entry
@@ -506,3 +513,4 @@ second window, three forbidden calls): a test failed each time.
 | 2026-12-25 | §3.4: no `NOFOLLOW` on Linux; `root_dev` checks each name first; `RECALL_ON_OPEN` only in the listing; the size of `*.vhdx` by name; `Windows.old` and `$WINDOWS.~BT` may have hard links | A review before the merge, and the first run on real Linux |
 | 2026-12-25 | §3.5: `resolve.rs` follows links by hand instead of `canonicalize`; known folders of Windows without `dirs` | A start must not mount or ask another computer |
 | 2026-12-25 | §3.8: the trash of Linux is asked of the file manager first; programs start in the home | The address needs a module that is often missing; the folder of an AppImage goes away |
+| 2026-12-25 | §3.5: a Downloads without a known place is closed by its name; wrong variables of OneDrive are ignored | A second look at the review's changes |

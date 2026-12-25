@@ -79,6 +79,7 @@ pub fn find() -> Option<Bases> {
     .flatten()
     .collect();
     let downloads = dirs::download_dir().unwrap_or_else(|| home.path.join("Downloads"));
+    let real_downloads = home.real(&downloads);
     Bases {
         style: Style::Linux,
         cache: real(dirs::cache_dir()),
@@ -87,10 +88,11 @@ pub fn find() -> Option<Bases> {
         roaming: None,
         program_data: None,
         system: on_home.then(|| VAR.into()),
-        downloads: real(Some(downloads)),
+        downloads: None,
         never,
         home: home.path,
     }
+    .with_downloads(downloads, real_downloads)
     .checked()
 }
 
