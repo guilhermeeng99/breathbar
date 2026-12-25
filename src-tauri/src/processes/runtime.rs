@@ -1,5 +1,5 @@
 //! PURE: programs that run other people's programs, off macOS (SPEC-0032 §3.2):
-//! Python, Java, Electron. A row made from one says nothing about what
+//! Python, Java, Electron, a virtual machine. A row made from one says nothing about what
 //! runs in it, so two that run at once are never one row.
 
 use std::collections::{HashMap, HashSet};
@@ -23,13 +23,14 @@ pub fn is_shared_runtime(program: &str) -> bool {
         "java", "javaw", "node", "nodejs", "deno", "bun", "dotnet", "mono", "gjs", "ruby", "perl",
         "wscript", "cscript",
     ];
-    const PREFIXES: [&str; 8] = [
+    const PREFIXES: [&str; 9] = [
         "python",
         "electron",
         "wine",
         "gjs-console",
         "mono-sgen",
         "autohotkey",
+        "qemu-system",
         "ruby",
         "perl",
     ];
@@ -141,6 +142,7 @@ mod tests {
             "autohotkey64",
             "autohotkeyu64",
             "autohotkeyux",
+            "qemu-system-x86_64",
         ] {
             assert!(is_shared_runtime(name), "{name}");
         }
@@ -153,6 +155,7 @@ mod tests {
             "perlite",
             "bash",
             "powershell",
+            "qemu-img",
             "",
         ] {
             assert!(!is_shared_runtime(name), "{name}");

@@ -89,7 +89,7 @@ first, no recursion.
   window (§3.6), its row is not an own row, and the row was not made by rule 9 from a
   runtime that many programs share: `python*`, `pythonw*`, `java`, `javaw`, `node`,
   `deno`, `bun`, `electron*`, `dotnet`, `mono`, `ruby`, `perl`, `gjs`, `wine*`,
-  `wscript`, `cscript`, `autohotkey*`. So the confirmation of such a row always lists its
+  `wscript`, `cscript`, `autohotkey*`, `qemu-system*` (a virtual machine). So the confirmation of such a row always lists its
   processes, with the note of §3.9; their windows are still asked first, which is gentler
   than the text.
 - **Two programs in one shared runtime are never one row.** On Linux a script has the name
@@ -633,6 +633,7 @@ Problems found while building:
 | 2026-12-25 | §3.5, rule 5 (both systems): the first copy of a program that starts itself again counts as having the window of the second | The copy without a window joined the starter's row, and the one with a window followed it |
 | 2026-12-25 | §3.5, install folder (Windows): `~\.cargo\bin`, `~\scoop\shims`, `ProgramData\chocolatey` and its `bin` are shared | They hold a small starter for each program |
 | 2026-12-25 | §3.7: an entry whose program is a script is also found by the name of the script or of its folder; the path of a snap says more than the unit of another app. §3.5, rule 3: `QtWebEngineProcess`; a helper without a path needs a second sign; the process that serves an AppImage | `/usr/bin/firefox` is a script on Fedora, and the program is `/usr/lib64/firefox/firefox`. A password manager hides its path as the helpers of a browser do |
+| 2026-12-25 | §3.2: `qemu-system*` is a runtime | Two virtual machines were one row, and "Quit" pulled the plug of both |
 | 2026-12-25 | §3.5, rule 5 (Windows): the tools of Git, MSYS2 and Cygwin are no part of the shell beside them | `vim` in Git Bash was in the row "bash" |
 | 2026-12-25 | §3.9: a window list that cannot be read gives `Failed`, and nothing is touched | It is not the same as no window. Going on would end a program that could have asked about unsaved work |
 | 2026-12-25 | §3.9: a known `seq` whose snapshot has no such row gives `Failed`, not `NoApp` | The contract of SPEC-0014 §3.5 for a row that left the panel |
