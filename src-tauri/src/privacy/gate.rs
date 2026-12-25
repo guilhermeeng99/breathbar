@@ -118,6 +118,23 @@ pub fn gate(path: &Path, ctx: &AccessContext) -> Gate {
     Gate::Open
 }
 
+/// The verdict for a directory of the `node_modules` search: the same as `gate`.
+pub fn search_gate(path: &Path, ctx: &AccessContext) -> Gate {
+    gate(path, ctx)
+}
+
+/// Whether `path` is where the scanner may look at all: below the home.
+pub fn inside(path: &Path, ctx: &AccessContext) -> bool {
+    path.starts_with(&ctx.home)
+}
+
+/// Whether an `open`/`stat` error on a catalog root means that the root is not
+/// there: missing, not a directory, or a symlink in any component below the
+/// home (`ELOOP`).
+pub fn root_is_absent(errno: i32, _root: &Path) -> bool {
+    matches!(errno, libc::ENOENT | libc::ENOTDIR | libc::ELOOP)
+}
+
 /// For an `open`/`stat` error on a catalog root (or part root) that `gate`
 /// allowed. `None` = not a privacy error (the scanner's normal error path).
 /// Never called below a root.

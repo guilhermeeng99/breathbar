@@ -80,7 +80,7 @@ pub fn reveal_plan(
     for m in allowed {
         let path = m.path.as_path();
         // Defence in depth: `gate` already skips anything outside the home.
-        if !path.starts_with(&ctx.home) || !seen.insert(path) {
+        if !privacy::inside(path, ctx) || !seen.insert(path) {
             continue;
         }
         let kind = exists(path);

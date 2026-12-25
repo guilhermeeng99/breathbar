@@ -2,6 +2,7 @@
 //! ids and byte counts only (NFR-4). An unreadable file is moved to
 //! `storage-scan.bad.json`. The only file in `storage_scan/` that writes.
 
+use std::collections::HashMap;
 use std::fmt;
 use std::fs;
 use std::io;
@@ -110,17 +111,14 @@ pub fn blocked_units(places: &[BlockedPlace]) -> Vec<BlockedUnit> {
 }
 
 /// Cached units back as `BlockedPlace`s below `home`: the unit's first
-/// catalog root (the `*DeviceSupport` glob shows as its Xcode folder). Units
-/// the catalog no longer has are dropped.
+/// catalog root, as `catalog::anchor` shows it. Units the catalog no longer
+/// has are dropped.
 pub fn blocked_places(units: &[BlockedUnit], home: &Path) -> Vec<BlockedPlace> {
     units
         .iter()
         .filter_map(|u| {
             let unit = catalog::units(u.category).find(|c| c.part == u.part)?;
-            let root = match unit.roots.first()? {
-                Root::Fixed(rel) => home.join(rel),
-                Root::DeviceSupportGlob => home.join(catalog::XCODE_DIR),
-            };
+            let root = catalog::anchor(unit.roots.first()?, home)?;
             Some(BlockedPlace {
                 category: u.category,
                 part: u.part,
@@ -166,7 +164,8 @@ pub fn save(path: &Path, report: &ScanReport, blocked: &[BlockedUnit]) -> io::Re
 /// except `nodeModules`, each with its part's bytes (or the category's). An
 /// ordering hint; exact per-path bytes return with the next scan.
 pub fn rebuild_paths(report: &mut ScanReport, home: &Path) {
-    let mut device_support: Option<Vec<PathBuf>> = None;
+    // Each root that must be looked up is looked up once.
+    let mut expanded: HashMap<&Root, Vec<PathBuf>> = HashMap::new();
     for cat in &mut report.categories {
         cat.paths.clear();
         if cat.id == CategoryId::NodeModules
@@ -188,10 +187,11 @@ pub fn rebuild_paths(report: &mut ScanReport, home: &Path) {
                 cat.bytes
             };
             for root in unit.roots {
-                let paths = match root {
-                    Root::Fixed(rel) => vec![home.join(rel)],
-                    Root::DeviceSupportGlob => device_support
-                        .get_or_insert_with(|| device_support_dirs(home))
+                let paths = match catalog::path_of(root, home) {
+                    Some(path) => vec![path],
+                    None => expanded
+                        .entry(root)
+                        .or_insert_with(|| expand(home, root))
                         .clone(),
                 };
                 cat.paths
@@ -201,16 +201,16 @@ pub fn rebuild_paths(report: &mut ScanReport, home: &Path) {
     }
 }
 
-/// The `*DeviceSupport` folders, read like the scanner reads them: behind
-/// `gate` and with no symlink followed below the home.
-fn device_support_dirs(home: &Path) -> Vec<PathBuf> {
+/// The folders of a root that must be looked up, read like the scanner reads
+/// them: behind `gate` and with no symlink followed below the home.
+fn expand(home: &Path, root: &Root) -> Vec<PathBuf> {
     let ctx = AccessContext {
         home: home.to_path_buf(),
         fda: FdaState::Unknown,
         scan_downloads: false,
         downloads_denied: false,
     };
-    walk::device_support_dirs(&mut DirReader::new(home), &ctx)
+    walk::expand(&mut DirReader::new(home), &ctx, root)
 }
 
 /// `<app data>/storage-scan.json`, or the debug override.

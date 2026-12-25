@@ -1,23 +1,21 @@
 //! The status item. SPEC-0002 §3.2: glyph, tooltip, accessibility label, and
 //! clicks that toggle the panel (no menu). SPEC-0006 §3.7: after every sampler
 //! tick `render` computes a `TrayView` and posts only the changed properties
-//! to the main thread. SPEC-0017: modes C and D, coloured title runs.
+//! to the main thread. SPEC-0017: modes C and D, coloured title runs. What
+//! touches the system's own icon is in `native`.
 
 pub mod glyph;
 pub mod metric;
+pub mod native;
 mod palette;
 mod publisher;
 mod state;
 mod title_style;
 pub mod view;
 
-use objc2::MainThreadMarker;
-use objc2_app_kit::NSAccessibility;
-use objc2_foundation::NSString;
-use tauri::tray::{MouseButton, MouseButtonState, TrayIcon, TrayIconBuilder, TrayIconEvent};
+use tauri::tray::TrayIconBuilder;
 use tauri::{AppHandle, Manager};
 
-use self::metric::Title;
 pub use self::metric::TrayDisplay;
 pub use self::publisher::TrayPublisher;
 pub use self::state::TrayState;
@@ -25,12 +23,13 @@ use self::state::{PostedDiff, accept_diff};
 use self::view::{starting_view, tray_view};
 use crate::health::{HealthReport, Level};
 use crate::i18n::{Catalog, Locale};
-use crate::panel;
-use crate::panel_geometry::Rect;
 use crate::processes::ProcessSnapshot;
 use crate::state::{self as app_state, AppState, SharedAppState};
 
 pub const TRAY_ID: &str = "main";
+
+/// The tray's name in the log; `native` uses it too.
+const LOG_TARGET: &str = module_path!();
 
 /// Managed copy of `BREATHBAR_FORCE_LEVEL`, immutable after `setup`, so the
 /// panel feed reads it without a lock (SPEC-0009 §3.2).
@@ -147,7 +146,7 @@ fn apply(app: &AppHandle, posted: PostedDiff) {
             log::debug!("tray: icon preview {preview:?} replaces {:?}", (g, badge));
         }
         let (g, badge) = state.preview.unwrap_or((g, badge));
-        let (img, template) = glyph::image(g, badge);
+        let (img, template) = native::image(app, g, badge);
         let result = if template {
             tray.set_icon_templated(Some(img))
         } else {
@@ -156,64 +155,26 @@ fn apply(app: &AppHandle, posted: PostedDiff) {
         check("icon", result);
     }
     let probe = d.title.is_some() || d.label.is_some();
-    let mut styled_ok = true;
+    let mut title_ok = true;
     if let Some(title) = d.title {
-        // Plain first: keeps tray-icon's stored title and click overlay in step.
-        check(
-            "title",
-            tray.set_title(title.as_ref().map(|t| t.text.as_str())),
-        );
-        if let Some(t) = title.filter(|t| !t.runs.is_empty()) {
-            styled_ok = style_title(&tray, t);
-        }
+        title_ok = native::set_title(&tray, title);
     }
     if let Some(tooltip) = d.tooltip {
-        check("tooltip", tray.set_tooltip(Some(tooltip)));
+        check("tooltip", native::set_tooltip(&tray, &tooltip));
     }
-    ok &= styled_ok;
+    ok &= title_ok;
     if let Some(label) = d.label {
-        ok &= set_accessibility_label(&tray, label);
+        ok &= native::set_label(&tray, label);
     }
     #[cfg(debug_assertions)]
     if probe {
-        debug_probes(&tray);
+        native::debug_probes(&tray);
     }
     #[cfg(not(debug_assertions))]
     let _ = probe;
     if !ok {
         state.set_last(None);
     }
-}
-
-/// The colour runs of a title (SPEC-0017 §3.4), over the plain title just set.
-fn style_title(tray: &TrayIcon, title: Title) -> bool {
-    let result = tray.with_inner_tray_icon(move |inner| {
-        let mtm = MainThreadMarker::new()?;
-        let button = inner.ns_status_item()?.button(mtm)?;
-        title_style::set_attributed_title(&button, &title);
-        Some(())
-    });
-    let ok = matches!(result, Ok(Some(())));
-    if !ok {
-        log::error!("tray: could not find the button for the title style");
-    }
-    ok
-}
-
-/// Debug builds only (SPEC-0017 §3.4): the status button's drawn width and
-/// the label VoiceOver reads, for AC-10 and AC-11.
-#[cfg(debug_assertions)]
-fn debug_probes(tray: &TrayIcon) {
-    let _ = tray.with_inner_tray_icon(|inner| {
-        let mtm = MainThreadMarker::new()?;
-        let button = inner.ns_status_item()?.button(mtm)?;
-        let w = button.frame().size.width;
-        log::debug!("tray: title width {w:.1}");
-        let label = NSAccessibility::accessibilityLabel(&*button)
-            .map_or_else(|| "<none>".to_owned(), |l| l.to_string());
-        log::debug!("tray: a11y label {label}");
-        Some(())
-    });
 }
 
 /// A settings change (SPEC-0013 §3.4): stores the display (mode and metric)
@@ -245,7 +206,7 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
     let locale = state.lock().locale;
     let start = starting_view(locale, Catalog::embedded());
     let (g, badge) = state.preview.unwrap_or((start.glyph, start.disk_badge));
-    let (icon, template) = glyph::image(g, badge);
+    let (icon, template) = native::image(app, g, badge);
     let builder = TrayIconBuilder::with_id(TRAY_ID);
     let builder = if template {
         builder.icon_templated(icon)
@@ -255,84 +216,9 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
     let tray = builder
         .tooltip(&start.tooltip)
         .show_menu_on_left_click(false)
-        .on_tray_icon_event(|tray, event| on_event(tray.app_handle(), event))
+        .on_tray_icon_event(|tray, event| native::on_event(tray.app_handle(), event))
         .build(app)?;
-    set_accessibility_label(&tray, start.a11y_label);
-    let font = tray.with_inner_tray_icon(|inner| {
-        let mtm = MainThreadMarker::new()?;
-        let button = inner.ns_status_item()?.button(mtm)?;
-        title_style::set_font(&button);
-        Some(())
-    });
-    if !matches!(font, Ok(Some(()))) {
-        log::warn!("tray: could not set the title font");
-    }
+    native::set_label(&tray, start.a11y_label);
+    native::after_build(&tray);
     Ok(())
-}
-
-fn on_event(app: &AppHandle, event: TrayIconEvent) {
-    if let TrayIconEvent::Click {
-        button,
-        button_state,
-        ..
-    } = &event
-    {
-        log::debug!("tray: click {button:?} {button_state:?}");
-    }
-    // One physical click is one toggle: only the button-up counts.
-    if let TrayIconEvent::Click {
-        button,
-        button_state: MouseButtonState::Up,
-        ..
-    } = event
-    {
-        if button == MouseButton::Right {
-            // tray-icon 0.27 highlights on right mouse-down and never clears it.
-            clear_highlight(app);
-        }
-        panel::toggle(app);
-    }
-}
-
-/// FR-4. Runs inline when called on the main thread (`apply`, `create`).
-fn set_accessibility_label(tray: &TrayIcon, label: String) -> bool {
-    let result = tray.with_inner_tray_icon(move |inner| {
-        let mtm = MainThreadMarker::new()?;
-        let button = inner.ns_status_item()?.button(mtm)?;
-        button.setAccessibilityLabel(Some(&NSString::from_str(&label)));
-        Some(())
-    });
-    let ok = matches!(result, Ok(Some(())));
-    if !ok {
-        log::warn!("tray: could not set the accessibility label");
-    }
-    ok
-}
-
-fn clear_highlight(app: &AppHandle) {
-    if let Some(tray) = app.tray_by_id(TRAY_ID) {
-        let _ = tray.with_inner_tray_icon(|inner| {
-            let mtm = MainThreadMarker::new()?;
-            inner.ns_status_item()?.button(mtm)?.highlight(false);
-            Some(())
-        });
-    }
-}
-
-/// The status item's frame in AppKit global points, read from its button's
-/// window (no scale-factor maths). `None` when it cannot be read.
-pub fn icon_frame(app: &AppHandle) -> Option<Rect> {
-    let tray = app.tray_by_id(TRAY_ID)?;
-    tray.with_inner_tray_icon(|inner| {
-        let mtm = MainThreadMarker::new()?;
-        let frame = inner.ns_status_item()?.button(mtm)?.window()?.frame();
-        Some(Rect::new(
-            frame.origin.x,
-            frame.origin.y,
-            frame.size.width,
-            frame.size.height,
-        ))
-    })
-    .ok()
-    .flatten()
 }

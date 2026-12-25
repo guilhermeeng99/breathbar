@@ -7,6 +7,7 @@ use mach2::kern_return::KERN_SUCCESS;
 use mach2::mach_types::host_t;
 use mach2::vm_statistics::vm_statistics64;
 
+use super::maths::swapout_rate;
 use super::sysctl::{self, CollectError};
 use super::{MemorySample, PressureLevel};
 
@@ -78,23 +79,6 @@ pub fn breakdown(c: &VmCounts, page: u64, _total: u64) -> Breakdown {
         cached,
         used: app.saturating_add(wired).saturating_add(compressed),
     }
-}
-
-/// Swapped-out bytes per second between two `(time, cumulative bytes)` points.
-pub fn swapout_rate(prev: Option<(Instant, u64)>, now: (Instant, u64)) -> f64 {
-    let Some((t0, b0)) = prev else { return 0.0 };
-    let dt = now.0.saturating_duration_since(t0).as_secs_f64();
-    if dt <= 0.0 {
-        return 0.0;
-    }
-    if now.1 < b0 {
-        log::warn!(
-            "sampler: swap-out counter went backwards ({b0} → {})",
-            now.1
-        );
-        return 0.0;
-    }
-    (now.1 - b0) as f64 / dt
 }
 
 /// Builds a `MemorySample` from raw values. An unknown pressure value only
@@ -227,7 +211,6 @@ impl MemoryReader {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::time::Duration;
 
     #[test]
     fn pressure_levels() {
@@ -285,16 +268,6 @@ mod tests {
             ..VmCounts::default()
         };
         assert_eq!(breakdown(&c, 16384, 0).app, 0);
-    }
-
-    #[test]
-    fn swapout_rates() {
-        let t0 = Instant::now();
-        let t1 = t0 + Duration::from_secs(2);
-        assert_eq!(swapout_rate(None, (t1, 100)), 0.0);
-        assert_eq!(swapout_rate(Some((t0, 1000)), (t1, 5000)), 2000.0);
-        assert_eq!(swapout_rate(Some((t1, 1000)), (t1, 5000)), 0.0, "dt = 0");
-        assert_eq!(swapout_rate(Some((t0, 5000)), (t1, 1000)), 0.0, "backwards");
     }
 
     #[test]

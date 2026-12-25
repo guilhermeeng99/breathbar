@@ -4,7 +4,7 @@
 
 use std::path::PathBuf;
 
-use super::catalog::{self, Root, Unit};
+use super::catalog::{self, Unit};
 use super::node_modules;
 use super::tally::Sums;
 use super::walk::{Limits, RootOutcome, Stop, Walker};
@@ -27,7 +27,7 @@ pub struct ScanOutput {
     /// `classify_root_errno` said `DownloadsDenied`.
     pub downloads_denied: bool,
     pub mounts_skipped: u32,
-    /// Every path the walker passed to `stat_dir`/`read` (AC-4, AC-5).
+    /// Every path the walker passed to `root_dev`/`read` (AC-4, AC-5).
     #[cfg(test)]
     pub attempted: Vec<PathBuf>,
 }
@@ -116,7 +116,7 @@ pub fn scan(ctx: &AccessContext, opts: &ScanOptions) -> ScanOutput {
 }
 
 /// After the budget ran out: whether a category would not be absent (any root
-/// blocked by `gate` or an existing directory). Only `gate` + the no-follow `stat_dir`.
+/// blocked by `gate` or an existing directory). Only `gate` + the no-follow `root_dev`.
 fn present(w: &mut Walker, id: CategoryId) -> bool {
     if id == CategoryId::NodeModules {
         return true;
@@ -147,10 +147,7 @@ fn measure(
         let carve = catalog::carve_outs(unit, &home);
         let mut roots = Vec::new();
         for r in unit.roots {
-            match r {
-                Root::Fixed(rel) => roots.push(home.join(rel)),
-                Root::DeviceSupportGlob => roots.extend(w.device_support_roots()),
-            }
+            roots.extend(w.expand(r));
         }
         let part_before = sums.bytes;
         for root in roots {

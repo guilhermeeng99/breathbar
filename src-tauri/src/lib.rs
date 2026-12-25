@@ -15,6 +15,7 @@ mod panel;
 mod panel_dto;
 mod panel_feed;
 mod panel_geometry;
+mod panel_state;
 mod privacy;
 mod processes;
 mod quit;
@@ -245,13 +246,17 @@ pub fn run() {
     app.set_activation_policy(tauri::ActivationPolicy::Accessory);
     app.run(|handle, event| {
         if let tauri::RunEvent::Reopen { .. } = event {
-            // Finder, Spotlight or the Dock icon opened the app again (FR-66).
-            // With Settings open, that window comes forward (SPEC-0013 §3.7).
-            if !app_windows::focus_first_open(handle) {
-                panel::reopen(handle);
-            }
+            reopened(handle);
         }
     });
+}
+
+/// Finder, Spotlight or the Dock icon opened the app again (FR-66). With
+/// Settings open, that window comes forward (SPEC-0013 §3.7).
+fn reopened(app: &tauri::AppHandle) {
+    if !app_windows::focus_first_open(app) {
+        panel::reopen(app);
+    }
 }
 
 #[cfg(test)]

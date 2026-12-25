@@ -15,6 +15,9 @@ pub const PROBES: [&str; 4] = [
     "Library/Messages",
 ];
 
+/// The `open_dir` error that means the system refused the access.
+pub const DENIED: i32 = libc::EPERM;
+
 /// Opens and closes the directory `home/rel`; `Err(errno)` on failure.
 /// Injectable for tests.
 pub trait Opener {
