@@ -8,7 +8,7 @@ use tauri::utils::platform::bundle_type;
 use windows_registry::{CURRENT_USER, Key, Result as RegistryResult};
 
 use crate::login_item::service::LoginService;
-use crate::login_item::{RawError, packaged_exe, run_key};
+use crate::login_item::{RawError, package_line, packaged_exe, run_key};
 
 const RUN: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
 /// Where Task Manager and the Settings app keep what they turned off. We only read it.
@@ -98,9 +98,11 @@ impl LoginService for PlatformService {
 /// The service, and whether the switch is unavailable in this build. The path is
 /// read once, at the start.
 pub fn from_system() -> (Box<dyn LoginService>, bool) {
-    let exe = packaged_exe(bundle_type(), std::env::current_exe().ok(), None)
+    let kind = bundle_type();
+    let exe = packaged_exe(kind.clone(), std::env::current_exe().ok(), None)
         .and_then(|exe| exe.into_os_string().into_string().ok());
     let unavailable = exe.is_none();
+    log::info!("{}", package_line(kind.as_ref(), !unavailable));
     let service = PlatformService::new(exe.unwrap_or_default());
     (Box::new(service), unavailable)
 }

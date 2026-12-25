@@ -164,5 +164,19 @@ pub fn packaged_exe(
     }
 }
 
+/// The log line that names the package: scripts/preview waits for it, because only a
+/// packaged build can show that the bundler wrote its kind into the program.
+#[cfg(any(test, not(target_os = "macos")))]
+#[cfg_attr(target_os = "macos", allow(dead_code))]
+fn package_line(kind: Option<&BundleType>, available: bool) -> String {
+    let kind = kind.map_or("none".to_owned(), |kind| format!("{kind:?}"));
+    let switch = if available {
+        "available"
+    } else {
+        "unavailable"
+    };
+    format!("login item: package {kind}, {switch}")
+}
+
 #[cfg(test)]
 mod tests;

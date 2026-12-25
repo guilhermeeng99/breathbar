@@ -359,6 +359,21 @@ fn packaged_exe_cases() {
     assert_eq!(packaged_exe(Some(BundleType::Deb), None, image()), None);
 }
 
+/// The checks of the packages wait for these words.
+#[test]
+fn the_log_names_the_package() {
+    let line = |kind: BundleType| package_line(Some(&kind), true);
+    let windows = include_str!("../../../scripts/preview/smoke-windows.ps1");
+    assert!(windows.contains(&line(BundleType::Nsis)));
+    let linux = include_str!("../../../scripts/preview/smoke-linux.sh");
+    for (kind, name) in [(BundleType::Deb, "Deb"), (BundleType::AppImage, "AppImage")] {
+        assert_eq!(line(kind), format!("login item: package {name}, available"));
+    }
+    assert!(linux.contains("login item: package $kind, available"));
+    let none = package_line(None, false);
+    assert_eq!(none, "login item: package none, unavailable");
+}
+
 /// SPEC-0035 §3.2: the uninstaller deletes the `Run` value named like the
 /// product, and the autostart file carries the identifier.
 #[test]

@@ -9,7 +9,7 @@ use tauri::utils::platform::bundle_type;
 
 use crate::atomic_file::write_atomic;
 use crate::login_item::service::LoginService;
-use crate::login_item::{RawError, autostart, packaged_exe};
+use crate::login_item::{RawError, autostart, package_line, packaged_exe};
 
 /// Ours is below 1 KB; one that a desktop edited is not much larger.
 const MAX_BYTES: u64 = 64 * 1024;
@@ -77,10 +77,12 @@ impl LoginService for PlatformService {
 pub fn from_system() -> (Box<dyn LoginService>, bool) {
     let var = std::env::var_os;
     let appimage = var("APPIMAGE").map(PathBuf::from);
-    let exe = packaged_exe(bundle_type(), std::env::current_exe().ok(), appimage)
+    let kind = bundle_type();
+    let exe = packaged_exe(kind.clone(), std::env::current_exe().ok(), appimage)
         .and_then(|exe| exe.into_os_string().into_string().ok());
     let file = autostart::path(var("XDG_CONFIG_HOME"), var("HOME"));
     let unavailable = exe.is_none() || file.is_none();
+    log::info!("{}", package_line(kind.as_ref(), !unavailable));
     let service = PlatformService {
         exe: exe.unwrap_or_default(),
         file: file.unwrap_or_default(),
