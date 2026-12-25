@@ -254,6 +254,18 @@ pub mod tests {
             assert!(is_system(&process(name)), "{name}");
         }
         assert!(is_session(&process("gnome-session-b")));
+        // Without a desktop around them: the session is these programs.
+        for name in [
+            "fluxbox",
+            "icewm-session",
+            "xmonad-x86_64-linux",
+            "enlightenment_start",
+            "deepin-kwin_x11",
+            "ukui-kwin_x11",
+            "weston",
+        ] {
+            assert!(is_session(&file(name)), "{name}");
+        }
         assert!(!is_session(&file("plasmashell")));
     }
 

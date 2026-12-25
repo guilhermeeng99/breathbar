@@ -42,7 +42,6 @@ pub fn init() {
 
 /// The windows of every program, for the process list. Empty when the X server
 /// does not tell.
-#[allow(dead_code)] // the sampler of SPEC-0032 §3.2 calls it
 pub fn list() -> Vec<X11Window> {
     lock()
         .as_ref()

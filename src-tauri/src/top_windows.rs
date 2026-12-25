@@ -21,7 +21,6 @@ pub struct TopWindow {
 
 /// The windows of every program, for the process list. Empty when Windows does
 /// not tell.
-#[allow(dead_code)] // the sampler of SPEC-0032 §3.2 calls it
 pub fn list() -> Vec<TopWindow> {
     try_list().unwrap_or_default()
 }
