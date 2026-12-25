@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Status | Approved (autonomous mode, 2026-12-25) |
+| Status | In progress: steps 1 to 3 of §3.8 built |
 | Milestone | M7 |
 | Requirements | FR-67, FR-68, NFR-7, NFR-8, NFR-12 |
 | Related ADRs | ADR-0012, ADR-0008, ADR-0005, ADR-0011 |
@@ -253,20 +253,20 @@ FR-42. 8: the guides, FR-60, FR-65. A changed requirement gets one sentence that
 
 - [ ] AC-1: On macOS, each port pull request passes §3.2 (a) to (i); its text says so with
       the numbers of tests before and after.
-- [ ] AC-2: `cargo clippy --all-targets --locked -- -D warnings` and `cargo test --locked`
+- [x] AC-2: `cargo clippy --all-targets --locked -- -D warnings` and `cargo test --locked`
       pass on Windows and on Linux in CI.
-- [ ] AC-3: A debug build of the app succeeds on Windows and on Linux in CI.
-- [ ] AC-4: On macOS every key of both locales resolves to its base text; `Sample.front_known`
+- [x] AC-3: A debug build of the app succeeds on Windows and on Linux in CI.
+- [x] AC-4: On macOS every key of both locales resolves to its base text; `Sample.front_known`
       is always true; no new `CauseId` can be produced; `quitNote` never appears in the JSON;
       and the comparison of §3.2 (e) is empty.
-- [ ] AC-5: Overrides follow the rules of §3.5.
-- [ ] AC-6: The repeated `app.windows` entries differ from the base file only in the listed
+- [x] AC-5: Overrides follow the rules of §3.5.
+- [x] AC-6: The repeated `app.windows` entries differ from the base file only in the listed
       fields.
-- [ ] AC-7: The required checks in `.github/rulesets/main.json` and the release workflow have
+- [x] AC-7: The required checks in `.github/rulesets/main.json` and the release workflow have
       no diff.
-- [ ] AC-8: `scripts/check-other-systems.sh` fails when a Windows or Linux file has a type
+- [x] AC-8: `scripts/check-other-systems.sh` fails when a Windows or Linux file has a type
       error, and passes on a clean tree.
-- [ ] AC-9: `pt_BR.UTF-8`, `pt_BR@euro` and `LANGUAGE=pt_BR:en` give Portuguese; `C`,
+- [x] AC-9: `pt_BR.UTF-8`, `pt_BR@euro` and `LANGUAGE=pt_BR:en` give Portuguese; `C`,
       `C.UTF-8`, `POSIX`, nothing and `en_US.UTF-8` give English. On the Windows runner the
       real call gives a list that is not empty.
 
@@ -295,6 +295,18 @@ FR-42. 8: the guides, FR-60, FR-65. A changed requirement gets one sentence that
 
 ## 7. Verification
 
+After step 3 (2026-12-25). Windows and Linux are the CI computers, not desktops of people.
+
+| AC | Result |
+| --- | --- |
+| AC-1 | Steps 2 and 3 pass (a) to (f) and (h); the numbers are in their pull requests. Open for (g): nobody compared the panel by eye; the built CSS is identical. Ticked after step 8 |
+| AC-2 | Windows 477 tests, Linux 476, clippy clean on both |
+| AC-3 | Both builds pass, and the app was still running after 20 s. On Linux the picture shows the panel |
+| AC-4, AC-5, AC-6 | `i18n`, `config_tests`, `locales.test.ts`; `front_known` and `quitNote` are set in one place each |
+| AC-7 | No diff |
+| AC-8 | A type error put into a file of each system made the script fail; it passes on the clean tree |
+| AC-9 | `languages_linux::tests`, `languages_windows::tests`; the Windows computer answered `en-US` |
+
 ## 8. Implementation log
 
 ### Step 1 (2026-12-25)
@@ -315,6 +327,15 @@ What moved, so that a test or a search finds it again. No function changed what 
 | `processes/group.rs` `RawProc` and the sums | `processes/aggregate.rs` |
 | `panel.rs` `PanelState`, tests `panel::tests` | `panel_state.rs`, `panel_state::tests` |
 | tray's `set_accessibility_label` | `tray::native::set_label` |
+
+### Step 3, the foundation (2026-12-25)
+
+Every place that SPEC-0031 to 0035 fill exists as a stub that answers "unknown", "not
+supported" or an empty list. The app starts on both systems and says "Reading your computer's
+data…". An independent review found no difference on macOS and five gaps, all closed: the
+live checks of §3.2 (f) and (h) had not been run; CI never started the app; a scan could have
+started on Windows without the rule for cloud files; one Windows feature was missing in
+`Cargo.toml`; a comment about the tray was wrong.
 
 ## 9. Changes to this spec
 
