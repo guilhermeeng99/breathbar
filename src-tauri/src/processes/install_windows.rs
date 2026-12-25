@@ -32,6 +32,8 @@ impl Folders {
                 r"\appdata\local\programs",
                 r"\appdata\local\temp",
                 r"\appdata\local\microsoft\windowsapps",
+                r"\.cargo\bin",
+                r"\scoop\shims",
             ] {
                 shared.push(format!("{home}{below}"));
             }
@@ -77,6 +79,8 @@ impl Folders {
                 | r"\program files (x86)\common files"
                 | r"\program files\windowsapps"
                 | r"\programdata"
+                | r"\programdata\chocolatey"
+                | r"\programdata\chocolatey\bin"
         );
         common
             || folder == self.windows
@@ -181,6 +185,15 @@ mod tests {
                 None,
             ),
             (r"d:\onedrive\desktop\x.exe", None),
+            // One small starter for each installed program.
+            (r"c:\users\ana\scoop\shims\node.exe", None),
+            (r"c:\users\ana\.cargo\bin\rg.exe", None),
+            (r"c:\programdata\chocolatey\bin\rg.exe", None),
+            (r"c:\programdata\chocolatey\choco.exe", None),
+            (
+                r"c:\users\ana\scoop\apps\redis\current\redis-server.exe",
+                Some(r"c:\users\ana\scoop\apps\redis\current"),
+            ),
             (r"\\nas\tools\x.exe", None),
             ("x.exe", None),
         ] {

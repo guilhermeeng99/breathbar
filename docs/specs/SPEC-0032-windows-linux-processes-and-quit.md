@@ -151,7 +151,7 @@ list; one row for two apps closes the wrong one. When in doubt, split.
 
 | Term | Meaning |
 | --- | --- |
-| Install folder | The program's folder, without a last `bin`. Shared folders do not count. Windows: drive root, `%systemroot%` and all below it, `Program Files` (both, and `Common Files`), `ProgramData`, the user's folder, Desktop, Documents, Downloads, `AppData` and its `Local`, `Roaming`, `Programs`, `Temp`, `Microsoft\WindowsApps`. Linux: `/`, `/opt`, `/tmp`, home, `~/.cargo/bin`, and every `bin`, `sbin`, `lib`, `lib64`, `libexec`, `games`, `share` and library folder of the system or of `~/.local` |
+| Install folder | The program's folder, without a last `bin`. Shared folders do not count. Windows: drive root, `%systemroot%` and all below it, `Program Files` (both, and `Common Files`), `ProgramData`, the user's folder, Desktop, Documents, Downloads, `AppData` and its `Local`, `Roaming`, `Programs`, `Temp`, `Microsoft\WindowsApps`, `~\.cargo\bin`, `~\scoop\shims`, `ProgramData\chocolatey` and its `bin`. Linux: `/`, `/opt`, `/tmp`, home, `~/.cargo/bin`, and every `bin`, `sbin`, `lib`, `lib64`, `libexec`, `games`, `share` and library folder of the system or of `~/.local` |
 | Steam game | A program below `steamapps/common/<game>/`: rules 5, 7 and 8 never join it to a row outside that folder |
 | Rule 7 in the unit of a terminal or editor | The process is the host itself if its parent is outside the unit, or its program is below `/app/` (Flatpak) or the host's `/snap/` folder. Others, and all in a `vte-spawn-*.scope`, get an own row; with a window, rule 9 |
 | `<path>` in Windows keys | Lower case; the Windows folder as `%systemroot%`; no version folders (`app-1.0.9012`, `131.0.2903.86`: optional `app-` or `v`, then digits with at least one dot); package folders as `<name>_<publisher>`. So a muted app stays muted after an update |
@@ -549,6 +549,7 @@ Problems found while building:
 | 2026-12-25 | §3.5, names: Linux also follows `LANGUAGE`, as the rest of Breathbar. For a person who reads English the plain `Name` comes before a later language | `Name` is the English one by custom, and few files have `Name[en]` |
 | 2026-12-25 | §3.4: a process that is gone, or whose `stat` cannot be read, is left out instead of `Footprint::Gone`. A `cgroup` that cannot be read only means no unit | It counts in no total either way |
 | 2026-12-25 | §5: the live tests are `processes::live_ci`, one file per system | SPEC-0030 runs all of them by that name |
+| 2026-12-25 | §3.5, install folder (Windows): `~\.cargo\bin`, `~\scoop\shims`, `ProgramData\chocolatey` and its `bin` are shared | They hold a small starter for each program |
 | 2026-12-25 | §3.9: a window list that cannot be read gives `Failed`, and nothing is touched | It is not the same as no window. Going on would end a program that could have asked about unsaved work |
 | 2026-12-25 | §3.9: a known `seq` whose snapshot has no such row gives `Failed`, not `NoApp` | The contract of SPEC-0014 §3.5 for a row that left the panel |
 | 2026-12-25 | §3.9, Windows: the pid of the opened handle is compared too | `OpenProcess` ignores the two lowest bits of a pid |
