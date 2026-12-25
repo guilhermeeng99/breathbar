@@ -16,6 +16,8 @@ pub mod hooks;
 #[cfg_attr(target_os = "windows", path = "privacy/nofollow_windows.rs")]
 #[cfg_attr(target_os = "linux", path = "privacy/nofollow_linux.rs")]
 pub mod nofollow;
+#[cfg(any(test, not(target_os = "macos")))]
+pub mod resolve;
 
 #[cfg(all(test, target_os = "macos"))]
 mod hooks_fakes;

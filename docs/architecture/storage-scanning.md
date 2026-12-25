@@ -89,8 +89,9 @@ Rules:
   places. A new place outside the home goes into the catalog **and** into that list; a test
   compares the two.
 - **Where the folders are** comes from the system once per run (`privacy/bases.rs`), because
-  they can be moved or have translated names. A path to another computer is never touched,
-  not even to resolve it.
+  they can be moved or have translated names. Their links are followed by hand, by their text
+  (`privacy/resolve.rs`): a path to another computer, another mount or a cloud folder is never
+  touched, not even to resolve it. Do not use `canonicalize` there.
 - **A fixture home has no system places**, so a test never reads the computer's own.
 - **No file is ever opened**, only folders. On Windows the listing does not say which files
   are hard links; only in `node_modules`, `pnpm` and `.bun` are doubles removed.

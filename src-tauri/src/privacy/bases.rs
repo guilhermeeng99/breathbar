@@ -33,7 +33,7 @@ impl Style {
 
     /// The parts between separators. ASCII bytes mean the same in every
     /// encoding that `as_encoded_bytes` may give.
-    fn parts(self, path: &Path) -> impl Iterator<Item = &[u8]> {
+    pub fn parts(self, path: &Path) -> impl Iterator<Item = &[u8]> {
         path.as_os_str()
             .as_encoded_bytes()
             .split(move |b| self.is_separator(*b))

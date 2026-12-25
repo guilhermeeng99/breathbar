@@ -67,7 +67,7 @@ pub fn category(out: &ScanOutput, id: CategoryId) -> Option<&CategoryResult> {
 }
 
 /// A link to a folder: a junction on Windows, which needs no rights.
-fn link(target: &Path, at: &Path) {
+pub fn link(target: &Path, at: &Path) {
     fs::create_dir_all(at.parent().unwrap()).unwrap();
     #[cfg(target_os = "linux")]
     std::os::unix::fs::symlink(target, at).unwrap();
@@ -218,9 +218,16 @@ fn links_are_never_entered() {
         let path = home.at(path);
         assert!(path.is_dir(), "{path:?} leads somewhere");
         assert!(io.root_dev(&path).is_err(), "{path:?}");
+        // Not like a place that is not there, also when the link is the last name.
         assert!(io.take_refused().is_some(), "{path:?}");
-        assert!(matches!(list(&mut io, &path), Err(DirError::Open(_))));
+        let refused = list(&mut io, &path).unwrap_err();
+        #[cfg(target_os = "linux")]
+        assert!(matches!(refused, DirError::Open(libc::ELOOP)), "{path:?}");
+        #[cfg(target_os = "windows")]
+        assert!(matches!(refused, DirError::Open(_)), "{path:?}");
     }
+    assert!(io.root_dev(&home.at("missing")).is_err());
+    assert_eq!(io.take_refused(), None);
     let inside = list(&mut io, &home.at(".gradle/caches")).unwrap();
     let want = [
         ("link".to_owned(), Kind::Symlink, 0),

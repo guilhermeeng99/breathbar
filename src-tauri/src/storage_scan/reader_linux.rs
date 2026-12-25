@@ -71,14 +71,24 @@ impl DirReader {
         }
     }
 
+    /// The base that `dir` is below, and its path.
+    fn base(&self, dir: &Path) -> Result<(&OwnedFd, &Path), i32> {
+        let mut bases = self.bases.iter();
+        let base = bases.find(|b| dir.starts_with(&b.path));
+        let base = base.ok_or(libc::EXDEV)?;
+        Ok((base.fd.as_ref().map_err(|e| *e)?, &base.path))
+    }
+
     fn open(&self, dir: &Path) -> Result<OwnedFd, i32> {
-        let base = self
-            .bases
-            .iter()
-            .find(|b| dir.starts_with(&b.path))
-            .ok_or(libc::EXDEV)?;
-        let fd = base.fd.as_ref().map_err(|e| *e)?;
-        nofollow::open_dir_below(fd, &base.path, dir)
+        let (fd, base) = self.base(dir)?;
+        nofollow::open_dir_below(fd, base, dir)
+    }
+
+    /// The same for a place that no listing has shown yet.
+    fn open_root(&self, dir: &Path) -> Result<OwnedFd, i32> {
+        let (fd, base) = self.base(dir)?;
+        nofollow::check_names(fd, base, dir)?;
+        nofollow::open_dir_below(fd, base, dir)
     }
 
     fn record(&mut self, _path: &Path) {
@@ -89,12 +99,13 @@ impl DirReader {
     /// The device of the root `path`; an error when it is not a directory.
     pub fn root_dev(&mut self, path: &Path) -> Result<u32, i32> {
         self.record(path);
-        let dev = self.open(path).and_then(|fd| {
+        let dev = self.open_root(path).and_then(|fd| {
             statx(&fd, "", LOOK | AtFlags::EMPTY_PATH, WANTED)
                 .map(|st| device(&st))
                 .map_err(|e| e.raw_os_error())
         });
         if let Err(code) = dev {
+            // A link is there: it answers `ELOOP`. `ENOTDIR` is a file.
             let is_missing = matches!(code, libc::ENOENT | libc::ENOTDIR);
             // The other roots are shown in the list of places without access.
             let no_row = privacy::root_is_absent(code, path);
