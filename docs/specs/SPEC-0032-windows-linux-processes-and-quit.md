@@ -586,8 +586,8 @@ Tests on macOS: Rust 609 before, 636 after, 16 ignored both times; Frontend 1,00
 quit tests gained one field and two functions.
 
 After the two reviews of the same day (§9: whole row, one list of names) the Rust tests are
-755 and the Frontend tests 1,042. The rules of the whole row were taken out one at a time, 16
-changes in the end, and each made a test fail.
+755 and the Frontend tests 1,042. In both reviews the rules of the whole row were taken out one
+at a time, 14 and 15 changes. Each made a test fail, two of them only after a test was added.
 
 **Not proven:** that apps react to the request as they do to their X button; the shell's
 form of alpha; the error handler beside GTK's in the real app; every name of §3.10.
