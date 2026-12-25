@@ -33,3 +33,6 @@ coverage/
 
 # Local agent worktrees and settings
 .claude/
+
+# Written by scripts/preview/version.sh (SPEC-0035)
+preview.conf.json
