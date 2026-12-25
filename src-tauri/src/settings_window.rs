@@ -42,7 +42,13 @@ pub fn height_for(size: TextSize) -> f64 {
 }
 
 /// The title bar's height in pt (macOS 26 standard window).
+#[cfg(target_os = "macos")]
 const TITLEBAR: f64 = 28.0;
+/// High estimates, not measured (SPEC-0033 §3.8): only a short screen uses them.
+#[cfg(target_os = "windows")]
+const TITLEBAR: f64 = 40.0;
+#[cfg(target_os = "linux")]
+const TITLEBAR: f64 = 48.0;
 /// The content never shrinks below this, even on a tiny work area.
 const MIN_HEIGHT: f64 = 360.0;
 
@@ -155,7 +161,14 @@ fn build(app: &AppHandle, locale: Locale, text_size: TextSize) -> tauri::Result<
     }
     // `center()` places the window on the main screen.
     let work_area = work_area_height(app.primary_monitor().ok().flatten());
-    WebviewWindowBuilder::new(app, LABEL, WebviewUrl::App("index.html".into()))
+    let builder = WebviewWindowBuilder::new(app, LABEL, WebviewUrl::App("index.html".into()));
+    // SPEC-0033 §3.8: the panel has both too, and web views that share a data
+    // folder need the same scroll bars.
+    #[cfg(target_os = "windows")]
+    let builder = builder
+        .scroll_bar_style(tauri::webview::ScrollBarStyle::FluentOverlay)
+        .browser_accelerator_keys(false);
+    builder
         .title(title(locale))
         .inner_size(width_for(text_size), fitted_height(text_size, work_area))
         .resizable(false)
@@ -268,8 +281,18 @@ mod tests {
 
     #[test]
     fn a_short_screen_clamps_the_height() {
-        assert_eq!(fitted_height(TextSize::Xlarge, Some(600.0)), 572.0);
+        assert_eq!(
+            fitted_height(TextSize::Xlarge, Some(600.0)),
+            600.0 - TITLEBAR
+        );
         assert_eq!(fitted_height(TextSize::Normal, Some(600.0)), 520.0);
+    }
+
+    /// SPEC-0033 §3.8: other systems changed nothing here.
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn the_title_bar_of_macos_stays() {
+        assert_eq!(TITLEBAR, 28.0);
     }
 
     #[test]

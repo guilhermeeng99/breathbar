@@ -323,6 +323,21 @@ pub fn run() {
 /// The last step of the start off macOS (SPEC-0033 §3.7).
 #[cfg(not(target_os = "macos"))]
 fn open_at_start(app: &tauri::AppHandle) {
+    #[cfg(target_os = "linux")]
+    let bus = tray::host_linux::session_bus();
+    #[cfg(target_os = "windows")]
+    let bus = false;
+    let var = |name: &str| std::env::var(name).ok();
+    let (session, backend) = (var("XDG_SESSION_TYPE"), var("GDK_BACKEND"));
+    log::info!(
+        "{}",
+        start::start_line(session.as_deref(), backend.as_deref(), bus, tray::present())
+    );
+    match start::forced_open() {
+        Some(start::Open::Panel) => return panel::show(app),
+        Some(start::Open::Settings) => return settings_window::open(app),
+        None => {}
+    }
     let args = std::env::args_os().map(|arg| arg.to_string_lossy().into_owned());
     let login = start::is_login_start(args);
     // A login start does not use up the first run.

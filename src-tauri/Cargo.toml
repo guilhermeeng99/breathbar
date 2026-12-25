@@ -142,6 +142,8 @@ windows = { version = "0.62", features = [
   "Win32_System_Time",
   # Time without sleep (SPEC-0030 §3.8).
   "Win32_System_WindowsProgramming",
+  # The "text size" of the accessibility settings (SPEC-0033 §3.5).
+  "UI_ViewManagement",
   # Is a window enabled (SPEC-0032 §3.6).
   "Win32_UI_Input_KeyboardAndMouse",
   "Win32_UI_Shell",

@@ -312,7 +312,7 @@ fn a_metric_patch_keeps_the_mode() {
     assert_eq!(
         view.settings.tray_display(),
         crate::tray::TrayDisplay {
-            mode: DisplayMode::C,
+            mode: shown_mode(DisplayMode::C, cfg!(target_os = "macos")),
             metric: TrayMetric::Disk
         }
     );
@@ -321,6 +321,27 @@ fn a_metric_patch_keeps_the_mode() {
     let c = patch(r#"{"displayMode":"c"}"#).unwrap();
     assert!(state.update(a).is_ok() && state.update(c).is_ok());
     assert_eq!(state.view().settings.tray_metric, TrayMetric::Disk);
+}
+
+// --- SPEC-0033 AC-6 ---
+
+#[test]
+fn the_mode_is_a_where_no_text_is_possible() {
+    use DisplayMode::{A, B, C, D};
+    for stored in [A, B, C, D] {
+        assert_eq!(shown_mode(stored, true), stored);
+        assert_eq!(shown_mode(stored, false), A);
+        // The file and the pages keep what was chosen.
+        let settings = Settings {
+            display_mode: stored,
+            ..Settings::default()
+        };
+        let shown = settings.tray_display().mode;
+        assert_eq!(shown, shown_mode(stored, cfg!(target_os = "macos")));
+        assert_eq!(settings.display_mode, stored);
+        let json = serde_json::to_value(&settings).unwrap();
+        assert_eq!(json["displayMode"], serde_json::to_value(stored).unwrap());
+    }
 }
 
 // --- SPEC-0019 AC-9 ---
