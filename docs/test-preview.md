@@ -1,10 +1,49 @@
 # Testing a preview on Windows or Linux
 
 Breathbar for Windows and Linux is not released yet. Nobody on the project has a
-Windows or Linux computer, so everything on this page is still unproven. There is
-nothing to install today; the first preview comes with
-[SPEC-0035](specs/SPEC-0035-windows-linux-packages.md), which also writes the short list
-for any friend (its §3.8).
+Windows or Linux computer, so everything on this page is still unproven: thank you for
+trying it. A preview, when there is one, is a **pre-release** on
+[GitHub Releases](https://github.com/guilhermeeng99/breathbar/releases). You need no
+knowledge of the project.
+
+- [Installing on Windows](install-windows.md)
+- [Installing on Linux](install-linux.md)
+
+## For any friend
+
+About 20 minutes, then a few days of normal use. Write down what you see, also when it is
+fine. A step that does not work is a good result: note it and go on.
+
+- [ ] **1. Your computer.** Note the system and its version, the preview number and, on
+      Linux, the desktop (GNOME, KDE, …) and whether the session is X11 or Wayland.
+- [ ] **2. Install.** Check the file and install it with the guide alone, without asking
+      us. Copy each warning word for word, and note where the guide was not clear.
+- [ ] **3. The icon.** Find it near the clock (on Windows, perhaps behind the arrow). Point
+      at it, then click it: the panel opens next to it.
+- [ ] **4. The numbers.** Compare the memory with Task Manager or the system monitor, and
+      the free disk space with File Explorer or Files. Note both numbers of each pair.
+      Windows counts 1 GB as 1,024 MB and Breathbar as 1,000 MB, so 100 GB here is 93 GB
+      there. That is expected.
+- [ ] **5. Quit and scan.** Quit a program that has nothing unsaved. Then scan the storage
+      and open one of the folders it shows.
+- [ ] **6. Settings.** Change the language and the text size. Note odd words, and names of
+      pages of Windows that are not the names you see there.
+- [ ] **7. Start with the computer.** Turn on "Start with Windows" or "Open at login", sign
+      out and in: the icon is there and no window opened.
+- [ ] **8. Windows only.** Turn Breathbar off in Task Manager › Startup apps. The Settings of
+      Breathbar now show a note and a button, and the button opens the right page.
+- [ ] **9. Notifications.** In the next days, did one appear? With sound? Did a click on it
+      open the panel?
+- [ ] **10. Sleep.** Let the computer sleep for 10 minutes. No notification arrives at once
+      after it wakes.
+- [ ] **11. Its own weight.** After an hour with the panel closed, note the memory and the CPU
+      of Breathbar in Task Manager or the system monitor.
+- [ ] **12. Remove it** with the guide. Breathbar is gone from the list of programs that start
+      with the computer.
+
+Then send your notes and the log with the
+[bug form](https://github.com/guilhermeeng99/breathbar/issues/new?template=bug_report.yml),
+also if nothing went wrong. **Read the log before you send it.**
 
 ## For a careful tester
 
@@ -115,6 +154,17 @@ others, or give it something large to open.
       in the cloud. Turn on `node_modules` in Breathbar's settings and check again. After the
       scan every file and folder still has the cloud symbol, and OneDrive shows no new
       download. (0034 AC-15)
+- [ ] Do steps 2, 7, 8, 9, 10 and 12 above on Windows 11. In step 7 the value `Breathbar`
+      in `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` is the installed program,
+      in quotes, with `--login`; in step 9 the sender is "Breathbar" with its icon and there
+      is no sound; after step 12 the value is gone. (SPEC-0035 AC-13)
+- [ ] Install a second preview over the first, with "Do not uninstall": "Start with Windows"
+      is still on, and Breathbar shows the new version. (SPEC-0035 AC-13)
+- [ ] With Windows in Portuguese, compare "Configurações › Aplicativos › Inicialização" and
+      "Configurações › Sistema › Notificações" with the names on the screen. They should be
+      the same. (SPEC-0035 AC-13)
+- [ ] Give the link of a preview to somebody new to the project and say nothing else. They
+      install it with the guide alone. (SPEC-0035 AC-15)
 
 ### Linux, GNOME
 
@@ -200,6 +250,14 @@ others, or give it something large to open.
       quit Breathbar while they are open: they go on working. (0034 AC-13)
 - [ ] **A quiet scan.** Copy the line of the log `scan: … done in … ms, cpu … ms` of the first
       scan. Meanwhile the computer stays as fast as before. (0034 AC-14)
+- [ ] Do steps 2, 7, 9 and 12 above with the `.deb`, then again with the AppImage. After
+      step 7 `~/.config/autostart/io.github.guilhermeeng99.breathbar.desktop` names the
+      program you installed; after step 12 the file is gone. In step 9 note the icon and
+      whether there was a sound. (SPEC-0035 AC-14)
+- [ ] With the AppImage and "Open at login" on, delete the AppImage without turning the switch
+      off, then sign out and in: no message appears. (SPEC-0035 AC-14)
+- [ ] Give the link of a preview to somebody new to the project and say nothing else. They
+      install it with the guide alone. (SPEC-0035 AC-15)
 
 ### Linux, KDE
 
@@ -235,3 +293,8 @@ others, or give it something large to open.
       Filelight and Dolphin. (0034 AC-13, AC-14)
 - [ ] **The two buttons below.** Plasma's System Monitor and Filelight open, also when the tools
       of GNOME are installed too. (0034 AC-13)
+- [ ] Do steps 2, 7, 9 and 12 above with the `.deb` or the AppImage, then again with the other
+      one where the system takes both. In step 9 note the icon and whether there was a sound.
+      (SPEC-0035 AC-14)
+- [ ] Turn Breathbar off in System Settings › Autostart. The switch "Open at login" in
+      Breathbar shows off; turn it on again and it starts at the next login. (SPEC-0035 AC-14)

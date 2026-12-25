@@ -19,7 +19,11 @@ You will get an acknowledgement within 7 days.
   with SHA-256 checksums. They are **not notarized** by Apple
   ([ADR-0011](docs/architecture/decisions/0011-free-distribution-self-signed.md)).
   Updates are verified with the updater's minisign key.
+- Previews for Windows and Linux are **not signed** and do not update themselves. They
+  come only from the pre-releases of this repository. Check the SHA-256 of the file before
+  you open it ([Windows](docs/install-windows.md), [Linux](docs/install-linux.md)); we never
+  ask you to turn off a protection of your system.
 
 ## Supported versions
 
-Only the latest release receives fixes.
+Only the latest release receives fixes. A preview is fixed by the next preview.

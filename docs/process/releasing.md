@@ -223,3 +223,38 @@ first-release sequence (O-1 … O-9) is in the
       `scripts/render-cask.sh X.Y.Z <download folder>/SHA256SUMS.txt >
       <tap clone>/Casks/breathbar.rb`; in the tap, `brew audit --cask --online
       breathbar`, then commit and push.
+
+## 9. Previews for Windows and Linux (owner)
+
+Steps from [SPEC-0035](../specs/SPEC-0035-windows-linux-packages.md) §3.7. A preview is a
+**pre-release** with the tag `preview-<N>` and five files; it has nothing to do with the
+`v*` releases above. Only the owner publishes one, when the owner decides, in a terminal.
+Agents may start the workflow, and never run `prerelease.sh`.
+
+```bash
+gh auth switch                                     # the admin account
+gh workflow run preview.yml --ref main
+gh run list --workflow preview.yml --limit 1       # wait for green; note the run id
+scripts/preview/prerelease.sh draft <run-id>       # prints the tag, e.g. preview-7
+# open the draft on GitHub and read it
+scripts/preview/prerelease.sh publish preview-7    # asks you to type the tag
+gh auth switch                                     # back
+```
+
+Then send friends the link of the pre-release. It leads to the guides
+([Windows](../install-windows.md), [Linux](../install-linux.md)) and to the
+[list for testers](../test-preview.md).
+
+- **Not with GitHub's web form.** Macs find updates at `releases/latest`. One box left
+  unticked there makes a preview "the latest release", and then Macs say "Couldn't check
+  right now" and get no update. The script cannot make that mistake.
+- **Is it still right?** `scripts/preview/prerelease.sh check` reads what a Mac reads, at any
+  time and without an account. After a publish, also click "Check now" on a Mac: it says
+  "You're on the latest version."
+- **If `check` fails and names a preview**, run the command it prints: it hides that preview.
+  In every other case it prints no command, because a `v*` release is never edited or
+  hidden: see section 5.
+- **A preview is never edited.** Publish a new one, and remove the old one with
+  `scripts/preview/prerelease.sh delete preview-6`.
+- The files of a run stay on GitHub for 30 days. After that, start a new run.
+- The digest of the Ubuntu image in `preview.yml` is renewed by hand, in both jobs.
