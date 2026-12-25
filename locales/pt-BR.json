@@ -84,6 +84,7 @@
       "gone": "{app} já fechou.",
       "denied": "O Breathbar não fecha este app.",
       "notOwned": "Este app é de outro usuário do Mac.",
+      "noApp": "{app} não tem um app aberto para responder. Use Sair de novo para ver os processos que vão encerrar.",
       "failed": "Não consegui pedir para {app} sair."
     },
     "processLine": "{name} (processo {pid})"

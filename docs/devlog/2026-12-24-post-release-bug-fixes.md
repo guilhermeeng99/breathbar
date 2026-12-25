@@ -28,7 +28,8 @@ fails on the old code or, for the dark wake and the app-row DTO, tests of the ne
 - Quit still fails for command-line programs that live inside an app bundle, such as
   Homebrew's Python run from a terminal: their executable is in `Contents/MacOS`, so
   the app text is shown, but macOS has no app to ask. Force quit is not offered
-  either (SPEC-0014 §6).
+  either (SPEC-0014 §6). Fixed on
+  [2026-12-25](2026-12-25-quit-rows-with-no-app.md).
 - A load right at the runaway threshold, with dips less than 60 s apart, can still
   start and stop the warning every few minutes (SPEC-0007 §3.6, "Limit").
 - The memory level turns Critical on short bursts of swap-outs while macOS reports

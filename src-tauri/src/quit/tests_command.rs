@@ -102,6 +102,7 @@ fn denied_and_unknown_make_no_os_call() {
     assert_eq!(json(&QuitError::UnknownApp), "\"unknownApp\"");
     assert_eq!(json(&QuitError::NotOwned), "\"notOwned\"");
     assert_eq!(json(&QuitError::TooEarly), "\"tooEarly\"");
+    assert_eq!(json(&QuitError::NoApp), "\"noApp\"");
     assert_eq!(json(&QuitError::Failed), "\"failed\"");
     assert_eq!(json(&QuitOutcome::Sent), "\"sent\"");
     assert_eq!(json(&QuitOutcome::Gone), "\"gone\"");
@@ -294,7 +295,7 @@ fn predicted_gui_missing_signals_only_shown() {
     let tr = QuitTracker::default();
     let row = app_row("com.example.x", &targets, &[]);
     let r = execute(&os, &tr, Some(row.clone()), &ctx(), false, now);
-    assert_eq!(r.unwrap_err(), QuitError::Failed);
+    assert_eq!(r.unwrap_err(), QuitError::NoApp);
     assert!(os.kills.borrow().is_empty());
     assert_eq!(phase_of(&tr, &os, &row.key, now), None);
 }

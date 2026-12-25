@@ -19,6 +19,10 @@ All notable user-facing changes. Format based on
 - Quitting an app of which only tools are running (for example Xcode's `git`,
   started from a terminal while Xcode is closed) now lists the processes that will
   end, instead of saying that the app will ask about unsaved work.
+- Command-line programs that live inside an app bundle, such as Homebrew's Python
+  run from a terminal, can now be quit. The first try says that there is no app to
+  answer; quitting again lists the processes that will end, and force quit is
+  offered if they keep running.
 - An app you are using is no longer reported as busy "in the background" when it
   was started from a terminal and has its own window, such as the Android emulator.
 - The processor warning about a busy background app no longer goes away and comes

@@ -13,6 +13,8 @@ mod live_tests;
 mod tests;
 #[cfg(test)]
 mod tests_command;
+#[cfg(test)]
+mod tests_no_app;
 
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
@@ -43,17 +45,38 @@ pub enum QuitError {
     UnknownApp,
     NotOwned,
     TooEarly,
+    /// AppKit has no app for a row that predicted one (§3.5).
+    NoApp,
     Failed,
 }
 
-/// Managed state: one entry per key being quit. Never locked while
-/// `AppState` is locked.
+#[derive(Debug, Default)]
+struct Tracked {
+    /// One entry per key being quit.
+    entries: HashMap<String, Entry>,
+    /// Rows for which AppKit had no app to ask, last time (§3.5).
+    no_app: HashSet<String>,
+    /// `no_app` as of the last snapshot built for the panel: the rows whose
+    /// confirmation lists every process.
+    listed: HashSet<String>,
+}
+
+/// Managed state. Never locked while `AppState` is locked.
 #[derive(Clone, Debug, Default)]
-pub struct QuitTracker(Arc<Mutex<HashMap<String, Entry>>>);
+pub struct QuitTracker(Arc<Mutex<Tracked>>);
 
 impl QuitTracker {
-    fn lock(&self) -> MutexGuard<'_, HashMap<String, Entry>> {
+    fn lock(&self) -> MutexGuard<'_, Tracked> {
         self.0.lock().unwrap_or_else(|p| p.into_inner())
+    }
+
+    /// The rows the next snapshot marks as having no app. From here on the
+    /// command may signal every process of them: call it only to build that
+    /// snapshot, with `view`.
+    pub fn publish_no_app(&self) -> HashSet<String> {
+        let mut t = self.lock();
+        t.listed = t.no_app.clone();
+        t.listed.clone()
     }
 }
 
@@ -61,6 +84,8 @@ impl QuitTracker {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct QuitInputs {
     pub phases: HashMap<String, QuitPhase>,
+    /// `QuitTracker::publish_no_app`.
+    pub no_app: HashSet<String>,
     pub deny: DenyContext,
 }
 
@@ -70,6 +95,7 @@ impl QuitInputs {
     pub fn test() -> Self {
         Self {
             phases: HashMap::new(),
+            no_app: HashSet::new(),
             deny: DenyContext {
                 self_key: "io.github.guilhermeeng99.breathbar".into(),
                 self_pid: 99_998,
@@ -105,8 +131,11 @@ impl RowInfo {
     }
 }
 
-/// Brief `AppState` lock: copy the row with `key`, if any.
-pub fn row_info(shared: &SharedAppState, key: &str) -> Option<RowInfo> {
+/// Brief `AppState` lock: copy the row with `key`, if any. `shown` and
+/// `gui_predicted` follow the last snapshot (`listed`), not what AppKit said
+/// since: the user has not seen that yet (§3.5).
+pub fn row_info(shared: &SharedAppState, tracker: &QuitTracker, key: &str) -> Option<RowInfo> {
+    let listed = tracker.lock().listed.contains(key);
     let guard = state::lock(shared);
     let a = guard
         .processes
@@ -114,13 +143,14 @@ pub fn row_info(shared: &SharedAppState, key: &str) -> Option<RowInfo> {
         .apps
         .iter()
         .find(|a| a.key == key)?;
+    let no_app = a.own_row || listed;
     Some(RowInfo {
         key: a.key.clone(),
         own_row: a.own_row,
         bundle_path: a.bundle_path.clone(),
         targets: a.processes.iter().map(Target::from).collect(),
-        shown: plan::shown(a.own_row, &a.processes),
-        gui_predicted: plan::predicts_gui(a.own_row, &a.processes),
+        shown: plan::shown(no_app, &a.processes),
+        gui_predicted: plan::predicts_gui(no_app, &a.processes),
     })
 }
 
@@ -143,9 +173,8 @@ pub fn view_with(
     os: &impl ProcOs,
     now: Instant,
 ) -> HashMap<String, QuitPhase> {
-    let mut map = tracker.lock();
     let mut phases = HashMap::new();
-    map.retain(|key, entry| {
+    tracker.lock().entries.retain(|key, entry| {
         let alive = if entry.done_at.is_some() {
             0
         } else {
@@ -192,7 +221,7 @@ pub fn execute(
     }
     // Force guard (§3.5), with the entry's phase as of now.
     let entry = {
-        let mut map = tracker.lock();
+        let map = &mut tracker.lock().entries;
         let phase = map.get_mut(&row.key).and_then(|e| {
             let alive = if e.done_at.is_some() {
                 0
@@ -252,6 +281,13 @@ pub fn execute(
     } else {
         plan::graceful(&alive, &gui, &row.shown, row.gui_predicted)
     };
+    // §3.5: AppKit's answer decides what the next confirmation says.
+    let no_app = !force && row.gui_predicted && gui.is_empty();
+    if no_app {
+        tracker.lock().no_app.insert(row.key.clone());
+    } else if !gui.is_empty() {
+        tracker.lock().no_app.remove(&row.key);
+    }
     if plan.mismatch > 0 {
         log::info!("quit: extra mismatch={}", plan.mismatch);
     }
@@ -271,9 +307,13 @@ pub fn execute(
     );
     // Step 6.
     if gui_out.acted == 0 && signalled == 0 {
-        return Err(QuitError::Failed);
+        return Err(if no_app {
+            QuitError::NoApp
+        } else {
+            QuitError::Failed
+        });
     }
-    let mut map = tracker.lock();
+    let map = &mut tracker.lock().entries;
     if force {
         if let Some(e) = map.get_mut(&row.key) {
             e.forced_at = Some(now);
@@ -295,12 +335,17 @@ pub async fn run(
     key: String,
     force: bool,
 ) -> Result<QuitOutcome, QuitError> {
-    let row = row_info(state, &key);
+    let row = row_info(state, tracker, &key);
     let tracker = tracker.clone();
     let deny = deny_context(&app);
     let os = AppOs { app };
     tauri::async_runtime::spawn_blocking(move || {
-        let done = execute(&os, &tracker, row, &deny, force, Instant::now())?;
+        let done = execute(&os, &tracker, row, &deny, force, Instant::now());
+        if done == Err(QuitError::NoApp) {
+            // The list of processes now, not at the next sample (§3.5).
+            crate::panel_feed::republish(&os.app);
+        }
+        let done = done?;
         if !done.escalate.is_empty() {
             spawn_escalation(done.escalate);
         }

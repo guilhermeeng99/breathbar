@@ -578,6 +578,19 @@ open -n "$APP"; open "$APP"             # second `open` shows the panel
       hover **Sair** over the bar; the red **Forçar saída** in light, dark and
       Increase contrast. (Dropped: the colour of the verdict card's "Sair do
       {app}"; SPEC-0025 removed that button.)
+- [ ] **AC-22, a program with no app (2026-12-25):** needs Homebrew's Python, and
+      no other Python running that you want to keep. In Terminal, run the first
+      command below. Processador card → row "Python" → **Sair** → **Sair**: the row
+      reads "Python não tem um app aberto para responder…" and Python keeps
+      running. **Sair do Python** again: the confirmation lists "Python (processo
+      N)" → **Sair**: the process is gone and Terminal is still open. Repeat with
+      the second command, which ignores the quit: after 5 s **Forçar saída…**
+      appears and ends it.
+
+      ```bash
+      python3 -c 'while True: pass'
+      python3 -c 'import itertools, signal; signal.signal(signal.SIGTERM, signal.SIG_IGN); any(False for _ in itertools.count())'
+      ```
 
 ### SPEC-0017 (M4 display modes C and D), about 15 minutes
 

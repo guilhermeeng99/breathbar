@@ -83,7 +83,8 @@ same confirmation.
 3. **Confirmation** (inline, replaces the action bar; no modal): title
    `quit.confirm.title`, one body sentence (rows whose quit asks the app itself,
    `quitAsksApp`, §3.2: `quit.confirm.app`; own rows and app rows with no app
-   process to ask, e.g. Xcode's `git` run from a terminal with Xcode closed:
+   process to ask, e.g. Xcode's `git` run from a terminal with Xcode closed, or a
+   row whose last request found no app, §3.5:
    `quit.confirm.processes.*` plus a list of up to 5 "name (pid)" lines and
    "e mais N processos", SPEC-0011's `apps.processes.more.*`; an app row with a
    non-empty `quitExtra` (§3.2: the `via_host` pids the graceful path will
@@ -119,7 +120,10 @@ same confirmation.
 6. **Deixar aberto** hides the force offer for that key until the panel hides
    (local only). The Rust entry expires on its own (§3.5).
 7. **Errors** from the command show one line in the same status element
-   (`quit.error.*`); the row returns to idle.
+   (`quit.error.*`); the row returns to idle. `noApp` (§3.5) says that quitting
+   again shows the processes. The confirmation does **not** reopen by itself: the
+   second click of a double click on **Sair** would land on the new **Sair**,
+   under a list nobody has read.
 8. **Verdict suggestion** (SPEC-0010 §3.6 slot): `suggestionFor(report, apps)`
    returns `{ kind: "quit", key, name }` when `reasons[0].dimension` is `memory`
    or `cpu`, the culprit key is `reasons[0].appKey ?? reasons[0].culprits[0]?.key`
@@ -156,7 +160,7 @@ pub main_exe: bool,    // RawProc.path is <row's bundle_path>/Contents/MacOS/<fi
 ```rust
 pub can_quit: bool,              // deny::check(..).is_none() && quit != Some(Done)
 pub own_row: bool,               // AppUsage.own_row
-pub quit_asks_app: bool,         // plan::predicts_gui: an app row with a `main_exe` pid; picks the confirmation copy
+pub quit_asks_app: bool,         // plan::predicts_gui: an app row with a `main_exe` pid, unless its last request found no app (§3.5); picks the confirmation copy
 pub quit: Option<QuitPhaseDto>,  // from the tracker; null when idle
 pub quit_extra: Vec<ProcessRowDto>, // app rows only: predicted `via_extra` pids (below), ≤ 5; count in quit_extra_count
 pub quit_extra_count: u32,
@@ -175,7 +179,7 @@ pub enum QuitPhaseDto { Quitting, StillRunning, Forcing, Failed, Done }
   list every pid instead (§3.1 item 3), and the command's shown set
   (`plan::shown`) is then every pid of the row.
 - `apps::build` gains `quit: &QuitInputs` (`phases: HashMap<String, QuitPhase>`,
-  `deny: DenyContext`); SPEC-0009's `build` gains the same argument and passes it
+  `no_app: HashSet<String>` (§3.5), `deny: DenyContext`); SPEC-0009's `build` gains the same argument and passes it
   through (SPEC-0009 §3.1 allows a builder parameter). `build` stays pure.
 - TS mirror in `ipc.ts`: `AppRowDto` gains `canQuit`, `ownRow`, `quitAsksApp`,
   `quit: QuitPhase | null`, `quitExtra`, `quitExtraCount`. Fixtures gain the fields; `snapshot-quit.json` (new)
@@ -265,7 +269,7 @@ a toolchain `git` run in the same terminal; they are named in the confirmation
 | --- | --- | --- |
 | App row, `gui` non-empty | `terminate()` each `gui` pid; `SIGTERM` each `via_extra` target; every other target (the app's helpers and renderers, `via_host` or not) untouched, they exit with the app | `forceTerminate()` each live `gui` pid; `SIGKILL` each live force target that is not `gui` (§3.5: the signalled pids and their descendants, not every pid of the row); after 3 s, `SIGKILL` any `gui` pid still alive (re-checked, below) |
 | App row, `gui` empty and none predicted (`quitAsksApp` false: no executable in `Contents/MacOS`, e.g. tools of an app that is closed) | `SIGTERM` each target; the confirmation listed them all (§3.1 item 3) | `SIGKILL` each live target |
-| App row, `gui` empty but predicted (`quitAsksApp` true: a background agent or a command-line program in `Contents/MacOS`) | `SIGTERM` only the shown pids; none shown → `failed` (§6, §8 code review fix 3) | `SIGKILL` each live force target (§3.5: the shown pids and their descendants); not reachable when none was shown |
+| App row, `gui` empty but predicted (`quitAsksApp` true: a background agent or a command-line program in `Contents/MacOS`) | `SIGTERM` only the shown pids; none shown → `noApp`, nothing signalled. Either way the next confirmation of the row lists every process, and the row above applies (§3.5 "Rows with no app") | `SIGKILL` each live force target (§3.5: the shown pids and their descendants); not reachable when none was shown |
 | Own row | `SIGTERM` each target, never the host app (SPEC-0005 §3.5) | `SIGKILL` each live target |
 
 The 3 s escalation exists because `forceTerminate()` was observed to deliver
@@ -319,6 +323,28 @@ when all `watched` pids are gone; `Done` → removed after `DONE_HOLD`;
   `Done` returns `Ok(gone)` without acting.
 - A graceful request for a key in `Quitting`/`Forcing` returns `Ok(sent)` without
   acting (idempotent); in `StillRunning`/`Failed` it re-sends and resets `sent_at`.
+- **Rows with no app.** An executable in `Contents/MacOS` predicts an app, but
+  only AppKit knows: a command-line program in a bundle (Homebrew's Python,
+  `Python.app/Contents/MacOS/Python`) or an agent that launchd starts from there has
+  no `NSRunningApplication`. The tracker keeps two sets of row keys:
+  - `no_app`: what AppKit answered last. A graceful request on a row that
+    predicted an app adds the key when the GUI job ran and found none, and any
+    request that finds one removes it. A main-thread timeout is no answer and
+    changes nothing.
+  - `listed`: `no_app` as of the last snapshot built for the shown panel
+    (`QuitTracker::publish_no_app`, called next to `quit::view`). That snapshot
+    has `quitAsksApp` false for these rows, so their confirmation lists every
+    process.
+
+  The command reads `listed`, never `no_app`: `plan::shown` and
+  `plan::predicts_gui` treat the row like one with no app only after a snapshot
+  said so. A second request sent before that (the panel still shows the app
+  copy) is answered `noApp` again and signals nothing, so no pid gets a signal
+  that the user was not shown. After a `noApp` answer the command publishes the
+  current data again (`panel_feed::republish`), so the list is there at once
+  instead of at the next sample. AppKit is still asked on every request: if the
+  row has an app by then (a script that opened a window), the app gets
+  `terminate()` and can ask about unsaved work. Both sets live in memory only.
 - **Refresh, only while the panel is shown** (NFR-1): `quit::view(&tracker, now)`
   checks each entry's targets (§3.6, a few `proc_pidinfo` calls), drops finished
   and expired entries and returns the phases. `get_snapshot` and the visible
@@ -343,7 +369,7 @@ pub async fn quit_app(app: AppHandle, state: State<'_, SharedAppState>,
     -> Result<QuitOutcome, QuitError>;
 #[serde(rename_all = "camelCase")] pub enum QuitOutcome { Sent, Gone }
 #[serde(rename_all = "camelCase")]
-pub enum QuitError { Denied, UnknownApp, NotOwned, TooEarly, Failed }
+pub enum QuitError { Denied, UnknownApp, NotOwned, TooEarly, NoApp, Failed }
 ```
 
 1. Brief `AppState` lock: find the `AppUsage` with `key` in `processes`; copy
@@ -363,7 +389,8 @@ pub enum QuitError { Denied, UnknownApp, NotOwned, TooEarly, Failed }
 5. `libc::kill(pid, SIGTERM | SIGKILL)` for the planner's signal list (`ESRCH`
    counts as gone; `EPERM` as not owned).
 6. Nothing sent (every `terminate()` false and no signal delivered) →
-   `Err(failed)`. Else update the tracker → `Ok(sent)`.
+   `Err(noApp)` for a graceful request whose predicted app AppKit did not find
+   (§3.5), else `Err(failed)`. Otherwise update the tracker → `Ok(sent)`.
 7. One `info!` line: `quit: force=<bool> gui=<n> signalled=<n> gone=<n>`. No
    keys, names or paths (SPEC-0001 logging rule).
 
@@ -440,6 +467,7 @@ last phase seen for the key: `missing` with a last phase of `quitting`,
 | `quit.error.denied` | O Breathbar não fecha este app. | Breathbar doesn't close this app. |
 | `quit.error.notOwned` | Este app é de outro usuário do Mac. | This app belongs to another user of this Mac. |
 | `quit.error.failed` | Não consegui pedir para {app} sair. | Couldn't ask {app} to quit. |
+| `quit.error.noApp` | {app} não tem um app aberto para responder. Use Sair de novo para ver os processos que vão encerrar. | {app} has no open app to answer. Use Quit again to see the processes that will end. |
 | `quit.processLine` | {name} (processo {pid}) | {name} (process {pid}) |
 
 `unknownApp` shows `quit.error.gone`; `tooEarly` logs `console.error` and shows
@@ -599,6 +627,20 @@ check** items go to the [owner checklist](../owner-checklist.md).
       app row, the danger button in light, dark and more contrast. (Dropped
       2026-12-21, SPEC-0025: secondary versus primary style for the verdict
       "Sair do {app}" suggestion; the button is gone.)
+- [x] AC-20: rows with no app (§3.5), from `ProcUsage` rows through the DTO, the
+      command (fake OS) and the tracker, for a terminal-run Python in a bundle:
+      the first request returns `noApp` with no signal; **a second one before
+      any snapshot was built does the same**; the next snapshot has
+      `quitAsksApp` false; the request after it sends `SIGTERM` to every pid of
+      the row and to nothing else; if they ignore it, `stillRunning` at 5 s and
+      the force ends them. A request that finds an app clears the mark; a
+      main-thread timeout does not set it; a row with some shown pids signals
+      only those and is marked too. `"noApp"` is the wire name.
+- [x] AC-21: `noApp` in the UI: the status line says to quit again, the
+      confirmation is closed and stays closed when the snapshot with
+      `quitAsksApp` false arrives, and the next confirmation lists the processes.
+- [ ] AC-22: **Owner check**: Homebrew's `python3` running a script in Terminal,
+      through the two confirmations to the end of the process.
 
 ## 5. Test plan
 
@@ -610,7 +652,9 @@ check** items go to the [owner checklist](../owner-checklist.md).
 | AC-8, AC-9 | Vitest | yes |
 | AC-10, AC-15 | file reads, `rg`, log grep | agent |
 | AC-11 … AC-14, AC-16 | bundles on screen, screenshots, `ps` | agent |
-| AC-17 … AC-19 | owner checklist | owner |
+| AC-17 … AC-19, AC-22 | owner checklist | owner |
+| AC-20 | `cargo test` in `quit/tests_no_app.rs` | yes |
+| AC-21 | Vitest | yes |
 
 ## 6. Risks and open questions
 
@@ -660,12 +704,16 @@ check** items go to the [owner checklist](../owner-checklist.md).
   confirmation's list is a prediction (`main_exe` stands in for AppKit's GUI
   set, which needs the main thread); the command never signals a pid outside
   that list, so a wrong prediction can only leave a process unsignalled, never
-  signal one the user was not shown. **Known gap (2026-12-24):** command-line
-  programs that live in an app bundle and are run from a terminal, such as
-  Homebrew's Python (`Python.app/Contents/MacOS/Python`), are predicted as GUI but
-  have no `NSRunningApplication`. Their confirmation shows the app copy, every
-  quit ends in `failed`, and force quit is never offered, because a failed request
-  leaves no tracker entry (§3.5). Breathbar cannot end them; Activity Monitor can.
+  signal one the user was not shown.
+- **The first confirmation of a row with no app (§3.5)** still says that the app
+  will close normally, once per row and per run of Breathbar (or again after the
+  row had an app). It ends nothing it did not list. Accepted: knowing it before
+  would mean asking AppKit, on the main thread, about every predicted pid for every
+  snapshot of the open panel, for a few command-line programs.
+- **An app that is still starting, or has just exited** and left helpers behind, may
+  not be in AppKit, so a quit in that moment marks its row. The next confirmation
+  then lists its processes, but the app still gets `terminate()` (AppKit is asked
+  again), and that clears the mark.
 - **Path canonicalisation.** `bundle:` GUI matching canonicalises both sides
   (symlinks, cryptex, `/System/Volumes/Data` firmlink form); the deny rule 3
   accepts both cryptex spellings without touching the file system, so
@@ -721,6 +769,9 @@ owner check (exact steps in the [owner checklist](../owner-checklist.md)).
 | AC-15 | Part: `rg "quit::view"` → only `panel_feed::quit_inputs`, called from `get_snapshot` and `emit_for` (the visible emit path) and never when hidden (`hidden_builds_and_emits_nothing` panics if it were); a bundle run with the panel opened and closed had no `quit:` line. The 5 min after a real quit is the owner's (AC-11) |
 | AC-16 | Part: `snapshot-quit.json` fixture, `-AppleLanguages '(en)'`: "Quitting…", "Stuck is still open. If it's asking to save, answer in its window.", "Ending…", "Couldn't end Failed App. Try Activity Monitor." (red), "Done App has closed."; pt-BR run shows the pt-BR texts. Confirmation and force texts in English are covered by Vitest (en); on screen: owner |
 | AC-17…AC-19 | Owner checks |
+| AC-20 | Pass (2026-12-25): `quit::tests_no_app` (5 tests); without the mark three of them fail, with the command reading `no_app` instead of `listed` the safety test fails, and without the clearing the last-answer test fails. Premise checked on this Mac: a `python3` (Homebrew 3.15) started for the check runs from `Python.app/Contents/MacOS/Python`, and `runningApplicationWithProcessIdentifier` returns nil for it |
+| AC-21 | Pass (2026-12-25): `quit-controls.test.tsx`, `quit-flow.test.ts` |
+| AC-22 | Owner check |
 
 ## 8. Implementation log
 
@@ -786,6 +837,12 @@ owner check (exact steps in the [owner checklist](../owner-checklist.md)).
      the shown list). Deviation 3 still covers rows with no predicted GUI pid.
      Tests: `graceful_plan_predicted_gui_missing`,
      `predicted_gui_missing_signals_only_shown`.
+- **Rows with no app (2026-12-25, §3.5):** `QuitTracker` holds `Tracked { entries,
+  no_app, listed }` behind its one mutex. `quit::row_info` reads `listed` before
+  it locks `AppState` (never both). `plan::predicts_gui`, `predicted_extra` and
+  `shown` take `no_app` where they took `own_row`: an own row, or a marked one.
+  Replaces the `failed` answer of code review fix 3. Tests:
+  `quit/tests_no_app.rs`.
 - **Fixture app:** `scripts/manual/quit-fixture.swift` (58 lines): 3 GB touched
   with varied data, a "documento sem salvar" window, and
   `applicationShouldTerminate` running a "Salvar alterações?" alert that
@@ -803,3 +860,4 @@ owner check (exact steps in the [owner checklist](../owner-checklist.md)).
 | 2026-12-20 | Changed by SPEC-0015 (merged after this spec) | `isExpandable` is true for every app row (rule 9, §3.1 item 2); the mute toggle closes every expanded region, outside the actions group. `quit-controls.test.tsx` updated: a one-process row without `canQuit` now expands to the toggle only; the region order is `group`, `UL`, toggle. The four region combinations live in `app-row.test.tsx` |
 | 2026-12-24 | App rows with no app process to ask list every process that gets `SIGTERM` instead of "O app vai fechar normalmente" (`AppRowDto.quitAsksApp`, `plan::shown`), and their "still running" line does not mention a save window (§3.1 item 3, §3.2, §3.4, §3.9, §6, AC-6, deviations 2 and 3) | Post-release audit: quitting "Xcode" while only its toolchain `git` ran from a terminal ended those processes with a text that said the app would ask about unsaved work (NFR-11) |
 | 2026-12-24 | AC-19 loses the question on the verdict "Sair do {app}" button (dropped, not passed) and AC-11 its fallback path through that button; §3.1 item 8 is history | SPEC-0025 §3.2 removed the suggestion (owner decision, 2026-12-21). Post-release audit: checks must match the UI that ships |
+| 2026-12-25 | Rows whose predicted app AppKit does not find can be quit: the request answers `noApp`, the tracker remembers the row, and the next confirmation lists every process, with force quit after it as usual (§3.1 items 3 and 7, §3.2, §3.4, §3.5 "Rows with no app", §3.6, §3.9, §6, AC-20…AC-22). The command uses the list only once a snapshot has shown it | Known gap of 2026-12-24: Homebrew's Python run from a terminal got the app copy, every quit failed, and force quit was never offered (FR-30, FR-31, NFR-11) |

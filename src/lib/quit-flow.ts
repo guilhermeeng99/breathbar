@@ -8,7 +8,7 @@ import type { QuitError, QuitOutcome, QuitPhase } from "@/lib/ipc";
 export type Step = "idle" | "confirm" | "confirmForce" | "sending";
 
 /** One status line after a command answer (§3.1 item 7). */
-export type Notice = "gone" | "denied" | "notOwned" | "failed";
+export type Notice = "gone" | "denied" | "notOwned" | "noApp" | "failed";
 
 export type Local = {
   step: Step;
@@ -58,6 +58,9 @@ export function noticeFor(error: unknown): Notice {
       return "denied";
     case "notOwned":
       return "notOwned";
+    // Idle again, not the next confirmation: a double click would send it (§3.1 item 7).
+    case "noApp":
+      return "noApp";
     default:
       return "failed";
   }

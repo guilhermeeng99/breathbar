@@ -195,7 +195,11 @@ SPEC-0014 (`src-tauri/src/quit/`).
   app may ask to save. Its helpers are left to exit with it. Processes of the
   row that the app did not start (terminal/IDE exception, `via_host`, and not a
   descendant of a GUI pid) get `SIGTERM`, and only those the confirmation listed.
-  Own rows and rows with no GUI instance: `kill(pid, SIGTERM)` per pid.
+  Own rows and rows with no GUI instance: `kill(pid, SIGTERM)` per pid. A row
+  that looked like an app (executable in `Contents/MacOS`) but has no
+  `NSRunningApplication`, e.g. Homebrew's Python, is answered `noApp` the first
+  time; its next confirmation lists every process, and only then are they
+  signalled (SPEC-0014 §3.5).
 - **Watched pids:** for an app with GUI instances only those and the signalled
   extra pids decide "still running"; login-item helpers and in-bundle agents
   may outlive the app without blocking it or being force-killed.

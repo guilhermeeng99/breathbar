@@ -55,10 +55,10 @@ pub fn record(
 /// The quit inputs for one snapshot: refreshes the tracker (SPEC-0014 §3.5).
 /// Only for a shown panel: `get_snapshot` and the visible emit path.
 fn quit_inputs(app: &AppHandle) -> QuitInputs {
+    let tracker = quit::tracker(app).unwrap_or_default();
     QuitInputs {
-        phases: quit::tracker(app)
-            .map(|t| quit::view(&t, Instant::now()))
-            .unwrap_or_default(),
+        phases: quit::view(&tracker, Instant::now()),
+        no_app: tracker.publish_no_app(),
         deny: quit::deny_context(app),
     }
 }

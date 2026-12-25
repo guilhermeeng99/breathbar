@@ -257,6 +257,36 @@ describe("quit controls (SPEC-0014 AC-9)", () => {
     expect(document.activeElement).toBe(rowButton("Quit a"));
   });
 
+  // Homebrew's Python run from a terminal: macOS has no app to ask (AC-21).
+  it("a row with no app says to quit again, and only then lists its processes", async () => {
+    quitCalls = mockQuit(async () => {
+      throw "noApp";
+    });
+    renderPanel();
+    accept(snapshotWith(1, readyApps([quittable("python")])));
+    openConfirm("python");
+    const p = within(li("python"));
+    expect(p.getByText(/The app will close normally/)).toBeInTheDocument();
+    fireEvent.click(p.getAllByRole("button", { name: "Quit" })[0] as HTMLElement);
+    await vi.waitFor(() =>
+      expect(status("python")).toHaveTextContent(
+        "python has no open app to answer. Use Quit again to see the processes that will end.",
+      ),
+    );
+    // The next snapshot has the list, but the confirmation stays closed: the
+    // second click of a double click must not send it.
+    const processes = [20, 21].map((pid) => ({ pid, name: "Python", memoryBytes: 1, cpuPct: 0 }));
+    accept(snapshotWith(2, readyApps([quittable("python", { quitAsksApp: false, processCount: 2, processes })])));
+    expect(p.queryByRole("button", { name: "Cancel" })).toBeNull();
+    expect(quitCalls()).toHaveLength(1);
+    fireEvent.click(rowButton("Quit python"));
+    expect(p.queryByText(/close normally/)).toBeNull();
+    expect(p.getByText("Breathbar will ask these 2 processes to end:")).toBeInTheDocument();
+    expect(p.getByText("Python (process 21)")).toBeInTheDocument();
+    expect(document.activeElement).toBe(p.getByRole("button", { name: "Cancel" }));
+    expect(status("python")).toBeEmptyDOMElement();
+  });
+
   it.each(["done", "missing"] as const)(
     "focus stays in the row while the app exits; the status reads closed once (%s)",
     async (end) => {

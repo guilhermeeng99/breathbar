@@ -303,7 +303,7 @@ export function openActivityMonitor(): Promise<void> {
 /** `quit_app`'s answer (SPEC-0014 §3.6). */
 export type QuitOutcome = "sent" | "gone";
 /** `quit_app`'s error, the value the promise rejects with. */
-export type QuitError = "denied" | "unknownApp" | "notOwned" | "tooEarly" | "failed";
+export type QuitError = "denied" | "unknownApp" | "notOwned" | "tooEarly" | "noApp" | "failed";
 
 /** Asks Rust to quit the row `key`; `force` only after "ainda está aberto". */
 export function quitApp(key: string, force: boolean): Promise<QuitOutcome> {
