@@ -5,7 +5,13 @@
 use std::time::Duration;
 
 use super::maths::MIN_TICKS_PER_CORE;
-use crate::health::thresholds::MAX_SNAPSHOT_GAP;
+use crate::health::thresholds::{ENOUGH_AVAILABLE, MAX_SNAPSHOT_GAP, SWAPOUT_MIN_LOAD_PCT};
+
+/// Whether swap-outs are a sign of too little memory now: both systems also
+/// write old pages while there is room, and 20% of a large computer is room.
+pub fn swapouts_count(load_pct: u8, available: u64) -> bool {
+    load_pct >= SWAPOUT_MIN_LOAD_PCT && available <= ENOUGH_AVAILABLE
+}
 
 /// Its own total of the swapped-out bytes: the growth of the system's counter
 /// while the memory is full.
@@ -109,13 +115,33 @@ impl SleepWatch {
 mod tests {
     use super::*;
 
+    /// AC-4: both limits, on both sides.
+    #[test]
+    fn when_swapouts_count() {
+        const GB: u64 = 1_000_000_000;
+        // (load, available, counts)
+        for (load, available, want) in [
+            (79, 1_680_000_000, false), // 8 GB
+            (80, 1_600_000_000, true),
+            (80, 3_200_000_000, true), // 16 GB
+            (87, 4 * GB, true),        // 32 GB
+            (87, 4 * GB + 1, false),
+            (81, 12 * GB, false), // 64 GB
+            (94, 4 * GB, true),
+            (80, 25 * GB, false), // 128 GB
+            (100, 0, true),
+        ] {
+            assert_eq!(swapouts_count(load, available), want, "{load} {available}");
+        }
+    }
+
     /// AC-4: what must not count never comes back as a jump.
     #[test]
     fn swapouts() {
         let mut m = SwapoutMeter::default();
         assert_eq!(m.add(Some(9_000), true), 0, "a first read is no growth");
         assert_eq!(m.add(Some(9_500), true), 500);
-        assert_eq!(m.add(Some(60_000), false), 500, "79% in use");
+        assert_eq!(m.add(Some(60_000), false), 500, "enough is left");
         assert_eq!(m.add(Some(60_000), true), 500, "it does not come later");
         assert_eq!(m.add(Some(60_100), true), 600);
         assert_eq!(m.add(Some(40), true), 600, "the counter went back");

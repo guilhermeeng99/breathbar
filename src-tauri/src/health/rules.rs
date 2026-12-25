@@ -4,11 +4,14 @@
 use std::time::{Duration, Instant};
 
 use super::StorageLevel;
+#[cfg(not(target_os = "macos"))]
+use super::thresholds::ENOUGH_AVAILABLE;
 use super::thresholds::{
     STORAGE_CRITICAL_AVAILABLE, STORAGE_CRITICAL_EXIT_AVAILABLE, STORAGE_CRITICAL_EXIT_REAL_FREE,
     STORAGE_CRITICAL_REAL_FREE, STORAGE_LOW_AVAILABLE, STORAGE_LOW_EXIT_AVAILABLE,
+    SWAP_GROWTH_MIN_PRESSURE_PCT,
 };
-use crate::sampler::DiskSample;
+use crate::sampler::{DiskSample, MemorySample};
 
 /// One evaluation of a rule's condition.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -84,6 +87,16 @@ impl RuleState {
     pub fn since(&self) -> Option<(Instant, u64)> {
         self.active
     }
+}
+
+/// Whether growth of the swap is a sign of too little memory now (R3).
+pub fn swap_growth_counts(m: &MemorySample) -> bool {
+    // There `used` is all that is not available (SPEC-0031 §3.3).
+    #[cfg(not(target_os = "macos"))]
+    if m.total.saturating_sub(m.used) > ENOUGH_AVAILABLE {
+        return false;
+    }
+    m.pressure_pct >= SWAP_GROWTH_MIN_PRESSURE_PCT
 }
 
 /// The storage band machine (§3.5): no time hold; the bands give hysteresis.

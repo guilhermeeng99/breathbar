@@ -71,8 +71,12 @@ The rules above are the same, with "macOS" and "Mac" replaced in the texts. macO
 its own `pressure_level`; the other two give only numbers, so Breathbar makes the level
 itself ([SPEC-0031](../specs/SPEC-0031-windows-linux-metrics.md) §3.3, §3.4). Swap-outs
 count only while memory in use is **≥ 80%**, because both systems also write old pages to
-the disk while there is room. **These limits are not calibrated yet**: they come from the
-systems' documents, from other programs and from judgement.
+the disk while there is room. **With more than 4 GB available, a computer of any size is
+not short of memory**: swap-outs, swap growth and the pressure of Linux then do not count.
+4 GB is 25% of 16 GB; on a larger computer a share alone would call many free GB too
+little. Only the commit limit of Windows still counts, because programs fail when it ends.
+**These limits are not calibrated yet**: they come from the systems' documents,
+from other programs and from judgement.
 
 **Windows.** Critical is checked first. "Commit left" is what programs can still reserve
 in memory and page file together.
@@ -88,8 +92,8 @@ memory, at most 1,600 MB. Critical line: 5%, at most 800 MB.
 
 | `pressure_level` | Condition |
 | --- | --- |
-| 2, warn | `some ≥ 10%` with ≤ 25% of the memory available, **or** available memory ≤ the warn line with no swap or ≤ 10% of it free |
-| 4, critical | `full ≥ 10%` with ≤ 25% of the memory available, **or** available memory ≤ the critical line with no swap or ≤ 5% of it free |
+| 2, warn | `some ≥ 10%` with ≤ 25% of the memory available, at most 4 GB, **or** available memory ≤ the warn line with no swap or ≤ 10% of it free |
+| 4, critical | `full ≥ 10%` with ≤ 25% of the memory available, at most 4 GB, **or** available memory ≤ the critical line with no swap or ≤ 5% of it free |
 
 Without PSI only the two lines decide, whatever the swap. Swap in memory (zram, zswap) is
 not "the disk as extra memory": it counts neither as swap used nor as swap-outs. With

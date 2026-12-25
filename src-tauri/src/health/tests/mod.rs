@@ -119,13 +119,16 @@ pub struct Stream {
 impl Stream {
     pub fn new() -> Self {
         let base = Instant::now();
+        let mut sample = Sample {
+            at: base,
+            ..ok_sample()
+        };
+        // So little is left that off macOS a swap can count too (SPEC-0031 §3.3).
+        sample.memory.used = sample.memory.total - 2 * GB;
         Self {
             engine: HealthEngine::new(),
             base,
-            sample: Sample {
-                at: base,
-                ..ok_sample()
-            },
+            sample,
             apps: None,
             snap: None,
             forecast: None,

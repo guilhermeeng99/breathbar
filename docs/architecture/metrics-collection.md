@@ -247,8 +247,8 @@ yet**; `sampler/live_ci.rs` compares them with the systems' own tools on the CI 
 - **A failed read is never a number.** Memory, CPU and uptime skip the tick; page files,
   swap-outs and power saver count as none, with one log line per run.
 - **Swap-outs that do not count never come back as a jump**: `SwapoutMeter` keeps its own
-  total and only moves its baseline while less than 80% of the memory is in use, after a
-  failed read and after a sleep.
+  total and only moves its baseline while less than 80% of the memory is in use or more
+  than 4 GB are available, after a failed read and after a sleep.
 - **Calibration line**: while the level is not normal, or when pages were swapped out, one
   info line at most every 10 minutes tells the extremes since the last one. It holds only
   numbers, and the limits of the health model are corrected with it.

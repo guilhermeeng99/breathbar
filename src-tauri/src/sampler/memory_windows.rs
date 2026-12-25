@@ -13,11 +13,10 @@ use windows::core::{BOOL, PCWSTR};
 use super::MemorySample;
 use super::calibration::{Calibration, Reading, Span, mb};
 use super::maths::swapout_rate;
-use super::meters::SwapoutMeter;
+use super::meters::{SwapoutMeter, swapouts_count};
 use super::pdh_windows::PagesOutput;
 use super::rules_windows::{Memory, level};
 use super::sysctl::{CollectError, os};
-use crate::health::thresholds::SWAPOUT_MIN_LOAD_PCT;
 
 /// Long-lived reader on the sampler thread.
 pub struct MemoryReader {
@@ -68,7 +67,8 @@ impl MemoryReader {
             (0, 0)
         });
         let raw = self.raw_swapouts();
-        let swapouts_total = self.swapouts.add(raw, load >= SWAPOUT_MIN_LOAD_PCT);
+        let counts = swapouts_count(load, memory.available);
+        let swapouts_total = self.swapouts.add(raw, counts);
         let pressure = level(&memory);
         let reading = Reading {
             level: pressure,

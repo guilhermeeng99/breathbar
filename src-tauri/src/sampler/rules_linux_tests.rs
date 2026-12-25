@@ -216,12 +216,12 @@ fn levels() {
                 assert_eq!(at(warn, swap / 10 + 1, QUIET), Normal);
                 assert_eq!(at(critical, swap / 20 + 1, QUIET), Warn);
             }
-            // PSI counts only up to a quarter of the memory free.
-            let quarter = total / 4;
-            assert_eq!(at(quarter, swap, psi(9.99, 9.99)), Normal);
-            assert_eq!(at(quarter, swap, psi(10.0, 9.99)), Warn);
-            assert_eq!(at(quarter, swap, psi(10.0, 10.0)), Critical);
-            assert_eq!(at(quarter + 1, swap, psi(100.0, 100.0)), Normal);
+            // PSI counts only up to a quarter of the memory free, and 4 GB.
+            let most = (total / 4).min(4 * GB);
+            assert_eq!(at(most, swap, psi(9.99, 9.99)), Normal);
+            assert_eq!(at(most, swap, psi(10.0, 9.99)), Warn);
+            assert_eq!(at(most, swap, psi(10.0, 10.0)), Critical);
+            assert_eq!(at(most + 1, swap, psi(100.0, 100.0)), Normal);
         }
     }
     // The computers of the criterion.
@@ -232,6 +232,9 @@ fn levels() {
         ..MemInfo::default()
     };
     assert_eq!(level(&m(64 * GB, 40 * GB), psi(60.0, 25.0)), Normal);
+    // A container at its own limit, on computers with plenty left.
+    assert_eq!(level(&m(64 * GB, 15 * GB), psi(60.0, 25.0)), Normal);
+    assert_eq!(level(&m(128 * GB, 10 * GB), psi(60.0, 25.0)), Normal);
     assert_eq!(level(&m(8 * GB, 900 * MB), psi(45.0, 20.0)), Critical);
     for (total, available, want) in [
         (64, 3.1, Normal),
@@ -241,6 +244,44 @@ fn levels() {
     ] {
         assert_eq!(level(&m(total * GB, gib(available)), QUIET), want);
     }
+}
+
+/// AC-4: which swap-outs count, and which swap is on a disk.
+#[test]
+fn swap_on_a_disk() {
+    let m = |available| MemInfo {
+        total: 8 * GB,
+        available,
+        zswapped: 300 * MB,
+        ..MemInfo::default()
+    };
+    let disk = Swaps {
+        disk_total: 4 * GB,
+        disk_used: GB,
+        zram: false,
+    };
+    let zram = Swaps { zram: true, ..disk };
+    // 80% and 79% in use.
+    assert!(pswpout_counts(&disk, &m(1_600 * MB)));
+    assert!(!pswpout_counts(&disk, &m(1_680 * MB)));
+    assert!(
+        !pswpout_counts(&zram, &m(1_600 * MB)),
+        "no disk, or not only"
+    );
+    assert!(!pswpout_counts(&zram, &m(0)));
+    let large = MemInfo {
+        total: 64 * GB,
+        available: 12 * GB,
+        ..MemInfo::default()
+    };
+    assert!(!pswpout_counts(&disk, &large), "81% in use, but 12 GB left");
+
+    assert_eq!(on_disk(&disk, &m(0)), 700 * MB);
+    let little = Swaps {
+        disk_used: 100 * MB,
+        ..disk
+    };
+    assert_eq!(on_disk(&little, &m(0)), 0, "read a moment apart");
 }
 
 /// SPEC-0031 §3.7.

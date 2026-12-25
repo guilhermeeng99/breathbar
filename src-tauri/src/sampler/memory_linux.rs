@@ -10,7 +10,6 @@ use super::maths::swapout_rate;
 use super::meters::SwapoutMeter;
 use super::rules_linux::{self, MemInfo, Psi, Swaps};
 use super::sysctl::{CollectError, io};
-use crate::health::thresholds::SWAPOUT_MIN_LOAD_PCT;
 
 const MEMINFO: &str = "/proc/meminfo";
 const PRESSURE: &str = "/proc/pressure/memory";
@@ -82,10 +81,8 @@ impl MemoryReader {
         let (swaps, pswpout) = self.swap();
 
         let pressure = rules_linux::level(&info, psi);
-        let pressure_pct = rules_linux::pressure_pct(&info);
-        // `pswpout` is one number for all devices, and zram is memory.
-        let counts = !swaps.zram && pressure_pct >= SWAPOUT_MIN_LOAD_PCT;
         let raw = pswpout.map(|pages| pages.saturating_mul(self.page));
+        let counts = rules_linux::pswpout_counts(&swaps, &info);
         let swapouts_total = self.swapouts.add(raw, counts);
         let reading = Reading {
             level: pressure,
@@ -100,15 +97,14 @@ impl MemoryReader {
         }
         let sample = MemorySample {
             pressure,
-            pressure_pct,
+            pressure_pct: rules_linux::pressure_pct(&info),
             total: info.total,
             used: info.total.saturating_sub(info.available),
             app: 0,
             wired: 0,
             compressed: 0,
             cached: 0,
-            // Pages in zswap have a place on the disk but are in memory.
-            swap_used: swaps.disk_used.saturating_sub(info.zswapped),
+            swap_used: rules_linux::on_disk(&swaps, &info),
             swap_total: swaps.disk_total,
             swapouts_per_sec: swapout_rate(self.prev_swap, (now, swapouts_total)),
             swapouts_total,

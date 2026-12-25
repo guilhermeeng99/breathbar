@@ -126,6 +126,29 @@ fn ac3_swap_growth() {
     ));
 }
 
+/// SPEC-0031 AC-2: off macOS the swap may grow while more than 4 GB are
+/// available, whatever the size of the computer. macOS has no such limit.
+#[test]
+fn swap_growth_with_memory_to_spare() {
+    let grown = |total: u64, available: u64| {
+        let mut s = Stream::new();
+        s.sample.memory.total = total;
+        s.sample.memory.used = total - available;
+        s.sample.memory.pressure_pct = 100 - (available * 100 / total) as u8;
+        s.run(0, SWAP_GROWTH_WINDOW.as_secs());
+        s.sample.memory.swap_used = SWAP_GROWTH_BYTES + 1;
+        memory(&s.run(605, 700)) == Level::Strained
+    };
+    for total in [32 * GB, 64 * GB, 128 * GB] {
+        assert!(grown(total, 4 * GB), "{total}");
+        assert_eq!(grown(total, 4 * GB + 1), cfg!(target_os = "macos"));
+    }
+    assert_eq!(grown(64 * GB, 12 * GB), cfg!(target_os = "macos"));
+    // Small computers: only the share decides, as on a Mac.
+    assert!(grown(8 * GB, 2_400_000_000));
+    assert!(!grown(8 * GB, 2_480_000_000));
+}
+
 #[test]
 fn ac3_growth_from_the_low_point() {
     let mut s = Stream::new();

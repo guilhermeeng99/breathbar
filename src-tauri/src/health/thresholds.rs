@@ -116,6 +116,10 @@ pub const FORECAST_CAPACITY_TOLERANCE: u64 = 1_000_000_000;
 /// write old pages while there is room.
 #[cfg(any(test, not(target_os = "macos")))]
 pub const SWAPOUT_MIN_LOAD_PCT: u8 = 80;
+/// With **more** memory available than this the computer is not short of it,
+/// whatever the swap or PSI say. It is 25% of 16 GB; 25% of 64 GB is plenty.
+#[cfg(any(test, not(target_os = "macos")))]
+pub const ENOUGH_AVAILABLE: u64 = 4_000_000_000;
 
 #[cfg(any(test, target_os = "windows"))]
 pub mod windows {
@@ -141,7 +145,8 @@ pub mod linux {
     pub const WARN_PSI_SOME_AVG10: f32 = 10.0;
     /// Critical: every program waited **≥** this % of the last 10 s …
     pub const CRITICAL_PSI_FULL_AVG10: f32 = 10.0;
-    /// … while available memory is **≤** this share of the total.
+    /// … while available memory is **≤** this share of the total, and not above
+    /// `ENOUGH_AVAILABLE`.
     pub const PSI_MAX_AVAILABLE_PCT: u64 = 25;
     /// Warn: available memory, and swap if there is any, **≤** this share left …
     pub const WARN_LEFT_PCT: u64 = 10;
@@ -211,7 +216,7 @@ mod tests {
     #[test]
     fn windows_values_match_the_health_model() {
         use super::windows::*;
-        assert_eq!(SWAPOUT_MIN_LOAD_PCT, 80);
+        assert_eq!((SWAPOUT_MIN_LOAD_PCT, ENOUGH_AVAILABLE), (80, 4 * GB));
         assert_eq!((WARN_AVAILABLE_PCT, WARN_COMMIT_LEFT_PCT), (10, 5));
         assert_eq!(
             (WARN_AVAILABLE_MIN, WARN_AVAILABLE_MAX),

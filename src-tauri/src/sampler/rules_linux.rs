@@ -2,6 +2,8 @@
 //! `health::thresholds::linux`; the reads are in `memory`, `cpu` and `frontmost`.
 
 use super::PressureLevel;
+use super::meters::swapouts_count;
+use crate::health::thresholds::ENOUGH_AVAILABLE;
 use crate::health::thresholds::linux::{
     CRITICAL_LEFT_MAX, CRITICAL_LEFT_PCT, CRITICAL_PSI_FULL_AVG10, PSI_MAX_AVAILABLE_PCT,
     WARN_LEFT_MAX, WARN_LEFT_PCT, WARN_PSI_SOME_AVG10,
@@ -110,6 +112,18 @@ pub fn parse_swaps(text: &str) -> Swaps {
     swaps
 }
 
+/// Whether `pswpout` shows pages that go to a disk because memory is short. It is
+/// one number for all devices, and zram is memory.
+pub fn pswpout_counts(swaps: &Swaps, m: &MemInfo) -> bool {
+    !swaps.zram && swapouts_count(pressure_pct(m), m.available)
+}
+
+/// The swap that is really on a disk: a page in zswap has a place there too, but
+/// is in memory.
+pub fn on_disk(swaps: &Swaps, m: &MemInfo) -> u64 {
+    swaps.disk_used.saturating_sub(m.zswapped)
+}
+
 /// `(size, c_min)` of the ZFS cache, in bytes.
 pub fn parse_arcstats(text: &str) -> Option<(u64, u64)> {
     let row = |name: &str| {
@@ -164,7 +178,8 @@ pub fn level(m: &MemInfo, psi: Option<Psi>) -> PressureLevel {
     let (warn, critical) = match psi {
         None => (warn_line, critical_line),
         Some(psi) => {
-            let short = m.available <= share(m.total, PSI_MAX_AVAILABLE_PCT);
+            // PSI also counts one container that waits at its own limit.
+            let short = below(PSI_MAX_AVAILABLE_PCT, ENOUGH_AVAILABLE);
             let no_swap = |pct| m.swap_total == 0 || m.swap_free <= share(m.swap_total, pct);
             (
                 (psi.some_avg10 >= WARN_PSI_SOME_AVG10 && short)
@@ -179,6 +194,13 @@ pub fn level(m: &MemInfo, psi: Option<Psi>) -> PressureLevel {
         (_, true) => PressureLevel::Warn,
         _ => PressureLevel::Normal,
     }
+}
+
+/// The power saver in `/sys/firmware/acpi/platform_profile`. The names of the
+/// kernel that power-profiles-daemon, behind the menu of the desktop, uses for it:
+/// "low-power", and "cool" or "quiet" on computers without it.
+pub fn is_low_power(profile: &str) -> bool {
+    matches!(profile.trim(), "low-power" | "cool" | "quiet")
 }
 
 /// `XDG_SESSION_TYPE` and `WAYLAND_DISPLAY`. A Wayland desktop tells no program
@@ -196,13 +218,6 @@ pub fn window_pid(format: i32, data: &[u8]) -> Option<i32> {
         .ok()
         .filter(|&pid| format == 32 && pid > 0)
 }
-/// The power saver in `/sys/firmware/acpi/platform_profile`. The names of the
-/// kernel that power-profiles-daemon, behind the menu of the desktop, uses for it:
-/// "low-power", and "cool" or "quiet" on computers without it.
-pub fn is_low_power(profile: &str) -> bool {
-    matches!(profile.trim(), "low-power" | "cool" | "quiet")
-}
-
 
 /// The real user of a process, from `/proc/<pid>/status`.
 pub fn owner(status: &str) -> Option<u32> {
