@@ -19,6 +19,12 @@ type QuitStore = {
   dispatch: (key: string, event: QuitEvent, origin?: Origin) => void;
   /** Activates the open confirmation's OK: one `quit_app` call at most. `phase`: the row's phase now. */
   send: (key: string, phase: QuitPhase | null) => void;
+  /**
+   * `panel-store.accept()`: closes each quit confirmation whose row is not in
+   * the snapshot, as its list is no longer current (§3.1 item 3). The force one
+   * stays: it acts only on the pids of the first request.
+   */
+  closeMissing: (present: ReadonlySet<string>) => void;
   /** `panel-store.resetView()`: nothing local survives a hide (§3.1 item 9). */
   reset: () => void;
 };
@@ -56,6 +62,12 @@ export const useQuitStore = create<QuitStore>()((set, get) => ({
         if (current()) dispatch(key, { type: "rejected", error });
       },
     );
+  },
+  closeMissing: (present) => {
+    const { entries, dispatch } = get();
+    for (const [key, entry] of Object.entries(entries)) {
+      if (entry.step === "confirm" && !present.has(key)) dispatch(key, { type: "cancel" });
+    }
   },
   reset: () => set((s) => ({ entries: {}, epoch: s.epoch + 1 })),
 }));

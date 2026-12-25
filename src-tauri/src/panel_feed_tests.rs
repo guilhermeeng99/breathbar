@@ -8,7 +8,7 @@ use crate::health::causes::CulpritKey;
 use crate::health::tests::{Stream, app, snapshot};
 use crate::panel_dto::health::LevelDto;
 use crate::processes::ProcessSnapshot;
-use crate::quit::QuitInputs;
+use crate::quit::{QuitSource, QuitTracker};
 
 #[derive(Default)]
 struct FakeSink(RefCell<Vec<PanelSnapshot>>);
@@ -56,7 +56,7 @@ fn hidden_builds_and_emits_nothing() {
     let seq = rec(&mut state, &report);
     let sink = FakeSink::default();
     // SPEC-0014 AC-15 (NFR-1): the quit tracker is not refreshed while hidden.
-    let quit = || -> QuitInputs { panic!("quit inputs built while hidden") };
+    let quit = || -> QuitSource { panic!("quit inputs built while hidden") };
     assert!(!emit_live(
         false, false, None, &state, &report, seq, false, quit, &sink
     ));
@@ -77,7 +77,7 @@ fn visible_emits_once_with_the_published_seq() {
         &report,
         seq,
         false,
-        QuitInputs::test,
+        QuitSource::test,
         &sink
     ));
     let sent = sink.0.borrow();
@@ -107,7 +107,7 @@ fn fixture_mode_never_emits_and_wins_over_the_forced_level() {
         &report,
         seq,
         false,
-        QuitInputs::test,
+        QuitSource::test,
         &sink
     ));
     assert!(sink.0.borrow().is_empty());
@@ -119,7 +119,7 @@ fn fixture_mode_never_emits_and_wins_over_the_forced_level() {
         Some(Level::Critical),
         &state,
         false,
-        QuitInputs::test,
+        QuitSource::test,
     )
     .unwrap();
     assert_eq!(got.seq, 1);
@@ -137,11 +137,11 @@ fn fixture_mode_never_emits_and_wins_over_the_forced_level() {
 fn no_report_no_snapshot() {
     let (state, _) = ok_state();
     assert_eq!(
-        snapshot_for(None, None, &state, false, QuitInputs::test),
+        snapshot_for(None, None, &state, false, QuitSource::test),
         None
     );
     assert_eq!(
-        snapshot_for(None, None, &AppState::default(), false, QuitInputs::test),
+        snapshot_for(None, None, &AppState::default(), false, QuitSource::test),
         None
     );
 }
@@ -166,7 +166,7 @@ fn shown_report_forces_with_the_given_processes() {
 fn snapshot_and_event_use_the_shown_report() {
     let (mut state, report) = ok_state();
     let seq = rec(&mut state, &report);
-    let got = snapshot_for(None, Some(Level::Critical), &state, false, QuitInputs::test).unwrap();
+    let got = snapshot_for(None, Some(Level::Critical), &state, false, QuitSource::test).unwrap();
     assert_eq!(got.health.verdict, LevelDto::Critical);
     assert_eq!(got.seq, seq);
     let sink = FakeSink::default();
@@ -178,7 +178,7 @@ fn snapshot_and_event_use_the_shown_report() {
         &report,
         seq,
         false,
-        QuitInputs::test,
+        QuitSource::test,
         &sink,
     );
     assert_eq!(sink.0.borrow()[0].health.verdict, LevelDto::Strained);
@@ -201,7 +201,7 @@ fn snapshot_pairs_the_report_with_its_own_sample() {
         &report,
         seq,
         false,
-        QuitInputs::test,
+        QuitSource::test,
         &sink,
     );
 
@@ -210,7 +210,7 @@ fn snapshot_pairs_the_report_with_its_own_sample() {
     state.latest = Some(newer);
     state.processes = None;
 
-    let got = snapshot_for(None, None, &state, false, QuitInputs::test).unwrap();
+    let got = snapshot_for(None, None, &state, false, QuitSource::test).unwrap();
     assert_eq!(got.seq, seq);
     assert_eq!(got.at_unix, recorded_wall);
     assert_eq!(got, sink.0.borrow()[0]);
@@ -236,7 +236,7 @@ fn processes_unavailable_reaches_both_paths() {
     state.processes_unavailable = true;
     let seq = rec(&mut state, &report);
     assert_eq!(
-        snapshot_for(None, None, &state, false, QuitInputs::test)
+        snapshot_for(None, None, &state, false, QuitSource::test)
             .unwrap()
             .apps,
         AppsDto::Unavailable
@@ -250,7 +250,7 @@ fn processes_unavailable_reaches_both_paths() {
         &report,
         seq,
         false,
-        QuitInputs::test,
+        QuitSource::test,
         &sink,
     );
     assert_eq!(sink.0.borrow()[0].apps, AppsDto::Unavailable);
@@ -281,7 +281,7 @@ fn republish_bumps_seq_and_carries_access() {
         &shown,
         next,
         false,
-        QuitInputs::test,
+        QuitSource::test,
         &sink
     ));
     let sent = sink.0.borrow();
@@ -290,4 +290,47 @@ fn republish_bumps_seq_and_carries_access() {
     let access = &sent[0].storage.as_ref().unwrap().access;
     assert!(access.scanned);
     assert_eq!(access.fda, crate::privacy::FdaState::Granted);
+}
+
+/// SPEC-0014 AC-23: a request may signal what the panel shows, so the record
+/// changes only when a snapshot went out, and never back to an older one.
+#[test]
+fn the_record_follows_what_was_sent() {
+    struct Sink(Result<(), String>);
+    impl SnapshotSink for Sink {
+        fn send(&self, _: &PanelSnapshot) -> Result<(), String> {
+            self.0.clone()
+        }
+    }
+    let tracker = QuitTracker::default();
+    let quit = || QuitSource {
+        tracker: tracker.clone(),
+        ..QuitSource::test()
+    };
+    let pids = || {
+        let shown = tracker.shown("com.test.big")?;
+        Some(shown.procs.iter().map(|p| p.0).collect::<Vec<_>>())
+    };
+    let (mut state, report) = ok_state();
+    let seq = rec(&mut state, &report);
+    let emit = |state: &AppState, sink| {
+        emit_live(true, false, None, state, &report, seq, false, quit, &sink)
+    };
+    assert!(!emit(&state, Sink(Err("no window".into()))));
+    assert_eq!(pids(), None, "not sent");
+    assert!(emit(&state, Sink(Ok(()))));
+    assert_eq!(pids(), Some(vec![10]));
+
+    // The same data asked for again, then newer data, by `get_snapshot`.
+    let big = |pid| vec![app("com.test.big", "Big", pid, 900 * MB, 1.0)];
+    state.processes = Some(snapshot(Instant::now(), big(20)));
+    let older = state.panel_source.clone();
+    rec(&mut state, &report);
+    snapshot_for(None, None, &state, false, quit).unwrap();
+    assert_eq!(pids(), Some(vec![20]));
+    // An answer built from older data arrives late: the panel ignores it.
+    state.panel_source = older;
+    state.panel_seq = seq;
+    snapshot_for(None, None, &state, false, quit).unwrap();
+    assert_eq!(pids(), Some(vec![20]));
 }

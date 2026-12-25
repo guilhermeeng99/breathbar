@@ -1,5 +1,6 @@
 //! SPEC-0014 AC-4 (state machine) and AC-5/AC-6 (the command over a fake OS).
 
+use std::collections::HashSet;
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
@@ -20,7 +21,7 @@ fn app_row(key: &str, targets: &[Target], shown: &[i32]) -> RowInfo {
         own_row: false,
         bundle_path: Some(PathBuf::from("/Applications/X.app")),
         targets: targets.to_vec(),
-        shown: shown.iter().copied().collect(),
+        shown: Some(shown.iter().copied().collect()),
         gui_predicted: true,
     }
 }
@@ -31,7 +32,7 @@ fn own_row(targets: &[Target]) -> RowInfo {
         own_row: true,
         bundle_path: None,
         targets: targets.to_vec(),
-        shown: targets.iter().map(|t| t.pid).collect(),
+        shown: Some(targets.iter().map(|t| t.pid).collect()),
         gui_predicted: false,
     }
 }
@@ -102,6 +103,7 @@ fn denied_and_unknown_make_no_os_call() {
     assert_eq!(json(&QuitError::UnknownApp), "\"unknownApp\"");
     assert_eq!(json(&QuitError::NotOwned), "\"notOwned\"");
     assert_eq!(json(&QuitError::TooEarly), "\"tooEarly\"");
+    assert_eq!(json(&QuitError::NoApp), "\"noApp\"");
     assert_eq!(json(&QuitError::Failed), "\"failed\"");
     assert_eq!(json(&QuitOutcome::Sent), "\"sent\"");
     assert_eq!(json(&QuitOutcome::Gone), "\"gone\"");
@@ -294,7 +296,7 @@ fn predicted_gui_missing_signals_only_shown() {
     let tr = QuitTracker::default();
     let row = app_row("com.example.x", &targets, &[]);
     let r = execute(&os, &tr, Some(row.clone()), &ctx(), false, now);
-    assert_eq!(r.unwrap_err(), QuitError::Failed);
+    assert_eq!(r.unwrap_err(), QuitError::NoApp);
     assert!(os.kills.borrow().is_empty());
     assert_eq!(phase_of(&tr, &os, &row.key, now), None);
 }
@@ -316,20 +318,23 @@ fn proc_(pid: i32, via_host: bool, main_exe: bool) -> ProcUsage {
 /// signal: every one of the row when it has no app process to ask.
 #[test]
 fn shown_matches_the_confirmation() {
+    let shown = |own, procs: &[ProcUsage]| -> HashSet<i32> {
+        plan::shown(own, procs).iter().map(|p| p.pid).collect()
+    };
     // An app row with its app: only the unrelated terminal tool is named.
     let app = [proc_(10, false, true), proc_(12, true, false)];
-    assert_eq!(plan::shown(false, &app), [12].into());
+    assert_eq!(shown(false, &app), [12].into());
     // No main executable, and an own row: every process is named.
     let tools = [proc_(10, false, false), proc_(12, true, false)];
-    assert_eq!(plan::shown(false, &tools), [10, 12].into());
-    assert_eq!(plan::shown(true, &app), [10, 12].into());
+    assert_eq!(shown(false, &tools), [10, 12].into());
+    assert_eq!(shown(true, &app), [10, 12].into());
     // AppKit finds a GUI pid that was not predicted: the tool the user saw in
     // the list is still ended, with no mismatch.
     let targets: Vec<Target> = tools.iter().map(Target::from).collect();
     let plan = plan::graceful(
         &targets,
         &[10].into(),
-        &plan::shown(false, &tools),
+        &shown(false, &tools),
         plan::predicts_gui(false, &tools),
     );
     assert_eq!((plan.sigterm, plan.mismatch), (vec![12], 0));

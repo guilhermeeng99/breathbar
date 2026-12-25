@@ -72,15 +72,17 @@ pub fn via_extra(targets: &[Target], gui: &HashSet<i32>) -> Vec<i32> {
 
 /// The confirmation predicted a GUI set (`main_exe` pids of an app row), so
 /// it showed the app copy and only the `via_extra` lines (§3.1 item 3).
-pub fn predicts_gui(own_row: bool, procs: &[ProcUsage]) -> bool {
-    !own_row && procs.iter().any(|p| p.main_exe)
+/// `no_app`, here and below: an own row, or a row listed as having no app
+/// (§3.5 "Rows with no app").
+pub fn predicts_gui(no_app: bool, procs: &[ProcUsage]) -> bool {
+    !no_app && procs.iter().any(|p| p.main_exe)
 }
 
 /// `AppRowDto.quit_extra` (§3.2): `via_extra` with the GUI set predicted by
-/// `main_exe`. Empty for own rows and rows with no predicted GUI pid, whose
-/// confirmation lists every process instead. In `procs` order.
-pub fn predicted_extra(own_row: bool, procs: &[ProcUsage]) -> Vec<&ProcUsage> {
-    if !predicts_gui(own_row, procs) {
+/// `main_exe`. Empty for rows with no predicted GUI pid, whose confirmation
+/// lists every process instead. In `procs` order.
+pub fn predicted_extra(no_app: bool, procs: &[ProcUsage]) -> Vec<&ProcUsage> {
+    if !predicts_gui(no_app, procs) {
         return Vec::new();
     }
     let gui: HashSet<i32> = procs.iter().filter(|p| p.main_exe).map(|p| p.pid).collect();
@@ -89,18 +91,17 @@ pub fn predicted_extra(own_row: bool, procs: &[ProcUsage]) -> Vec<&ProcUsage> {
     procs.iter().filter(|p| extra.contains(&p.pid)).collect()
 }
 
-/// The pids the confirmation told the user about (§3.1 item 3): `via_extra`
-/// next to the app copy, else every process of the row.
-pub fn shown(own_row: bool, procs: &[ProcUsage]) -> HashSet<i32> {
-    if predicts_gui(own_row, procs) {
-        let extra = predicted_extra(own_row, procs);
-        extra.iter().map(|p| p.pid).collect()
+/// The processes the confirmation tells the user about (§3.1 item 3):
+/// `via_extra` next to the app copy, else every process of the row.
+pub fn shown(no_app: bool, procs: &[ProcUsage]) -> Vec<&ProcUsage> {
+    if predicts_gui(no_app, procs) {
+        predicted_extra(no_app, procs)
     } else {
-        procs.iter().map(|p| p.pid).collect()
+        procs.iter().collect()
     }
 }
 
-/// §3.4 table, `force = false`. `shown` is the confirmation's prediction;
+/// §3.4 table, `force = false`. `shown` is what the confirmation named;
 /// `gui_predicted` says it predicted a GUI set (`predicts_gui`).
 pub fn graceful(
     targets: &[Target],

@@ -101,6 +101,7 @@ describe("reduce (SPEC-0014 AC-8)", () => {
     expect(noticeFor("unknownApp")).toBe("gone");
     expect(noticeFor("denied")).toBe("denied");
     expect(noticeFor("notOwned")).toBe("notOwned");
+    expect(noticeFor("noApp")).toBe("noApp");
     expect(noticeFor("tooEarly")).toBe("failed");
     expect(noticeFor(new Error("x"))).toBe("failed");
     expect(reduce(local({ step: "sending" }), { type: "rejected", error: "denied" })).toMatchObject({

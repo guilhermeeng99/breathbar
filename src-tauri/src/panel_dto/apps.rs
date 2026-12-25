@@ -70,15 +70,20 @@ pub struct AppRowDto {
     pub can_quit: bool,
     /// `AppUsage.own_row`: a terminal/IDE child row.
     pub own_row: bool,
-    /// `plan::predicts_gui`, from the executable paths: quitting asks the app
-    /// itself, so the confirmation shows the app copy; false = it lists every
-    /// process of the row. A prediction (SPEC-0014 §6).
+    /// `plan::predicts_gui`, from the executable paths and AppKit's answer to
+    /// the row's last request: quitting asks the app itself, so the
+    /// confirmation shows the app copy; false = it lists every process of the
+    /// row. A prediction (SPEC-0014 §3.5, §6).
     pub quit_asks_app: bool,
     /// From the quit tracker; `None` when idle.
     pub quit: Option<QuitPhaseDto>,
     /// App rows only: the predicted `via_extra` pids, ≤ `QUIT_EXTRA_SHOWN`.
     pub quit_extra: Vec<ProcessRowDto>,
     pub quit_extra_count: u32,
+    /// `plan::shown`, for the quit tracker only: `(pid, start_secs)` of every
+    /// process the confirmation names (SPEC-0014 §3.5).
+    #[serde(skip)]
+    pub quit_shown: Vec<(i32, u64)>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -170,7 +175,8 @@ pub fn build(
 fn row(a: &AppUsage, quit: &QuitInputs) -> AppRowDto {
     let phase = quit.phases.get(&a.key).copied();
     let denied = deny::check(&a.key, a.bundle_path.as_deref(), &a.pids, &quit.deny).is_some();
-    let extra = plan::predicted_extra(a.own_row, &a.processes);
+    let no_app = a.own_row || quit.no_app.contains(&a.key);
+    let extra = plan::predicted_extra(no_app, &a.processes);
     AppRowDto {
         key: a.key.clone(),
         name: a.name.clone(),
@@ -181,7 +187,7 @@ fn row(a: &AppUsage, quit: &QuitInputs) -> AppRowDto {
         processes: top_processes(&a.processes),
         can_quit: !denied && phase != Some(QuitPhase::Done),
         own_row: a.own_row,
-        quit_asks_app: plan::predicts_gui(a.own_row, &a.processes),
+        quit_asks_app: plan::predicts_gui(no_app, &a.processes),
         quit: phase.map(QuitPhaseDto::from),
         quit_extra: extra
             .iter()
@@ -189,6 +195,10 @@ fn row(a: &AppUsage, quit: &QuitInputs) -> AppRowDto {
             .map(|p| process_dto(p))
             .collect(),
         quit_extra_count: u32::try_from(extra.len()).unwrap_or(u32::MAX),
+        quit_shown: plan::shown(no_app, &a.processes)
+            .iter()
+            .map(|p| (p.pid, p.start_secs))
+            .collect(),
     }
 }
 

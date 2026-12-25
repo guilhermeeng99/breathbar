@@ -186,7 +186,9 @@ SPEC-0014 (`src-tauri/src/quit/`).
 
 - **Key-based command.** The WebView sends `quit_app { key, force }`, never a pid
   or a path. Rust takes the row's pids (with start time, `via_host`, ppid) from
-  its own process snapshot and re-checks each one at the moment of acting with
+  its own process snapshot, which can be newer than the panel: a row whose
+  confirmation lists its processes is limited to those that the last snapshot
+  sent to the panel named (SPEC-0014 §3.5). It then re-checks each one at the moment of acting with
   `proc_pidinfo(PROC_PIDTBSDINFO)`: not a zombie, `pbi_start_tvsec` equal to the
   recorded start (pid reuse guard), `pbi_uid == getuid()` (same user only).
 - **Graceful:** `NSRunningApplication::terminate()` (on the main thread) for the
@@ -195,7 +197,11 @@ SPEC-0014 (`src-tauri/src/quit/`).
   app may ask to save. Its helpers are left to exit with it. Processes of the
   row that the app did not start (terminal/IDE exception, `via_host`, and not a
   descendant of a GUI pid) get `SIGTERM`, and only those the confirmation listed.
-  Own rows and rows with no GUI instance: `kill(pid, SIGTERM)` per pid.
+  Own rows and rows with no GUI instance: `kill(pid, SIGTERM)` per pid. A row
+  that looked like an app (executable in `Contents/MacOS`) but has no
+  `NSRunningApplication`, e.g. Homebrew's Python, is answered `noApp` the first
+  time; its next confirmation lists every process, and only then are they
+  signalled (SPEC-0014 §3.5).
 - **Watched pids:** for an app with GUI instances only those and the signalled
   extra pids decide "still running"; login-item helpers and in-bundle agents
   may outlive the app without blocking it or being force-killed.
