@@ -2,6 +2,10 @@
 //! CPU, grouped into the apps the user knows. Runs on the sampler thread only.
 
 mod aggregate;
+#[cfg(any(test, target_os = "linux"))]
+mod apps_linux;
+#[cfg(any(test, not(target_os = "macos")))]
+mod assemble;
 #[cfg(target_os = "macos")]
 mod bundle;
 #[cfg(any(test, target_os = "linux"))]
@@ -20,8 +24,16 @@ pub mod hosts;
 mod hosts_linux;
 #[cfg(any(test, target_os = "windows"))]
 mod hosts_windows;
+#[cfg(any(test, target_os = "linux"))]
+mod install_linux;
+#[cfg(any(test, target_os = "windows"))]
+mod install_windows;
+#[cfg(target_os = "windows")]
+mod names_windows;
 #[cfg(any(test, target_os = "windows"))]
 mod nt_windows;
+#[cfg(target_os = "windows")]
+mod owner_windows;
 pub mod paths;
 #[cfg(any(test, not(target_os = "macos")))]
 mod place;
@@ -31,6 +43,12 @@ mod procfs_linux;
 #[cfg_attr(target_os = "windows", path = "sampler_windows.rs")]
 #[cfg_attr(target_os = "linux", path = "sampler_linux.rs")]
 mod sampler;
+#[cfg(any(test, target_os = "linux"))]
+pub mod system_names_linux;
+#[cfg(any(test, target_os = "windows"))]
+pub mod system_names_windows;
+#[cfg(any(test, target_os = "linux"))]
+mod units_linux;
 
 #[cfg(all(test, target_os = "macos"))]
 mod live_tests;
@@ -224,7 +242,6 @@ pub fn should_refresh(last: Option<Instant>, now: Instant) -> bool {
 }
 
 /// CPU of one process since the previous refresh; 100 = one full core.
-#[cfg_attr(not(target_os = "macos"), allow(dead_code))] // SPEC-0032 calls it
 pub fn cpu_raw(prev: Option<(u64, Instant)>, now_ms: u64, now: Instant) -> f32 {
     let Some((prev_ms, at)) = prev else {
         return 0.0;
