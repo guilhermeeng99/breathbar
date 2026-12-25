@@ -2,19 +2,22 @@
 //! whole row, so a wrong extra row costs little and a wrong shared one costs a
 //! person their work: without good evidence a program gets a row of its own.
 
+use std::cell::RefCell;
 use std::collections::HashMap;
 use std::path::PathBuf;
 
 use super::aggregate::Row;
-use super::apps_linux::{Apps, Found, Unit, cut};
+use super::apps_linux::{Apps, Found, cut};
+use super::below_linux::Below;
 use super::desktop_linux::DesktopEntry;
 use super::install_linux::Folders;
 use super::known_linux::Known;
 pub use super::known_linux::LinuxProc;
 use super::place::{Place, Program, Walk, own_row, self_row, stem};
 use super::runtime::split;
+use super::started_linux::Judged;
 use super::system_names_linux::{is_session, is_system};
-use super::units_linux::{Scope, in_a_starter, in_session, is_flatpak};
+use super::units_linux::{Scope, in_a_starter, in_session};
 
 const SEP: char = '/';
 
@@ -47,6 +50,8 @@ pub fn places(procs: &[LinuxProc], me: &Me, folders: &Folders, apps: &Apps) -> H
     walk.lend_windows(&mut window, &host);
     walk.lend_to_first_copy(&mut window, |i| stem(known[i].title()));
     let session = session_starters(&walk, &known);
+    let below = Below::new(&walk);
+    let judged = RefCell::default();
     for i in walk.order() {
         let case = Case {
             i,
@@ -58,6 +63,8 @@ pub fn places(procs: &[LinuxProc], me: &Me, folders: &Folders, apps: &Apps) -> H
             session: session[i],
             folders,
             apps,
+            below: &below,
+            judged: &judged,
         };
         let place = case.place(me);
         walk.set(i, place);
@@ -102,6 +109,8 @@ pub struct Case<'a> {
     session: bool,
     pub folders: &'a Folders,
     pub apps: &'a Apps,
+    pub below: &'a Below,
+    pub judged: &'a RefCell<Judged>,
 }
 
 impl Case<'_> {
@@ -121,7 +130,7 @@ impl Case<'_> {
             return Place::System;
         }
         let row = self.same_folder().or_else(|| self.by_program());
-        Place::App(row.unwrap_or_else(|| self.by_start()))
+        row.map_or_else(|| self.by_start(), Place::App)
     }
 
     fn icon(&self) -> Option<PathBuf> {
@@ -136,10 +145,13 @@ impl Case<'_> {
             return None;
         }
         let p = &self.known[self.i];
+        if self.is_first_in_sandbox() {
+            return Some(Place::System);
+        }
         let host = self.host.map(|host| &self.known[host]);
         // The outer `bwrap` of a Flatpak has the session or a terminal above it.
         if let Some((entry, unit)) = p.unit
-            && matches!(unit, Unit::Cgroup(unit) if is_flatpak(unit))
+            && unit.is_flatpak()
             && !host.is_some_and(|host| host.is_in(unit))
         {
             return Some(Place::App(entry_row(entry)));
@@ -168,6 +180,19 @@ impl Case<'_> {
         };
         let place = place.filter(|place| same_name || (follows && is_app(place)));
         place.cloned()
+    }
+
+    /// The `bwrap` inside a Flatpak, below the one that waits outside. It is the
+    /// first process of the sandbox: it ends by itself after the last program and
+    /// does not hear `SIGTERM`. Ended by force it takes all with it, so it is in no
+    /// row: a game may still run there.
+    fn is_first_in_sandbox(&self) -> bool {
+        let is_bwrap = |i: usize| self.known[i].program == "bwrap";
+        let unit = self.known[self.i].unit;
+        let mut above = self.walk.ancestors(self.i);
+        unit.is_some_and(|(_, unit)| unit.is_flatpak())
+            && is_bwrap(self.i)
+            && above.next().is_some_and(is_bwrap)
     }
 
     /// Rule 4. The session bus and the portal start apps in their own unit.

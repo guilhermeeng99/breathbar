@@ -9,7 +9,7 @@ use super::desktop_linux::{DesktopEntry, parse};
 use super::hosts_linux::is_dev_host;
 use super::install_linux::{Folders, snap_folder};
 use super::place::{file_name, stem};
-use super::units_linux;
+use super::units_linux::{self, is_flatpak};
 
 /// The kernel cuts the name of a process to this many bytes.
 pub const CUT: usize = 15;
@@ -44,6 +44,12 @@ pub enum Unit<'a> {
     Cgroup(&'a str),
     /// `/snap/<name>`.
     Snap(&'a str),
+}
+
+impl Unit<'_> {
+    pub fn is_flatpak(&self) -> bool {
+        matches!(self, Self::Cgroup(unit) if is_flatpak(unit))
+    }
 }
 
 impl Apps {
@@ -126,6 +132,19 @@ impl Apps {
         let &i = self.by_name.get(name)?;
         let entry = &self.entries[i];
         Some(Found { entry, exact: true })
+    }
+
+    /// The same for a script. Every game of GOG starts with a `start.sh`: a name
+    /// that two of them have says nothing.
+    pub fn by_script_name(&self, name: &str) -> Option<Found<'_>> {
+        let found = self.by_name(name).filter(|found| found.entry.script)?;
+        let same = |e: &&DesktopEntry| {
+            let program = e.program.as_deref().and_then(Path::to_str);
+            program.is_some_and(|path| cut(file_name(path, '/')) == name)
+        };
+        let mut all = self.entries.iter().filter(|e| e.script).filter(same);
+        all.all(|e| e.program == found.entry.program)
+            .then_some(found)
     }
 
     pub fn entry(&self, id: &str) -> Option<&DesktopEntry> {

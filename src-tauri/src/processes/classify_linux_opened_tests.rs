@@ -128,7 +128,7 @@ fn the_portal_opens_an_app() {
     desk.check(&[
         "exe:/opt/onlyoffice/desktopeditors/DesktopEditors: ends 23",
         "libreoffice-startcenter: 21 22 24, asks 22",
-        "org.mozilla.firefox: 10 11 12 13, asks 12",
+        "org.mozilla.firefox: 10 12 13, asks 12",
     ]);
     assert!(desk.is_system(20) && desk.is_system(25));
 }

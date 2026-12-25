@@ -102,6 +102,7 @@ impl Desk {
                 path: Some(path.to_owned()),
             },
             cgroup: Some(cgroup.to_owned()),
+            tty: 0,
         });
         self
     }

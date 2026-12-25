@@ -68,27 +68,30 @@ pub fn split(walk: &mut Walk, runs: impl Fn(usize) -> Option<String>) {
         (runs(i)? == plain).then(|| key.clone())
     };
     let shared: HashSet<String> = order.iter().filter_map(made_here).collect();
-    // The first process of the tree of each one, and of each key.
+    // The first process of the tree of each one.
     let mut top: HashMap<usize, usize> = HashMap::new();
-    let mut tops: HashMap<&str, usize> = HashMap::new();
     for &i in &order {
         let Some(key) = walk.row(i).and_then(|row| shared.get(&row.key)) else {
             continue;
         };
         let same = |&a: &usize| walk.row(a).is_some_and(|row| row.key == *key);
-        match walk.ancestors(i).find(same) {
-            Some(above) => top.insert(i, top[&above]),
-            None => {
-                *tops.entry(key).or_default() += 1;
-                top.insert(i, i)
-            }
-        };
+        let above = walk.ancestors(i).find(same).map(|above| top[&above]);
+        top.insert(i, above.unwrap_or(i));
     }
-    let one_tree = |(&i, &top): (&usize, &usize)| {
+    // A tree without the program itself was given to it, as the services of Wine
+    // are: it is no second program.
+    let with_program = order.iter().filter(|&i| made_here(i).is_some());
+    let real: HashSet<usize> = with_program.map(|i| top[i]).collect();
+    let mut tops: HashMap<&str, usize> = HashMap::new();
+    for row in real.iter().filter_map(|&i| walk.row(i)) {
+        *tops.entry(&row.key).or_default() += 1;
+    }
+    let of_many = |(&i, &top): (&usize, &usize)| {
         let row = walk.row(i)?;
-        (tops[row.key.as_str()] > 1).then(|| (i, of_tree(row, walk.pid(top))))
+        let many = tops.get(row.key.as_str()).is_some_and(|&tops| tops > 1);
+        many.then(|| (i, of_tree(row, walk.pid(top))))
     };
-    let rows: Vec<(usize, Row)> = top.iter().filter_map(one_tree).collect();
+    let rows: Vec<(usize, Row)> = top.iter().filter_map(of_many).collect();
     for (i, row) in rows {
         walk.set(i, Place::App(row));
     }

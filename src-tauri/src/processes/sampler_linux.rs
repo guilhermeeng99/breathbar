@@ -177,6 +177,7 @@ impl ProcessSampler {
                     path: identity.path,
                 },
                 cgroup: identity.cgroup,
+                tty: stat.tty,
             });
         }
         let live: HashSet<i32> = raw.iter().map(|p| p.pid).collect();

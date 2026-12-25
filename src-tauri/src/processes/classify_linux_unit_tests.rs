@@ -13,15 +13,17 @@ fn rule_8_the_unit() {
     for pid in 1..4 {
         assert_eq!(desk.key(pid), "org.mozilla.firefox", "{pid}");
     }
-    // The same around an editor: no row for `bwrap` itself.
+    // The same around an editor: no row for `bwrap` itself. The second one is the
+    // first process of the sandbox, which takes all with it.
     let code = app_unit("app-flatpak-com.visualstudio.code-5.scope");
     desk.add(5, USER, "/usr/bin/bwrap", &code);
     desk.add(6, 5, "/usr/bin/bwrap", &code);
     desk.add(7, 6, "/app/extra/vscode/code", &code);
     desk.add(8, 6, "/usr/bin/xdg-dbus-proxy", &code);
-    for pid in 5..9 {
+    for pid in [5, 7, 8] {
         assert_eq!(desk.key(pid), "com.visualstudio.code", "{pid}");
     }
+    assert!(desk.is_system(6));
     // A snap, by its unit and by its path.
     let snap = app_unit("snap.firefox.firefox-0f7c8c4e-7a53-4d4e-9a54-5f8b1d1c2e3f.scope");
     let firefox = "/snap/firefox/4793/usr/lib/firefox/firefox";

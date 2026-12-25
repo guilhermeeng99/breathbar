@@ -98,7 +98,8 @@ first, no recursion.
   instead of `python3.12`. The same goes for scripts of a shell. Without such a name, or
   when it runs twice, each tree of processes has its own row, with the pid of its first
   process: `exe:4242:/usr/bin/java`, "java (4242)". One tree alone keeps the plain key, so
-  that a muted app stays muted.
+  that a muted app stays muted. A tree that a rule gave to the program, such as the services
+  of Wine, is no second one.
 - **Every row but own rows has a `bundle_path`**, because `quit::execute` asks windows
   only for such rows. It holds the icon's source: a desktop file or
   `shell:AppsFolder\<AUMID>`, else the program, else the process name.
@@ -127,7 +128,7 @@ Processes tab.
 
 | File | When | Use |
 | --- | --- | --- |
-| `stat` | every refresh, all | after the **last** `)`: state, parent, user and system ticks, start (field 22) |
+| `stat` | every refresh, all | after the **last** `)`: state, parent, terminal (field 7), user and system ticks, start (field 22) |
 | `statm` | every refresh, ours | memory = (resident − shared) × page size |
 | `status`; `exe`, `cgroup` if ours | first sight, the next refresh (a launcher moves a new program into its unit), and when the name in `stat` changes (`exec`) | owner = first number of `Uid:`; path without ` (deleted)`; unit |
 
@@ -158,13 +159,13 @@ unit, also after they have ended.
 | --- | --- | --- | --- |
 | 1 | Not ours → **system** | §3.3 | §3.4 |
 | 2 | Our own pid → Breathbar's row, key = app identifier | yes | yes; also a process whose program is the file in our own `$APPIMAGE` (it serves our files: without it we crash) |
-| 3 | Helper → place of its nearest ancestor that is no helper; none → next rule | `msedgewebview2`, `conhost`, `crashpad_handler`, `steamwebhelper` (it owns Steam's windows) | `WebKit{Web,Network,GPU}Process`, `QtWebEngineProcess`, `bwrap`, `xdg-dbus-proxy`, `steamwebhelper`; the process that serves the files of an AppImage to its parent; a process of ours without path and window that has the name of that ancestor, or no entry of its own, while the ancestor is an app in the same unit and no terminal. The outermost helper of a Flatpak goes with its unit, and so does a named helper with only the system above it |
+| 3 | Helper → place of its nearest ancestor that is no helper; none → next rule | `msedgewebview2`, `conhost`, `crashpad_handler`, `steamwebhelper` (it owns Steam's windows) | `WebKit{Web,Network,GPU}Process`, `QtWebEngineProcess`, `bwrap`, `xdg-dbus-proxy`, `steamwebhelper`; the process that serves the files of an AppImage to its parent; a process of ours without path and window that has the name of that ancestor, or no entry of its own, while the ancestor is an app in the same unit and no terminal. The outermost helper of a Flatpak goes with its unit, and so does a named helper with only the system above it. A `bwrap` right below another one in a Flatpak → **system**: it is the first process of the sandbox, ignores `SIGTERM`, and takes all with it when it is ended by force. It ends by itself after the last program |
 | 4 | Part of the system → **system** | names of §3.10 except `explorer.exe`; `%systemroot%\systemapps\`; any program below `%systemroot%` that has no window, is no terminal and has none above it | names of §3.10; every ancestor of a session program (marked in §3.10), because it started the session; a unit below `session.slice`. There `dbus.service`, `dbus-broker.service` and `xdg-desktop-portal*.service` also start apps (Files on Ubuntu; what a Flatpak or Snap opens): not system are a program with a desktop entry, one in a folder of its own outside `/usr`, and what these started |
 | 5 | Inside the install folder of an ancestor that has a row → that row. **Not** for a process that has a window (§3.6) and another file name, without extension, than that ancestor: it goes on | yes; not for the tools of a Unix in one folder (`\usr\bin\` of Git and MSYS2, Cygwin's `bin`), unless a program started itself again | yes; not for the `Exec` of another entry, Steam's `reaper`, or Java below another program |
 | 6 | Desktop entry by program or name → its row | – | §3.7 |
-| 7 | Started by an app (the nearest ancestor with an entry, no terminal or editor, in the same unit) → that app's row, if nothing in its branch can be an app by itself (below). Else the branch is one program | – | yes |
-| 8 | Its unit names an app **and** a second sign says the same → that row | – | §3.7 |
-| 9 | Its own program → `exe:<path>`; no path → `name:<name>`; a shared runtime → §3.2. **Own row** when a terminal or editor is above it, or names its unit, and it has no window | yes | yes |
+| 7 | Started by an app (the nearest ancestor with an entry, no terminal or editor, in the same unit), and not in a terminal that this app opened → that app's row, if nothing in its branch can be an app by itself (below). Else the branch is one program | – | yes |
+| 8 | Its unit names an app **and** a second sign says the same → that row, but what looks after a game that the app left behind goes with the game | – | §3.7 |
+| 9 | Its own program → `exe:<path>`; no path → `name:<name>`; a shared runtime → §3.2. **Own row** when a terminal or editor is above it, or names its unit, and it has no window | yes | yes; also in a terminal that any app opened. A service of Wine without an app above it goes with the one Windows program in its unit; with two → **system** |
 
 Rules 5 and 7 let go of a program with its own window on purpose. Outlook starts Word from
 its own folder; closing Outlook must not touch Word. Two rows for one app are a less exact
@@ -177,8 +178,9 @@ B with one is two rows, not one.
 | Install folder | The program's folder, without a last `bin`. Shared folders do not count. Windows: drive root, `%systemroot%` and all below it, `Program Files` (both, and `Common Files`), `ProgramData`, the user's folder, Desktop, Documents, Downloads, `AppData` and its `Local`, `Roaming`, `Programs`, `Temp`, `Microsoft\WindowsApps`, `~\.cargo\bin`, `~\scoop\shims`, `ProgramData\chocolatey` and its `bin`. Linux: `/`, `/opt`, `/tmp`, home, `~/.cargo/bin`, and every `bin`, `sbin`, `lib`, `lib64`, `libexec`, `games`, `share`, library folder (`lib/x86_64-linux-gnu`, also its `libexec`) and `kf5` or `kf6` of KDE in them, of the system or of `~/.local`. Steam's `ubuntu12_32`, `ubuntu12_64` and `steamrt64` count as one folder |
 | Steam game | A program below `steamapps/common/<game>/`, or below `compatibilitytools.d/<tool>/` (GE-Proton): rules 5 and 6 never join it to a row outside that folder |
 | Branch (rule 7) | The process that the app started, and all below it, but not below another app |
-| Can be an app by itself (rule 7) | In this order: a window whose program is not named like the app (an unknown window, §3.6, counts as none); another desktop entry; a Steam game, Java below a program that is not Java, or a folder of its own that is neither the app's, nor named like it, nor in a `libexec`; Wine; Steam's `reaper` and Wine's services. The first one gives the branch its row. With it are what cannot be an app, Wine with Wine, and programs of the same folder without a window. So `lutris-wrapper` and Proton are in the row of their game: ending them ends the game. In a Flatpak or Snap only a game, Java and Wine count, and files of the person |
-| What an app is made of (rule 7) | What a shell with the name of the app's script starts, what an AppImage has inside, and what the `bwrap` of a Flatpak starts is the app itself |
+| Can be an app by itself (rule 7) | In this order: a window whose program is not named like the app (an unknown window, §3.6, counts as none); another desktop entry; a Steam game, Java below a program that is not Java, or a folder of its own that is neither the app's, nor named like it, nor in a `libexec`; Wine; Steam's `reaper` and Wine's services. The first one gives the branch its row. With it are what cannot be an app, Wine with Wine, and programs of the same folder without a window. So `lutris-wrapper` and Proton are in the row of their game: ending them ends the game. Two programs with windows in one branch (Battle.net and its game) are two rows, and what looks after both is in the **system** row: ending it would end both. `srt-bwrap` and `pv-adverb`, which make the container of Steam's runtime, count as parts only. In a Flatpak or Snap only a game, Java and Wine count, and files of the person |
+| What an app is made of (rule 7) | What a shell with the name of the app's script starts, what an AppImage has inside, and what the `bwrap` of a Flatpak starts is the app itself. So is a process with the name of the app, or one of the app that runs itself again (as programs with web pages do), and what leads to it: an updater, `zypak-helper` |
+| In a terminal (rule 7) | The process, or one between it and the app, has a controlling terminal, and the app has none or another one: the panel of Dolphin or Kate, or a terminal that no list has |
 | Second sign (rule 8) | One of: a program of the Flatpak or Snap (in an editor only `/app/` or its own `/snap/` folder); the pid in the name of the unit (`app-gnome-<id>-<pid>.scope`); a name like that of the entry's program or of the last part of its id (all words of the shorter one: `gnome-terminal-server`, `Terminal`); the oldest process of the unit, when neither it nor the entry has a name (`python3 main.py`), but not for a terminal. Never in a `vte-spawn-*.scope` |
 | `<path>` in Windows keys | Lower case; the Windows folder as `%systemroot%`; no version folders (`app-1.0.9012`, `131.0.2903.86`: optional `app-` or `v`, then digits with at least one dot); package folders as `<name>_<publisher>`. So a muted app stays muted after an update |
 | `bundle_id` | Windows: the program's file name in lower case (`code.exe`), which `is_dev_host` compares; the AUMID is only extra data, for name and icon. Linux: the entry id; the key is the same in lower case. Own rows: none |
@@ -215,7 +217,7 @@ index is read again when the modification time of a folder changes.
 | Part | Rule |
 | --- | --- |
 | `parse(id, file, text, langs) -> Option<DesktopEntry { id, file, name, program, script, bare, no_display, dev_host }>` | `None` for `Hidden=true`, `Terminal=true` or a type other than `Application`. `program` = the first word of `Exec` after `env A=B`, found through `PATH`, links resolved. Shells, `env`, `python*`, `perl`, `ruby`, `node`, `java`, `gjs`, `mono`, `wine*`, `flatpak`, `snap`, `pkexec` and `sudo` never identify an app. `script` = the program starts with `#!`; `dev_host` = §3.5, terminals and editors |
-| By program | The same file, or inside the entry's install folder, unless that folder holds the programs of several entries. If the entry's program is a script in a shared folder (`/usr/bin/firefox`): also a program with its name (`/usr/lib64/firefox/firefox`), unless a person keeps it in their home, or one in a folder of the system with its name (`/usr/lib64/libreoffice/…`). A shared runtime or shell counts by the name of the script it runs, or as a part of the entry's folder; a process without a path by its name. Several entries: first those whose `Exec` has no argument but field codes (`bare`), then those without `NoDisplay`, then by id. So LibreOffice is one row, and Chrome is not named after one of its web apps |
+| By program | The same file, or inside the entry's install folder, unless that folder holds the programs of several entries. If the entry's program is a script in a shared folder (`/usr/bin/firefox`): also a program with its name (`/usr/lib64/firefox/firefox`), unless a person keeps it in their home, or one in a folder of the system with its name (`/usr/lib64/libreoffice/…`). A shared runtime or shell counts by the name of the script it runs, or as a part of the entry's folder; a process without a path by its name. The name of a script says nothing when two entries have it (`start.sh` of GOG), or when it runs in a terminal and the entry's script is a file that a person keeps. Several entries: first those whose `Exec` has no argument but field codes (`bare`), then those without `NoDisplay`, then by id. So LibreOffice is one row, and Chrome is not named after one of its web apps |
 | By unit | Only with a second sign (§3.5). The last part of the cgroup path with one of these forms, `\x2d` decoded: `app[-<launcher>]-<id>-<random>.scope`, `app[-<launcher>]-<id>[@…].service`, `app-<id>.slice`, `snap.<snap>.<app>….scope` (id `<snap>_<app>`). A path below `/snap/<name>/` says more than the unit of another app. The id counts only when an entry exists |
 
 ### 3.8 Icons
@@ -446,6 +448,12 @@ change rows in SPEC-0005, 0011 and 0014, `requirements.md` (FR-30 to FR-32),
   person's services outside their slice, such as one of `systemd` with `User=`.
 - A program that an app starts, without a window that is known, an entry or a folder of its
   own, counts as a part of that app. A player from `/usr/bin` without an entry would be one.
+  An editor that gives each tool a terminal (Emacs) has own rows for them.
+- **What nobody can end here.** The first process of a Flatpak's sandbox, and what looks
+  after two games at once, are in the system row. They end by themselves after the last
+  program. That a `bwrap` below a `bwrap` is this process comes from the source of bubblewrap.
+- A terminal without an entry (Sway, a program from an archive) is no known terminal: what
+  runs in it has rows of its own, but not own rows.
 - The key of a runtime's row changes when a second program starts in it (§3.2): a muted
   `node` can then notify again.
 - `health::runaway` knows terminals and editors by the list only, not by their categories.
@@ -466,7 +474,7 @@ system can show it.
 
 | AC | Result | Evidence |
 | --- | --- | --- |
-| AC-1, first part | Pass | the tests of `group()` have no diff. All 609 tests of the foundation are still there; 779 pass with the half of quit and the review below |
+| AC-1, first part | Pass | the tests of `group()` have no diff. All 609 tests of the foundation are still there; 793 pass with the half of quit and the two reviews below |
 | AC-2 | Pass | `nt_windows::tests::{two_processes, rejects_broken_buffers, pids_that_are_left_out, our_own_entry_must_agree}`: the buffer cut at every length, wrong next offsets, pointers, times and base address |
 | AC-3 | Open: CI | `processes::live_ci` on Windows: `own_entry_matches_the_documented_calls` (also after taking 64 MB), `the_whole_list_matches_the_documented_calls` (parent, session, name, memory of every readable process), `a_small_buffer_grows`, `whose_processes` |
 | AC-4 | Pass | `procfs_linux::tests`, `units_linux::tests` (every form of §3.7, escapes, paths) |
@@ -481,18 +489,25 @@ games, helpers, Explorer, own rows, the next offset, the last `)`, shared runtim
 folders, reading the folders again): at least one test failed for each. Three were not
 noticed at first; their tests were made sharper.
 
-**Process trees of real desktops** (`classify_linux_{tree,game,opened}_tests.rs`). Each
+**Process trees of real desktops** (`classify_linux_{tree,game,opened,together}_tests.rs`). Each
 checks every row and whom "Quit" asks or ends, once with the known windows and once with
 none, as on Wayland: GNOME; KDE; a desktop without units; a closed terminal with `tmux`
 left; terminals outside the list; two containers; two Python programs; two apps on one
 Electron; Lutris; Prism Launcher from a package, a Flatpak and a home folder; Bottles;
 Steam with a native game, Proton and GE-Proton; Slack → Firefox, Files → LibreOffice,
-Discord → ONLYOFFICE, the portal → an app; a Snap; an AppImage. The trees come from the
+Discord → ONLYOFFICE, the portal → an app; a Snap; an AppImage; Steam and Heroic as Flatpaks;
+Steam with its windows in a container; Heroic with orphans of Wine; Battle.net with a game;
+Lutris closed and opened again; the Minecraft launcher; the terminal in Dolphin; two games of
+GOG; two virtual machines; Docker Desktop. The trees come from the
 source and documentation of these programs, not from a running system.
 
 After the review of 2026-12-25 each of its corrections was taken out once, 58 in all: at
 least one test failed for each. Twelve were not noticed at first; eleven got a test, and one
-turned out to do nothing and was removed.
+turned out to do nothing and was removed. The second review did
+the same with 20 parts of its own rules. Six were not noticed at first: two did nothing and
+were removed, and the other four are noticed now. It also printed the rows of Windows
+Terminal with Git Bash and WSL, Visual Studio with two programs under test, Epic with
+Fortnite, Office and Docker Desktop: only those of Git Bash were wrong.
 
 **What else the CI computers check** (`processes::live_ci`): Windows: `FileDescription` of
 three programs, a `ping` below `cmd` gets its own row and leaves with it. Linux: a program
@@ -555,8 +570,9 @@ form of alpha; the error handler beside GTK's in the real app; every name of §3
 | `owner_windows.rs`, `names_windows.rs` | the token of a process; the name of a program |
 | `known_linux.rs` (pure) | what one process says about itself: name, entry, unit, sandbox, Wine, Java |
 | `started_linux.rs` (pure) | rules 7 and 8 |
+| `below_linux.rs` (pure) | the children of each process |
 | `runtime.rs` (pure) | shared runtimes, and one row per tree |
-| `classify_linux_{unit,tree,game,opened}_tests.rs`, `classify_windows_split_tests.rs` | the tests of the rules by theme |
+| `classify_linux_{unit,tree,game,opened,together}_tests.rs`, `classify_windows_split_tests.rs` | the tests of the rules by theme |
 
 - **Parents and helpers.** `Walk` fills the places oldest first and drops a parent that is
   not older than its child. That alone makes a cycle impossible, so there is no hop limit.
@@ -573,6 +589,10 @@ form of alpha; the error handler beside GTK's in the real app; every name of §3
   the unit of another app joined that app; the process that serves the files of an AppImage
   had a row of its own, and ending it would have crashed the app; a tool of Steam's own was
   taken for a game.
+- **Cost of rule 7.** It asked about each process of a branch for each other one, and looked
+  at all processes to find a branch. With 300 processes below one app a debug build needed
+  1.8 s for the places, and now 0.4 s, with more rules; 1,500 in small branches 230 ms and
+  80 ms. A release build was not measured.
 - **Quit on Linux** gets `stat()` and `uid()` from `procfs_linux.rs`, on Windows `ours()`
   from `ffi_windows.rs`: the sampler and quit ask the same question.
 - **Files that macOS compiles:** `processes/mod.rs` (new `mod` lines with `cfg`, all off for the
@@ -633,6 +653,12 @@ Problems found while building:
 | 2026-12-25 | §3.5, rule 5 (both systems): the first copy of a program that starts itself again counts as having the window of the second | The copy without a window joined the starter's row, and the one with a window followed it |
 | 2026-12-25 | §3.5, install folder (Windows): `~\.cargo\bin`, `~\scoop\shims`, `ProgramData\chocolatey` and its `bin` are shared | They hold a small starter for each program |
 | 2026-12-25 | §3.7: an entry whose program is a script is also found by the name of the script or of its folder; the path of a snap says more than the unit of another app. §3.5, rule 3: `QtWebEngineProcess`; a helper without a path needs a second sign; the process that serves an AppImage | `/usr/bin/firefox` is a script on Fedora, and the program is `/usr/lib64/firefox/firefox`. A password manager hides its path as the helpers of a browser do |
+| 2026-12-25 | §3.5, rule 3 (Linux): the first process of a Flatpak's sandbox is in the system row | It does not hear `SIGTERM`, so after 5 s "Quit" offered to force it, and that ends all in the sandbox: a game that has a row of its own too |
+| 2026-12-25 | §3.5, rules 7 and 8 (Linux): what leads to the app itself is the app; what a closed launcher left behind goes with its game; two windows in one branch are two rows, and what looks after both is system | Steam in a Flatpak and the Minecraft launcher went into the row of the game they had started. "Quit" of a new Lutris ended the game of the old one. Battle.net's row had its game in it |
+| 2026-12-25 | §3.5, rule 9 (Linux): a service of Wine without a parent goes with the one Windows program in its unit | Wine starts every program so that it loses its parent. "services.exe" and "wineserver" had rows of their own, and ending one ended a game that nobody had named |
+| 2026-12-25 | §3.5, rule 7 (Linux): what runs in a terminal that an app opened is no part of it. §3.4: `stat` also gives the terminal | "Quit" of Dolphin, or of a terminal in no list, ended what ran in its shell |
+| 2026-12-25 | §3.5: `srt-bwrap` and `pv-adverb` are parts only | Steam shows its windows from a container today, and they had a row "pv-adverb" |
+| 2026-12-25 | §3.7: a script's name that two entries have, or that a person's own entry has while it runs in a terminal, says nothing | Every game of GOG starts with `start.sh`, and so do many projects |
 | 2026-12-25 | §3.2: `qemu-system*` is a runtime | Two virtual machines were one row, and "Quit" pulled the plug of both |
 | 2026-12-25 | §3.5, rule 5 (Windows): the tools of Git, MSYS2 and Cygwin are no part of the shell beside them | `vim` in Git Bash was in the row "bash" |
 | 2026-12-25 | §3.9: a window list that cannot be read gives `Failed`, and nothing is touched | It is not the same as no window. Going on would end a program that could have asked about unsaved work |

@@ -6,6 +6,8 @@ mod aggregate;
 mod apps_linux;
 #[cfg(any(test, not(target_os = "macos")))]
 mod assemble;
+#[cfg(any(test, target_os = "linux"))]
+mod below_linux;
 #[cfg(target_os = "macos")]
 mod bundle;
 #[cfg(any(test, target_os = "linux"))]

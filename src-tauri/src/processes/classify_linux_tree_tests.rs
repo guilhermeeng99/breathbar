@@ -14,6 +14,8 @@ use crate::quit::plan::{Target, graceful, predicts_gui, shown};
 mod games;
 #[path = "classify_linux_opened_tests.rs"]
 mod opened;
+#[path = "classify_linux_together_tests.rs"]
+mod together;
 
 const HASH: &str = "a1b2c3d4e5f60718293a4b5c6d7e8f90";
 const PYTHON: &str = "/usr/bin/python3.12";
@@ -33,6 +35,12 @@ impl Desk {
     /// The last one has this name, as a script or a program in Wine has.
     fn named(&mut self, name: &str) -> &mut Self {
         self.last().name = cut_name(name);
+        self
+    }
+
+    /// The last one runs in this terminal.
+    fn tty(&mut self, number: i32) -> &mut Self {
+        self.procs.last_mut().unwrap().tty = number;
         self
     }
 

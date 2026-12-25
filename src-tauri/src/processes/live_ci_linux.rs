@@ -97,6 +97,11 @@ fn self_process() {
     let own = stat(&folder(me())).ok().flatten().expect("our own stat");
     let parent = i32::try_from(std::os::unix::process::parent_id()).unwrap();
     assert_eq!(own.ppid, parent);
+    let pid = std::process::id().to_string();
+    let ps = Command::new("ps").args(["-o", "tty=", "-p", &pid]).output();
+    let terminal = String::from_utf8(ps.unwrap().stdout).unwrap();
+    println!("in a terminal: {}", own.tty != 0);
+    assert_eq!(own.tty != 0, terminal.trim() != "?");
     // It started after the computer did, and not long ago.
     let uptime = std::fs::read_to_string("/proc/uptime").unwrap();
     let uptime: f64 = uptime.split(' ').next().unwrap().parse().unwrap();

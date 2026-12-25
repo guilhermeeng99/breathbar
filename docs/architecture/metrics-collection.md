@@ -193,7 +193,8 @@ Mac. A program with a window of its own is never put in the row of the one that 
 closing Outlook must not touch Word. A unit alone proves nothing, because what an app opens
 stays in the unit of that app. "Quit" acts on the whole row, so without good evidence a
 program gets a row of its own; so does each program that runs in a shared Python, Java or
-Electron (`runtime.rs`).
+Electron, and each virtual machine of QEMU (`runtime.rs`). What holds up two programs at
+once, such as the first process of a Flatpak's sandbox, stays in the system row.
 
 **Keys:** the entry id in lower case (Linux), `exe:<path>`, `name:<name>`, and `own:` for the
 programs of a terminal or an editor. On Windows the path is in lower case, without version

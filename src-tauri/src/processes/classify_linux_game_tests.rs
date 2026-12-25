@@ -67,7 +67,7 @@ fn prism_launcher() {
     desk.add(14, 10, "/usr/bin/xdg-dbus-proxy", &unit);
     desk.check(&[
         "exe:/app/jdk/21/bin/java: ends 13",
-        "org.prismlauncher.prismlauncher: ends 10 11 12 14",
+        "org.prismlauncher.prismlauncher: ends 10 12 14",
     ]);
 }
 
@@ -89,10 +89,9 @@ fn games_of_a_flatpak() {
     // Its parent has ended, so the sandbox is above it.
     desk.add(15, 11, &loader, &unit).named("services.exe");
     desk.check(&[
-        "com.usebottles.bottles: ends 10 11 12",
+        "com.usebottles.bottles: ends 10 12",
         "exe:/home/u/Games/Hollow/hollow: ends 16",
-        "name:Hades.exe: 13 14, asks 14",
-        "name:services.exe: ends 15",
+        "name:Hades.exe: 13 14 15, asks 14",
     ]);
 }
 

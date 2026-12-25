@@ -101,7 +101,7 @@ others, or give it something large to open.
       Windows if you can, and close the launcher's window so that only its icon stays. The
       game has a row of its own, beside that of the launcher. If the confirmation of the
       launcher's row lists processes, the game is not among them; cancel it. Write down the
-      name of the game's row. (0032 AC-16)
+      name of the game's row. Do it with one launcher that is a Flatpak too. (0032 AC-16)
 - [ ] **A closed terminal.** Run `tmux` in a terminal, close the window, open a new one. If the
       confirmation of the terminal's row lists processes, `tmux` is not among them; cancel
       it. (0032 AC-16)
@@ -137,6 +137,9 @@ others, or give it something large to open.
       (0032 AC-16)
 - [ ] **Opened by another app, games, a closed terminal, Python.** The four boxes of GNOME,
       here with Dolphin and Konsole. (0032 AC-16)
+- [ ] **The terminal in Dolphin.** Press F4 in Dolphin and run the `python3` line from above in
+      the panel that opens. Python has a row of its own, not inside Dolphin's. Quit nothing.
+      (0032 AC-16)
 - [ ] **What a look costs.** As on GNOME: the line `processes: median refresh … ms` says 50 or
       less after 11 minutes with the panel closed. (0032 AC-18)
 - [ ] **Closing asks first.** As for GNOME, with `QT_QPA_PLATFORM=xcb kate` and a line that is

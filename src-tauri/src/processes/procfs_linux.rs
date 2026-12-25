@@ -8,6 +8,8 @@ pub struct Stat {
     pub name: String,
     pub state: char,
     pub ppid: i32,
+    /// Its terminal, as a number of the system; 0 for none.
+    pub tty: i32,
     /// User plus system time, in clock ticks.
     pub cpu_ticks: u64,
     /// Field 22, in clock ticks since the computer started.
@@ -39,6 +41,7 @@ pub fn stat(text: &str) -> Option<Stat> {
         name: name.to_owned(),
         state,
         ppid: field(4)?.parse().ok()?,
+        tty: field(7)?.parse().ok()?,
         cpu_ticks: user.checked_add(system)?,
         start: field(22)?.parse().ok()?,
     })
@@ -89,7 +92,7 @@ mod tests {
     /// A real-looking line; `name` and `state` vary.
     fn line(name: &str, state: char) -> String {
         format!(
-            "4242 ({name}) {state} 1810 4242 4242 0 -1 4194304 81230 0 12 0 1500 321 7 9 20 0 31 0 98765 3436802048 61234 18446744073709551615 94 95 14 0 0 0 0 4096 81 0 0 0 17 3 0 0 0 0 0\n"
+            "4242 ({name}) {state} 1810 4242 4242 34817 -1 4194304 81230 0 12 0 1500 321 7 9 20 0 31 0 98765 3436802048 61234 18446744073709551615 94 95 14 0 0 0 0 4096 81 0 0 0 17 3 0 0 0 0 0\n"
         )
     }
 
@@ -110,6 +113,7 @@ mod tests {
                     name: name.into(),
                     state: 'S',
                     ppid: 1810,
+                    tty: 34817,
                     cpu_ticks: 1821,
                     start: 98765,
                 }),
@@ -139,6 +143,7 @@ mod tests {
             cut,
             &good.replace(" 98765", " -1"),
             &good.replace(" 1500", " many"),
+            &good.replace(" 34817", " pts/1"),
             &good.replace(") S", ") SS"),
         ] {
             assert_eq!(stat(text), None, "{text}");

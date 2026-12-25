@@ -10,7 +10,7 @@ use super::install_linux::{
 };
 use super::place::{Facts, file_name, is_inside, stem};
 use super::runtime::{is_shared_runtime, is_shell};
-use super::units_linux::{Scope, in_terminal_tab, is_flatpak, is_in, is_snap};
+use super::units_linux::{Scope, in_terminal_tab, is_in, is_snap};
 
 /// Programs that work for the one that started them (rule 3).
 const HELPERS: [&str; 7] = [
@@ -46,6 +46,8 @@ pub struct LinuxProc {
     pub facts: Facts,
     /// Its cgroup path, which holds the names of its units (§3.7).
     pub cgroup: Option<String>,
+    /// The terminal that it runs in, 0 for none.
+    pub tty: i32,
 }
 
 /// One process with what the desktop entries say about it.
@@ -70,7 +72,7 @@ impl<'a> Known<'a> {
         let cgroup = proc.cgroup.as_deref();
         let ours = proc.facts.ours && cgroup.is_none_or(|cgroup| scope.has(cgroup));
         let unit = ours.then(|| apps.by_unit(cgroup, path)).flatten();
-        let in_flatpak = matches!(unit, Some((_, Unit::Cgroup(unit))) if is_flatpak(unit));
+        let in_flatpak = unit.is_some_and(|(_, unit)| unit.is_flatpak());
         let in_snap = |path: &str| {
             let is_snap = |unit| matches!(unit, Unit::Cgroup(unit) if is_snap(unit));
             let own = snap_folder(path).map(|folder| file_name(folder, '/'));
@@ -104,8 +106,13 @@ impl<'a> Known<'a> {
         if !self.runs_others() {
             return apps.by_program(path, self.folders);
         }
-        let script = apps.by_name(&self.proc.facts.name);
-        script.filter(|found| found.entry.script).or_else(|| {
+        // In a terminal `start.sh` is a file of the person, not that of a game.
+        let known = |found: &Found| {
+            let program = found.entry.program.as_deref().and_then(|p| p.to_str());
+            self.proc.tty == 0 || program.is_some_and(|path| self.folders.is_installed(path))
+        };
+        let script = apps.by_script_name(&self.proc.facts.name);
+        script.filter(known).or_else(|| {
             // The runtime that an app brings along, but not the Java beside
             // `jconsole`: that one is everybody's.
             let found = apps.by_program(path, self.folders)?;
@@ -142,7 +149,7 @@ impl<'a> Known<'a> {
         self.path.is_some_and(is_runtime)
     }
 
-    fn runs_others(&self) -> bool {
+    pub fn runs_others(&self) -> bool {
         self.is_shell() || self.is_runtime()
     }
 
@@ -196,6 +203,24 @@ impl<'a> Known<'a> {
         own.is_some_and(|name| is_like(stem(name), entry))
     }
 
+    /// It has the name of the program of `entry`, or the last one of its id.
+    pub fn is_called(&self, entry: &DesktopEntry) -> bool {
+        let own = (!self.runs_others())
+            .then_some(self.program)
+            .or(self.runs());
+        let id = entry.id.rsplit(['.', '_']).next();
+        let mut names = program_stem(entry).into_iter().chain(id);
+        own.is_some_and(|own| names.any(|name| name.eq_ignore_ascii_case(stem(own))))
+    }
+
+    /// The same program, which may hide its path from others.
+    pub fn is_copy_of(&self, other: &Self) -> bool {
+        match self.path {
+            Some(_) => self.path == other.path,
+            None => self.program == cut(other.program),
+        }
+    }
+
     /// The same for the folder of its maker: `/usr/lib/gimp/2.0/plug-ins/…`.
     pub fn is_made_like(&self, entry: &DesktopEntry) -> bool {
         let maker = self.path.and_then(|path| self.folders.maker(path));
@@ -217,6 +242,13 @@ impl<'a> Known<'a> {
 
     pub fn is_mounted(&self) -> bool {
         self.path.is_some_and(is_mounted)
+    }
+
+    /// It only makes the container of Steam's Linux runtime around a program: a
+    /// game, or the one that shows Steam's own windows.
+    pub fn is_container_tool(&self) -> bool {
+        let tools = ["srt-bwrap", "pv-bwrap", "pv-adverb"];
+        tools.contains(&self.program) || self.program.starts_with("pressure-vessel-")
     }
 
     /// Steam starts each game below this one.
@@ -244,10 +276,14 @@ impl<'a> Known<'a> {
 
 /// Like the program of the entry, or like the last part of its id.
 fn is_like(name: &str, entry: &DesktopEntry) -> bool {
-    let program = entry.program.as_deref().and_then(|path| path.to_str());
-    let program = program.map(|path| stem(file_name(path, '/')));
     let id = entry.id.rsplit('.').next();
-    program.into_iter().chain(id).any(|of| alike(name, of))
+    let mut names = program_stem(entry).into_iter().chain(id);
+    names.any(|of| alike(name, of))
+}
+
+fn program_stem(entry: &DesktopEntry) -> Option<&str> {
+    let program = entry.program.as_deref()?.to_str()?;
+    Some(stem(file_name(program, '/')))
 }
 
 fn is_exe(name: &str) -> bool {
@@ -305,6 +341,7 @@ mod tests {
                 path: (!path.is_empty()).then(|| path.into()),
             },
             cgroup: None,
+            tty: 0,
         }
     }
 
