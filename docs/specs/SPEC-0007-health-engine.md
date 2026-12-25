@@ -549,7 +549,8 @@ The order is a total order, so ties are deterministic:
 2. dimension: Memory, Storage, Thermal, CPU, Uptime (the model's order, which is
    also `Dimension`'s declaration order);
 3. a cause that is still going on before one that only its exit hold keeps
-   (`kept_by_hold`; added by SPEC-0029 §3.4);
+   (`kept_by_hold`; added by SPEC-0029 §3.4). A Strained `Swapping` counts as going
+   on while `SwapGrowth` does, unless macOS reports pressure;
 4. duration: the earlier `since_wall` first;
 5. kind declaration order, then the first culprit's key.
 

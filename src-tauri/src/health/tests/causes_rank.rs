@@ -229,6 +229,12 @@ fn ac15_ranking() {
         std::cmp::Ordering::Greater,
         "over, and only held (SPEC-0029)"
     );
+    // After severity and dimension: the first reason explains the icon.
+    let held = |r: &Reason| r.dimension == Memory;
+    for sev in [Critical, Strained] {
+        let over = reason(ReasonKind::MemoryPressure, sev, Memory, 0);
+        assert_eq!(compare(&over, &strained, held), std::cmp::Ordering::Less);
+    }
     let a = reason(ReasonKind::MemoryPressure, Strained, Memory, 5);
     assert_eq!(compare(&a, &early, live), std::cmp::Ordering::Less);
     let run = |key: &str| {

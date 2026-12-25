@@ -140,6 +140,17 @@ fn ac13_pressure_that_goes_on_is_not_easing() {
     }
 }
 
+/// The growth window is not covered yet, but its rule was never active.
+#[test]
+fn ac13_easing_in_the_first_10_min_at_high_pressure_pct() {
+    let mut s = Stream::new();
+    s.sample.memory.pressure_pct = SWAP_GROWTH_MIN_PRESSURE_PCT;
+    s.sample.memory.pressure = PressureLevel::Warn;
+    s.run(0, 60);
+    s.sample.memory.pressure = PressureLevel::Normal;
+    assert!(memory_lead(&s.run(65, 65 + EASE)).easing);
+}
+
 #[test]
 fn ac13_swap_growth_that_goes_on_is_not_easing() {
     let win = SWAP_GROWTH_WINDOW.as_secs();

@@ -235,6 +235,29 @@ fn ac6_a_burst_comes_before_an_older_cause_that_ended() {
     burst(&mut s, win + 10, ReasonKind::SwapGrowth);
 }
 
+/// The two swap rules have the same average rate, so both hover together.
+#[test]
+fn ac6_a_burst_stays_first_while_swap_growth_goes_on() {
+    let win = SWAP_GROWTH_WINDOW.as_secs();
+    let mut s = Stream::new();
+    s.sample.memory.pressure_pct = SWAP_GROWTH_MIN_PRESSURE_PCT;
+    s.run(0, win);
+    s.sample.memory.swapouts_total = SWAPOUT_HEAVY_BYTES + 1;
+    s.at(win + 5);
+    s.sample.memory.swap_used = SWAP_GROWTH_BYTES + 1;
+    // From `win + 5 + WINDOW` the burst is only held.
+    for t in (win + 10..win + 200).step_by(5) {
+        assert_eq!(kinds(s.at(t)), ["Swapping", "SwapGrowth"], "t={t}");
+    }
+    // macOS reports pressure: no longer the words of a plain burst.
+    s.sample.memory.pressure = PressureLevel::Warn;
+    let warned = win + 200 + MEM_WARN_FOR.as_secs();
+    let r = s.run(win + 200, warned - 5);
+    assert_eq!(kinds(&r), ["Swapping", "SwapGrowth"]);
+    let all = ["SwapGrowth", "MemoryPressure", "Swapping"];
+    assert_eq!(kinds(s.at(warned)), all);
+}
+
 #[test]
 fn ac6_a_runaway_that_goes_on_comes_before_a_busy_time_that_ended() {
     let f = RUNAWAY_FOR.as_secs();

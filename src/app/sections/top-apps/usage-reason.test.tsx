@@ -155,6 +155,33 @@ describe("nothing moves under the pointer (SPEC-0029 AC-8)", () => {
     expect(line("Memory")).toBe(SWAP_LINE);
   });
 
+  // WebKit: a click in the footer focuses `.panel-root`, outside the card.
+  it("the first Tab after a click in the footer holds the lines", () => {
+    renderPanel();
+    accept(SWAPPING);
+    const root = document.querySelector(".panel-root") as HTMLElement;
+    fireEvent.pointerDown(document.querySelector(".panel-footer") as HTMLElement);
+    act(() => root.focus());
+    fireEvent.pointerLeave(panel());
+    fireEvent.keyDown(root, { key: "Tab" });
+    accept({ ...SWAPPING, memoryEasing: true });
+    expect(line("Memory")).toBe(`${SWAP_LINE} It's easing now.`);
+    act(() => screen.getByRole("button", { name: "Settings" }).focus());
+    accept(OK);
+    expect(line("Memory")).toBe(`${SWAP_LINE} It's easing now.`);
+  });
+
+  it("forgets a click when the panel hides", async () => {
+    renderPanel();
+    accept(OK);
+    await vi.waitFor(() => expect(events.count("panel:hidden")).toBe(1));
+    fireEvent.pointerDown(card("Memory"));
+    act(() => events.emit("panel:hidden", null));
+    act(() => screen.getByRole("button", { name: "Settings" }).focus());
+    accept(SWAPPING);
+    expect(line("Memory")).toBeNull();
+  });
+
   it("a panel hidden under the pointer starts fresh, and a move holds it again", async () => {
     renderPanel();
     accept(OK);

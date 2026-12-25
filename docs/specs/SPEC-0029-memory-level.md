@@ -162,7 +162,9 @@ dimensions, its leading reason and whether the problem is easing:
   clearing, the first of those. Without this, an app that was quit 1 minute ago
   could be named instead of the one that is still busy, because the older rule sorts
   first. `HealthReport.reasons` uses the same order, so the tooltip, VoiceOver and
-  the card name the same cause.
+  the card name the same cause. Exception: swap growth (R3) and swap-outs (R4) are one
+  cause, so while R3 goes on, R4 counts as going on too, unless macOS also reports
+  pressure (R1).
 - **`easing`:** true when the dimension's condition has been false for 30 s in a row
   (`EASING_AFTER`, new). The condition is any of: pressure ≥ Warn, the swap-out delta
   of R4, R3's rule, `cpu.total_pct` ≥ 85%, or an app hot in the background. A wake
@@ -318,9 +320,9 @@ On 2026-12-25, on the branch `spec/0029-implementation`.
 | AC-12 | Owner | [owner checklist](../owner-checklist.md), SPEC-0029 |
 | AC-13 | Pass | `health::tests::easing::ac13_*`: a burst, one low CPU sample; pressure, swap-outs, swap growth and a runaway that go on, also after a wake; an app that comes to the front; a wake while it is easing |
 
-Each part of the rule was undone in turn, 23 changes in all (R4c, `clearing`, every
-condition of `easing`, every kind of reason in the order, the four fields, the
-tooltip words): at least one test fails every time. The line was looked at in the
+Each part of the rule was undone in turn, 28 changes in all (R4c, `clearing`, every
+condition of `easing`, every kind of reason in the order and the order's place, the
+four fields, the tooltip words): at least one test fails every time. The line was looked at in the
 demo, in light and dark, in both languages, and at the largest text size, where it
 wraps to 2 or 3 lines and is not cut. **Not checked:** the panel of a built app, and
 VoiceOver.
@@ -338,8 +340,14 @@ VoiceOver.
 - **One order.** With new words for a plain burst, the order of the reasons shows: the
   tooltip said "using the disk as memory" for a burst that was over, while the card
   said "Not enough memory" for the pressure that had followed. Both now use the order
-  of §3.4. When swap-outs and swap growth are both going on, the older one is named, as
-  in SPEC-0007 §3.8; that can be the plain-burst sentence, which is still true.
+  of §3.4.
+- **Swap-outs and swap growth.** Both rules have the same average rate (1.67 MB/s), so
+  they hover around their limits together. With the order alone, the sentence changed
+  up to 36 times an hour in a simulation of 30 one-hour runs per rate; as one cause, 7
+  times at most. The older one is named, which can be the plain-burst sentence: it is
+  still true.
+- **VoiceOver after a click.** Focus that VoiceOver moves without a key event, in a
+  panel that was clicked before, does not hold the lines until a key is pressed.
 - **Pointer.** The card listens to "move" as well as "over": it is the same element
   after a hide, so a pointer that is already over it causes no new "over".
 - **`easing` after a gap.** The 30 s start again after a wake or a data gap. With an

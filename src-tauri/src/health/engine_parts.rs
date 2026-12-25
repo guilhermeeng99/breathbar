@@ -7,7 +7,7 @@ use super::HealthEngine;
 use crate::health::causes::{cpu_culprits, memory_culprits};
 use crate::health::forecast::Forecast;
 use crate::health::rank::compare;
-use crate::health::rules::{by_real_free, shown_free};
+use crate::health::rules::{RuleState, by_real_free, shown_free};
 use crate::health::thresholds::{EASING_AFTER, SWAPOUT_WINDOW};
 use crate::health::window::Sustained;
 use crate::health::{
@@ -117,7 +117,7 @@ impl HealthEngine {
             String::new,
         );
         // SPEC-0015 §3.2: the level is kept only by the exit hold.
-        let held = |rules: &[&crate::health::rules::RuleState]| {
+        let held = |rules: &[&RuleState]| {
             let mut active = rules.iter().filter(|r| r.is_active()).peekable();
             active.peek().is_some() && active.all(|r| r.clearing())
         };
@@ -289,12 +289,17 @@ impl HealthEngine {
     }
 
     /// The rule that gives `r` its severity is active only by its exit hold.
+    /// Swap growth that goes on is the same cause as a burst of swap-outs:
+    /// without that arm the two take turns as the first reason, up to 36 times
+    /// an hour. Pressure reported by macOS is another cause.
     pub(super) fn kept_by_hold(&self, r: &Reason) -> bool {
+        let live = |rule: &RuleState| rule.is_active() && !rule.clearing();
         let rule = match (&r.kind, r.severity) {
             (ReasonKind::MemoryPressure, Severity::Critical) => &self.r2,
             (ReasonKind::MemoryPressure, _) => &self.r1,
             (ReasonKind::SwapGrowth, _) => &self.r3,
             (ReasonKind::Swapping, Severity::Critical) => &self.r4c,
+            (ReasonKind::Swapping, _) if live(&self.r3) && !live(&self.r1) => return false,
             (ReasonKind::Swapping, _) => &self.r4,
             (ReasonKind::CpuBusy, _) => &self.r5,
             (ReasonKind::CpuRunaway { key }, _) => return self.runaway.clearing(key),

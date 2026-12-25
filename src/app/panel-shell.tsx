@@ -1,8 +1,8 @@
 import {
   type FocusEvent,
-  type KeyboardEvent,
   type ReactNode,
   type RefObject,
+  useCallback,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -48,19 +48,28 @@ export function PanelShell({ cardRef, scrollRef, contentRef, sections = {} }: Pr
   // speaks for the mouse, and a clicked button can keep the focus for good.
   const clicked = useRef(false);
   // The scroll area holds the focus while nobody uses the keyboard (§3.7).
-  const focusOn = (target: EventTarget) =>
-    setInside({ focusInside: !clicked.current && target !== scrollRef.current });
+  const focusOn = useCallback(
+    (target: EventTarget | null) => setInside({ focusInside: !clicked.current && target !== scrollRef.current }),
+    [scrollRef, setInside],
+  );
   const onPointerDown = () => {
     clicked.current = true;
     setInside({ pointerInside: true, focusInside: false });
   };
-  const onKeyDown = (event: KeyboardEvent) => {
-    clicked.current = false;
-    focusOn(event.target);
-  };
   const onBlur = (event: FocusEvent) => {
     if (!event.currentTarget.contains(event.relatedTarget)) setInside({ focusInside: false });
   };
+
+  // Any key, not only one inside the card: after a click in the footer WebKit
+  // focuses `.panel-root`, and the next Tab starts from there.
+  useEffect(() => {
+    const onKey = ({ target }: KeyboardEvent) => {
+      clicked.current = false;
+      if (cardRef.current?.contains(target as Node)) focusOn(target);
+    };
+    document.addEventListener("keydown", onKey, true);
+    return () => document.removeEventListener("keydown", onKey, true);
+  }, [cardRef, focusOn]);
 
   // Home view: the body is at the top before the window is ordered front.
   useLayoutEffect(() => {
@@ -92,7 +101,6 @@ export function PanelShell({ cardRef, scrollRef, contentRef, sections = {} }: Pr
       onPointerMove={onPointer}
       onPointerLeave={() => setInside({ pointerInside: false })}
       onPointerDownCapture={onPointerDown}
-      onKeyDownCapture={onKeyDown}
       onFocus={(event) => focusOn(event.target)}
       onBlur={onBlur}
     >

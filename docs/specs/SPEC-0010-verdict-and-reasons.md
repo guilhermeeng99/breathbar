@@ -202,7 +202,8 @@ so "há 4 min" reads the same on every run.
 
 Every fixture follows the engine's rules (SPEC-0007 §3.7–§3.8): at most 3
 reasons; none when the verdict is Ok; the first one is Strained or Critical
-otherwise; ordered by severity, then dimension, then the earlier `sinceUnix`;
+otherwise; ordered by severity, then dimension (then a live cause before a held
+one, which the DTO does not say, so the test does not check the rest);
 `temporary` exactly when the first culprit has a cause; `appKey` only on
 `cpuRunaway`. AC-4 checks these rules on every `snapshot-*.json`, SPEC-0009's
 files included.
@@ -512,7 +513,7 @@ each resolves in both catalogs (the tray's `KEYS` pattern). The parity test in
 - [x] AC-4: Fixture rules: a test reads every `src/test/fixtures/snapshot-*.json`
       (`read_dir` under `env!("CARGO_MANIFEST_DIR")/../src/test/fixtures`) and
       checks §3.3's rules (≤ 3 reasons; empty ⇔ Ok; first Strained or Critical
-      otherwise; SPEC-0007 §3.8 order on severity, dimension and `sinceUnix`;
+      otherwise; SPEC-0007 §3.8 order on severity and dimension;
       `temporary` ⇔ first culprit has a cause; `appKey` only on `cpuRunaway`),
       and that each `snapshot-health-*.json` has the verdict and reason kinds
       of §3.3's table and `atUnix` 1 800 000 000.
@@ -738,4 +739,4 @@ Decisions are numbered D1–D9 and referenced above.
 | 2026-12-20 | Changed by SPEC-0014 | §3.5/§3.6: `suggestionFor(report, apps?)` returns a tagged object, `{ kind: "storage" }` or `{ kind: "quit", key, name }` (memory/CPU top reason, culprit `appKey ?? culprits[0].key` without a `cause`, a ready row with `canQuit`), else null; the card renders the `"quit"` arm as SPEC-0014's `QuitSuggestion` (secondary variant, provisional) | Quit and force quit (SPEC-0014 §3.1 item 8) |
 | 2026-12-20 | Changed by SPEC-0020 | §3.6: with ≥ 1 row in `storage.scan.result`, the storage suggestion (same text) calls `panel-store.focusStorage()` (scrolls to and focuses "O que mais ocupa espaço") instead of `open_system_settings`; without rows it opens System Settings as before | Storage section v2 (SPEC-0020 §3.6) |
 | 2026-12-24 | AC-17 and AC-18 keep only what still exists: the spoken verdict and its announcements. The parts on the reasons list, the suggestion button and the visible words, shapes and chip are dropped, not passed. AC-8, AC-10, AC-12, AC-13, AC-15 and AC-16 stay ticked as history: they passed on 2026-12-20, partly on UI that SPEC-0025 removed the next day | SPEC-0025 §3.2 (owner decision, 2026-12-21). Post-release audit: checks must match the UI that ships |
-| 2026-12-25 | Changed by [SPEC-0029](SPEC-0029-memory-level.md): the memory and CPU sentences of §3.5 are visible again, one per card, in the Memory and Processor cards while their level is not OK (`reasonSentence`, taken out of `verdictSentence`); new sentence for a Strained `Swapping` | Owner decisions D1 and D2 |
+| 2026-12-25 | Changed by [SPEC-0029](SPEC-0029-memory-level.md): the memory and CPU sentences of §3.5 are visible again, one per card, in the Memory and Processor cards while their level is not OK (`reasonSentence`, taken out of `verdictSentence`); new sentence for a Strained `Swapping`; §3.3 and AC-4 follow the new order of the reasons | Owner decisions D1 and D2 |

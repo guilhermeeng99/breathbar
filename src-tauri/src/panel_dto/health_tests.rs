@@ -282,8 +282,9 @@ fn check_rules(name: &str, snap: &PanelSnapshot) {
         assert_ne!(first.severity, SeverityDto::Info, "{name}: first is Info");
     }
     for pair in h.reasons.windows(2) {
-        // Declaration order: severity ascending (so reversed), dimension.
-        let key = |r: &ReasonDto| (Reverse(r.severity as u8), r.dimension as u8, r.since_unix);
+        // Declaration order: severity ascending (so reversed), dimension. Then
+        // a live cause before a held one, which the DTO does not say.
+        let key = |r: &ReasonDto| (Reverse(r.severity as u8), r.dimension as u8);
         assert!(key(&pair[0]) <= key(&pair[1]), "{name}: order");
     }
     for r in &h.reasons {
