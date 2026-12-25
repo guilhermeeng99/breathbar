@@ -47,8 +47,14 @@ Swap-outs come in bursts, so rates are computed over the whole window, never per
 sample. The 120 s swap-out window needs **no coverage**: a partial window can only
 under-count, so a hit is always real (SPEC-0007 D4).
 
-Never a trigger: "memory used %" or "compressed memory %". They are shown only in
-the expandable technical details.
+Never a trigger: "memory used %" or "compressed memory %". Memory used is shown,
+but not judged: it is the headline figure of the panel's Memory card ("10,0 GB /
+16,0 GB"; app + wired + compressed, like Activity Monitor). Its **colour is the
+memory level** from the table above, never the used ÷ total ratio
+([SPEC-0025](../specs/SPEC-0025-visual-refresh.md) §3.2). So 10 of 16 GB can be
+amber or red, and it keeps that colour while the level is held on exit (3 min,
+see [smoothing](#smoothing-and-hysteresis)). Compressed memory has no figure of
+its own in the UI.
 
 Reason example: *"Falta memória — o Mac está usando o disco como memória extra
 (8 GB). Quem mais usa: Chrome 6,1 GB, Docker 4,0 GB."*
@@ -230,11 +236,13 @@ throttling" from per-process data; the thermal state covers that.
 
 ## Reason ranking
 
-Show at most **3 reasons**, ordered by: severity (Critical > Strained > info) →
-dimension priority (memory, storage, thermal, CPU, uptime) → duration (longer
+The report keeps at most **3 reasons**, ordered by: severity (Critical > Strained >
+info) → dimension priority (memory, storage, thermal, CPU, uptime) → duration (longer
 first) → reason kind → first culprit (a total order). **When the verdict is `Ok`
-there are no reasons** (UX "Nada pesando agora"); informational reasons therefore
-show only next to a real problem (SPEC-0007 D8).
+there are no reasons**; informational reasons are therefore in the report only next
+to a real problem (SPEC-0007 D8). The panel has no reason list since SPEC-0025: the
+tooltip, the status item's label and the panel's VoiceOver verdict use the first
+reason only.
 
 ## Notification policy
 

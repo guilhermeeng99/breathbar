@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Status | In progress (owner checks pending) |
+| Status | In progress (owner checks pending); the window layout (one column) superseded by [SPEC-0025](SPEC-0025-visual-refresh.md): a sidebar with pages (2026-12-21) |
 | Milestone | M3 |
 | Requirements | FR-61, FR-62, FR-63 (settings window side), FR-3 (choose A or B; C and D shown greyed until SPEC-0017), FR-1 (Dock icon only while Settings is open), FR-18 (the settings button), FR-66 (Reopen while Settings is open), NFR-1, NFR-4, NFR-5, NFR-6, NFR-10 |
 | Related ADRs | [ADR-0003](../architecture/decisions/0003-rust-owns-sampling.md), [ADR-0005](../architecture/decisions/0005-no-telemetry.md), [ADR-0007](../architecture/decisions/0007-languages.md) |
@@ -743,7 +743,8 @@ use, and the log at `~/Library/Logs/io.github.guilhermeeng99.breathbar/`.
       WebContent count is back to the baseline and the total is within +10 MB of
       the baseline and below 150 MB.
 - [ ] AC-22: Keyboard only (screen): from the open panel, Cmd-, opens Settings
-      with focus on the checked display radio. Using only Tab, Shift-Tab, arrows
+      with focus on the selected sidebar page, **Geral** (was, until SPEC-0025 on
+      2026-12-21: the checked display radio); Up/Down change the page. Using only Tab, Shift-Tab, arrows
       and Space, change display mode, text size and language: each change
       applies (menu bar, text size, language), the focus ring is visible on the
       focused control in each screenshot, and focus stays in the group after a
@@ -760,7 +761,8 @@ use, and the log at `~/Library/Logs/io.github.guilhermeeng99.breathbar/`.
       (non-debug) `bun tauri build` bundle, built locally and not published,
       launches on the owner's Mac from `src-tauri/target/release/bundle/macos/`;
       the menu bar icon appears, the panel opens with live data in every
-      section (verdict, reasons, top apps, storage), and the gear opens
+      section (memory, processor, storage; until SPEC-0025: verdict, reasons,
+      top apps, storage), and the gear opens
       Settings, where a change applies. This is the only M3 check of a release
       build (debug-only hooks such as fixture mode, `BREATHBAR_FAKE_DISK` and
       the settings test hooks compiled out, production CSP bundle).
@@ -946,3 +948,4 @@ trigger. They are in the owner checklist with the exact commands.
 | 2026-12-20 | SPEC-0016 merged after SPEC-0015 and SPEC-0019 | Golden `{"version":1,"language":"system","textSize":"normal","displayMode":"a","trayMetric":"memory","notificationsEnabled":true,"mutedApps":[],"onboarded":false,"scanDownloads":false,"scanNodeModules":false}` (`onboarded` before SPEC-0019's opt-ins); fieldsets display, text size, language, "Notificações", "Início de sessão", "Armazenamento", "Sobre", save error line after "Armazenamento"; `height_for` 1290 / 1595 / 1850 (clamped and scrolling on most screens). See SPEC-0016 §8 |
 | 2026-12-20 | Changed by SPEC-0022 (merged after SPEC-0019) | Full golden `{"version":1,"language":"system","textSize":"normal","displayMode":"a","trayMetric":"memory","notificationsEnabled":true,"mutedApps":[],"onboarded":false,"scanDownloads":false,"scanNodeModules":false,"autoCheckUpdates":true}` (`autoCheckUpdates` last, default true, patchable); fieldset "Atualizações" between "Armazenamento" and "Sobre", the save error line now after it; `capabilities/settings.json` gains `allow-get-update-status`, `allow-check-for-updates`, `allow-apply-update` (17); `height_for` 1500 / 1860 / 2170. See SPEC-0022 §8 |
 | 2026-12-21 | AC-15: "no scrollbar" replaced by "fits the work area (`fitted_height`), content scrolls where `height_for` exceeds it, every group reachable"; AC-24 follows SPEC-0017 (C/D enabled; the greyed "em breve" design choice removed); §7 points AC-25 at SPEC-0024 AC-10's release-bundle run for the owner to confirm | Docs refresh: `height_for` (1500 / 1860 / 2170 since SPEC-0022) clamps on most screens; SPEC-0017 removed the disabled options and `settings.display.soon` |
+| 2026-12-24 | AC-22 starts on the sidebar and AC-25 names the three cards. In AC-15 "every group is reachable" now means every page of the sidebar | SPEC-0025 §3.2, §3.3. Post-release audit: checks must match the UI that ships |

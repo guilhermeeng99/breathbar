@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Status | In progress (owner checks pending: AC-11 hover (2 s tooltip, owner checklist), AC-15 owner part, AC-20, AC-21; no agent check pending) |
+| Status | In progress (owner checks pending: AC-11 hover (2 s tooltip, owner checklist), AC-15 owner part, AC-20, AC-21; no agent check pending); the Memory/CPU switch and the "Quem mais usa" heading superseded by [SPEC-0025](SPEC-0025-visual-refresh.md): two cards (2026-12-21) |
 | Milestone | M3 |
 | Requirements | FR-14, FR-15, FR-20 (this section's live refresh), NFR-3 (the panel's numbers), NFR-5, NFR-6, NFR-1 (no cost while closed) |
 | Related ADRs | [ADR-0003](../architecture/decisions/0003-rust-owns-sampling.md), [ADR-0004](../architecture/decisions/0004-memory-pressure-and-footprint.md), [ADR-0005](../architecture/decisions/0005-no-telemetry.md) |
@@ -559,6 +559,8 @@ go to the [owner checklist](../owner-checklist.md).
       "cerca de"; values update within ~2 s (screenshots 4 s apart differ for a
       busy app). Hovering a truncated name for 2 s shows its tooltip
       (screenshot); if none shows, the §6 fallback is implemented before Done.
+      (Only the hover is open, §7. The switch it names was removed on
+      2026-12-21, SPEC-0025.)
 - [x] AC-12: Debug bundle: with `yes > /dev/null` × 5 running from a terminal, in
       **Processador** a row "yes" is first with "Alto · ~50%" and a generic glyph
       (10 logical CPUs); after `killall yes` it leaves the list within ~4 s.
@@ -590,13 +592,15 @@ go to the [owner checklist](../owner-checklist.md).
       unchanged top list: no new `icons:` line, or only lines with
       `rendered=0`. In every line, `requested` ≤ the number of keys new to the
       WebView. §7 records closed-panel CPU and footprint before and after §3.2.
-- [ ] AC-20: **Owner check** (VoiceOver): the section heading, the switch ("Mostrar
-      por, Memória, selected"), a row's button read as its app name with
-      "collapsed", its meter ("6,1 gigabytes, 38% da memória"), the expanded
-      state, and the "macOS (sistema)" note are read.
-- [ ] AC-21: **Owner check** (judgement): bars, icons and the selected segment look
+- [ ] AC-20: **Owner check** (VoiceOver): the headings of the two cards
+      ("Memória", "Processador") with their spoken figure, a row's button read as
+      its app name with "collapsed", its meter ("6,1 gigabytes, 38% da memória"),
+      the expanded state, and the "macOS (sistema)" note are read. (Dropped
+      2026-12-21, SPEC-0025: the switch "Mostrar por, Memória, selected".)
+- [ ] AC-21: **Owner check** (judgement): bars and icons look
       right in light and dark, with "Aumentar contraste" on, and with "Reduzir
-      movimento" on (no animation).
+      movimento" on (no animation). (Dropped 2026-12-21, SPEC-0025: the selected
+      segment.)
 
 ## 5. Test plan
 
@@ -769,3 +773,4 @@ Checks: `bun install --frozen-lockfile`, `bun run typecheck`, `bun run test`
 | 2026-12-21 | Status: AC-11's hover is listed as an owner check (it is in the owner checklist's SPEC-0011 section), no longer as an agent check | Bookkeeping: the header and the owner checklist disagreed ([requirements sweep](../process/requirements-sweep-v1.0.md)) |
 | 2026-12-21 | AC-18 evidence note: contrast was taken from computed CSS colours over the panel surface (WCAG formula) in the dev preview, not sampled from screenshot pixels; accepted in place of "measured on screenshots". The dev preview has no vibrancy, so the rendered colours over the real panel were not measured; the owner's light/dark look on the device (owner checklist) covers that | Review finding: the AC names screenshot measurement |
 | 2026-12-21 | Agent checks AC-13 and AC-15 (agent part) pass on a debug bundle of `main` (§7) | AC-13: panel opened with `open <bundle path>` while `verdict Ok → Strained (top=CpuBusy)` (09:26:39) showed **Processador** selected; after `Strained → Ok` (09:30:07) the reopened panel showed **Memória**. AC-15: the top 3 memory rows' expanded processes (Chrome, Claude, Slack; 28 processes) match `top -l 1 … -stats pid,mem` within ± 10 % (first pass: 25 of 28 equal to the MB, the others +4 %, −3,5 %, +6,7 %; the `-pid` re-run's worst case +10 % on an 11 MB helper, whole-M truncation in `top`); 26 of 28 matched by pid, 2 inferred. Accepted deviations: AC-13's panel was opened 10 s after CpuBusy began (2 min 17 s after `yes` started), not after 3 min, since the AC's intent is CpuBusy as first reason; AC-15's two Slack XPC helpers the panel shows without a pid (`SetStoreUpdateService`, `com.apple.audio.SandboxHelper`, many instances on the Mac at 2,3–3,5 M) are matched to pids 1157 and 1163 by name, value and Slack's pid range, and same-name helpers by descending value, instead of a pid read from the panel. Status: only owner checks remain |
+| 2026-12-24 | AC-20 and AC-21 follow the two cards of SPEC-0025; the switch parts are dropped, not passed. AC-8 (its default-dimension part), AC-9, AC-12, AC-13 and AC-16 to AC-18 stay ticked as history: the switch and the "Quem mais usa" heading they used passed before they were removed. SPEC-0025 AC-2 covers the cards | SPEC-0025 §3.2 (owner decision, 2026-12-21). Post-release audit: checks must match the UI that ships |

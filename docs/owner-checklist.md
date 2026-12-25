@@ -4,72 +4,51 @@ Things only the project owner can do or decide. They were collected while the
 roadmap was built autonomously. Each item names the spec or question it
 unblocks. Tick them off in a PR (or tell the agent and it will).
 
-## Start here — path to v1.0.0
+## Start here (after v1.0.1)
 
-Every spec is implemented and merged (2026-12-20); Breathbar is
-feature-complete for v1.0. What is left is below, in this order. Each step
-links to its detailed section; the boxes live there, not here.
+Breathbar is public: v1.0.0 since 2026-12-21 and v1.0.1, the current version,
+since 2026-12-22. What is left is this list. Each step links to its detailed
+section; the boxes live there, not here. v1.0.0 was published before O-1, O-3a
+and O-7 were recorded as done: see the
+[release exception](roadmap.md#release-exception-v100).
 
-1. **Signing identity** (SPEC-0024): **done 2026-12-20** (SHA-1
-   `837aebe81bc46485be5924fcbf434da4593345fa`, expires 2036-12-17). The agent
-   committed the certificate and set `CERT_SHA1` and the README "verify" lines.
-   Backup done (AC-12): p12 + password in the private Google Drive folder
-   Projetos/Breathbar; the local folder is in the Trash. AC-10 (launch from
-   `/Applications`) done 2026-12-20: SPEC-0024 is Done.
-   → [SPEC-0024](#spec-0024-about-5-minutes)
-2. **Updater key** (SPEC-0021): **done 2026-12-20** (key number
-   `99FFF3C4B8AFBF6C`). The `signing` environment has the `main` and `v*`
-   policies and the two updater secrets; the agent committed
-   `plugins.updater.pubkey` and pinned its key number (SPEC-0021 AC-10).
-   Backup: private Google Drive folder "Projetos/Breathbar/Chave de
-   atualização (updater)" holds the key, the password, the `.pub` and a
-   README (sizes checked); the local folder is in the Trash.
-   → [SPEC-0021](#spec-0021-about-10-minutes)
-3. **Confirm the release job layout**: **confirmed 2026-12-20** (keep the
-   split jobs). SPEC-0021 was amended during
-   implementation to split the release into `build` → `sign` → `updater-sign`
-   → `release` jobs, so no install or build runs where the signing identity
-   is ([SPEC-0021 §3.13](specs/SPEC-0021-release-workflow.md#313-amendment-job-layout-and-scripts-as-implemented-2026-12-20),
-   [releasing §3](process/releasing.md#3-what-ci-does-githubworkflowsreleaseyml)).
-4. **Checks on your Mac**, spec by spec, on builds signed with step 1's
-   identity (`scripts/sign-local.sh`). Also remove the stale "Media & Apple
-   Music" grant (SPEC-0018 section). → [Checks on your Mac](#checks-on-your-mac)
-   **Partly done 2026-12-20** (signed release bundle in `/Applications`,
-   [devlog](devlog/2026-12-20-owner-mac-check.md)). That run covered, without
-   ticking any box below whose exact steps it did not follow: SPEC-0002 tray
-   icon and panel basics (icon in the menu bar, panel opens from it);
-   SPEC-0016 onboarding shown on first launch and done; SPEC-0020 a scan on
-   the real home (26.5 s, no TCC prompt); SPEC-0017 modes A/B/C applied live
-   and mode D hid the item behind the notch/overflow. It also found two UI
-   bugs, fixed in the next PR: "Get started" clipped in onboarding (SPEC-0016
-   AC-19) and "Checking folders…" shown twice (SPEC-0020). Re-check the
-   second on the next signed build (the first is moot: the onboarding was
-   removed, SPEC-0026).
-5. **First rc tag**, never published: **done 2026-12-20**. Bump PR #44; the
-   agent pushed `v0.1.0-rc.1` at your request; the draft (6 assets, checksums,
-   signature and updater key verified) is **kept as a draft**; you tested its
-   install on 2026-12-20 (SPEC-0023 §3.11) (SPEC-0021 AC-11, [runbook](process/releasing.md)).
-   → [SPEC-0021](#spec-0021-about-10-minutes)
-6. **Before publishing v1.0.0**: SPEC-0023's O-1, O-3a (`1.0.0-rc.1`), O-2,
-   O-5 ✓, O-6 ✓ (SPEC-0022 AC-15), O-7. O-7 needs only the **pre-publish**
-   ACs (requirements sweep, 2026-12-21). → [M6 — first public release](#m6--first-public-release)
-7. **Publish v1.0.0** (O-3), then O-4 (follow the README on a clean Mac), O-8
-   (Homebrew decision) and O-9 (uninstall); O-5b after v1.0.1. These are the
-   **after publishing** ACs (SPEC-0021 AC-13, SPEC-0022 AC-16, SPEC-0023
-   AC-11…AC-13, AC-15); they do not block O-7.
-   → [M6 — first public release](#m6--first-public-release)
+1. **Answer three questions** (no test needed, just tell the agent):
+   - Did macOS show any prompt when Breathbar updated itself from 1.0.0 to
+     1.0.1 on 2026-12-22? → [SPEC-0022](#spec-0022-m6-in-app-updater-about-45-minutes) AC-16 (O-5b)
+   - Did Breathbar open by itself when you logged in on 2026-12-24? →
+     [SPEC-0016](#spec-0016-m4-launch-at-login-about-20-minutes) AC-24
+   - Have you seen a Breathbar notification on the screen? →
+     [SPEC-0015](#spec-0015-m4-notifications-about-40-minutes) AC-14
+2. **Fix two dead links** in the v1.0.0 release notes (O-10), about 2 minutes.
+   → [M6](#m6--first-public-release)
+3. **Try the public install** in a clean environment: O-1, then O-4 and O-9.
+   → [M6](#m6--first-public-release)
+4. **Checks on your Mac**, spec by spec. → [Checks on your Mac](#checks-on-your-mac)
+5. **Sign off the requirements** (O-7), when 4 is done. → [M6](#m6--first-public-release)
+6. **Decide** the open points, Homebrew (O-8) included. → [Decisions](#decisions)
 
-The open decisions (icon, Homebrew, …) are under [Decisions](#decisions).
+One item is the agent's: Dependabot's first PR must pass CI (SPEC-0003 AC-10).
+None had been opened by 2026-12-24.
 
 ## Checks on your Mac
+
+Builds for these checks are signed with `scripts/sign-local.sh` where the item
+says so. SPEC-0025 (visual refresh) and SPEC-0026 (no first-launch window)
+removed parts of the UI on 2026-12-21; checks for the removed parts are marked
+**Dropped** below, not passed.
+
+A first run on 2026-12-20 (signed release bundle in `/Applications`,
+[devlog](devlog/2026-12-20-owner-mac-check.md)) covered some basics without
+following the exact steps, so it ticked no box: SPEC-0002 tray icon and panel,
+SPEC-0020 a scan on the real home (26.5 s, no TCC prompt), SPEC-0017 modes
+A/B/C applied live and mode D hidden behind the notch.
 
 ### SPEC-0022 (M6 in-app updater), about 45 minutes
 
 The agent ran the unit, mock-server and Vitest tests, AC-9, and (after
 SPEC-0024's identity was created, 2026-12-20) AC-12/AC-13 with
 `scripts/updater-e2e.sh`; the owner ran AC-15. Those runs use a throwaway
-minisign key and a server on `127.0.0.1`; only AC-16 (after v1.0.1) uses the
-real endpoint.
+minisign key and a server on `127.0.0.1`; only AC-16 uses the real endpoint.
 
 - [x] **AC-14:** the updater key, done in the
       [SPEC-0021 section](#spec-0021-about-10-minutes) below (its AC-10) on
@@ -112,14 +91,22 @@ real endpoint.
       checks PASS, no Gatekeeper, App Management or password prompt.
 - [ ] **On screen (any debug run of AC-12/AC-15):** the footer row reads
       "Versão 0.0.1 pronta." with a blue **Reiniciar para atualizar** above
-      the links; Ajustes › Atualizações shows the switch (on), its hint,
+      the icon buttons; Ajustes › Atualizações shows the switch (on), its hint,
       **Procurar agora**, and the status line. In a plain
       `bun tauri build --debug` app the status line reads "Atualizações
       desligadas nesta versão de desenvolvimento.".
-- [ ] **AC-16 (after v1.0.1 is public; after publishing, does not block O-7):** a v1.0.0 installed with the README
-      updates through the real endpoint; v1.0.1 opens with no Gatekeeper
-      prompt and keeps Full Disk Access. (Listed again as O-5b in the M6
-      sequence; one tick covers both.)
+- [ ] **AC-16 (after publishing, does not block O-7):** a v1.0.0 installed
+      with the README updates through the real endpoint; v1.0.1 opens with no
+      Gatekeeper prompt and keeps Full Disk Access. (Listed again as O-5b in
+      the M6 sequence; one tick covers both.)
+      **The update ran on your Mac on 2026-12-22** (log, UTC): `update: found
+      1.0.1` 15:30:44, `update: ready 1.0.1` 15:30:47, `update: installed
+      1.0.1, restarting` 20:43:20, `Breathbar 1.0.1 started` 20:43:21.
+      **Please confirm:** no Gatekeeper, App Management or password prompt
+      appeared. Two parts of the text were not exercised: Full Disk Access was
+      off before and after (AC-15 already tested that it is kept), and that
+      1.0.0 had come from the updater, not from the README install. Say
+      whether that is enough to tick this.
 - [x] **Decision (non-blocking):** should the onboarding mention the daily
       update check? Moot: the onboarding was removed (owner decision
       2026-12-21, SPEC-0026).
@@ -253,7 +240,8 @@ clicking the menu bar icon.
       **not** announced.
 - [ ] **AC-27, look and feel:** light and dark (System Settings › Appearance),
       then Accessibility › Display › Increase contrast and Reduce motion on.
-      The card, its border, the heading and the Quit button read well in each.
+      The cards, their borders, the "used / total" figures and the footer
+      icons read well in each. (SPEC-0025 AC-6 is the same look, below.)
 - [ ] **AC-20, two-finger scroll (trackpad half):** launch with
       `open -n --env BREATHBAR_PANEL_FIXTURE=$PWD/src/test/fixtures/snapshot-critical-long.json "$APP"`
       (content taller than 80 % of the screen), open the panel from the icon
@@ -263,7 +251,11 @@ clicking the menu bar icon.
       AC-21 (reopens at the top); synthetic scroll events go where the real
       cursor is, so this half is yours.
 
-### SPEC-0010 (M3 verdict and reasons), about 15 minutes
+### SPEC-0010 (M3 verdict), about 10 minutes
+
+Since SPEC-0025 the verdict is for VoiceOver only: no visible card, no "Por que
+está assim" list and no suggestion button. The checks of those parts are
+**dropped** (2026-12-21).
 
 Build once: `bun tauri build --debug`, then
 `APP=src-tauri/target/debug/bundle/macos/Breathbar.app`. Fixtures:
@@ -271,33 +263,32 @@ Build once: `bun tauri build --debug`, then
 `open $APP` again to show the panel.
 
 - [ ] **AC-17, VoiceOver** (Cmd-F5) on `snapshot-health-memory.json` and
-      `snapshot-ok.json`: the `h1` verdict, the sentence with "há 4 min", the
-      "Por que está assim" heading and each reason with its severity prefix
-      ("Crítico: …") and "temporário" are read in order. On
-      `snapshot-health-disk.json`, "Ver o que ocupa o disco" is announced as a
-      button and Tab reaches it.
-- [ ] **AC-18, announcements and colour:** in a normal debug run with the panel
+      `snapshot-ok.json`: the `h1` verdict and the sentence with "há 4 min"
+      are read in order, before the Memória card. (Dropped: the reasons list
+      and the "Ver o que ocupa o disco" button.)
+- [ ] **AC-18, announcements:** in a normal debug run with the panel
       open, start `yes > /dev/null &` once per core (`sysctl -n hw.ncpu`) for
       3 min, then `killall yes`. VoiceOver says "Agora: Pesado. …" and later
-      "Agora: Tudo certo. …", never more than once per minute. The amber and red
-      words, the shapes and the chip read well in light and dark and with
-      Accessibility › Display › Increase contrast on.
+      "Agora: Tudo certo. …", never more than once per minute. (Dropped: the
+      look of the visible words, shapes and chip.)
 
 ### SPEC-0011 (M3 top apps), about 15 minutes
 
-Same debug build as SPEC-0009. Open the panel; "Quem mais usa" is the third
-section.
+Same debug build as SPEC-0009. Since SPEC-0025 the top apps are two cards,
+"Memória" and "Processador", with no switch.
 
 - [ ] **AC-15, accuracy:** expand two of the top memory rows and compare each
       process's value with Activity Monitor › Memory (same names); within
       ± 10%.
-- [ ] **AC-20, VoiceOver** (Cmd-F5): the heading "Quem mais usa"; the switch
-      ("Mostrar por, Memória, selected"); a row button read as the app name and
+- [ ] **AC-20, VoiceOver** (Cmd-F5): the headings "Memória" and
+      "Processador", each with its figure read as a sentence ("… de … em uso,
+      …"); a row button read as the app name and
       "collapsed"; its meter ("6,1 gigabytes, 38% da memória"); "expanded"
-      after Enter; the "macOS (sistema)" note.
-- [ ] **AC-21, look and feel:** bars, icons and the selected segment in light
-      and dark, with Increase contrast on (2 px border on the selected
-      segment) and with Reduce motion on (no bar or expand animation).
+      after Enter; the "macOS (sistema)" note. (Dropped: the switch and the
+      "Quem mais usa" heading.)
+- [ ] **AC-21, look and feel:** bars and icons in light and dark, with
+      Increase contrast on and with Reduce motion on (no bar or expand
+      animation). (Dropped: the selected segment.)
 - [ ] **AC-11, tooltip:** hover a truncated name ("Google Chro…") for 2 s; the
       full name shows. If it does not, tell the agent (the §6 fallback puts the
       full name in the expanded list).
@@ -308,38 +299,34 @@ Build once: `bun tauri build --debug`. Low/Critical states without filling the
 disk: `open -n --env BREATHBAR_FAKE_DISK=494:20:15 src-tauri/target/debug/bundle/macos/Breathbar.app`
 (or `494:8:6`, `494:400:3`; decimal GB).
 
-- [ ] **AC-19, VoiceOver** (Cmd-F5): the "Armazenamento" heading, the headline,
-      the chip, the meter as "Uso do disco" with its value ("455 gigabytes
-      usados (92%), …"), Detalhes expanded/collapsed, "Gerenciar armazenamento"
-      and the two footer links are read; a failed open is announced ("Não
-      consegui abrir os Ajustes do Sistema."). If WebKit does not expose
-      `role="meter"`, tell the agent (fallback `role="img"`, SPEC-0009 §6).
-- [ ] **AC-20, look:** in light and dark, the stripes read as "space macOS
-      frees"; the Low/Critical colours and the chip look right next to the
-      verdict card. **Decide:** keep the section's "Gerenciar armazenamento"
-      next to the footer's "Ajustes de Armazenamento" (both open the same page),
-      or drop one.
+- [ ] **AC-19, VoiceOver** (Cmd-F5): the "Armazenamento" heading and its
+      figure ("… de … em uso, …") and the two footer buttons ("Monitor de
+      Atividade", "Ajustes de Armazenamento") are read; a failed open is
+      announced ("Não consegui abrir …"). (Dropped: the headline, the chip, the
+      disk meter, Detalhes and "Gerenciar armazenamento".)
+- **AC-20, look and the "Gerenciar armazenamento" decision: dropped**
+  (2026-12-21). SPEC-0025 removed the disk bar, the chip and that button, so
+  there is nothing left to decide.
+- **AC-12, light appearance: dropped** (2026-12-21). The headline it looked at
+  is gone; the card in light mode is part of SPEC-0025 AC-6.
 - [ ] **Older macOS (§6):** on a macOS 14 or 15 Mac, if one is available,
-      "Gerenciar armazenamento" opens System Settings on the Storage page
-      (`x-apple.systempreferences:com.apple.settings.Storage`; verified on
-      macOS 27 only).
-- [ ] **Light appearance on the device (AC-12):** the agent saved dark-mode
-      screenshots of the bundle and light mode only from the browser preview
-      (it does not change your Appearance setting).
+      the footer's **Ajustes de Armazenamento** opens System Settings on the
+      Storage page (`x-apple.systempreferences:com.apple.settings.Storage`;
+      verified on macOS 27 only).
 - [ ] **AC-15, open targets by click:** with the log open, (1) open the panel
-      from the **icon** and click **Gerenciar armazenamento**: System Settings
-      opens on the Storage page, the panel hides and the log has
-      `system_links: opened storage`; (2) from the icon again, the footer's
-      **Monitor de Atividade** and **Ajustes de Armazenamento** each leave that
-      app frontmost; (3) open the panel with `open "$APP"` (Reopen) and click
-      the footer's **Ajustes de Armazenamento**: System Settings is frontmost.
-      The agent checked the Reopen path for the manage button and Activity
-      Monitor, and in the dev preview that each button sends the right command.
+      from the **icon** and click the footer's **Ajustes de Armazenamento**:
+      System Settings opens on the Storage page, the panel hides and the log
+      has `system_links: opened storage`; (2) from the icon again, **Monitor
+      de Atividade** leaves that app frontmost; (3) open the panel with `open
+      "$APP"` (Reopen) and click **Ajustes de Armazenamento**: System Settings
+      is frontmost. The agent checked the Reopen path for Activity Monitor,
+      and in the dev preview that each button sends the right command.
 - [ ] **AC-16, keyboard on the bundle:** in the open panel, Tab goes through
-      Gerenciar armazenamento → (storage list buttons) → Detalhes → Monitor de
-      Atividade → Ajustes de Armazenamento in reading order, each with a
-      visible focus ring; Enter activates each (Detalhes expands); Esc hides
-      the panel. Passes in the dev preview (agent, 2026-12-20).
+      the app rows (one stop per card) → the storage list buttons → Monitor de
+      Atividade → Ajustes de Armazenamento → Ajustes → Sair do Breathbar in
+      reading order, each with a visible focus ring; Enter activates the footer
+      links; Esc hides the panel. The order with the old buttons passed in the
+      dev preview (agent, 2026-12-20).
 
 ### SPEC-0013 (M3 settings window), about 25 minutes
 
@@ -365,13 +352,13 @@ lsappinfo info -only name "$(lsappinfo front)"
       closes the window; within 1 s the Dock icon is gone, `type="UIElement"`,
       log `settings window: closed` and `dock: Accessory`, and `lsappinfo front`
       is TextEdit. Same with Cmd-W.
-- [ ] **AC-14, mode:** choosing B shows "Pesado" next to the icon within 1 s;
-      A removes it. Quit, relaunch: B still chosen, `/tmp/bb-settings.json` is
-      `{"version":1,…,"displayMode":"b"}`.
+- [ ] **AC-14, mode** (page "Barra de menus"): choosing B shows "Pesado" next
+      to the icon within 1 s; A removes it. Quit, relaunch: B still chosen,
+      `/tmp/bb-settings.json` is `{"version":1,…,"displayMode":"b"}`.
 - [ ] **AC-15, text size:** Grande / Muito grande make the window and the panel
       text visibly larger; the panel grows and keeps its top edge; the window
-      shows no clipped text in pt-BR and English (it fits the screen and
-      scrolls where it is taller; every group is reachable).
+      shows no clipped text in pt-BR and English (it fits the screen; every
+      page of the sidebar is reachable and scrolls where it is taller).
 - [ ] **AC-16, language:** English changes the window text and title at once;
       the tooltip is English; the next panel opening is English on its first
       frame. "Sistema" with `--env BREATHBAR_LOCALE=pt-BR` brings all three back.
@@ -391,12 +378,13 @@ lsappinfo info -only name "$(lsappinfo front)"
       close Settings, wait 60 s, measure again: same WebContent count, total
       within +10 MB and under 150 MB.
 - [ ] **AC-22, keyboard only:** from the open panel, Cmd-, opens Settings with
-      focus on the checked display radio; with Tab / Shift-Tab / arrows / Space
-      change all three groups (each applies, focus ring visible, focus stays in
-      the group); Cmd-W closes and the previous app is frontmost again.
-- [ ] **AC-24, VoiceOver and look:** legends and options are read (C and D
-      included, enabled since SPEC-0017), the error line is announced; light
-      and dark look right; the Dock icon looks right.
+      focus on **Geral** in the sidebar; Up/Down change the page; with Tab /
+      Shift-Tab / arrows / Space change text size and language (Geral) and the
+      display mode (Barra de menus) (each applies, focus ring visible, focus
+      stays in the group); Cmd-W closes and the previous app is frontmost again.
+- [ ] **AC-24, VoiceOver and look:** the sidebar pages, legends and options are
+      read (C and D included, enabled since SPEC-0017), the error line is
+      announced; light and dark look right; the Dock icon looks right.
 - [ ] **AC-25, M3 checkpoint:** build a release bundle locally (`bun tauri
       build`, do not publish), open it from `src-tauri/target/release/bundle/macos/`:
       the icon appears, the panel has live data in every section, and the gear
@@ -468,24 +456,22 @@ selects or opens folders; it never moves or deletes anything.
       remaining row raises no dialog.
 - [ ] **AC-13b:** with Full Disk Access and Downloads on, the AC-13a
       comparison (±1 %, Get Info one step) for Downloads and Lixeira.
-- [ ] **AC-14, keyboard and size:** run with
+- [ ] **AC-14, keyboard and size** (the list has no "Mostrar todas" and no
+      Detalhes since SPEC-0025; those parts are dropped): run with
       `--env BREATHBAR_PANEL_FIXTURE=$PWD/src/test/fixtures/snapshot-scan-ready.json`
       (a reveal answers "Não consegui mostrar … Verifique de novo." there; that
-      is expected). Tab: the header buttons → the reveal buttons → "Mostrar
-      todas (8)" → "Lugares que não consigo ver (2)" → "Verificar de novo" →
-      Detalhes, each with a visible focus ring; Enter and Space activate;
-      Esc closes. At Grande and Muito grande nothing clips or overlaps and
-      the reveal buttons sit below the about text.
-- [ ] **Re-check (2026-12-20 fix):** during a first scan with no result,
-      "Verificando as pastas…" shows once (under the heading) and the scan
-      line offers no "Verificar agora"; during a rescan with rows, it shows
-      once in the scan line (SPEC-0020 §8).
-- [ ] **AC-15, VoiceOver and wording:** VoiceOver reads the list as a list
-      with its count, each row's name, size, sentence and "Mostrar no
-      Finder: {name}", the toggle's expanded state, and announces
-      "Verificando as pastas…" then "Pastas verificadas.". Do the ten
-      sentences (SPEC-0020 §3.7) read right, and are 3 rows before "Mostrar
-      todas" the right default?
+      is expected). Tab: the app rows (one stop per card) → the reveal icon
+      buttons → "Lugares que não consigo ver (2)" → "Verificar de novo" → the
+      footer, each with a visible focus ring; Enter and Space activate; Esc
+      closes. At Grande and Muito grande nothing clips or overlaps.
+- [ ] **Re-check (2026-12-20 fix):** during a first scan with no result and
+      during a rescan with rows, "Verificando as pastas…" shows once, in the
+      scan line, with no "Verificar agora" (SPEC-0020 §8, SPEC-0025).
+- [ ] **AC-15, VoiceOver:** VoiceOver reads the list as a list with its count,
+      each row's name, size and "Mostrar no Finder: {name}", and announces
+      "Verificando as pastas…" then "Pastas verificadas.". (Dropped: the ten
+      sentences, the toggle and the "3 rows" question; the list shows the 5
+      largest categories and "Outros".)
 - [ ] **Decision, window cap:** a reveal opens at most 3 Finder windows (a
       category with many folders shows its 3 largest). Keep 3 or prefer 1?
 
@@ -534,9 +520,9 @@ never grants or revokes access and never answers a prompt.
       "Medir a pasta Downloads": "Allow" → Downloads is measured on the next
       scan.
 - [ ] **AC-20, Settings height:** Ajustes at "Muito grande" in Português (then
-      Normal and Grande): no clipped text; the window fits the screen and
-      scrolls where it is taller; every group, "Armazenamento" included, is
-      reachable.
+      Normal and Grande): no clipped text; the window fits the screen; every
+      page, "Armazenamento" included, is reachable and scrolls where it is
+      taller.
 
 ### SPEC-0014 (M4 quit and force quit), about 25 minutes
 
@@ -564,7 +550,7 @@ open -n "$APP"; open "$APP"             # second `open` shows the panel
       fechou.". The log has `quit: force=false gui=1 signalled=0 gone=0`, then
       `quit: force=true gui=1 …` and possibly `quit: escalated=1`.
 - [ ] **AC-12, plain processes:** in Terminal, `yes > /dev/null`; Processador
-      view → row "yes" → **Sair** → the confirmation lists "yes (processo N)" →
+      card → row "yes" → **Sair** → the confirmation lists "yes (processo N)" →
       **Sair**: `pgrep -x yes` is empty within 4 s and Terminal is still open.
       During a `cargo build` in this repo, the own row of `rustc` lists
       "rustc (processo N)" lines (cancel there).
@@ -590,8 +576,8 @@ open -n "$APP"; open "$APP"             # second `open` shows the panel
       **Sair** is not.
 - [ ] **AC-19, decide:** the copy's tone; the chevron now on every app row; the
       hover **Sair** over the bar; the red **Forçar saída** in light, dark and
-      Increase contrast; and whether the verdict card's "Sair do {app}" stays
-      secondary (grey, current) or becomes primary (blue, as UX §3 says).
+      Increase contrast. (Dropped: the colour of the verdict card's "Sair do
+      {app}"; SPEC-0025 removed that button.)
 
 ### SPEC-0017 (M4 display modes C and D), about 15 minutes
 
@@ -635,6 +621,9 @@ the log lines (`notify: mode dryRun`, `notify: dry run storageLow`, no re-fire
 after a relaunch with a persisted state file, the real `notify-state.json`
 never created). It did not post a real notification: that is your call, since
 macOS may list Breathbar in System Settings › Notifications or ask about it.
+The installed app has posted real ones since: the log of your Mac has 12
+`notify: delivered` lines from 2026-12-20 to 2026-12-24 (6 critical, 4 runaway,
+2 storage). They prove that macOS accepted them, not that a banner was seen.
 Debug bundles post **nothing** unless both `BREATHBAR_NOTIFY_LIVE=1` and
 `BREATHBAR_NOTIFY_STATE` are set. Build once and keep the log open:
 
@@ -705,12 +694,14 @@ Quit the instance between steps (`pkill -f "$PWD/$APP"`).
       English strings (`BREATHBAR_LOCALE=en`) and the default "on" read well.
 - [ ] **Fallback:** if no banner ever shows (after `bundle id registered` and the
       tested copy is the one `lsregister -dump` lists for the id), tell the agent:
-      SPEC-0025 (UNUserNotificationCenter) is the planned fallback.
+      delivery through UNUserNotificationCenter, in a future spec, is the
+      planned fallback.
+
 ### SPEC-0016 (M4 launch at login), about 20 minutes
 
 The onboarding window was removed by owner decision on 2026-12-21
 ([SPEC-0026](specs/SPEC-0026-remove-onboarding.md)): its checks (AC-12–AC-15,
-AC-17, AC-18, AC-21, AC-23 and the onboarding half of AC-19) are dropped, not
+AC-17, AC-18, AC-21, AC-23 and the onboarding half of AC-19) are **dropped**, not
 pending. What remains is launch at login and the Settings window. Use a
 throwaway settings file and the fake login service, never your real file or
 Login Items:
@@ -733,20 +724,33 @@ tail -f ~/Library/Logs/io.github.guilhermeeng99.breathbar/Breathbar.log | grep -
       with "Disponível só no app instalado." `=fail`: the red error line +
       button.
 - [ ] **AC-19, sizes (Settings only):** Settings at Normal / Grande / Muito
-      grande, pt-BR and English: no clipped text. Settings is taller than
-      most laptop work areas (1500 / 1860 / 2170 pt (`height_for`, with
-      "Atualizações", SPEC-0022)), so it is clamped and scrolls there; say
-      whether that is acceptable.
+      grande, pt-BR and English: no clipped text. Since SPEC-0025 the window
+      is 720 × 520, 820 × 580 or 920 × 640 pt with a sidebar, so the old
+      question about its height is dropped.
 - [ ] **AC-20 (you present; changes your real Login Items):** the ad-hoc
       re-signed debug bundle with the real SMAppService, steps 1–6 of SPEC-0016
       AC-20 (`sfltool dumpbtm` before/after, `lsregister -u`, delete the copy).
       Run it after AC-24–AC-26.
 - [ ] **AC-24/AC-25 (signed build):** a certificate-signed build in
       `/Applications`: switch on, log out and in → Breathbar starts; replace it
-      with a second signed build → still on and starts at login.
+      with a second signed build → still on and starts at login. A hint for the
+      first half: on your Mac, installed 1.0.1, the log has `login item: Off →
+      On` on 2026-12-23 and `Breathbar 1.0.1 started` within 3 minutes of both
+      restarts on 2026-12-24. It is not proof: Breathbar also started about a
+      minute after a restart on 2026-12-23, before the switch was on.
+      If you did not open it yourself on 2026-12-24, say so, and check that
+      Login Items shows "Breathbar" with its icon; then the agent ticks AC-24.
 - [ ] **AC-26:** with the item on, switch Breathbar off in System Settings ›
       General › Login Items & Extensions, then focus Breathbar's Settings:
       record whether it shows the approval note or "off".
+
+### SPEC-0025 (visual refresh), about 5 minutes
+
+- [ ] **AC-6, light and dark:** with the installed app, switch System Settings ›
+      Appearance between light and dark. In each: the three cards, the
+      coloured "used / total" figures, the thin bars and the footer icons in
+      the panel, and the sidebar and pages of Ajustes, look right. Also closes
+      the light-mode part of SPEC-0009 AC-27.
 
 ### SPEC-0007 / SPEC-0008 (M2), about 15 minutes
 
@@ -801,7 +805,7 @@ Needed for the M4 checks and the v1.0 release. Runbook:
       on substitute evidence, `sampler: started` in the log plus the panel's
       live verdict and per-app numbers.
 
-## Release (SPEC-0021..0023, M6) — only you tag and publish
+## Release (SPEC-0021..0023, M6) — only you publish
 
 Runbook: [releasing](process/releasing.md). Needs the SPEC-0024 identity first
 (section above).
@@ -851,27 +855,29 @@ Runbook: [releasing](process/releasing.md). Needs the SPEC-0024 identity first
 
 ### Each release from v1.0.0
 
-- [ ] After the bump PR is merged, with your admin account active
-      (`gh auth switch`): `scripts/release.sh --tag X.Y.Z`. Switch back to the
-      agent's account when the release is done.
-- [ ] Check the draft (runbook §4), then **Publish** it (not prerelease, set as
-      Latest). For v1.0.0, first the order in "M6 — first public release"
-      below (SPEC-0023 §3.9, SPEC-0021 AC-13); for every release, the "After
-      Publish" items in [releasing](process/releasing.md#8-install-guide-spec-0023).
-      The Homebrew tap (Q4) is O-8 below.
+These repeat for every version, so they have no box. v1.0.0 and v1.0.1 are done.
+
+- After the bump PR is merged, the agent pushes the `vX.Y.Z` tag (your
+  decision, 2026-12-21, [releasing](process/releasing.md) §2).
+- You check the draft (runbook §4) and **Publish** it (not prerelease, set as
+  Latest). Then the "After Publish" items in
+  [releasing](process/releasing.md#8-install-guide-spec-0023).
 
 ## M6 — first public release
 
 From [SPEC-0023](specs/SPEC-0023-install-guide.md) §3.9, the same sequence as
-SPEC-0021 AC-13 and SPEC-0022 AC-15/AC-16. **Before publishing:** O-1, O-3a,
-O-2, O-5, O-6, O-7. **Then** O-3 publishes v1.0.0. **After publishing (do not
-block O-7):** O-4, then O-8 and O-9; O-5b after v1.0.1. A problem found in O-4 is fixed in v1.0.1, never by editing
-the published v1.0.0. The agent stops before each item.
+SPEC-0021 AC-13 and SPEC-0022 AC-15/AC-16. The plan was O-1, O-3a, O-2, O-5,
+O-6 and O-7 **before** O-3 (publish), and the rest after it. v1.0.0 was
+published with O-1, O-3a and O-7 open: see the
+[release exception](roadmap.md#release-exception-v100). **Still open:** O-1,
+O-4, O-9, O-5b (one confirmation), O-7, O-10 and the optional O-8. They test the
+current version (v1.0.1). A problem found in O-4 is fixed in the next version,
+never by editing a published release.
 
-**Reset O-1** (after O-3a, after O-2, after O-5/O-6, and before each of the two
-O-4 installs), or revert the VM to its clean snapshot instead: quit Breathbar
-(panel › Quit Breathbar); move `/Applications/Breathbar.app` (and
-`~/Applications/Breathbar.app`, if any) to the Trash; move every
+**Reset O-1** (before each of the two O-4 installs), or revert the VM to its
+clean snapshot instead: quit Breathbar (panel › Quit Breathbar); move
+`/Applications/Breathbar.app` (and `~/Applications/Breathbar.app`, if any) to
+the Trash; move every
 `~/Library/*/io.github.guilhermeeng99.breathbar` folder and
 `~/Library/LaunchAgents/io.github.guilhermeeng99.breathbar.plist` to the Trash;
 remove Breathbar from **System Settings › General › Login Items** and from
@@ -882,22 +888,18 @@ upgrade, not a first install, and the checks below do not test what they claim.
       Mac, or a new **admin** account on this Mac, after quitting Breathbar and
       moving `/Applications/Breathbar.app` to the Trash. Not a standard account
       (it cannot write `/Applications`, so the README flow would not be the one
-      tested). Unblocks SPEC-0023 AC-11, AC-12, AC-17 and the screenshots.
-- [ ] **O-3a, release-candidate install** (before publishing; the rc is never
-      published). Already seen on `v0.1.0-rc.1` on your Mac (not a clean O-1),
-      2026-12-20: the draft's zip and `SHA256SUMS.txt` fetched with `gh`,
-      `BREATHBAR_RELEASES_URL=file://<dir> bash scripts/install.sh --version
-      0.1.0-rc.1` printed "checksum OK", "signature OK", "Breathbar
-      0.1.0-rc.1 is installed"; the app had only `com.apple.provenance`,
-      opened with no prompt, showed the onboarding ("Get started" fully
-      visible) and logged normally. The real O-3a below still runs on
-      `1.0.0-rc.1` in O-1. Steps: `scripts/release.sh --tag 1.0.0-rc.1`; SPEC-0021's draft
-      check; `gh release download v1.0.0-rc.1 --pattern 'Breathbar_*_aarch64.zip'
-      --pattern SHA256SUMS.txt --dir <dir>/download/v1.0.0-rc.1`; copy `<dir>`
-      into O-1 and run `BREATHBAR_RELEASES_URL=file://<dir> bash
-      scripts/install.sh --version 1.0.0-rc.1` with no `BREATHBAR_CERT_SHA1`.
-      Expect "checksum OK", "signature OK" and 1.0.0-rc.1 installed. Keep the
-      draft until O-2 is done, then delete or keep it (AC-17). **Reset O-1.**
+      tested). Unblocks SPEC-0023 AC-11, AC-12 and AC-13.
+- **O-3a, release-candidate install: not met.** It had to run on the
+  `1.0.0-rc.1` draft in O-1 **before** v1.0.0 was published, and no run is
+  recorded, so it can no longer be met (SPEC-0023 AC-17,
+  [release exception](roadmap.md#release-exception-v100)). O-4 tests the
+  install of the public version instead. What was seen: `v0.1.0-rc.1` on
+  your Mac (not a clean O-1), 2026-12-20: the draft's zip and
+  `SHA256SUMS.txt` fetched with `gh`, `BREATHBAR_RELEASES_URL=file://<dir>
+  bash scripts/install.sh --version 0.1.0-rc.1` printed "checksum OK",
+  "signature OK", "Breathbar 0.1.0-rc.1 is installed"; the app had only
+  `com.apple.provenance`, opened with no prompt and logged normally. If you
+  did run O-3a on `1.0.0-rc.1`, tell the agent.
 - [x] **O-2, screenshots.** Not needed any more (2026-12-22): the README pictures
       are rendered from the real panel with made-up data
       ([SPEC-0028](specs/SPEC-0028-website.md) §3.6). Original text: screenshots of [the shot list](images/readme/SHOTS.md) in O-1, in
@@ -923,18 +925,21 @@ upgrade, not a first install, and the checks below do not test what they claim.
       AC-13, SPEC-0022 AC-16, SPEC-0023 AC-11…AC-13 and AC-15's owner part)
       are marked "after publishing" and tracked under O-4/O-9/O-5b (and O-8).
       The agent prepares the table, you sign off. M6 exit 4.
-      **Table updated (2026-12-21):** [requirements sweep](process/requirements-sweep-v1.0.md)
-      (45 P0/P1 rows: 1 Covered, 43 Covered with owner checks pending (1 also
+      It was meant to come before O-3; it is still open
+      ([release exception](roadmap.md#release-exception-v100)).
+      **Table updated (2026-12-24):** [requirements sweep](process/requirements-sweep-v1.0.md)
+      (43 P0/P1 rows: 1 Covered, 41 Covered with owner checks pending (1 also
       with an agent re-check, SPEC-0003 AC-10), 1 Covered after publishing
       only (FR-65), 0 gaps). Its four 2026-12-20 decisions are taken (you approved all three
       proposals; bookkeeping fixed). What is left is its "Owner checks that
       block O-7" list and one agent re-check (Dependabot's first PR, SPEC-0003
       AC-10).
-- [ ] **O-3, publish v1.0.0** (only after every item above): merge the
-      release-prep PR; `scripts/release.sh --tag 1.0.0`; SPEC-0021's draft check
-      (six assets); **Publish**, not prerelease, set as Latest; check that
-      `https://github.com/guilhermeeng99/breathbar/releases/latest` opens
-      `/releases/tag/v1.0.0`.
+- [x] **O-3, publish v1.0.0.** Done 2026-12-21 (15:18 UTC, six assets, not
+      prerelease), at your request (PR #58), before O-1, O-3a and O-7 were
+      recorded as done
+      ([release exception](roadmap.md#release-exception-v100)). Checked on
+      2026-12-24: `https://github.com/guilhermeeng99/breathbar/releases/latest`
+      now opens `/releases/tag/v1.0.1`, published 2026-12-22.
 - [ ] **O-4, follow the README** (after publishing, does not block O-7) in O-1: **reset O-1**, install with the
       **manual path** following only `docs/install.md` › Manual install (the zip
       downloaded with `curl -fLO`, checksum, `codesign --verify` printing
@@ -945,13 +950,14 @@ upgrade, not a first install, and the checks below do not test what they claim.
       one-liner following only `README.md`. The DMG is no longer a README path (SPEC-0023 §3.11). Also
       download the zip once in Safari with default settings and note whether
       it unzips it and deletes the zip (the guide says so; confirm on
-      macOS 27). Note any unclear step. The one-liner prints "checksum OK", ends
-      with "Breathbar 1.0.0 is installed" (not "already installed", which
-      means O-1 was not reset) and Breathbar opens with no Gatekeeper prompt.
+      macOS 27). Note any unclear step. The one-liner prints "checksum OK" and
+      ends with "Breathbar X.Y.Z is installed" for the current version, 1.0.1
+      today (not "already installed", which means O-1 was not reset), and
+      Breathbar opens with no Gatekeeper prompt.
       M6 exit 1, SPEC-0023 AC-11 and AC-12.
 - [ ] **O-8, Homebrew (optional, after publishing, closes Q4 either way):** decide whether to ship
       the tap. If yes: create `guilhermeeng99/homebrew-tap`, put the output of
-      `scripts/render-cask.sh 1.0.0 SHA256SUMS.txt` in `Casks/breathbar.rb`,
+      `scripts/render-cask.sh <current version> SHA256SUMS.txt` in `Casks/breathbar.rb`,
       run `brew audit --cask --online breathbar`, push, and test `brew install
       --cask guilhermeeng99/tap/breathbar` in O-1. Homebrew quarantines cask
       downloads, so on macOS 27 expect the app to be moved to the Trash on
@@ -961,12 +967,38 @@ upgrade, not a first install, and the checks below do not test what they claim.
       `io.github.guilhermeeng99.breathbar` is left in the listed places and
       there is no Login Items entry (AC-13). Note any other place the app
       created, so the README and the cask's `zap` list can be fixed.
-- [ ] **O-5b, later** (after publishing, does not block O-7): when v1.0.1 is public, SPEC-0022 AC-16 (v1.0.0 →
+- [ ] **O-5b, real update** (after publishing, does not block O-7): SPEC-0022 AC-16 (v1.0.0 →
       v1.0.1 through the real endpoint, no Gatekeeper prompt, Full Disk Access
-      kept; the same box as AC-16 in the SPEC-0022 section). Confirmation
-      only, not an exit gate.
+      kept; the same box as AC-16 in the SPEC-0022 section). The update ran on
+      2026-12-22; only your confirmation is missing. Not an exit gate.
+- [ ] **O-10, two dead links in the v1.0.0 release notes.** The notes link to
+      `README.pt-BR.md` on `main`, which SPEC-0028 removed on 2026-12-22, so
+      both links open a 404 page. The runbook says that a published release is
+      never edited, so this one-time fix is your call. To do it: on GitHub,
+      open the v1.0.0 release › Edit, and in the last lines replace
+      `blob/main/README.pt-BR.md` with `blob/v1.0.0/README.pt-BR.md` (twice:
+      `#install` and `#manual-install`); the file still exists at that tag.
+      Change nothing else. If you prefer to leave it, say so here. The v1.0.1
+      notes have no such link.
 
 ## Decisions
 
+Open:
+
+- **O-8, Homebrew (Q4):** ship the tap or not. Steps and box in the
+  [M6 section](#m6--first-public-release).
+- **Q6, tooltip:** is the native tooltip enough for "hover = summary", or
+  should the rich hover card (FR-6) move up? (with SPEC-0006 AC-14)
+- **Look and wording questions**, kept with their checks: memory units
+  (SPEC-0006 D6), Finder windows per reveal (SPEC-0020), the tone and the
+  hover **Sair** (SPEC-0014 AC-19), the menu bar colours of modes C and D
+  (SPEC-0017 §6).
+
+Taken:
+
+- [x] **Release job layout:** keep the split `build` → `sign` → `updater-sign` →
+      `release` jobs, so no install or build runs where the signing identity is
+      (2026-12-20, [SPEC-0021 §3.13](specs/SPEC-0021-release-workflow.md#313-amendment-job-layout-and-scripts-as-implemented-2026-12-20),
+      [releasing §3](process/releasing.md#3-what-ci-does-githubworkflowsreleaseyml)).
 - [x] **Q2:** the app icon and the menu bar glyphs: decided 2026-12-22,
       [SPEC-0027](specs/SPEC-0027-app-icon.md).
