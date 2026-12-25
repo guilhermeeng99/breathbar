@@ -57,7 +57,9 @@ Copy that this spec shortens supersedes the strings quoted in SPEC-0010,
   menu bar icon already shows the level). The verdict stays for VoiceOver
   only: a visually hidden `h1`, the cause sentence with its duration, and the
   polite live region. The suggestion button is gone; quitting stays in the
-  app rows, and storage in its own card.
+  app rows, and storage in its own card. **Reversed in part on 2026-12-25**
+  (owner decision D2 of [SPEC-0029](SPEC-0029-memory-level.md)): the Memory and
+  Processor cards show one reason line while their level is not OK.
 - Memory and Processor are two cards (owner decision, 2026-12-21), each with
   its top 5, "Outros apps" and "macOS (sistema)"; no switch. An app in both
   cards shows a quit confirmation only in the card that opened it (quit
@@ -139,7 +141,8 @@ variant. Segmented options and switches keep a `--bb-hit` hit area. New tokens: 
 
 - The panel no longer says **why** in visible words. The reason stays in the
   tooltip and in the spoken sentence. This follows the owner's decision of
-  2026-12-21: the menu bar icon already shows the level (§3.2).
+  2026-12-21: the menu bar icon already shows the level (§3.2). In use it was a
+  problem: a red "10 GB / 16 GB" with no reason. SPEC-0029 brings one line back.
 
 ## 7. Verification
 
@@ -169,3 +172,4 @@ found by reading them on 2026-12-24, not run again.
 | --- | --- | --- |
 | 2026-12-21 | Created and implemented; status In progress (AC-6 owner check pending) | Owner request: the look of Pacebar |
 | 2026-12-24 | ACs got checkboxes; Test plan, Risks, Verification and this section added; Summary and Requirements no longer say "look only"; "Supersedes" lists what the panel lost. No design change. Until 2026-12-21 the number SPEC-0025 was reserved for a conditional notification fallback (SPEC-0015 §6), now a future spec with no number | Post-release audit: the spec had no record of how each AC was checked |
+| 2026-12-25 | §3.2 and §6: one visible reason line is back in the Memory and Processor cards while they are not OK ([SPEC-0029](SPEC-0029-memory-level.md) §3.3) | Owner decision D2 |

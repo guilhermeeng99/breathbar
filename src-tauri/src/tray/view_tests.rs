@@ -43,6 +43,7 @@ fn report(verdict: Level, storage: StorageLevel, reasons: Vec<Reason>) -> Health
         cpu_hot_apps: Vec::new(),
         forecast: None,
         runaways: Vec::new(),
+        leading: Default::default(),
     }
 }
 

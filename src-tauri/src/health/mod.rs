@@ -163,6 +163,26 @@ pub struct HealthReport {
     pub forecast: Option<Forecast>,
     /// Every active R6 rule, untruncated, sorted by `key` (SPEC-0015 §3.2).
     pub runaways: Vec<Runaway>,
+    /// What the Memory and Processor cards say (SPEC-0029 §3.4).
+    pub leading: Leading,
+}
+
+/// Per card: `Some` exactly when that dimension's level is not Ok. `reasons`
+/// cannot give this, because it is cut to three across all dimensions.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Leading {
+    pub memory: Option<Lead>,
+    pub cpu: Option<Lead>,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Lead {
+    /// A cause that still goes on comes before one kept only by its exit hold.
+    pub reason: Reason,
+    /// The dimension's condition has been false for `EASING_AFTER`. Not the
+    /// same as `DimState.clearing`, which is also true while a cause that goes
+    /// on is covering its window again.
+    pub easing: bool,
 }
 
 /// One active runaway rule: `name` is the `AppUsage.name`, `since_wall` the

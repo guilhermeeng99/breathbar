@@ -676,6 +676,35 @@
     "memoryTotalBytes": 17179869184,
     "memoryLevel": "strained",
     "cpuPct": 18.0,
-    "cpuLevel": "ok"
+    "cpuLevel": "ok",
+    "memoryReason": {
+      "kind": "memoryPressure",
+      "severity": "strained",
+      "dimension": "memory",
+      "sinceUnix": 1797756900,
+      "temporary": false,
+      "value": 0,
+      "byRealFree": false,
+      "appKey": null,
+      "culprits": [
+        {
+          "key": "exe:/usr/local/bin/google-chrome",
+          "name": "Google Chrome",
+          "memoryBytes": 4194304000,
+          "cpuPct": 0.0,
+          "cause": null
+        },
+        {
+          "key": "com.example.visualstudiocode",
+          "name": "Visual Studio Code",
+          "memoryBytes": 4094689280,
+          "cpuPct": 1.5,
+          "cause": null
+        }
+      ]
+    },
+    "memoryEasing": false,
+    "cpuReason": null,
+    "cpuEasing": false
   }
 }

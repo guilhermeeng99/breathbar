@@ -203,12 +203,14 @@ fn reason(kind: ReasonKind, sev: Severity, dim: Dimension, since: u64) -> Reason
 fn ac15_ranking() {
     use Dimension::*;
     use Severity::*;
+    let live = |_: &Reason| false;
     let info = reason(ReasonKind::Warm, Info, Thermal, 0);
     let strained = reason(ReasonKind::CpuBusy, Strained, Cpu, 0);
     let critical = reason(ReasonKind::DiskFull, Critical, Storage, 9);
     let r = rank(
         vec![info.clone(), strained.clone(), critical.clone()],
         Level::Critical,
+        live,
     );
     assert_eq!(r, vec![critical, strained.clone(), info]);
     // Storage before CPU at equal severity, end to end.
@@ -220,18 +222,30 @@ fn ac15_ranking() {
     // Earlier since first; then kind order; then the culprit key.
     let early = reason(ReasonKind::SwapGrowth, Strained, Memory, 5);
     let late = reason(ReasonKind::MemoryPressure, Strained, Memory, 9);
-    assert_eq!(compare(&early, &late), std::cmp::Ordering::Less);
+    assert_eq!(compare(&early, &late, live), std::cmp::Ordering::Less);
+    let held = |r: &Reason| r.kind == ReasonKind::SwapGrowth;
+    assert_eq!(
+        compare(&early, &late, held),
+        std::cmp::Ordering::Greater,
+        "over, and only held (SPEC-0029)"
+    );
+    // After severity and dimension: the first reason explains the icon.
+    let held = |r: &Reason| r.dimension == Memory;
+    for sev in [Critical, Strained] {
+        let over = reason(ReasonKind::MemoryPressure, sev, Memory, 0);
+        assert_eq!(compare(&over, &strained, held), std::cmp::Ordering::Less);
+    }
     let a = reason(ReasonKind::MemoryPressure, Strained, Memory, 5);
-    assert_eq!(compare(&a, &early), std::cmp::Ordering::Less);
+    assert_eq!(compare(&a, &early, live), std::cmp::Ordering::Less);
     let run = |key: &str| {
         let kind = ReasonKind::CpuRunaway { key: key.into() };
         let c = crate::health::causes::app_culprit(&app(key, key, 1, MB, 9.0));
         reason(kind, Strained, Cpu, 0).with_culprits(vec![c])
     };
-    let r = rank(vec![run("z"), run("b")], Level::Strained);
+    let r = rank(vec![run("z"), run("b")], Level::Strained, live);
     assert_eq!(r[0].culprits[0].name, "b");
     // At most MAX_REASONS; none when Ok.
     let many = vec![strained.clone(); MAX_REASONS + 2];
-    assert_eq!(rank(many.clone(), Level::Strained).len(), MAX_REASONS);
-    assert!(rank(many, Level::Ok).is_empty());
+    assert_eq!(rank(many.clone(), Level::Strained, live).len(), MAX_REASONS);
+    assert!(rank(many, Level::Ok, live).is_empty());
 }

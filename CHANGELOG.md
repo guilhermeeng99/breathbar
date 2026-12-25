@@ -6,6 +6,15 @@ All notable user-facing changes. Format based on
 
 ## [Unreleased]
 
+### Changed
+- Memory turns red only when macOS itself reports memory pressure. Until now, a
+  short burst of data moved from memory to disk was enough, so "10 GB / 16 GB"
+  could be red on a Mac that was fine. Such a burst is now amber, and it says "Your
+  Mac is using the disk as extra memory" instead of "Not enough memory". It also no
+  longer sends the "Your Mac is overloaded" notification (SPEC-0029).
+- The Memory and Processor cards say why their number is not green, in one line. It
+  adds "It's easing now." when the problem is over and the colour is about to follow.
+
 ### Fixed
 - Quitting an app of which only tools are running (for example Xcode's `git`,
   started from a terminal while Xcode is closed) now lists the processes that will

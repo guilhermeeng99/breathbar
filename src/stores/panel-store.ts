@@ -11,6 +11,13 @@ export type PanelStore = {
   viewEpoch: number;
   /** `Date.now()` of the last `panel:shown`; null while hidden or before the first open. */
   shownAt: number | null;
+  /**
+   * The pointer, or the keyboard focus on a control, is in the panel: no
+   * reason line may move the layout meanwhile (SPEC-0029 §3.3).
+   */
+  pointerInside: boolean;
+  focusInside: boolean;
+  setInside: (inside: Partial<Pick<PanelStore, "pointerInside" | "focusInside">>) => void;
   accept: (snapshot: PanelSnapshot | null) => void;
   /** `get_snapshot` rejected. */
   fail: (error?: unknown) => void;
@@ -28,6 +35,13 @@ export const usePanelStore = create<PanelStore>()((set, get) => ({
   status: "loading",
   viewEpoch: 0,
   shownAt: null,
+  pointerInside: false,
+  focusInside: false,
+  // Called on every pointer move; an equal value notifies nobody.
+  setInside: (inside) => {
+    const { pointerInside, focusInside } = { ...get(), ...inside };
+    if (pointerInside !== get().pointerInside || focusInside !== get().focusInside) set(inside);
+  },
   accept: (snapshot) => {
     // null = no report yet: stay as we are.
     if (snapshot === null) return;
@@ -48,12 +62,20 @@ export const usePanelStore = create<PanelStore>()((set, get) => ({
   resetView: () => {
     // SPEC-0014 §3.1 item 9: no confirmation survives a hide.
     useQuitStore.getState().reset();
-    set((s) => ({ viewEpoch: s.viewEpoch + 1 }));
+    // A panel hidden under the pointer gets no "leave".
+    set((s) => ({ viewEpoch: s.viewEpoch + 1, pointerInside: false, focusInside: false }));
   },
   setShown: (shown) => set({ shownAt: shown ? Date.now() : null }),
 }));
 
 /** The store's starting state, for tests and the browser preview. */
 export function resetPanelStore() {
-  usePanelStore.setState({ snapshot: null, status: "loading", viewEpoch: 0, shownAt: null });
+  usePanelStore.setState({
+    snapshot: null,
+    status: "loading",
+    viewEpoch: 0,
+    shownAt: null,
+    pointerInside: false,
+    focusInside: false,
+  });
 }

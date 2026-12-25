@@ -5,9 +5,11 @@
 
 mod causes_rank;
 mod cpu;
+mod easing;
 mod hysteresis;
 mod live;
 mod memory;
+mod memory_level;
 mod notify_fields;
 mod report;
 mod thermal_storage;
@@ -15,7 +17,7 @@ mod thermal_storage;
 use std::time::{Duration, Instant};
 
 use super::forecast::Forecast;
-use super::{HealthEngine, HealthReport, Level, ReasonKind};
+use super::{Dimension, HealthEngine, HealthReport, Level, ReasonKind, Severity};
 use crate::processes::{AppUsage, ProcUsage, ProcessSnapshot};
 use crate::sampler::{CpuSample, DiskSample, MemorySample, PressureLevel, Sample, ThermalState};
 
@@ -157,6 +159,7 @@ impl Stream {
             now,
             WALL0 + secs,
         );
+        check_leading(&r);
         self.last = Some(r);
         self.last.as_ref().unwrap()
     }
@@ -183,6 +186,30 @@ impl Stream {
         }
         self.last.clone().unwrap()
     }
+}
+
+/// SPEC-0029 AC-6, on every step of every engine test: a card has a reason
+/// exactly when its level is not Ok, and of that level's severity. The tooltip
+/// and VoiceOver use the first reason of the list: it is its card's.
+pub fn check_leading(r: &HealthReport) {
+    for (lead, level) in [
+        (&r.leading.memory, r.dims.memory.level),
+        (&r.leading.cpu, r.dims.cpu.level),
+    ] {
+        let severity = match level {
+            Level::Ok => None,
+            Level::Strained => Some(Severity::Strained),
+            Level::Critical => Some(Severity::Critical),
+        };
+        assert_eq!(lead.as_ref().map(|l| l.reason.severity), severity);
+    }
+    let first = r.reasons.first();
+    let card = match first.map(|x| x.dimension) {
+        Some(Dimension::Memory) => &r.leading.memory,
+        Some(Dimension::Cpu) => &r.leading.cpu,
+        _ => return,
+    };
+    assert_eq!(first, card.as_ref().map(|l| &l.reason));
 }
 
 pub fn kinds(r: &HealthReport) -> Vec<&'static str> {

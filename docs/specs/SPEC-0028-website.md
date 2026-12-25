@@ -157,3 +157,4 @@ guide, page or release-note lines. The app keeps both languages (NFR-6).
 | --- | --- | --- |
 | 2026-12-22 | Created and implemented; status Done | Owner request: a website and a short README |
 | 2026-12-24 | PR number, the note on the v1.0.0 links (§6) and this section added. No separate Test plan or Risks section: §5 says how each AC was checked | Post-release audit |
+| 2026-12-25 | Pictures rendered again from a taller frame (932 px): the "Under strain" scene has the reason line of [SPEC-0029](SPEC-0029-memory-level.md). Every scene carries the new `usage` fields | The panel changed |

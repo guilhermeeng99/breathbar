@@ -207,7 +207,10 @@ export type StorageDto = {
   scan: StorageScanDto;
 };
 
-/** `panel_dto/usage.rs` (SPEC-0025): "used / total" in the card headers. */
+/**
+ * `panel_dto/usage.rs`: "used / total" in the card headers (SPEC-0025) and the
+ * reason line under them (SPEC-0029 §3.4).
+ */
 export type UsageDto = {
   /** Activity Monitor's "Memory Used" (app + wired + compressed), bytes. */
   memoryUsedBytes: number;
@@ -219,6 +222,12 @@ export type UsageDto = {
   cpuPct: number;
   /** The engine's held CPU level. */
   cpuLevel: Level;
+  /** The card's leading reason: not `null` exactly when its level is not "ok". */
+  memoryReason: ReasonDto | null;
+  /** The problem is over; only the 3-minute hold keeps the level. */
+  memoryEasing: boolean;
+  cpuReason: ReasonDto | null;
+  cpuEasing: boolean;
 };
 
 export type PanelSnapshot = {

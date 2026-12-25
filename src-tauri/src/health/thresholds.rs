@@ -18,8 +18,10 @@ pub const SWAP_GROWTH_BYTES: u64 = 1_000_000_000;
 pub const SWAP_GROWTH_MIN_PRESSURE_PCT: u8 = 70;
 /// Swap-out window (no coverage needed, D4).
 pub const SWAPOUT_WINDOW: Duration = Duration::from_secs(120);
-/// Δ`swapouts_total` **>** this within the window → Critical.
-pub const SWAPOUT_CRITICAL_BYTES: u64 = 200_000_000;
+/// Δ`swapouts_total` **>** this within the window → Strained …
+pub const SWAPOUT_HEAVY_BYTES: u64 = 200_000_000;
+/// … and Critical while pressure ≥ Warn has been held **≥** this (SPEC-0029).
+pub const SWAPOUT_CRITICAL_WARN_FOR: Duration = Duration::from_secs(30);
 
 // --- CPU ---
 
@@ -39,6 +41,9 @@ pub const RUNAWAY_RESUME_FOR: Duration = Duration::from_secs(60);
 
 /// Memory and CPU rules leave after being clear **≥** this.
 pub const EXIT_HOLD: Duration = Duration::from_secs(180);
+/// A held level is "easing" once its condition has been false **≥** this
+/// (SPEC-0029 §3.4): the panel says so while `EXIT_HOLD` keeps the colour.
+pub const EASING_AFTER: Duration = Duration::from_secs(30);
 /// A gap **>** this between fast samples breaks every streak and the ring.
 pub const MAX_SAMPLE_GAP: Duration = Duration::from_secs(10);
 /// The same between process snapshots (runaway).
@@ -104,13 +109,15 @@ mod tests {
         assert_eq!(SWAP_GROWTH_BYTES, 1_000_000_000);
         assert_eq!(SWAP_GROWTH_MIN_PRESSURE_PCT, 70);
         assert_eq!(SWAPOUT_WINDOW.as_secs(), 120);
-        assert_eq!(SWAPOUT_CRITICAL_BYTES, 200_000_000);
+        assert_eq!(SWAPOUT_HEAVY_BYTES, 200_000_000);
+        assert_eq!(SWAPOUT_CRITICAL_WARN_FOR.as_secs(), 30);
         assert_eq!(CPU_BUSY_PCT, 85.0);
         assert_eq!(CPU_BUSY_FOR.as_secs(), 120);
         assert_eq!(RUNAWAY_CORE_PCT, 90.0);
         assert_eq!(RUNAWAY_FOR.as_secs(), 300);
         assert_eq!(RUNAWAY_RESUME_FOR.as_secs(), 60);
         assert_eq!(EXIT_HOLD.as_secs(), 180);
+        assert_eq!(EASING_AFTER.as_secs(), 30);
         assert_eq!(MAX_SAMPLE_GAP.as_secs(), 10);
         assert_eq!(MAX_SNAPSHOT_GAP.as_secs(), 60);
         assert_eq!(STORAGE_LOW_EXIT_AVAILABLE, 30 * 1_000_000_000);

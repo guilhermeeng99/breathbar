@@ -46,7 +46,7 @@ breathbar/
 │   │   ├── panel_geometry.rs # pure positioning maths (unit-tested)
 │   │   ├── panel_dto.rs      # PanelSnapshot envelope + panel_dto/{health,apps,storage,storage_scan,usage}.rs
 │   │   │                     #   (pure; apps.rs: top-apps rows, orders, processes, SPEC-0011;
-│   │   │                     #   usage.rs: the cards' "used / total" and their levels, SPEC-0025)
+│   │   │                     #   usage.rs: the cards' "used / total", levels (SPEC-0025) and reasons (SPEC-0029))
 │   │   ├── icons/            # app icons for the panel: get_app_icons, cache, AppKit render (SPEC-0011);
 │   │   │                     #   names live in processes/
 │   │   ├── panel_feed.rs     # health:update while open, get_snapshot, debug fixture mode
@@ -132,8 +132,9 @@ flowchart LR
    `forecast_io.rs` when it changed), then `HealthEngine::step` runs, then the tray
    renders (SPEC-0007 §3.10).
 2. The engine returns a `HealthReport { verdict, since, dims, reasons,
-   cpu_hot_apps, forecast, runaways }` (dimensions carry `clearing`,
-   SPEC-0015 §3.2), stored in `AppState.health`.
+   cpu_hot_apps, forecast, runaways, leading }` (dimensions carry `clearing`,
+   SPEC-0015 §3.2; `leading` is each card's own reason, SPEC-0029 §3.4), stored in
+   `AppState.health`.
 3. Rust updates the **tray** only when the rendered output changed (dedupe).
 4. The **notification policy** (pure, `notify::policy`) reads the engine's real
    report (never the forced one) and decides whether to notify; the publisher
@@ -178,7 +179,7 @@ Command surface:
 
 | Command | Purpose |
 | --- | --- |
-| `get_snapshot` | `PanelSnapshot \| null`: `{ seq, atUnix, health, apps, storage, usage }` (`storage.scan`: SPEC-0020's category list and scan state, no paths; `usage`: memory used and total, CPU %, and the held memory and CPU levels that colour them in the card headers, SPEC-0025) from the shown (forced or real) report; `null` before the first report. Fetched on `panel:will-show`; `health:update` carries the same type — M3 (SPEC-0009) |
+| `get_snapshot` | `PanelSnapshot \| null`: `{ seq, atUnix, health, apps, storage, usage }` (`storage.scan`: SPEC-0020's category list and scan state, no paths; `usage`: memory used and total, CPU %, and the held memory and CPU levels that colour them in the card headers, SPEC-0025, with each card's leading reason and its "easing" flag, SPEC-0029) from the shown (forced or real) report; `null` before the first report. Fetched on `panel:will-show`; `health:update` carries the same type — M3 (SPEC-0009) |
 | `get_app_icons { keys }` | Icons of the panel's app rows as 40 px PNG `data:` URLs, rendered on the main thread from Rust's own snapshot (no path from JS), cached; ≤ 16 keys — M3 (SPEC-0011) |
 | `hide_panel` | Hide the panel (Esc) — M0 |
 | `set_panel_height { height }` | Panel height follows content; Rust clamps and keeps the top edge — M0 |

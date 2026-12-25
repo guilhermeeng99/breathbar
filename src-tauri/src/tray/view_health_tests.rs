@@ -267,3 +267,45 @@ fn tooltip_forecast_hidden_while_storage_critical() {
     let v = view(&st.sample, &r, DisplayMode::A, PT);
     assert_eq!(v.tooltip.lines().nth(2), Some("Disco: 9,0 GB livres"));
 }
+
+// --- SPEC-0029 AC-7 ---
+
+/// A plain burst of swap-outs does not say that memory is short; a Critical
+/// one, with macOS under pressure, does.
+#[test]
+fn swapping_words() {
+    let swap = |severity, culprits| {
+        let level = match severity {
+            Severity::Critical => Level::Critical,
+            _ => Level::Strained,
+        };
+        let r = reason(ReasonKind::Swapping, severity, culprits);
+        report(level, StorageLevel::Ok, vec![r])
+    };
+    let line = |r: &HealthReport, locale| {
+        let v = view(&ok_sample(), r, DisplayMode::A, locale);
+        let cause = v.tooltip.lines().nth(1).unwrap().to_owned();
+        (cause, v.a11y_label)
+    };
+    let burst = swap(Severity::Strained, vec![chrome(61 * GIB / 10)]);
+    let (cause, label) = line(&burst, PT);
+    assert_eq!(
+        cause,
+        "Usando o disco como memória: Google Chrome usa 6,1 GB"
+    );
+    assert_eq!(label, "Breathbar: Pesado — usando o disco como memória");
+    let (cause, label) = line(&burst, EN);
+    assert_eq!(cause, "Using the disk as memory: Google Chrome uses 6.1 GB");
+    assert_eq!(label, "Breathbar: Under strain — using the disk as memory");
+    let bare = swap(Severity::Strained, vec![]);
+    assert_eq!(line(&bare, PT).0, "Usando o disco como memória");
+    assert_eq!(line(&bare, EN).0, "Using the disk as memory");
+    let critical = swap(Severity::Critical, vec![]);
+    assert_eq!(
+        line(&critical, PT),
+        (
+            "Pouca memória".to_owned(),
+            "Breathbar: Crítico — pouca memória".to_owned()
+        )
+    );
+}

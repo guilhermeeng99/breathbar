@@ -105,9 +105,9 @@ pub fn tray_view(sample: &Sample, report: &HealthReport, display: TrayDisplay,
   derives `dims.memory.level` from the kernel pressure level held 60 s / 30 s,
   the `Swapping`/`SwapGrowth` rules and the exit hold, while the number is
   `pressure_pct` (100 − `kern.memorystatus_level`, SPEC-0004). So a coloured
-  number can be lower than an uncoloured one: `35%` stays amber during the exit
-  hold or turns red from `Swapping`, and a high number stays plain until the
-  hold is reached. The same holds for CPU (sustain and exit holds). Known
+  number can be lower than an uncoloured one: `35%` stays amber or red during the
+  exit hold, or turns amber from `Swapping` (red until SPEC-0029), and a high
+  number stays plain until the hold is reached. The same holds for CPU (sustain and exit holds). Known
   effect, owner question in §6 (AC-2 covers it).
 - **Colour per own dimension, not per verdict.** A CPU number at 12% is not
   painted red because the disk is full: the glyph already shows the verdict, and
@@ -629,3 +629,4 @@ Code review fixes (2026-12-20):
 | 2026-12-20 | Implemented; §7/§8 filled | SPEC-0017 implementation |
 | 2026-12-20 | Code review fixes | Attributed title gets `controlTextColor` as its base colour (mixed D titles were black on a dark bar); Settings height clamped to the monitor work area (`fitted_height`); regression tests and an AC-12 owner check (§8) | Verified code review findings |
 | 2026-12-21 | AC-9 and AC-10 unticked (their on-screen owner parts are open; agent parts stay recorded in §7); AC-10's "no scrollbar" replaced by "fits the work area, content scrolls, every group reachable" | Docs refresh: as SPEC-0016 AC-12 and SPEC-0019 AC-13/AC-20, an AC with an open owner part stays open; `height_for` (1500 / 1860 / 2170) is taller than most work areas, so the window clamps and scrolls |
+| 2026-12-25 | §3.2: swap-outs at normal pressure colour the memory number amber, no longer red | Changed by [SPEC-0029](SPEC-0029-memory-level.md) |

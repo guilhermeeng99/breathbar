@@ -23,6 +23,7 @@ Entry template:
 
 | Date | Entry |
 | --- | --- |
+| 2026-12-25 | [SPEC-0029: memory level and visible reason](2026-12-25-spec-0029-memory-level.md) |
 | 2026-12-24 | [Post-release bug fixes](2026-12-24-post-release-bug-fixes.md) |
 | 2026-12-24 | [Post-release audit: docs and records](2026-12-24-post-release-audit.md) |
 | 2026-12-22 | [SPEC-0028: website and short README](2026-12-22-spec-0028-website.md) |

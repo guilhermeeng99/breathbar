@@ -36,6 +36,7 @@ fn report(memory: Level, cpu: Level, storage: StorageLevel) -> HealthReport {
         cpu_hot_apps: Vec::new(),
         forecast: None,
         runaways: Vec::new(),
+        leading: Default::default(),
     }
 }
 

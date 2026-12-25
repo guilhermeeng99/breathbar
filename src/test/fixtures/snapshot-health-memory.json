@@ -152,6 +152,53 @@
     "memoryTotalBytes": 17179869184,
     "memoryLevel": "critical",
     "cpuPct": 72.0,
-    "cpuLevel": "strained"
+    "cpuLevel": "strained",
+    "memoryReason": {
+      "kind": "swapping",
+      "severity": "critical",
+      "dimension": "memory",
+      "sinceUnix": 1799999760,
+      "temporary": false,
+      "value": 8589934592,
+      "byRealFree": false,
+      "appKey": null,
+      "culprits": [
+        {
+          "key": "com.google.Chrome",
+          "name": "Google Chrome",
+          "memoryBytes": 6550000000,
+          "cpuPct": 12.25,
+          "cause": null
+        },
+        {
+          "key": "com.docker.docker",
+          "name": "Docker",
+          "memoryBytes": 4294967296,
+          "cpuPct": 35.5,
+          "cause": null
+        }
+      ]
+    },
+    "memoryEasing": false,
+    "cpuReason": {
+      "kind": "cpuRunaway",
+      "severity": "strained",
+      "dimension": "cpu",
+      "sinceUnix": 1799999580,
+      "temporary": false,
+      "value": null,
+      "byRealFree": false,
+      "appKey": "com.docker.docker",
+      "culprits": [
+        {
+          "key": "com.docker.docker",
+          "name": "Docker",
+          "memoryBytes": 4294967296,
+          "cpuPct": 35.5,
+          "cause": null
+        }
+      ]
+    },
+    "cpuEasing": false
   }
 }

@@ -10,7 +10,8 @@ use super::rules::{Eval, RuleState, storage_next};
 use super::runaway::Runaway;
 use super::thresholds::{
     CPU_BUSY_FOR, CPU_BUSY_PCT, EXIT_HOLD, MAX_SAMPLE_GAP, MEM_CRITICAL_FOR, MEM_WARN_FOR,
-    SWAP_GROWTH_BYTES, SWAP_GROWTH_MIN_PRESSURE_PCT, SWAPOUT_CRITICAL_BYTES, UPTIME_HINT_SECS,
+    SWAP_GROWTH_BYTES, SWAP_GROWTH_MIN_PRESSURE_PCT, SWAPOUT_CRITICAL_WARN_FOR,
+    SWAPOUT_HEAVY_BYTES, SWAPOUT_WINDOW, UPTIME_HINT_SECS,
 };
 use super::window::{MemPoint, MemRing, Sustained};
 use super::{
@@ -51,6 +52,9 @@ pub struct HealthEngine {
     mem_warn: Sustained,
     mem_critical: Sustained,
     cpu_busy: Sustained,
+    /// Streaks of the memory and CPU conditions being false (SPEC-0029 §3.4).
+    memory_quiet: Sustained,
+    cpu_quiet: Sustained,
     last_at: Option<Instant>,
     epoch: Option<u32>,
     runaway: Runaway,
@@ -60,6 +64,8 @@ pub struct HealthEngine {
     r2: RuleState,
     r3: RuleState,
     r4: RuleState,
+    /// R4 while macOS reports pressure (SPEC-0029 §3.2).
+    r4c: RuleState,
     r5: RuleState,
     storage: StorageLevel,
     hot_start: Option<(Instant, u64)>,
@@ -81,6 +87,8 @@ impl HealthEngine {
         self.mem_warn.reset();
         self.mem_critical.reset();
         self.cpu_busy.reset();
+        self.memory_quiet.reset();
+        self.cpu_quiet.reset();
     }
 
     /// One evaluation (§3.4). `forecast`: SPEC-0008's result for this tick.
@@ -207,7 +215,8 @@ impl HealthEngine {
             r.value = Some(sample.uptime_secs / 86_400);
             reasons.push(r);
         }
-        let reasons = rank(reasons, verdict);
+        let leading = self.leading(&dims, &reasons);
+        let reasons = rank(reasons, verdict, |r| self.kept_by_hold(r));
         let since = match self.verdict {
             Some((old, since)) if old == verdict => since,
             old => {
@@ -236,6 +245,7 @@ impl HealthEngine {
             cpu_hot_apps: self.runaway.hot_apps().to_vec(),
             forecast,
             runaways,
+            leading,
         }
     }
 
@@ -254,16 +264,21 @@ impl HealthEngine {
                 Some(_) => Eval::Clear,
             }
         };
-        let r4 = if self.ring.swapouts_delta() > SWAPOUT_CRITICAL_BYTES {
-            Eval::Holds { cond_start: at }
-        } else {
-            Eval::Clear
+        let holds_now = |holds: bool| match holds {
+            true => Eval::Holds { cond_start: at },
+            false => Eval::Clear,
         };
+        let swapping = self.ring.swapouts_delta() > SWAPOUT_HEAVY_BYTES;
+        let warned = self
+            .mem_warn
+            .held()
+            .is_some_and(|h| h >= SWAPOUT_CRITICAL_WARN_FOR);
         let evals = [
             streak(&self.mem_warn, MEM_WARN_FOR),
             streak(&self.mem_critical, MEM_CRITICAL_FOR),
             r3,
-            r4,
+            holds_now(swapping),
+            holds_now(swapping && warned),
             streak(&self.cpu_busy, CPU_BUSY_FOR),
         ];
         let rules = [
@@ -271,6 +286,7 @@ impl HealthEngine {
             &mut self.r2,
             &mut self.r3,
             &mut self.r4,
+            &mut self.r4c,
             &mut self.r5,
         ];
         for (rule, eval) in rules.into_iter().zip(evals) {
@@ -279,11 +295,23 @@ impl HealthEngine {
         for (on, name) in self.runaway.update_rules(now, wall_of) {
             log::debug!("health: runaway {} {name}", if on { "on" } else { "off" });
         }
+        // SPEC-0029 §3.4. After a reset the swap windows are empty: until they
+        // are covered again, an active swap rule counts as still going on.
+        let swap_goes_on = swapping
+            || (self.r4.is_active() && !self.ring.covers(SWAPOUT_WINDOW))
+            || matches!(r3, Eval::Holds { .. })
+            || (r3 == Eval::Unknown && self.r3.is_active());
+        let memory_quiet = sample.memory.pressure == PressureLevel::Normal && !swap_goes_on;
+        self.memory_quiet.update(at, memory_quiet, MAX_SAMPLE_GAP);
+        let cpu_quiet = sample.cpu.total_pct < CPU_BUSY_PCT && !self.runaway.hot_background();
+        self.cpu_quiet.update(at, cpu_quiet, MAX_SAMPLE_GAP);
     }
 }
 
 #[path = "engine_parts.rs"]
 mod parts;
+#[cfg(test)]
+pub(super) use parts::memory_values;
 
 /// The debug `step` line (§3.11). `took` is measured by the publisher.
 pub fn log_step(r: &HealthReport, took: Duration) {

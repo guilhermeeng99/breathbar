@@ -1036,6 +1036,53 @@
     "memoryTotalBytes": 17179869184,
     "memoryLevel": "critical",
     "cpuPct": 72.0,
-    "cpuLevel": "strained"
+    "cpuLevel": "strained",
+    "memoryReason": {
+      "kind": "swapping",
+      "severity": "critical",
+      "dimension": "memory",
+      "sinceUnix": 1797757000,
+      "temporary": false,
+      "value": 6442450944,
+      "byRealFree": false,
+      "appKey": null,
+      "culprits": [
+        {
+          "key": "exe:/usr/local/bin/google-chrome",
+          "name": "Google Chrome",
+          "memoryBytes": 4194304000,
+          "cpuPct": 0.0,
+          "cause": null
+        },
+        {
+          "key": "com.example.visualstudiocode",
+          "name": "Visual Studio Code",
+          "memoryBytes": 4094689280,
+          "cpuPct": 1.5,
+          "cause": null
+        }
+      ]
+    },
+    "memoryEasing": false,
+    "cpuReason": {
+      "kind": "cpuRunaway",
+      "severity": "strained",
+      "dimension": "cpu",
+      "sinceUnix": 1797756800,
+      "temporary": false,
+      "value": null,
+      "byRealFree": false,
+      "appKey": "com.example.adobecreativecloudhelperservicewithaverylongname",
+      "culprits": [
+        {
+          "key": "com.example.adobecreativecloudhelperservicewithaverylongname",
+          "name": "Adobe Creative Cloud Helper Service With A Very Long Name",
+          "memoryBytes": 3995074560,
+          "cpuPct": 3.25,
+          "cause": null
+        }
+      ]
+    },
+    "cpuEasing": false
   }
 }

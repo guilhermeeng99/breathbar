@@ -4,7 +4,7 @@ use super::*;
 use crate::health::Severity;
 use crate::health::thresholds::{
     EXIT_HOLD, MAX_SAMPLE_GAP, MEM_CRITICAL_FOR, MEM_WARN_FOR, SWAP_GROWTH_BYTES,
-    SWAP_GROWTH_MIN_PRESSURE_PCT, SWAP_GROWTH_WINDOW, SWAPOUT_CRITICAL_BYTES, SWAPOUT_WINDOW,
+    SWAP_GROWTH_MIN_PRESSURE_PCT, SWAP_GROWTH_WINDOW, SWAPOUT_HEAVY_BYTES, SWAPOUT_WINDOW,
 };
 
 fn memory(r: &HealthReport) -> Level {
@@ -147,7 +147,7 @@ fn ac3_growth_from_the_low_point() {
 
 #[test]
 fn ac4_swapouts() {
-    let crit = SWAPOUT_CRITICAL_BYTES;
+    let crit = SWAPOUT_HEAVY_BYTES;
     // Within the first 60 s (partial window).
     let mut s = Stream::new();
     s.run(0, 30);
@@ -156,7 +156,7 @@ fn ac4_swapouts() {
     assert!(has(&r, &ReasonKind::Swapping));
     assert_eq!(
         (memory(&r), r.reasons[0].severity),
-        (Level::Critical, Severity::Critical)
+        (Level::Strained, Severity::Strained)
     );
     // Exactly the threshold.
     let mut s = Stream::new();

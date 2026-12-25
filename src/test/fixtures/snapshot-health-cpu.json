@@ -140,6 +140,31 @@
     "memoryTotalBytes": 17179869184,
     "memoryLevel": "ok",
     "cpuPct": 72.0,
-    "cpuLevel": "strained"
+    "cpuLevel": "strained",
+    "memoryReason": null,
+    "memoryEasing": false,
+    "cpuReason": {
+      "kind": "cpuBusy",
+      "severity": "strained",
+      "dimension": "cpu",
+      "sinceUnix": 1799999820,
+      "temporary": true,
+      "value": null,
+      "byRealFree": false,
+      "appKey": null,
+      "culprits": [
+        {
+          "key": null,
+          "name": "",
+          "memoryBytes": 3650722202,
+          "cpuPct": 85.5,
+          "cause": {
+            "id": "spotlight",
+            "certainty": "probable"
+          }
+        }
+      ]
+    },
+    "cpuEasing": false
   }
 }

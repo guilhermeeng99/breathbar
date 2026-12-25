@@ -1,4 +1,12 @@
-import { type ReactNode, type RefObject, useEffect, useLayoutEffect } from "react";
+import {
+  type FocusEvent,
+  type ReactNode,
+  type RefObject,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+} from "react";
 import { useT } from "@/lib/i18n-context";
 import { usePanelStore } from "@/stores/panel-store";
 import { PanelFooter } from "./panel-footer";
@@ -31,10 +39,42 @@ export function PanelShell({ cardRef, scrollRef, contentRef, sections = {} }: Pr
   const status = usePanelStore((s) => s.status);
   const snapshot = usePanelStore((s) => s.snapshot);
   const viewEpoch = usePanelStore((s) => s.viewEpoch);
+  const setInside = usePanelStore((s) => s.setInside);
+
+  // SPEC-0029 §3.3. "Move" too: after a hide the card is the same node, so a
+  // pointer that is already over it causes no new "enter".
+  const onPointer = () => setInside({ pointerInside: true });
+  // Focus counts for the keyboard and VoiceOver, not after a click: the pointer
+  // speaks for the mouse, and a clicked button can keep the focus for good.
+  const clicked = useRef(false);
+  // The scroll area holds the focus while nobody uses the keyboard (§3.7).
+  const focusOn = useCallback(
+    (target: EventTarget | null) => setInside({ focusInside: !clicked.current && target !== scrollRef.current }),
+    [scrollRef, setInside],
+  );
+  const onPointerDown = () => {
+    clicked.current = true;
+    setInside({ pointerInside: true, focusInside: false });
+  };
+  const onBlur = (event: FocusEvent) => {
+    if (!event.currentTarget.contains(event.relatedTarget)) setInside({ focusInside: false });
+  };
+
+  // Any key, not only one inside the card: after a click in the footer WebKit
+  // focuses `.panel-root`, and the next Tab starts from there.
+  useEffect(() => {
+    const onKey = ({ target }: KeyboardEvent) => {
+      clicked.current = false;
+      if (cardRef.current?.contains(target as Node)) focusOn(target);
+    };
+    document.addEventListener("keydown", onKey, true);
+    return () => document.removeEventListener("keydown", onKey, true);
+  }, [cardRef, focusOn]);
 
   // Home view: the body is at the top before the window is ordered front.
   useLayoutEffect(() => {
     if (scrollRef.current) scrollRef.current.scrollTop = 0;
+    clicked.current = false;
   }, [viewEpoch, scrollRef]);
 
   // Focus rescue: an update that removed the focused element leaves focus on body.
@@ -54,7 +94,16 @@ export function PanelShell({ cardRef, scrollRef, contentRef, sections = {} }: Pr
   };
 
   return (
-    <div ref={cardRef} className="panel-card">
+    <div
+      ref={cardRef}
+      className="panel-card"
+      onPointerOver={onPointer}
+      onPointerMove={onPointer}
+      onPointerLeave={() => setInside({ pointerInside: false })}
+      onPointerDownCapture={onPointerDown}
+      onFocus={(event) => focusOn(event.target)}
+      onBlur={onBlur}
+    >
       <main ref={scrollRef} tabIndex={-1} className="panel-scroll">
         <div ref={contentRef} className="panel-content">
           <div key={viewEpoch} className="panel-view">

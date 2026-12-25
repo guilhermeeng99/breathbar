@@ -240,6 +240,33 @@ fn build_uses_the_shown_report() {
     assert_eq!(reason.kind, ReasonKindDto::MemoryPressure);
     let keys: Vec<Option<&str>> = reason.culprits.iter().map(|c| c.key.as_deref()).collect();
     assert_eq!(keys, [Some("com.test.big"), Some("com.test.mid")]);
+    // SPEC-0029 §3.4: the forced reason is the Memory card's too.
+    assert_eq!(snap.usage.memory_reason.as_ref(), Some(reason));
+    assert_eq!(snap.usage.cpu_reason, None);
+    assert!(!snap.usage.memory_easing && !snap.usage.cpu_easing);
+}
+
+/// SPEC-0029 §3.4: each card gets its own reason and its own "easing".
+#[test]
+fn each_card_gets_its_own_lead() {
+    use crate::health::{Lead, Leading};
+    let lead = |kind, dimension, easing| {
+        let reason = Reason::plain(kind, Severity::Strained, dimension, AT_UNIX);
+        Some(Lead { reason, easing })
+    };
+    let sample = Stream::new().sample;
+    for easing in [true, false] {
+        let mut r = report(Level::Strained, AT_UNIX, Vec::new());
+        r.leading = Leading {
+            memory: lead(ReasonKind::Swapping, Dimension::Memory, easing),
+            cpu: lead(ReasonKind::CpuBusy, Dimension::Cpu, !easing),
+        };
+        let u = super::super::usage::build(&sample, &r);
+        let kind = |r: &Option<ReasonDto>| r.as_ref().map(|r| r.kind);
+        assert_eq!(kind(&u.memory_reason), Some(ReasonKindDto::Swapping));
+        assert_eq!(kind(&u.cpu_reason), Some(ReasonKindDto::CpuBusy));
+        assert_eq!((u.memory_easing, u.cpu_easing), (easing, !easing));
+    }
 }
 
 /// SPEC-0007 §3.7–§3.8's rules for one snapshot.
@@ -255,8 +282,9 @@ fn check_rules(name: &str, snap: &PanelSnapshot) {
         assert_ne!(first.severity, SeverityDto::Info, "{name}: first is Info");
     }
     for pair in h.reasons.windows(2) {
-        // Declaration order: severity ascending (so reversed), dimension.
-        let key = |r: &ReasonDto| (Reverse(r.severity as u8), r.dimension as u8, r.since_unix);
+        // Declaration order: severity ascending (so reversed), dimension. Then
+        // a live cause before a held one, which the DTO does not say.
+        let key = |r: &ReasonDto| (Reverse(r.severity as u8), r.dimension as u8);
         assert!(key(&pair[0]) <= key(&pair[1]), "{name}: order");
     }
     for r in &h.reasons {
@@ -266,6 +294,24 @@ fn check_rules(name: &str, snap: &PanelSnapshot) {
             r.app_key.is_some(),
             r.kind == ReasonKindDto::CpuRunaway,
             "{name}: appKey"
+        );
+    }
+    // SPEC-0029 §3.4: a card has a reason exactly when its level is not Ok.
+    let u = &snap.usage;
+    for (level, reason, easing, dimension) in [
+        (
+            u.memory_level,
+            &u.memory_reason,
+            u.memory_easing,
+            DimensionDto::Memory,
+        ),
+        (u.cpu_level, &u.cpu_reason, u.cpu_easing, DimensionDto::Cpu),
+    ] {
+        assert_eq!(reason.is_some(), level != LevelDto::Ok, "{name}: lead");
+        assert!(reason.is_some() || !easing, "{name}: easing");
+        assert!(
+            reason.iter().all(|r| r.dimension == dimension),
+            "{name}: lead"
         );
     }
     check_disk_rules(name, snap);

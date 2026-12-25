@@ -46,6 +46,7 @@
       "cpu": "Processor"
     },
     "usage": {
+      "easing": "It's easing now.",
       "memory": "{used} of {total} used, {level}",
       "cpu": "{pct} of the processor in use, {level}"
     }
@@ -315,6 +316,8 @@
     "reason": {
       "memory": "Low memory",
       "memoryTopApp": "Low memory: {app} uses {size}",
+      "swapping": "Using the disk as memory",
+      "swappingTopApp": "Using the disk as memory: {app} uses {size}",
       "diskLow": "Disk almost full",
       "diskFull": "Disk full",
       "hot": "Your Mac is hot and slowed down",
@@ -324,6 +327,7 @@
     },
     "short": {
       "memory": "low memory",
+      "swapping": "using the disk as memory",
       "diskLow": "disk almost full",
       "diskFull": "disk full",
       "hot": "Mac is hot",
@@ -362,6 +366,7 @@
       "ok": "Memory, processor and disk have room to spare.",
       "memory": "Not enough memory: open apps need more than your Mac has free.",
       "swap": "Not enough memory: your Mac is using the disk as extra memory.",
+      "swapping": "Your Mac is using the disk as extra memory.",
       "cpuBusy": "The processor is very busy, so everything slows down.",
       "runaway": "{app} is using the processor in the background.",
       "hot": "Your Mac is hot and slowed itself down to cool off.",

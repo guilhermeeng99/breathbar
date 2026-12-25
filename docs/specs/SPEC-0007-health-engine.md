@@ -110,13 +110,15 @@ tested at ± 1 unit (AC-1 to AC-9).
 | `SWAP_GROWTH_BYTES` | 1 000 000 000 | growth **>** this … |
 | `SWAP_GROWTH_MIN_PRESSURE_PCT` | 70 | … while `pressure_pct` **≥** 70 → Strained |
 | `SWAPOUT_WINDOW` | 120 s | swap-out window |
-| `SWAPOUT_CRITICAL_BYTES` | 200 000 000 | Δ`swapouts_total` **>** this → Critical |
+| `SWAPOUT_HEAVY_BYTES` | 200 000 000 | Δ`swapouts_total` **>** this → Strained … (SPEC-0029) |
+| `SWAPOUT_CRITICAL_WARN_FOR` | 30 s | … and Critical while pressure ≥ Warn is held **≥** 30 s |
 | `CPU_BUSY_PCT` | 85.0 | `cpu.total_pct` **≥** 85 … |
 | `CPU_BUSY_FOR` | 120 s | … held **≥** 120 s → Strained |
 | `RUNAWAY_CORE_PCT` | 90.0 | app CPU in one-core units **≥** 90 … |
 | `RUNAWAY_FOR` | 300 s | … held **≥** 300 s, never frontmost → Strained |
 | `RUNAWAY_RESUME_FOR` | 60 s | an active runaway holds again after **≥** 60 s, unless it was frontmost (§3.6; added 2026-12-24) |
 | `EXIT_HOLD` | 180 s | memory and CPU rules leave after being clear **≥** 180 s |
+| `EASING_AFTER` | 30 s | a held level is "easing" once its condition has been false **≥** 30 s (SPEC-0029 §3.4) |
 | `MAX_SAMPLE_GAP` | 10 s | a gap **>** this between fast samples breaks every streak and the ring |
 | `MAX_SNAPSHOT_GAP` | 60 s | same, between process snapshots (runaway) |
 | `STORAGE_LOW_AVAILABLE` | 25 GB | (SPEC-0006) available **<** → Low |
@@ -243,6 +245,8 @@ pub struct HealthReport {
     pub reasons: Vec<Reason>,          // ranked, ≤ MAX_REASONS, empty when verdict Ok (§3.8)
     pub cpu_hot_apps: Vec<String>,     // AppUsage keys, sorted (§3.6)
     pub forecast: Option<Forecast>,    // the gated input: None while storage is Critical (SPEC-0008 §3.5)
+    pub runaways: Vec<Runaway>,        // every active R6 (SPEC-0015 §3.2)
+    pub leading: Leading,              // each card's own reason (SPEC-0029 §3.4)
 }
 ```
 
@@ -311,7 +315,8 @@ are.
 | R1 | Memory | `MemoryPressure` | Strained | `mem_warn.held() ≥ MEM_WARN_FOR` |
 | R2 | Memory | `MemoryPressure` | Critical | `mem_critical.held() ≥ MEM_CRITICAL_FOR` |
 | R3 | Memory | `SwapGrowth` | Strained | swap growth rule (§3.3) |
-| R4 | Memory | `Swapping` | Critical | swap-out delta `> SWAPOUT_CRITICAL_BYTES` |
+| R4 | Memory | `Swapping` | Strained | swap-out delta `> SWAPOUT_HEAVY_BYTES` |
+| R4c | Memory | `Swapping` | Critical | R4 **and** `mem_warn.held() ≥ SWAPOUT_CRITICAL_WARN_FOR` (SPEC-0029) |
 | R5 | CPU | `CpuBusy` | Strained | `cpu_busy.held() ≥ CPU_BUSY_FOR` |
 | R6 | CPU | `CpuRunaway { app key }` | Strained | per app, §3.6 |
 | R7 | Thermal | `Hot` | Strained / Critical | `thermal` = Serious / Critical; no hold, in or out |
@@ -322,7 +327,8 @@ are.
 | R12 | Storage | `DiskForecast` (SPEC-0008) | Info | the gated `forecast` is `Some`; never a level (below) |
 
 - **One reason per kind.** When R1 and R2 are both active, a single
-  `MemoryPressure` reason is shown, with the higher severity and its `since`.
+  `MemoryPressure` reason is shown, with the higher severity and its `since`. The
+  same goes for `Swapping` with R4 and R4c.
   When R1's streak breaks while R2 is still held, R2's hold carries the level.
 - **Condition start.** For R1, R2 and R5 it is the streak start, so "busy for
   3 min" counts from when the CPU *became* busy, not from when the 2 minutes
@@ -390,8 +396,8 @@ pub fn update(&mut self, eval: Eval, now: Instant, wall_of: impl Fn(Instant) -> 
     model ("otherwise the condition is false"). If the cause persists, the streak
     covers the window again 30–120 s after the reset, inside `EXIT_HOLD`, so the
     level does not drop. If the cause has gone, the level leaves `EXIT_HOLD` after
-    the first post-reset evaluation. R4 needs no coverage (§3.3) and R7–R11 have
-    no window.
+    the first post-reset evaluation. R4 needs no coverage (§3.3), R4c follows
+    R1's streak, and R7–R11 have no window.
   - **R3** (swap growth, 600 s > `EXIT_HOLD`): `Unknown` while the ring has no
     anchor, **unless** the latest `pressure_pct < SWAP_GROWTH_MIN_PRESSURE_PCT`,
     which needs no window and makes it `Clear`. Covered → `Holds` or `Clear` as
@@ -414,9 +420,9 @@ pub fn update(&mut self, eval: Eval, now: Instant, wall_of: impl Fn(Instant) -> 
     prevent, with a reset `DimState.since` that SPEC-0015's "sustained" logic
     reads.
 - **Exit to the right level.** A dimension's level is recomputed from its active
-  rules each step. Critical by R4 with R1 still holding therefore steps down to
-  Strained 3 min after R4 clears. With nothing else holding, it goes straight to
-  Ok. Holding each rule separately gives the model's dimension-level hysteresis
+  rules each step. Critical by R4c with R1 or R4 still holding therefore steps
+  down to Strained 3 min after R4c clears. With nothing else holding, it goes
+  straight to Ok. Holding each rule separately gives the model's dimension-level hysteresis
   and keeps a matching reason for every level shown (D6).
 
 **Runaway (R6).**
@@ -542,8 +548,11 @@ The order is a total order, so ties are deterministic:
 1. severity: Critical > Strained > Info;
 2. dimension: Memory, Storage, Thermal, CPU, Uptime (the model's order, which is
    also `Dimension`'s declaration order);
-3. duration: the earlier `since_wall` first;
-4. kind declaration order, then the first culprit's key.
+3. a cause that is still going on before one that only its exit hold keeps
+   (`kept_by_hold`; added by SPEC-0029 §3.4). A Strained `Swapping` counts as going
+   on while `SwapGrowth` does, unless macOS reports pressure;
+4. duration: the earlier `since_wall` first;
+5. kind declaration order, then the first culprit's key.
 
 `reasons` keeps the first `MAX_REASONS`. **When the verdict is Ok, `reasons` is
 empty** (D8). That matches UX §3.2 ("Nada pesando agora"). Info reasons (Warm,
@@ -649,7 +658,8 @@ sampler thread.
   - storage stays real (disk badge and disk line), and so do `cpu_hot_apps` and
     `forecast`, which is copied unchanged (SPEC-0008 §3.5);
   - reasons: for Strained or Critical, one `MemoryPressure` reason at that
-    severity, with the real memory culprits; for Ok, none.
+    severity, with the real memory culprits; for Ok, none. `leading.memory` is
+    the same reason and `leading.cpu` is `None` (SPEC-0029).
 
   So `elevate_processes() == (level != Ok)`. `BREATHBAR_FORCE_LEVEL` is read
   once in `setup`, as before, and the engine keeps stepping underneath, so its
@@ -670,7 +680,8 @@ sampler thread.
 
   | Top reason | Tooltip line (pt-BR / en) | Short (a11y) |
   | --- | --- | --- |
-  | `MemoryPressure`, `SwapGrowth`, `Swapping` | existing `tray.reason.memoryTopApp` / `tray.reason.memory` | `pouca memória` |
+  | `MemoryPressure`, `SwapGrowth`, `Swapping` Critical | existing `tray.reason.memoryTopApp` / `tray.reason.memory` | `pouca memória` |
+  | `Swapping` Strained (SPEC-0029) | `tray.reason.swappingTopApp` "Usando o disco como memória: {app} usa {size}" / "Using the disk as memory: {app} uses {size}"; no culprit: `tray.reason.swapping` | `usando o disco como memória` |
   | `CpuBusy` | `tray.reason.cpuBusyTopApp` "Processador muito ocupado: {app}" / "Processor very busy: {app}"; no culprit: `tray.reason.cpuBusy` | `tray.short.cpu` "processador ocupado" / "busy processor" |
   | `CpuRunaway` | `tray.reason.runaway` "{app} usa o processador em segundo plano" / "{app} is using the processor in the background" | `tray.short.cpu` |
   | `Hot`, `DiskLow`, `DiskFull` | existing keys | existing |
@@ -701,7 +712,7 @@ No user data at `info` (SPEC-0001 §3.6): no app names, pids or paths.
 
 | Level | When | Line |
 | --- | --- | --- |
-| `info` | a dimension changes level | `health: <memory\|cpu\|thermal\|storage> <Old> → <New>` |
+| `info` | a dimension changes level | `health: <memory\|cpu\|thermal\|storage> <Old> → <New>`; for memory followed by ` (level=<1\|2\|4> pct=<n> swapout=<n>MB/120s swap=<n.n>GB)` (SPEC-0029 §3.5) |
 | `info` | the verdict changes | `health: verdict <Old> → <New> (top=<ReasonKind>)` (`top=none` for Ok) |
 | `info` | windows reset by epoch | `health: windows reset (epoch <n>)` |
 | `info` | windows reset by a data gap | `health: windows reset (gap <fast\|snapshot> <s>s)` |
@@ -823,10 +834,10 @@ snapshots. Boundary inputs are written from `thresholds::*` ± 1 unit (1 byte,
   - The minimum is taken over the window: swap goes up 2 GB, down 1.5 GB, then
     up 1.2 GB, and the growth is measured from the low point.
 - [x] AC-4: Swap-outs.
-  - Δ`swapouts_total` = `SWAPOUT_CRITICAL_BYTES + 1` within 120 s → `Swapping`
-    Critical on that sample, including in the first 60 s after start (partial
-    window).
-  - Exactly `SWAPOUT_CRITICAL_BYTES` → Ok.
+  - Δ`swapouts_total` = `SWAPOUT_HEAVY_BYTES + 1` within 120 s → `Swapping`
+    Strained on that sample, including in the first 60 s after start (partial
+    window). Critical: SPEC-0029 AC-2.
+  - Exactly `SWAPOUT_HEAVY_BYTES` → Ok.
   - The same bytes spread so that part falls before `latest − 120 s` → Ok.
   - A counter that goes backwards → delta 0, no panic.
 - [x] AC-5: CPU busy. 85.0% for 120 s → `CpuBusy` Strained. 84.9% → Ok. 85% for
@@ -894,7 +905,7 @@ snapshots. Boundary inputs are written from `thresholds::*` ± 1 unit (1 byte,
   - Memory Strained, then Normal from t1 → still Strained at
     t1 + `EXIT_HOLD − 1 s`, Ok at t1 + `EXIT_HOLD`.
   - A Warn streak that re-reaches 60 s inside the hold cancels the exit.
-  - Critical (R4) with nothing else → Ok directly after the hold.
+  - A burst of swap-outs (R4) with nothing else → Ok directly after the hold.
   - CPU busy and runaway follow the same hold.
   - Active runaway with 30 s below the threshold every 240 s → one episode, same
     `since`; quiet for good → leaves `EXIT_HOLD` after the first quiet snapshot.
@@ -940,7 +951,8 @@ snapshots. Boundary inputs are written from `thresholds::*` ± 1 unit (1 byte,
   - Critical before Strained before Info.
   - Equal severity follows Memory, Storage, Thermal, CPU, Uptime: storage Low +
     CPU busy → `DiskLow` first.
-  - Equal dimension → the earlier `since_wall` first.
+  - Equal dimension → a live cause before a held one (SPEC-0029), then the earlier
+    `since_wall` first.
   - A full tie → kind order, then culprit key.
   - At most 3 reasons; none when the verdict is Ok.
 
@@ -1255,3 +1267,4 @@ are numbered D1–D13 and referenced above.
 | 2026-12-20 | Changed by SPEC-0015 | `DimState.clearing` (memory and CPU: the level is kept only by `EXIT_HOLD`, every active rule at that level has `clear_since`; thermal and storage always false; `RuleState::clearing`, `Runaway::all_clearing`) and `HealthReport.runaways: Vec<Runaway { key, name, since_wall }>` (every active R6, untruncated, sorted by key). `forced` copies `runaways` and clears `clearing` on memory, CPU and thermal. Tests in `health/tests/notify_fields.rs` (SPEC-0015 AC-9) |
 | 2026-12-21 | Status header lists AC-23 (optional owner item) | Docs refresh: §4 had AC-23 open but the header left it out |
 | 2026-12-24 | R6: an active runaway holds again after `RUNAWAY_RESUME_FOR` (60 s) hot in the background, unless its app was frontmost (replaces the `snap_reset_at` case); an own row also counts as frontmost by its own pids (§3.2, §3.3, §3.6 "Uncovered windows" and Runaway, AC-6, AC-10, AC-11) | Post-release audit: the 180 s exit hold is shorter than the 300 s streak, so one quieter snapshot ended a runaway that was still going and brought it back 2 min later; the Android emulator, with its window in front, was reported as running "in the background" |
+| 2026-12-25 | Changed by [SPEC-0029](SPEC-0029-memory-level.md): R4 (swap-outs) is Strained; the new R4c is Critical, when macOS has also reported pressure for 30 s. `SWAPOUT_CRITICAL_BYTES` renamed `SWAPOUT_HEAVY_BYTES`; `SWAPOUT_CRITICAL_WARN_FOR` and `EASING_AFTER` added. §3.8: a cause that is still going on comes before one that is only held. `HealthReport.leading`; the memory line of the log carries the values; the tooltip words of a Strained `Swapping`. AC-4, AC-11 and AC-15 follow | Owner decision D1: 45 of 54 entries into Critical came straight from OK, with no pressure reported by macOS for 60 s |

@@ -744,6 +744,16 @@ tail -f ~/Library/Logs/io.github.guilhermeeng99.breathbar/Breathbar.log | grep -
       General › Login Items & Extensions, then focus Breathbar's Settings:
       record whether it shows the approval note or "off".
 
+### SPEC-0029 (memory level and reason line), a few days of normal use
+
+Needs the first version after v1.0.1: v1.0.1 has neither the line nor the new rule.
+
+- [ ] **AC-12:** when the number in Memória or Processador is amber or red, the line
+      under it explains the colour and the two make sense together, in light and dark
+      and with the largest text size. Red should now be rare. If amber still comes
+      too often, note the day: the log has the values of each change
+      (`health: memory Ok → Strained (level=… pct=… swapout=… swap=…)`).
+
 ### SPEC-0025 (visual refresh), about 5 minutes
 
 - [ ] **AC-6, light and dark:** with the installed app, switch System Settings ›
