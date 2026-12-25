@@ -49,7 +49,7 @@ A small, native-feeling menu bar app that:
 
 | # | Goal | How we will know |
 | --- | --- | --- |
-| G1 | Understand the Mac's state in under 2 seconds | Hover tooltip and verdict card are readable without scrolling or prior knowledge |
+| G1 | Understand the Mac's state in under 2 seconds | The menu bar icon and the hover tooltip are readable without prior knowledge |
 | G2 | Name the culprit when the Mac is slow | When the verdict is not OK, at least one reason names an app or a concrete cause |
 | G3 | Never be surprised by a full disk | Warning when available space drops below 25 GB, plus a forecast before it reaches 10 GB |
 | G4 | Be trustworthy | No fake actions, no telemetry, numbers match what macOS itself shows |
@@ -69,7 +69,8 @@ A small, native-feeling menu bar app that:
 
 ## Principles
 
-1. **Answer first, data second.** Lead with a verdict sentence. Numbers support it.
+1. **Answer first, data second.** The icon and its tooltip give the verdict. Numbers
+   support it.
 2. **Interpret, don't report.** Use memory *pressure*, swap growth, sustained CPU,
    thermal state and free disk — never "RAM % used" as a problem signal.
 3. **Apps, not processes.** Group helpers under the app responsible for them.

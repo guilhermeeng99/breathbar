@@ -45,7 +45,7 @@ a plain window that says "Breathbar" in the user's language.
 
 ### 3.1 Layout
 
-Only what this spec creates. The [target layout](../architecture/overview.md#repository-layout-target)
+Only what this spec creates. The [target layout](../architecture/overview.md#repository-layout)
 fills in over later milestones.
 
 ```text

@@ -548,7 +548,9 @@ check** items go to the [owner checklist](../owner-checklist.md).
       check may go through the verdict suggestion instead, with
       `BREATHBAR_FORCE_LEVEL=strained` (SPEC-0007 §3.10: the forced reason
       carries the real memory culprits, so the fixture must be the first one;
-      raise its allocation until it is); §7 says which path was used.
+      raise its allocation until it is); §7 says which path was used. (The
+      verdict suggestion no longer exists since SPEC-0025, 2026-12-21: only the
+      row path is left.)
       **Safety rule for every manual AC:** the agent activates Sair or force only
       on rows of processes it spawned itself (the fixture, `yes`, its own
       `cargo build`), never on the owner's apps.
@@ -594,9 +596,9 @@ check** items go to the [owner checklist](../owner-checklist.md).
 - [ ] AC-18: **Owner check** (VoiceOver): the action bar, confirmation title and
       body, Cancelar/Sair, and the status line are read; the hover button is not.
 - [ ] AC-19: **Owner check** (judgement): copy tone, the chevron now on every
-      app row, the danger button in light, dark and more contrast, and
-      secondary versus primary style for the verdict "Sair do {app}" suggestion
-      (secondary is provisional, §3.1 item 8; UX §3 says primary).
+      app row, the danger button in light, dark and more contrast. (Dropped
+      2026-12-21, SPEC-0025: secondary versus primary style for the verdict
+      "Sair do {app}" suggestion; the button is gone.)
 
 ## 5. Test plan
 
@@ -800,3 +802,4 @@ owner check (exact steps in the [owner checklist](../owner-checklist.md)).
 | 2026-12-20 | Code review fixes | (1) A resolved request from `stillRunning`/`failed` reads `forcing`/`quitting` until a snapshot carries a different phase (`sentFrom`), so the force offer does not come back early; (2) the main-thread GUI job is cancelled on timeout, so a late job makes no AppKit call; (3) a predicted GUI set that AppKit does not find signals only the shown pids. Regression tests for each (§8) | Code review findings, confirmed |
 | 2026-12-20 | Changed by SPEC-0015 (merged after this spec) | `isExpandable` is true for every app row (rule 9, §3.1 item 2); the mute toggle closes every expanded region, outside the actions group. `quit-controls.test.tsx` updated: a one-process row without `canQuit` now expands to the toggle only; the region order is `group`, `UL`, toggle. The four region combinations live in `app-row.test.tsx` |
 | 2026-12-24 | App rows with no app process to ask list every process that gets `SIGTERM` instead of "O app vai fechar normalmente" (`AppRowDto.quitAsksApp`, `plan::shown`), and their "still running" line does not mention a save window (§3.1 item 3, §3.2, §3.4, §3.9, §6, AC-6, deviations 2 and 3) | Post-release audit: quitting "Xcode" while only its toolchain `git` ran from a terminal ended those processes with a text that said the app would ask about unsaved work (NFR-11) |
+| 2026-12-24 | AC-19 loses the question on the verdict "Sair do {app}" button (dropped, not passed) and AC-11 its fallback path through that button; §3.1 item 8 is history | SPEC-0025 §3.2 removed the suggestion (owner decision, 2026-12-21). Post-release audit: checks must match the UI that ships |

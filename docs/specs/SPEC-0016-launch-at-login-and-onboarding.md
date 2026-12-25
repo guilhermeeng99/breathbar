@@ -674,34 +674,37 @@ touch the real `notify-state.json`.
       still hold.
 - [x] AC-11: The parity test passes with the 21 keys of §3.13;
       `onboarding.title` is in `onboarding::KEYS`.
-- [ ] AC-12 (part: window, title, `Foreground`, log seen; flash and centring: owner): First launch (screen): with no settings file, the onboarding window
+- AC-12 (**dropped** 2026-12-21, SPEC-0026, not passed) (part: window, title, `Foreground`, log seen; flash and centring: owner): First launch (screen): with no settings file, the onboarding window
       appears centred within 2 s of launch, titled "Bem-vindo ao Breathbar", no
       white flash; the Dock shows Breathbar and `lsappinfo` prints
       `type="Foreground"`; the log has `onboarding: shown (first launch)`.
-- [ ] AC-13: "Começar" (screen): the window closes, within 1 s the Dock icon is
+- AC-13 (**dropped** 2026-12-21, SPEC-0026, not passed): "Começar" (screen): the window closes, within 1 s the Dock icon is
       gone (`type="UIElement"`), the panel is open under the menu bar icon and
       still open 3 s later (no `panel: hidden (ResignedKey)` in the log), the
       settings file has `"onboarded":true`. Quit and relaunch: no onboarding.
-- [ ] AC-14: Red close button on a fresh file: the window closes, no panel opens,
+- AC-14 (**dropped** 2026-12-21, SPEC-0026, not passed): Red close button on a fresh file: the window closes, no panel opens,
       the file has `"onboarded":true`. Same with Cmd-W.
-- [ ] AC-15: Language (screen): choosing English in onboarding changes its text
+- AC-15 (**dropped** 2026-12-21, SPEC-0026, not passed): Language (screen): choosing English in onboarding changes its text
       and window title at once; the tray tooltip is English.
 - [ ] AC-16: Login-item states (screen, fake service): `off` → switching on shows
       it checked and the log has `login item: Off → On`; with Settings opened from
       the panel while onboarding is open, Settings shows it on too (event); `approval` → the
       note and button appear, and the button opens System Settings at Login
       Items & Extensions (screenshot; record the pane's on-screen name in §7); `unavailable` → disabled with its hint; `fail` → the error line.
-- [ ] AC-17: Two windows (screen): onboarding open, open Settings from the panel:
+      (Since SPEC-0026 all of it is checked in Settings only.)
+- AC-17 (**dropped** 2026-12-21, SPEC-0026, not passed): Two windows (screen): onboarding open, open Settings from the panel:
       one Dock icon; close Settings → icon stays; close onboarding → icon gone,
       `type="UIElement"`. Reopen (`open Breathbar.app`) with onboarding open
       focuses it and shows no panel.
-- [ ] AC-18: Keyboard only (screen): Tab reaches the switch, the language radios
+- AC-18 (**dropped** 2026-12-21, SPEC-0026, not passed): Keyboard only (screen): Tab reaches the switch, the language radios
       and "Começar" in that order with a visible focus ring; Space toggles the
       switch; arrows change the language; Return on "Começar" finishes.
 - [ ] AC-19: Sizes (screen): onboarding and Settings show no clipped text at
       Normal / Grande / Muito grande in pt-BR and English; each window fits the
       work area (`fitted_height`) and, where `height_for` exceeds it, the
-      content scrolls and every group is reachable.
+      content scrolls and every group is reachable. (The onboarding half is
+      dropped, SPEC-0026. Since SPEC-0025 Settings is 720 × 520, 820 × 580 or
+      920 × 640 pt, with a sidebar.)
 - [ ] AC-20 (**owner check**, owner present; the agent may drive it once the
       owner says go in chat): real SMAppService with the ad-hoc signature. Run it
       **after** AC-24–AC-26 when SPEC-0024 is available, otherwise whenever the
@@ -723,14 +726,14 @@ touch the real `notify-state.json`.
          record. Any leftover record (ad-hoc signer, disposition) goes into §7
          and an owner-checklist line.
       Record the error domain/code if any step fails.
-- [ ] AC-21: Memory (NFR-1): after closing onboarding and waiting 60 s, the
+- AC-21 (**dropped** 2026-12-21, SPEC-0026, not passed): Memory (NFR-1): after closing onboarding and waiting 60 s, the
       WebContent process count is back to the panel-only baseline and the total
       footprint is within +10 MB of it (method of SPEC-0013 AC-21).
 - [x] AC-22: `cargo clippy`, `cargo test`, `bun run typecheck`, `bun run test`
       pass; the only new crate is `objc2-service-management` with the features of
       §3.1 and no new transitive crate in `Cargo.lock`; no new npm package; every
       file in §3.15 under 400 lines.
-- [ ] AC-23 (**owner check**): VoiceOver reads the onboarding top to bottom
+- AC-23 (**dropped** 2026-12-21, SPEC-0026, not passed) (**owner check**): VoiceOver reads the onboarding top to bottom
       (heading, states with their words, privacy, switch with its hint, language,
       button) and the approval note when shown; light and dark look right; the
       wording of §3.13 reads naturally (design choice).
@@ -1058,3 +1061,4 @@ Results (2026-12-20, macOS 27.0.1):
 | 2026-12-20 | Owner Mac check: "Get started" clipped | "Get started" moved to a footer outside the scrolling content; heights re-measured in the dev preview (613 / 731 / 940 pt) and set to 665 / 780 / 990 (+48 pt margin); regression tests in Rust and Vitest (§8) |
 | 2026-12-21 | AC-19: "no scrollbar" replaced by "fits the work area, content scrolls where `height_for` exceeds it, every group reachable" | Docs refresh: Settings heights (1500 / 1860 / 2170 since SPEC-0022) clamp to the work area on most screens |
 | 2026-12-21 | Onboarding part superseded by [SPEC-0026](SPEC-0026-remove-onboarding.md) | Owner decision: no welcome window; first launch only shows the menu bar icon, everything to configure is in Settings. The onboarding window, its commands and capability, the `onboarded` field and the `onboarding.*` keys are gone; `dock::release` lost `panel_next`. AC-8, AC-10 (onboarding part), AC-12–AC-15, AC-17, AC-18, AC-19 (onboarding part), AC-21 and AC-23 are dropped; launch at login (AC-1–AC-3, AC-6, AC-7, AC-9, AC-16, AC-20, AC-24–AC-26) is unchanged |
+| 2026-12-24 | The ACs that SPEC-0026 dropped lose their box and say so in §4 (AC-12 to AC-15, AC-17, AC-18, AC-21, AC-23; the onboarding halves of AC-16 and AC-19). AC-8 and the onboarding part of AC-10 stay ticked as history. A hint for AC-24, not proof, waiting for the owner: on the installed 1.0.1 the log has `login item: Off → On` (2026-12-23) and `Breathbar 1.0.1 started` within 3 minutes of both restarts of 2026-12-24; but it also started about a minute after a restart on 2026-12-23, before the switch was on | An open box on a removed window looked like pending work. Post-release audit: checks must match the UI that ships |

@@ -32,6 +32,14 @@ All notable user-facing changes. Format based on
 
 ## [1.0.0] - 2026-12-21
 
+> **Note (2026-12-24):** this section also keeps steps made before the first
+> public release that a later entry of the same version undid. Version 1.0.0
+> does **not** have: the welcome window; the visible verdict word, sentence and
+> "Por que está assim" list, with their buttons; the Memória/Processador
+> switch; the storage bar, forecast line, Detalhes, "Gerenciar armazenamento",
+> "Mostrar todas" and the sentence for each category; the DMG with "Open
+> Anyway" as the way to install. "Removed" and "Changed" say what replaced them.
+
 ### Removed
 - The welcome window on first launch (SPEC-0026, owner decision): Breathbar
   now just appears in the menu bar. Launch at login, language and every other

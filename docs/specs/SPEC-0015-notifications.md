@@ -42,8 +42,8 @@ and the muted apps list), and every app row in the panel's expanded view gets
 **Out of scope**
 - Action buttons ("Sair do Docker", "Ignorar hoje"): FR-52, P2.
 - `UNUserNotificationCenter` (authorization prompt, interruption levels). It is
-  the fallback if AC-14 or AC-20a/b fails (§6), in its own conditional M4 spec,
-  `SPEC-0025` (reserved, §6 "Deprecated API").
+  the fallback if AC-14 or AC-20a/b fails (§6), in its own conditional future
+  spec, with no number yet (§6 "Deprecated API").
 - Any notification from the WebView: the JS API is not granted (§3.10).
 - Sounds: notifications are silent (calm product; macOS still lets the user
   change the style).
@@ -730,11 +730,11 @@ field order, AC-1 golden string, TS `SettingsPatch`/`PatchKey`, `update`,
 capabilities); SPEC-0016 (if it merged first: `onboarding.json` grant, `focus`
 hook in `onboarding.rs`, `TRACKED`); SPEC-0014 (if it merged first: its
 `app-row.test.tsx` cases, §3.8); roadmap: M4 checkbox, a conditional
-`SPEC-0025` line ("UNUserNotificationCenter delivery; written only if SPEC-0015
+future-spec line ("UNUserNotificationCenter delivery; written only if SPEC-0015
 AC-14 or AC-20 fails"), and exit criterion 3's build wording ("a bundle signed
 with the project certificate (`scripts/sign-local.sh`, release or `--debug`;
 same designated requirement, SPEC-0024 AC-9)") with "fallbacks applied or, for
-notifications, SPEC-0025 started"; owner checklist (AC-20b); specs README;
+notifications, the conditional UNUserNotificationCenter spec started"; owner checklist (AC-20b); specs README;
 devlog; `CHANGELOG.md`.
 
 ## 4. Acceptance criteria
@@ -975,15 +975,15 @@ restarts with a loaded ledger).
 
 - **Deprecated API.** `NSUserNotification` is deprecated since macOS 11. This
   Mac runs macOS 27.0.1. If AC-14 or AC-20a/b shows no banner, or attribution to
-  another app, the fallback is **`SPEC-0025` "UNUserNotificationCenter
-  delivery"**, a conditional M4 spec reserved for exactly this (added to the
+  another app, the fallback is a future spec, **"UNUserNotificationCenter
+  delivery"**, conditional and with no number yet (in the
   roadmap's M4 list as conditional, Docs to update), using either
   notify-rust's `preview-macos-un` feature (feature unification would
   switch the plugin's backend too) or an `objc2-user-notifications` 0.3.2 bridge
   (in the registry). Both need a bundle with a stable id and an authorization
   request; the policy, ledger, text and UI here do not change. The roadmap's
   exit criterion "fallbacks applied if not" is then met for notifications by
-  SPEC-0025 being written and implemented within M4; if the owner defers it,
+  that spec being written and implemented; if the owner defers it,
   the exit criterion is reworded in the roadmap with the owner's decision
   recorded there (not by the agent alone).
 - **No permission state.** The plugin always reports `Granted`, so Breathbar
@@ -1128,7 +1128,8 @@ with the metric group, the notch note, 3 muted apps and a two-line error line:
   `focus::on_window_event` in `onboarding.rs`, grants
   `notification:allow-is-permission-granted` in `onboarding.json`, orders its
   `is_available` read before `notify::deliver::setup_live`, and retunes
-  `height_for`; SPEC-0025 only if AC-14/AC-20 fail.
+  `height_for`; the conditional UNUserNotificationCenter spec only if
+  AC-14/AC-20 fail.
 - **Code review fixes (2026-12-20):**
   - `mute::next` accepted keys over `MUTED_KEY_MAX` (1024 bytes; e.g.
     `own:exe:` + a long `proc_pidpath` path) that `file::check_muted` rejects,
@@ -1174,3 +1175,4 @@ with the metric group, the notch note, 3 muted apps and a two-line error line:
 | 2026-12-20 | Implemented; status In progress (owner checks pending) | AC-1…AC-12, AC-13a and AC-21 pass; AC-13 in part (debug bundle instead of `tauri dev`); AC-14…AC-20 not run by the agent (no real notification on this Mac) and moved to the owner checklist; deviations in §8 |
 | 2026-12-20 | Code review fixes | §3.7 mute command: empty or over-`MUTED_KEY_MAX` keys → `Err(Unknown)`, so a saved file always passes the load check; §8 entry with regression test | Code review finding: a long-path mute saved a file the reader rejected, resetting all settings on relaunch |
 | 2026-12-24 | §3.5: the runaway notification uses the cause label for known macOS tasks | Post-release audit: it said "mediaanalysisd está pesando", while the tray and the panel named the task |
+| 2026-12-24 | The conditional `UNUserNotificationCenter` delivery was called SPEC-0025 in this spec. That number went to the [visual refresh](SPEC-0025-visual-refresh.md) on 2026-12-21, so the fallback is now "a future spec" with no number; the 2026-12-20 rows above keep the old name. Noted for AC-14: the log of the owner's Mac has 12 `notify: delivered` lines from the installed app (2026-12-20 to 2026-12-24); whether a banner was seen is still the owner's check | One number named two specs (post-release audit) |

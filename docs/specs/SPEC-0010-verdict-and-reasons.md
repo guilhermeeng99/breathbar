@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Status | In progress (owner checks pending) |
+| Status | In progress (owner checks pending: AC-17, AC-18); the visible card, the reasons list and the suggestion button superseded by [SPEC-0025](SPEC-0025-visual-refresh.md) (2026-12-21) |
 | Milestone | M3 |
 | Requirements | FR-12, FR-13, FR-20 (the card and list follow each `health:update`), NFR-5, NFR-6; supports FR-16 (the forecast reason sentence), FR-61 (locale-aware text), FR-62 (wraps at every text size) |
 | Related ADRs | [ADR-0003](../architecture/decisions/0003-rust-owns-sampling.md), [ADR-0005](../architecture/decisions/0005-no-telemetry.md) |
@@ -591,17 +591,16 @@ each resolves in both catalogs (the tray's `KEYS` pattern). The parity test in
 
 **Owner checks** (go to the owner checklist; the spec stays *In progress* until done)
 - [ ] AC-17: **Owner check, VoiceOver:** on the `memory` and `ok` fixtures the
-      `h1` verdict, the sentence with "há 4 min", the "Por que está assim"
-      heading and each reason with its severity prefix ("Crítico: …") and
-      "temporário" are read in order; the storage button on `disk` is announced
-      as a button and reachable with Tab.
-- [ ] AC-18: **Owner check, announcements and colour:** in a normal debug run
+      `h1` verdict and the sentence with "há 4 min" are read in order, before
+      the first card. (Dropped 2026-12-21, SPEC-0025: the "Por que está assim"
+      heading, the reasons with their prefixes and "temporário", and the storage
+      button; none of them exists any more.)
+- [ ] AC-18: **Owner check, announcements:** in a normal debug run
       with the panel open, start `yes > /dev/null` once per core
       (`sysctl -n hw.ncpu`) for 3 min (CpuBusy, health model §2), then stop
       them: VoiceOver speaks "Agora: Pesado. …" and later "Agora: Tudo certo.
-      …", never more than once per minute. The amber and red words, the shapes
-      and the chip are clear in light and dark mode and with Accessibility ›
-      Display › Increase Contrast on.
+      …", never more than once per minute. (Dropped 2026-12-21, SPEC-0025: the
+      look of the visible words, shapes and chip.)
 
 **Hygiene**
 - [x] AC-19: Every new file under its §3.1 limit (`wc -l`); no new npm package or
@@ -737,3 +736,4 @@ Decisions are numbered D1–D9 and referenced above.
 | 2026-12-20 | Fixture fix (with SPEC-0013) | `snapshot-health-diskfull.json` and `snapshot-critical-long.json` had a `diskFull` reason with `byRealFree: true` and 3 GB while `storage.available` was 4 GB, which the engine never produces (`by_real_free` needs available ≥ 10 GB). Both now use the available wording: `byRealFree: false`, `value` = available (4 GB), `storage.byRealFree: false`; the why-section expectation is "Disco cheio: 4,0 GB livres". `fixtures_follow_the_rules` now also checks the disk rules (regression), and the real-free case stays covered by `snapshot-storage-realfree.json` |
 | 2026-12-20 | Changed by SPEC-0014 | §3.5/§3.6: `suggestionFor(report, apps?)` returns a tagged object, `{ kind: "storage" }` or `{ kind: "quit", key, name }` (memory/CPU top reason, culprit `appKey ?? culprits[0].key` without a `cause`, a ready row with `canQuit`), else null; the card renders the `"quit"` arm as SPEC-0014's `QuitSuggestion` (secondary variant, provisional) | Quit and force quit (SPEC-0014 §3.1 item 8) |
 | 2026-12-20 | Changed by SPEC-0020 | §3.6: with ≥ 1 row in `storage.scan.result`, the storage suggestion (same text) calls `panel-store.focusStorage()` (scrolls to and focuses "O que mais ocupa espaço") instead of `open_system_settings`; without rows it opens System Settings as before | Storage section v2 (SPEC-0020 §3.6) |
+| 2026-12-24 | AC-17 and AC-18 keep only what still exists: the spoken verdict and its announcements. The parts on the reasons list, the suggestion button and the visible words, shapes and chip are dropped, not passed. AC-8, AC-10, AC-12, AC-13, AC-15 and AC-16 stay ticked as history: they passed on 2026-12-20, partly on UI that SPEC-0025 removed the next day | SPEC-0025 §3.2 (owner decision, 2026-12-21). Post-release audit: checks must match the UI that ships |

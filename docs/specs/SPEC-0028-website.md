@@ -7,7 +7,7 @@
 | Requirements | NFR-5 (shape + colour), ADR-0005 (no telemetry) |
 | Related ADRs | ADR-0005, ADR-0011 |
 | Depends on | SPEC-0025 (panel), SPEC-0027 (icon), SPEC-0023 (install guide) |
-| Branch / PR | `spec/0028-website` |
+| Branch / PR | `spec/0028-website` / #61 |
 | Created / Done | 2026-12-22 / 2026-12-22 |
 
 ## 1. Summary
@@ -145,3 +145,15 @@ guide, page or release-note lines. The app keeps both languages (NFR-6).
   have room to spare" in "Under strain" and "Critical"; each scene now carries the
   reason the app would send. The hover text no longer adds "Click for details" when all
   is good, like the app.
+- 2026-12-24 (found by the post-release audit): the published v1.0.0 notes also
+  link to `README.pt-BR.md` on `main` (`#install`, `#manual-install`). §3.8 kept
+  only the `README.md` anchors, so those two links open a 404 page since the
+  Portuguese README was removed. A published release is not edited by the agent:
+  the fix is the owner's (owner checklist, O-10). The v1.0.1 notes are fine.
+
+## 7. Changes to this spec
+
+| Date | Change | Why |
+| --- | --- | --- |
+| 2026-12-22 | Created and implemented; status Done | Owner request: a website and a short README |
+| 2026-12-24 | PR number, the note on the v1.0.0 links (§6) and this section added. No separate Test plan or Risks section: §5 says how each AC was checked | Post-release audit |
