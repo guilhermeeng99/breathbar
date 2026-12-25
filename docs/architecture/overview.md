@@ -12,7 +12,7 @@ Pacebar, whose polling lives in JavaScript (see
 | --- | --- | --- |
 | Shell | Tauri 2.13 (`tray-icon`, `image-png`; `macos-private-api` comes with tauri-nspanel) | Tauri 3 is alpha; stay on 2.x |
 | Panel window | `tauri-nspanel` 2.1.x from crates.io | Non-activating NSPanel, like Pacebar |
-| Native APIs | `objc2`, `objc2-foundation`, `objc2-app-kit`, `objc2-service-management`, `libc`, `mach2` | No Swift |
+| Native APIs | `objc2`, `objc2-foundation`, `objc2-app-kit`, `objc2-core-graphics`, `objc2-service-management`, `libc`, `mach2` | No Swift |
 | Metrics | `sysinfo` (process list, per-process CPU time) + direct `sysctl` / `host_statistics64` / `proc_pid_rusage` | see [metrics collection](metrics-collection.md) |
 | Storage scan | `getattrlistbulk`, background QoS ([SPEC-0018](../specs/SPEC-0018-category-scanner.md) §3.2) | see [storage scanning](storage-scanning.md) |
 | Plugins | `tauri-plugin-log`, `-notification`, `-updater` | No `-process`: the updater relaunches with `AppHandle::request_restart` (SPEC-0022 §3.1-6). `-updater` is registered only when the build has a minisign pubkey and runs from a bundle (SPEC-0022 §3.3); no WebView has an `updater:*` permission. Autostart via `SMAppService`, not the plugin. No `-opener`: System Settings and Activity Monitor open through `system_links.rs` (`NSWorkspace`, a closed list of targets, SPEC-0012). No `-store`: settings are a typed `settings.json` written atomically with `std::fs` (SPEC-0013 §3.2), like the disk history (SPEC-0008), the scan cache (SPEC-0018) and the notification state (SPEC-0015, notify-state.json); all four use `atomic_file.rs` |

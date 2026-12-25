@@ -186,10 +186,14 @@ Steps:
    otherwise fact 1, tag must match `^v[0-9]+\.[0-9]+\.[0-9]+$` (latest is
    never a prerelease), else "no release published yet". Resolving the tag first (not
    `/releases/latest/download/…` twice) means the checksum file and the zip
-   always come from the same release.
+   always come from the same release. The answer must also be HTTP 200, else
+   "could not reach GitHub Releases" (see step 3).
 3. **Download** into `mktemp -d` (removed by `trap … EXIT`) with
    `curl -fL --proto '=https' --tlsv1.2 --retry 3`: `SHA256SUMS.txt` and
-   `Breathbar_<v>_aarch64.zip` from `/releases/download/v<v>/`.
+   `Breathbar_<v>_aarch64.zip` from `/releases/download/v<v>/`. Each file must
+   exist and not be empty, else "could not download …": the curl of macOS
+   27.3.1 (8.14.1) exits 0 after an HTTP 404 when `--retry` is given, so its
+   exit code alone is not enough.
 4. **Checksum.** Exactly one line of `SHA256SUMS.txt` ends with
    `  Breathbar_<v>_aarch64.zip`; its hash equals `shasum -a 256` of the file.
    Otherwise "checksum mismatch, nothing was installed" and exit 1. Printed:
@@ -813,4 +817,5 @@ passed); `check-install-script.sh`, `check-readme.sh`, `test-install.sh`
 | 2026-12-21 | AC-11, AC-12 (O-4), AC-13 (O-9) and AC-15's owner part (O-8) marked "after publishing" in §4 and §7 (no tick); status lists the pre-publish steps (AC-3, AC-10, AC-17) apart from them | Owner approved the O-7 rule: O-7 needs every P0/P1 to map to a spec whose pre-publish ACs pass; post-publish ACs are tracked under O-4/O-9/O-5b ([requirements sweep](../process/requirements-sweep-v1.0.md)) |
 | 2026-12-21 | §3.9: O-2 loses the leftover Gatekeeper-shot clause; O-5 describes AC-15 as run (`ditto` install, no quarantine) and O-5/O-6 marked done 2026-12-20; O-7 uses the owner's rule of 2026-12-21 (pre-publish ACs pass, post-publish ACs under O-4/O-9/O-5b) | Docs refresh: the table still described the pre-#47 method and the old "Done spec" gate |
 | 2026-12-22 | §3.6 and the README parts changed by [SPEC-0028](SPEC-0028-website.md): rendered pictures instead of owner shots, a short `README.md`, the long guide in `docs/install.md`, no Portuguese README (row added on 2026-12-24) | Owner decision, 2026-12-22 |
+| 2026-12-24 | §3.4 steps 2 and 3: the result of each `curl` is checked, not only its exit code; two new cases in `test-install.sh` (25 in all) | Post-release audit: on macOS 27.3.1 a missing version ended in an awk error, and the "missing release fails" case of AC-5 failed |
 | 2026-12-24 | AC-3 and AC-10 ticked with the pictures of SPEC-0028 as evidence; AC-17 closed as not met; §3.9 says how v1.0.0 was really published; header and §7 follow | Post-release audit; [release exception](../roadmap.md#release-exception-v100) |

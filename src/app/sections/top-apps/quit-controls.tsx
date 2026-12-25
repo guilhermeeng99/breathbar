@@ -60,7 +60,7 @@ export function QuitStatus({ row, missing, origin }: { row: AppRowDto; missing: 
   useEffect(() => {
     if (row.quit !== null && entry.sent) dispatch(row.key, { type: "seen", phase: row.quit });
   }, [row.quit, entry.sent, row.key, dispatch]);
-  const key = mine ? statusKey(shown, entry.notice) : null;
+  const key = mine ? statusKey(shown, entry.notice, row.quitAsksApp) : null;
   return (
     <p role="status" className="quit-status text-secondary" data-failed={shown === "failed" || undefined}>
       {key === null ? "" : t(key, { app: row.name })}
@@ -94,7 +94,8 @@ function ConfirmBody({ row, force, t }: { row: AppRowDto; force: boolean; t: Tra
       {processLines(list, count, t)}
     </>
   );
-  if (row.ownRow) return processes(row.processCount, row.processes);
+  // No window to ask: every process gets the signal, so every one is named.
+  if (!row.quitAsksApp) return processes(row.processCount, row.processes);
   return (
     <>
       <p className="m-0">{t("quit.confirm.app")}</p>

@@ -10,7 +10,8 @@ use super::Msg;
 pub const TOLERANCE: Duration = Duration::from_millis(250);
 /// First tick after start and wake: lets the CPU delta cover a real interval.
 const START_DELAY: Duration = Duration::from_secs(1);
-/// Paused this long (awake time) without `DidWake`: resume anyway (rule 10).
+/// Paused this long (awake time) without `DidWake`: resume anyway, unless the
+/// display is still asleep (rule 10).
 pub const PAUSE_SAFETY_NET: Duration = Duration::from_secs(30 * 60);
 /// Minimum gap between event-driven fast runs (rule 8).
 const COALESCE: Duration = Duration::from_secs(1);
@@ -87,6 +88,8 @@ impl fmt::Debug for JobSet {
 pub enum Event {
     Start,
     Due,
+    /// A `Due` while paused with the display asleep: a dark wake (rule 10).
+    DarkWake,
     PanelShown,
     PanelHidden,
     WillSleep,
@@ -155,6 +158,10 @@ impl Scheduler {
         self.open
     }
 
+    pub fn paused(&self) -> bool {
+        self.paused_since.is_some()
+    }
+
     #[cfg(test)]
     pub fn elevated(&self) -> bool {
         self.elevated
@@ -168,6 +175,12 @@ impl Scheduler {
                 Plan::rebaseline(false)
             }
             Event::Due => self.due(now),
+            Event::DarkWake => {
+                if self.paused_since.is_some() {
+                    self.paused_since = Some(now);
+                }
+                Plan::default()
+            }
             Event::PanelShown => {
                 self.open = true;
                 if self.paused_since.is_some() {

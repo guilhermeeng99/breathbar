@@ -70,7 +70,9 @@ export function AccessRow({ access }: { access: AccessDto }) {
   const allow = useOpenTarget(allowDownloads);
   const model = accessRowModel(access);
   if (model.hidden) return null;
-  const failed = fda.failed || files.failed || relaunch.failed || allow.failed;
+  const openFailed = fda.failed || files.failed || relaunch.failed;
+  // "Permitir" saves a setting; it opens nothing.
+  const failure = allow.failed ? t("settings.error.save") : openFailed ? t("storage.openFailed") : "";
   const Chevron = open ? ChevronDown : ChevronRight;
 
   return (
@@ -132,7 +134,7 @@ export function AccessRow({ access }: { access: AccessDto }) {
         </div>
       )}
       <p role="status" aria-live="polite" className="storage-status text-secondary">
-        {failed ? t("storage.openFailed") : ""}
+        {failure}
       </p>
     </div>
   );

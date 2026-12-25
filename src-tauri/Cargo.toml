@@ -92,6 +92,10 @@ objc2-app-kit = { version = "0.3.2", features = [
   "NSWorkspace",
   "objc2-core-foundation",
 ] }
+# Dark wakes (SPEC-0004 rule 10): CGDisplayIsAsleep; the copy objc2-app-kit resolves.
+objc2-core-graphics = { version = "0.3.2", default-features = false, features = [
+  "std", "CGDirectDisplay", "CGDisplayConfiguration", "libc",
+] }
 # Launch at login (SPEC-0016, ADR-0009): SMAppService.mainAppService.
 objc2-service-management = { version = "0.3.2", default-features = false, features = [
   "std", "SMAppService", "SMErrors", "objc2", "objc2-foundation",

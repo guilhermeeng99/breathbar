@@ -77,8 +77,8 @@ pub fn predicts_gui(own_row: bool, procs: &[ProcUsage]) -> bool {
 }
 
 /// `AppRowDto.quit_extra` (§3.2): `via_extra` with the GUI set predicted by
-/// `main_exe`. Empty for own rows and rows with no predicted GUI pid, which
-/// keep their own copy. In `procs` order.
+/// `main_exe`. Empty for own rows and rows with no predicted GUI pid, whose
+/// confirmation lists every process instead. In `procs` order.
 pub fn predicted_extra(own_row: bool, procs: &[ProcUsage]) -> Vec<&ProcUsage> {
     if !predicts_gui(own_row, procs) {
         return Vec::new();
@@ -87,6 +87,17 @@ pub fn predicted_extra(own_row: bool, procs: &[ProcUsage]) -> Vec<&ProcUsage> {
     let targets: Vec<Target> = procs.iter().map(Target::from).collect();
     let extra: HashSet<i32> = via_extra(&targets, &gui).into_iter().collect();
     procs.iter().filter(|p| extra.contains(&p.pid)).collect()
+}
+
+/// The pids the confirmation told the user about (§3.1 item 3): `via_extra`
+/// next to the app copy, else every process of the row.
+pub fn shown(own_row: bool, procs: &[ProcUsage]) -> HashSet<i32> {
+    if predicts_gui(own_row, procs) {
+        let extra = predicted_extra(own_row, procs);
+        extra.iter().map(|p| p.pid).collect()
+    } else {
+        procs.iter().map(|p| p.pid).collect()
+    }
 }
 
 /// §3.4 table, `force = false`. `shown` is the confirmation's prediction;

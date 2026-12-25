@@ -225,9 +225,9 @@ mod tests {
     }
 
     /// AC-3: the processor-info array is always freed. The footprint is
-    /// process-wide and other tests allocate in parallel, so the smallest growth
-    /// of three 10 000-call batches is checked: a real leak (one VM page per
-    /// call) grows every batch by far more than 1 MB.
+    /// process-wide and other tests allocate in parallel (1–2 MB in some runs),
+    /// so the smallest growth of three 10 000-call batches is checked against
+    /// 16 MB: a real leak (one VM page per call) grows every batch by ~160 MB.
     #[test]
     fn no_leak() {
         let mut reader = CpuReader::new();
@@ -244,6 +244,6 @@ mod tests {
             })
             .min()
             .unwrap();
-        assert!(grown <= 1 << 20, "footprint grew by {grown} bytes");
+        assert!(grown <= 16 << 20, "footprint grew by {grown} bytes");
     }
 }

@@ -1,7 +1,8 @@
 //! The panel's data (SPEC-0009 §3.1): one `PanelSnapshot` envelope, PURE.
 //! Each section owns one sub-DTO file and extends it additively:
 //! `health` (SPEC-0010), `apps` (SPEC-0011), `storage` (SPEC-0012, with
-//! SPEC-0020's `storage_scan`). The envelope's five fields are fixed.
+//! SPEC-0020's `storage_scan`). `usage` is SPEC-0025's. The envelope's six
+//! fields are fixed.
 
 pub mod apps;
 pub mod health;

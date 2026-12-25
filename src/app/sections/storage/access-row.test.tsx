@@ -153,6 +153,17 @@ describe("AccessRow (AC-8)", () => {
     await act(async () => {});
     expect(status).toHaveTextContent("Couldn't open System Settings.");
   });
+
+  it("a failed Allow says the change was not saved: it opens nothing", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.mocked(invoke).mockRejectedValue("saveFailed");
+    show(access([DOWNLOADS]), "en");
+    fireEvent.click(toggle(/^Places/));
+    fireEvent.click(screen.getByRole("button", { name: "Which places" }));
+    fireEvent.click(screen.getByRole("button", { name: "Allow" }));
+    await act(async () => {});
+    expect(screen.getByRole("status").textContent).toBe("Couldn't save that change. Try again.");
+  });
 });
 
 describe("in the storage section", () => {

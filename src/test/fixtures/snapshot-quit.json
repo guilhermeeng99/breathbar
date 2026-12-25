@@ -26,6 +26,7 @@
         ],
         "canQuit": true,
         "ownRow": false,
+        "quitAsksApp": true,
         "quit": "quitting",
         "quitExtra": [],
         "quitExtraCount": 0
@@ -47,6 +48,7 @@
         ],
         "canQuit": true,
         "ownRow": false,
+        "quitAsksApp": true,
         "quit": "stillRunning",
         "quitExtra": [],
         "quitExtraCount": 0
@@ -68,6 +70,7 @@
         ],
         "canQuit": true,
         "ownRow": false,
+        "quitAsksApp": true,
         "quit": "forcing",
         "quitExtra": [],
         "quitExtraCount": 0
@@ -89,6 +92,7 @@
         ],
         "canQuit": true,
         "ownRow": false,
+        "quitAsksApp": true,
         "quit": "failed",
         "quitExtra": [],
         "quitExtraCount": 0
@@ -110,6 +114,7 @@
         ],
         "canQuit": false,
         "ownRow": false,
+        "quitAsksApp": true,
         "quit": "done",
         "quitExtra": [],
         "quitExtraCount": 0
@@ -131,6 +136,7 @@
         ],
         "canQuit": false,
         "ownRow": false,
+        "quitAsksApp": true,
         "quit": null,
         "quitExtra": [],
         "quitExtraCount": 0
@@ -164,6 +170,7 @@
         ],
         "canQuit": true,
         "ownRow": true,
+        "quitAsksApp": false,
         "quit": null,
         "quitExtra": [],
         "quitExtraCount": 0
@@ -197,6 +204,7 @@
         ],
         "canQuit": true,
         "ownRow": false,
+        "quitAsksApp": true,
         "quit": null,
         "quitExtra": [
           {

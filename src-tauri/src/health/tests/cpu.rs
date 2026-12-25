@@ -87,9 +87,14 @@ fn ac6_own_rows_and_hosts() {
     assert!(!has(&s.run_with_snapshots(0, f + 60), &own));
     // A non-host frontmost: reason.
     let mut s = Stream::new();
-    s.apps = Some(vec![yes, terminal, finder]);
+    s.apps = Some(vec![yes.clone(), terminal.clone(), finder]);
     s.sample.front_pids = vec![700];
     assert!(has(&s.run_with_snapshots(0, f + 30), &own));
+    // An own row with a window of its own (the Android emulator) in front.
+    let mut s = Stream::new();
+    s.apps = Some(vec![yes, terminal]);
+    s.sample.front_pids = vec![900];
+    assert!(!has(&s.run_with_snapshots(0, f + 60), &own));
 }
 
 #[test]

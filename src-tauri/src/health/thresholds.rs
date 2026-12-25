@@ -31,6 +31,9 @@ pub const CPU_BUSY_FOR: Duration = Duration::from_secs(120);
 pub const RUNAWAY_CORE_PCT: f32 = 90.0;
 /// … held **≥** this, never frontmost → Strained.
 pub const RUNAWAY_FOR: Duration = Duration::from_secs(300);
+/// An active runaway holds again after being hot in the background **≥** this
+/// (`RUNAWAY_FOR` is longer than `EXIT_HOLD`, so it cannot be required again).
+pub const RUNAWAY_RESUME_FOR: Duration = Duration::from_secs(60);
 
 // --- Hysteresis and windows ---
 
@@ -106,6 +109,7 @@ mod tests {
         assert_eq!(CPU_BUSY_FOR.as_secs(), 120);
         assert_eq!(RUNAWAY_CORE_PCT, 90.0);
         assert_eq!(RUNAWAY_FOR.as_secs(), 300);
+        assert_eq!(RUNAWAY_RESUME_FOR.as_secs(), 60);
         assert_eq!(EXIT_HOLD.as_secs(), 180);
         assert_eq!(MAX_SAMPLE_GAP.as_secs(), 10);
         assert_eq!(MAX_SNAPSHOT_GAP.as_secs(), 60);

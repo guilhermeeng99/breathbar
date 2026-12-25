@@ -147,6 +147,20 @@ check "ad-hoc signature refused, --dir unchanged" unchanged_after adhoc "$d" "no
 check "wrong bundle id refused, --dir unchanged" unchanged_after wrongid "$d" "not signed by the Breathbar project certificate" --version 1.0.0
 check "missing release fails" unchanged_after good "$d" "could not download" --version 2.0.0
 
+# The latest-release lookup with a stub curl: like the real one with --retry on
+# macOS 27, it exits 0 whatever the HTTP status is.
+latest() { # <http code> <final url>
+  BREATHBAR_INSTALL_NO_MAIN=1 /bin/bash -c '
+    source "$1"; code="$2" url="$3"
+    curl() { printf "%s %s" "$code" "$url"; }
+    main --dir "$4" --no-open' _ "$script" "$1" "$2" "$d" 2>&1 || true
+}
+rel=https://github.com/o/r/releases
+out="$(latest 404 "$rel/latest")"
+check "latest lookup: an HTTP error is not 'no release'" has "could not reach GitHub Releases"
+out="$(latest 200 "$rel")"
+check "latest lookup: no release published yet" has "no release published yet"
+
 # A sleeper under the case's own name (a copy of /bin/sleep is killed at launch).
 printf '#include <unistd.h>\nint main(void) { sleep(60); return 0; }\n' | clang -o "$work/$pname" -x c -
 "$work/$pname" & bg_pid=$!

@@ -84,8 +84,10 @@ export type AppRowDto = {
   processes: ProcessRowDto[];
   /** Not deny-listed and not `done`: the row may show quit controls. */
   canQuit: boolean;
-  /** Terminal/IDE own row: the confirmation lists its processes. */
+  /** A terminal/IDE child row. */
   ownRow: boolean;
+  /** Quitting asks the app itself; else the confirmation lists every process. */
+  quitAsksApp: boolean;
   /** `null` when no quit is in progress. */
   quit: QuitPhase | null;
   /** App rows: processes the graceful quit also asks to end (≤ 5). */

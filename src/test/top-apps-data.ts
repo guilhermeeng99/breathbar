@@ -15,6 +15,7 @@ export function row(key: string, memoryBytes: number, cpuPct: number, extra: Par
     processes: [{ pid: 1, name: key, memoryBytes, cpuPct }],
     canQuit: false,
     ownRow: false,
+    quitAsksApp: true,
     quit: null,
     quitExtra: [],
     quitExtraCount: 0,
