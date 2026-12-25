@@ -328,3 +328,67 @@ fn the_debug_fake_modes() {
     assert_eq!(FakeMode::parse("unavailable"), Some(FakeMode::Unavailable));
     assert_eq!(FakeMode::parse("yes"), None);
 }
+
+// --- SPEC-0035 AC-2 ---
+
+#[test]
+fn packaged_exe_cases() {
+    let exe = || Some(PathBuf::from("/usr/bin/breathbar"));
+    let image = || Some(PathBuf::from("/home/ana/Applications/Breathbar.AppImage"));
+    let of = |kind| packaged_exe(Some(kind), exe(), image());
+    assert_eq!(of(BundleType::Nsis), exe());
+    assert_eq!(of(BundleType::Deb), exe());
+    assert_eq!(of(BundleType::AppImage), image());
+    for kind in [
+        BundleType::Rpm,
+        BundleType::Pacman,
+        BundleType::Msi,
+        BundleType::App,
+        BundleType::Dmg,
+    ] {
+        assert_eq!(of(kind.clone()), None, "{kind:?}");
+    }
+    // `cargo run`, `--no-bundle`: no package, also with a leftover `$APPIMAGE`.
+    assert_eq!(packaged_exe(None, exe(), image()), None);
+    let appimage = |file: Option<&str>| {
+        packaged_exe(Some(BundleType::AppImage), exe(), file.map(PathBuf::from))
+    };
+    for file in [None, Some(""), Some("Breathbar.AppImage"), Some("./x")] {
+        assert_eq!(appimage(file), None, "{file:?}");
+    }
+    assert_eq!(packaged_exe(Some(BundleType::Deb), None, image()), None);
+}
+
+/// SPEC-0035 §3.2: the uninstaller deletes the `Run` value named like the
+/// product, and the autostart file carries the identifier.
+#[test]
+fn the_entries_carry_the_names_of_the_configuration() {
+    let conf: serde_json::Value =
+        serde_json::from_str(include_str!("../../tauri.conf.json")).unwrap();
+    let windows = include_str!("service_windows.rs");
+    let name = conf["productName"].as_str().unwrap();
+    assert!(windows.contains(&format!("const VALUE: &str = \"{name}\";")));
+    let file = autostart::path(None, Some("/home/ana".into())).unwrap();
+    let id = conf["identifier"].as_str().unwrap();
+    assert_eq!(file.file_name().unwrap(), format!("{id}.desktop").as_str());
+}
+
+/// SPEC-0035 AC-3: what Task Manager decided is read, never written. Read from
+/// the source, so that a Mac sees it too.
+#[test]
+fn the_windows_code_never_writes_startup_approved() {
+    let code = include_str!("service_windows.rs");
+    let code = code.split("#[cfg(test)]").next().unwrap();
+    // Where the lines break does not matter.
+    let code: String = code.split_whitespace().collect();
+    let count = |needle: &str| code.matches(needle).count();
+    assert_eq!(count(r"StartupApproved\Run"), 1, "one constant");
+    assert_eq!(count("APPROVED"), 2, "the constant and its field");
+    assert_eq!(count("self.approved"), 1);
+    assert_eq!(
+        count("read(&self.approved,|key|key.get_bytes(&self.name))"),
+        1
+    );
+    // `Key::open` asks for read access only.
+    assert_eq!(count("matchCURRENT_USER.open(path)"), 1);
+}

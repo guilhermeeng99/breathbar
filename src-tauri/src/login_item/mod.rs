@@ -146,16 +146,22 @@ pub fn availability(info: &dyn BundleInfo, expected_id: &str) -> bool {
 }
 
 /// The program that a login entry must start (SPEC-0035 §3.2). `None` for a
-/// build that is not a package: the switch then shows "unavailable".
-// SPEC-0035 fills this. Its caller is `from_system`.
+/// build that is not a package: the switch then shows "unavailable". An AppImage
+/// runs from a mount point that is gone after the exit, so its own file counts;
+/// the AppImage runtime names it in `$APPIMAGE`.
 #[cfg(any(test, not(target_os = "macos")))]
-#[allow(dead_code)]
+#[cfg_attr(target_os = "macos", allow(dead_code))]
 pub fn packaged_exe(
-    _kind: Option<BundleType>,
-    _exe: Option<PathBuf>,
-    _appimage: Option<PathBuf>,
+    kind: Option<BundleType>,
+    exe: Option<PathBuf>,
+    appimage: Option<PathBuf>,
 ) -> Option<PathBuf> {
-    None
+    match kind? {
+        BundleType::Nsis | BundleType::Deb => exe,
+        // On Linux "has a root" is "is absolute"; Windows runs this test too.
+        BundleType::AppImage => appimage.filter(|file| file.has_root()),
+        _ => None,
+    }
 }
 
 #[cfg(test)]
