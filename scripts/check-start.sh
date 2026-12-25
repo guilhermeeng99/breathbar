@@ -26,6 +26,8 @@ app=
 second=
 log=
 helpers=()
+# What the next program gets, such as --login.
+arguments=()
 # Ends a program of this script. A signal of the shell may not reach a program of
 # Windows, nor its web view.
 end() {
@@ -56,7 +58,7 @@ start() {
   (
     export RUST_BACKTRACE=1
     for pair in "$@"; do export "${pair?}"; done
-    exec "$program"
+    exec "$program" ${arguments[@]+"${arguments[@]}"}
   ) >"$log" 2>&1 &
   app=$!
 }
@@ -105,6 +107,51 @@ more() {
   fail "not seen in the log: $3"
 }
 
+# Whether the panel is open now, by the last line about it.
+is_open() { grep -E "panel: (shown|hidden)" "$log" | tail -1 | grep "shown" >/dev/null; }
+
+# Whether the desktop shows the window of the panel: what counts for a person.
+on_screen() {
+  if [ "$system" = linux ]; then
+    wmctrl -l | grep " Breathbar$" >/dev/null
+  else
+    desktop -Visible Breathbar
+  fi
+}
+
+# As the close button or Alt+F4 does.
+ask_to_close() {
+  on_screen || fail "the log says that the panel is open, and no window is there"
+  if [ "$system" = linux ]; then
+    # The window manager then asks the window.
+    wmctrl -F -c Breathbar
+  else
+    desktop -CloseWindow Breathbar
+  fi || fail "the window cannot be asked to close"
+}
+
+# A second start, which has to end by itself.
+start_again() {
+  "$program" >"$logs/second.log" 2>&1 &
+  second=$!
+  for _ in $(seq 20); do
+    kill -0 "$second" 2>/dev/null || break
+    sleep 1
+  done
+}
+
+# The first copy has to end by itself, without an error.
+ends() {
+  for _ in $(seq 15); do
+    kill -0 "$app" 2>/dev/null || break
+    sleep 1
+  done
+  if kill -0 "$app" 2>/dev/null; then fail "it stays, and nobody can reach it: $1"; fi
+  wait "$app" || fail "it ended with an error: $1"
+  app=
+  echo "ok: $1"
+}
+
 # light or dark, for the page and, on Windows, for the taskbar.
 theme() {
   if [ "$system" = windows ]; then
@@ -134,34 +181,36 @@ if [ "$system" = linux ]; then
   sleep 1
 fi
 
-echo "=== a start by hand, the first one on this computer"
+if [ "$system" = linux ]; then
+  export XDG_DATA_HOME="$logs/data"
+  # A desktop without a tray opens the panel at every start, so only one with a
+  # tray shows the first run. CI has none: the debug build is told that it has.
+  echo "=== the first run, on a desktop with a tray"
+  start first BREATHBAR_TRAY=yes
+  lives 5
+  more "panel: shown" 0 "the first run opens the panel (FR-1)"
+  stop
+  opens="a desktop without a tray gets the window"
+else
+  opens="the first run opens the panel (FR-1)"
+fi
+
+echo "=== a start by hand"
 start start
 lives "$seconds"
-more "panel: shown" 0 "the first run opens the panel (FR-1)"
+more "panel: shown" 0 "$opens"
+is_open || fail "the panel closed by itself"
 picture start
 
-hidden="$(count "hide requested (Escape)")"
-asked=1
-if [ "$system" = linux ]; then
-  # The window manager then asks the window, as for its close button.
-  wmctrl -F -c Breathbar || asked=0
-else
-  desktop -CloseWindow Breathbar || asked=0
-fi
-if [ "$asked" = 1 ]; then
-  more "hide requested (Escape)" "$hidden" "a request to close hides the panel"
-  lives 3
-else
-  echo "not checked: no window to close was found"
-fi
+hidden="$(count "panel: hidden")"
+ask_to_close
+more "panel: hidden" "$hidden" "a request to close hides the panel"
+for _ in 1 2 3 4 5; do on_screen || break; sleep 1; done
+if on_screen; then fail "the window is still there after the panel was hidden"; fi
+lives 3
 
 shown="$(count "panel: shown")"
-"$program" >"$logs/second.log" 2>&1 &
-second=$!
-for _ in $(seq 20); do
-  kill -0 "$second" 2>/dev/null || break
-  sleep 1
-done
+start_again
 if kill -0 "$second" 2>/dev/null; then fail "a second start stays open too"; fi
 wait "$second" || fail "the second start ended with an error"
 second=
@@ -178,9 +227,18 @@ if [ "$system" = linux ]; then
     echo "icon, $property: $(bus "$item" /StatusNotifierItem org.freedesktop.DBus.Properties.Get \
       org.kde.StatusNotifierItem "$property")"
   done
-  clicks="$(count "Up on the icon")"
-  bus "$item" /StatusNotifierItem org.kde.StatusNotifierItem.Activate 1200 10 >/dev/null
-  more "Up on the icon" "$clicks" "a click from the desktop reaches the panel"
+  # click <what the panel has to do> <what is then true>
+  click() {
+    local clicks lines
+    clicks="$(count "Up on the icon: Some($1)")"
+    lines="$(count "panel: $2")"
+    bus "$item" /StatusNotifierItem org.kde.StatusNotifierItem.Activate 1200 10 >/dev/null
+    more "Up on the icon: Some($1)" "$clicks" "a click from the desktop reaches the panel"
+    more "panel: $2" "$lines" "the panel is then $2"
+  }
+  click Hide hidden
+  lives 1
+  click Show shown
   lives 2
 else
   # New icons are behind the arrow; the pictures below should show the glyph.
@@ -190,6 +248,52 @@ echo "--- the log of the app"
 cat "$log"
 echo "---"
 stop
+
+echo "=== a later start by hand"
+if [ "$system" = linux ]; then start later BREATHBAR_TRAY=yes; else start later; fi
+lives 5
+more "start: $system" 0 "the start came to its end"
+lives 1
+[ "$(count "panel: shown")" = 0 ] || fail "a later start opens the panel too"
+echo "ok: a later start opens nothing"
+stop
+
+# A person starts it again because nothing seems to happen. On Windows the first
+# copy may just be making its web view; no call may get lost at any moment.
+for after in 0.4 1.0; do
+  echo "=== a second start after $after s"
+  arguments=(--login)
+  start "early-$after"
+  arguments=()
+  sleep "$after"
+  start_again
+  if ! kill -0 "$app" 2>/dev/null; then
+    echo "not checked: the second start was faster than the first"
+    end "$second"
+  elif kill -0 "$second" 2>/dev/null; then
+    fail "a second start stays open too"
+  else
+    more "panel: shown" 0 "a second start after $after s opens the panel"
+    grep -F "asked for before it was made" "$log" || true
+  fi
+  wait "$second" 2>/dev/null || true
+  second=
+  stop
+done
+
+if [ "$system" = linux ]; then
+  echo "=== without a session bus"
+  nowhere="DBUS_SESSION_BUS_ADDRESS=unix:path=$logs/nowhere"
+  start no-bus "$nowhere"
+  lives 8
+  more "panel: shown" 0 "it opens its window"
+  ask_to_close
+  ends "without a session bus the close button ends it"
+  arguments=(--login)
+  start no-bus-login "$nowhere"
+  arguments=()
+  ends "without a session bus a login start does not stay"
+fi
 
 if [ -n "$pictures" ]; then
   fixture="$here/../src/test/fixtures/snapshot-strained.json"

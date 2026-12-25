@@ -4,6 +4,7 @@ param(
     [ValidateSet('', 'light', 'dark')][string]$Theme = '',
     [string]$Picture = '',
     [string]$CloseWindow = '',
+    [string]$Visible = '',
     [string]$ShowIcon = ''
 )
 $ErrorActionPreference = 'Stop'
@@ -11,6 +12,8 @@ $ErrorActionPreference = 'Stop'
 Add-Type -Namespace Breathbar -Name Desktop -MemberDefinition @'
 [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
 public static extern IntPtr FindWindow(string kind, string title);
+[DllImport("user32.dll")]
+public static extern bool IsWindowVisible(IntPtr window);
 [DllImport("user32.dll")]
 public static extern bool PostMessage(IntPtr window, uint message, IntPtr w, IntPtr l);
 [DllImport("user32.dll", CharSet = CharSet.Unicode)]
@@ -30,6 +33,12 @@ if ($Theme) {
     $result = [IntPtr]::Zero
     [Breathbar.Desktop]::SendMessageTimeout($all, $settingChange, [IntPtr]::Zero, 'ImmersiveColorSet', 2, 2000, [ref]$result) | Out-Null
     Start-Sleep -Seconds 1
+}
+
+if ($Visible) {
+    # FindWindow finds hidden windows too.
+    $window = [Breathbar.Desktop]::FindWindow([NullString]::Value, $Visible)
+    if ($window -eq [IntPtr]::Zero -or -not [Breathbar.Desktop]::IsWindowVisible($window)) { exit 1 }
 }
 
 if ($CloseWindow) {

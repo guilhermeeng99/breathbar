@@ -352,6 +352,10 @@ once. They count Breathbar and its child processes, and end only the copy they s
 | Windows | growth of kernel and user time | sum of `WorkingSetPrivate`, from `Win32_PerfFormattedData_PerfProc_Process` |
 | Linux | growth of `utime + stime` in `/proc/<pid>/stat` | sum of `Pss` in `/proc/<pid>/smaps_rollup` |
 
+The one for Linux also prints the average for each kind of process (`breathbar`,
+`WebKitWebProcess`, `WebKitNetworkProcess`), and how much of it is anonymous, so not
+from files.
+
 They print both averages against NFR-1 (1 % and 150 MB) and the versions of system and web
 view, but no name of a person, computer or file. What cannot be read is "unknown", never
 0. A manual workflow, `measure-idle.yml`, runs them on the CI images (Linux with
@@ -421,6 +425,17 @@ test of SPEC-0035 AC-8 reads this file too.
   has seen it.
 - The watcher's name can exist with no visible tray (KDE parts under GNOME). The panel
   then opens without the line, on a second start only.
+- GNOME's extension answers a new icon only when the shell has finished its own start. A
+  Breathbar that starts with the login waits for that, before its first measurement.
+- A tray that hangs exactly between its answer and the registration of the icon still holds
+  the start, without a limit: `ksni` offers none.
+- **Memory on Linux** is above NFR-1 (§7). Not changed, because nothing was measured that
+  helps: WebKit's cache model needs `webkit2gtk` as a direct dependency, and this page
+  loads next to nothing; making the web view only when the panel is first asked for
+  makes that opening slower, and the memory comes back with it; no GPU use may change the
+  look. First the numbers for each kind of process, then runs of the script with
+  `WEBKIT_DISABLE_COMPOSITING_MODE=1` and `WEBKIT_DISABLE_DMABUF_RENDERER=1`, also on a
+  computer with a graphics card: CI has none, and drawing in software may take a part.
 - XWayland can blur at fractional scaling and give a wrong pointer position; the 96 px
   rule then uses the corner.
 - X11 without a compositor paints the panel's margin black. Not handled.
@@ -452,13 +467,29 @@ on, and their `live_ci` tests and script steps, have not run there yet.
 | AC-9 | Pass | `updater::config_tests::repeated_window_differs_only_where_listed` |
 | AC-10 | Pass | `shortcut.test.ts`, `menu-bar-page.test.tsx`, `panel-app.test.tsx`; 1015 frontend tests pass |
 | AC-11 to AC-16 | Open | boxes in `docs/test-preview.md`; CI shows a part (§5) |
+| AC-17 | Partly | the rules: `tray::host::tests` and `gtk_gets_the_same_width_at_every_scale`, each fails when its rule is taken out. Open: a real bus, in the next run of CI |
+
+**Idle numbers** of 2026-12-25 on the CI computers: release build, `--login`, panel never
+opened, 121 of 121 samples in 10 minutes. No graphics card, so not AC-16 yet.
+
+| | CPU, of one core | Memory | Processes |
+| --- | --- | --- | --- |
+| Limit (NFR-1) | 1 % | 150 MB | |
+| Windows Server 2025, WebView2 158 | 0.226 % | 41.2 MB, private working sets | 7 |
+| Ubuntu 24.04 with Xvfb, WebKitGTK 2.52 | 0.060 % | **256.1 MB**, sum of `Pss`: **above the limit** | 3 |
+
+The two memory numbers are not the same measure (§3.10). Where the memory on Linux is, is not
+known yet; the script now gives the average of each kind of process.
 
 The window look of §3.6, the Icon page and the contrast theme were also looked at in
 headless Chromium with the pages built for Linux and Windows: readable, nothing cut at the
 sides. That is not WebKitGTK or WebView2. `check-start.sh` and `measure-idle-linux.sh` ran
 against stand-in programs and made-up `/proc` files, also with a program that dies, a
-second start that fails and a process without memory numbers. The two PowerShell scripts
-have not run anywhere.
+second start that fails and a process without memory numbers. The new `check-start.sh`
+also ran against stand-ins with seven faults, one each: no first run, every start is a first
+run, a hide that fails, a click that does nothing, an early second start that is lost, a
+process that stays without a bus, a panel that closes by itself. It fails for every one;
+the old script passed the six that it was given (not the lost second start).
 
 ## 8. Implementation log
 
@@ -478,6 +509,12 @@ Found on the way:
 - `create_new` fails when the folder is missing, which is the case on the very first run.
   `take_first_run` makes the folder first.
 
+From a review and the first runs on CI:
+- On CI with Windows the panel of the first run was hidden 65 ms after it was shown, by a
+  loss of focus, and the check of the close request then passed on a closed panel. That
+  the focus only moved inside the window is read from the source of `tauri-runtime-wry` and
+  `wry`, not measured. The check now fails if the panel does not stay open.
+
 For whoever tests by hand, only in debug builds: `BREATHBAR_OPEN=panel|settings` opens that
 window at the start and keeps the panel open without the focus; `BREATHBAR_TRAY=yes|no`
 replaces the question to the desktop (Linux).
@@ -495,7 +532,9 @@ replaces the question to the desktop (Linux).
 | 2026-12-25 | §3.4, §3.7: Linux without a session bus: the close button ends the app, a login start ends at once | a hidden panel left a process that nobody could reach |
 | 2026-12-25 | §3.6: the host itself is asked, not the bus; `Silent` delays the icon | a desktop that hangs held the whole start |
 | 2026-12-25 | §3.6: `present()` needs an icon that exists; a failed one is tried again | a restart of the tray counted as an icon |
-| 2026-12-25 | §3.7: a second start during `setup` is noted and opens the panel at its end | on Windows it was lost |
 | 2026-12-25 | §3.5, §3.6: logical pixels on Linux | half the width after a change of the display scale |
 | 2026-12-25 | §3.6: title bar on native Wayland | the window had no close button |
+| 2026-12-25 | §3.7: a second start during `setup` is noted and opens the panel at its end | on Windows it was lost |
 | 2026-12-25 | §3.4: on Windows a loss of focus counts only with another window in front | the first panel closed by itself on CI |
+| 2026-12-25 | §5: `check-start.sh` looks at the result, not at the request | three of its checks could not fail |
+| 2026-12-25 | §3.10: averages for each kind of process on Linux | 256.1 MB, above NFR-1, and nobody knows where |
