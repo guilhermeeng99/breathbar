@@ -95,8 +95,8 @@ Results for the user:
 | macOS reports critical pressure for 30 s | Critical | Critical |
 | macOS reports pressure for 60 s, no swap-outs | Under strain | Under strain |
 
-The tray icon, its word, the tooltip, VoiceOver and the notifications follow the
-level with no change of their own. The `Critical` notification ("Seu Mac está
+The tray icon and its word, VoiceOver and the notifications follow the level by
+themselves; only the words for a plain burst change (§3.3). The `Critical` notification ("Seu Mac está
 sobrecarregado") needs 2 minutes of live Critical, so it stops for plain bursts.
 `Strained` never notifies (SPEC-0015).
 
@@ -106,13 +106,26 @@ While a card's level is not OK, one line under its header says why:
 
 ```text
 Memória                          10,2 GB / 16 GB      ← amber or red, as today
-Falta memória: o Mac está usando o disco como memória extra.
+O Mac está usando o disco como memória extra.
 ```
 
 - **Text:** the sentence the app already has for that reason (`verdict.sentence.memory`,
   `.swap`, `.cpuBusy`, `.runaway`), which VoiceOver and notifications use too.
   `reasonSentence(reason)` comes out of `verdictSentence` in `src/lib/reasons.ts`,
   so there is one mapping.
+- **A plain burst does not say "Falta memória".** Today every memory reason does, in
+  the sentence and in the tooltip, but swap-outs alone do not show a shortage (§3.1).
+  A `Swapping` reason of Strained severity gets its own words, used by the line,
+  VoiceOver and the tooltip:
+
+  | Key | pt-BR | en |
+  | --- | --- | --- |
+  | `verdict.sentence.swapping` | O Mac está usando o disco como memória extra. | Your Mac is using the disk as extra memory. |
+  | `tray.reason.swapping` | Usando o disco como memória | Using the disk as memory |
+  | `tray.reason.swappingTopApp` | Usando o disco como memória: {app} usa {size} | Using the disk as memory: {app} uses {size} |
+  | `tray.short.swapping` | usando o disco como memória | using the disk as memory |
+
+  A Critical one, and every other memory reason, keep "Falta memória…".
 - **While the problem is over but the level is still held** (`easing`, §3.4), the
   line ends with a new sentence, `apps.usage.easing`: "Já está melhorando." / "It's
   easing now." This answers "why is it still red?".
@@ -123,8 +136,8 @@ Falta memória: o Mac está usando o disco como memória extra.
 - **No line** when the level is OK, before the first snapshot, and in Storage.
 - **Nothing moves under the pointer.** The cards are stacked, so a line that appears
   in Memory pushes Processor and Storage down, with their buttons. While the pointer
-  or the focus is inside **any** card, no line in the panel appears, disappears or
-  changes; the lines catch up when it leaves. The figures and their colours stay
+  or the focus is anywhere **inside the panel**, footer included, no line appears,
+  disappears or changes; the lines catch up when it leaves. The figures and their colours stay
   live. The order of the rows keeps its own freeze per card (SPEC-0011 rule 8).
 - **VoiceOver:** plain text read after the figure. It is not a live region; the
   verdict's announcement already exists.
@@ -148,7 +161,9 @@ dimensions, its leading reason and whether the problem is easing:
   first.
 - **`easing`:** true when the dimension's condition has been false for 30 s in a row
   (`EASING_AFTER`, new). The condition is any of: pressure ≥ Warn, the swap-out delta
-  of R4, R3's rule, `cpu.total_pct` ≥ 85%, or an app hot in the background.
+  of R4, R3's rule, `cpu.total_pct` ≥ 85%, or an app hot in the background. A wake
+  or a data gap empties the swap windows, so until they are covered again (120 s for
+  R4, 600 s for R3) the swap parts count as still true while their rule is active.
   `DimState.clearing` cannot be used here: it is also true while a cause that goes on
   is covering its window again, for example for 2 minutes after one lower CPU sample
   or after a wake. `clearing` keeps its meaning for SPEC-0015.
@@ -178,13 +193,15 @@ Numbers only: no app names. The log stays on the Mac, as today.
 | `src/lib/reasons.ts` | `reasonSentence` |
 | `src/app/sections/top-apps/usage-reason.tsx` (new), `top-apps-section.tsx` | the line |
 | `src/app/panel-shell.tsx` or a small store | the panel-wide freeze of the lines |
-| `locales/pt-BR.json`, `locales/en.json` | `apps.usage.easing` |
+| `src-tauri/src/tray/view.rs` | the tooltip and label words of a Strained `Swapping` |
+| `locales/pt-BR.json`, `locales/en.json` | `apps.usage.easing` and the four keys of §3.3 |
 | `site/src/demo/scenes.ts` | the new fields per scene |
 | `site/shots/render.sh`, `site/shots/index.html` | a taller frame: the "Under strain" panel gains a line, and today's fixed 889 px is already full |
 | `site/public/panel.png`, `site/public/og.png`, `docs/images/readme/hero-*.png` | rendered again from that scene |
 
-Documents changed in the same PR: `docs/product/health-model.md` (Memory table),
-`docs/product/ux-spec.md` (the cards); a row in the changes table of SPEC-0007, 0010
+Documents changed in the same PR: `docs/product/health-model.md` (Memory table, and
+the easing delay under "Smoothing and hysteresis"), `docs/product/ux-spec.md` (the
+cards, the tooltip); a row in the changes table of SPEC-0006 (tooltip), 0007, 0010
 (its sentences are visible again), 0011, 0015 and 0025, with a note in SPEC-0025
 §3.2, whose decision this reverses in part (that spec gets a changes section if it
 still has none); `CHANGELOG.md`, the roadmap and a devlog entry.
@@ -217,21 +234,24 @@ still has none); `CHANGELOG.md`, the roadmap and a devlog entry.
       Two runaway apps, the older one quit → `leading.cpu` names the one still busy.
 - [ ] AC-7: The Memory and Processor cards show the reason sentence when not OK and
       nothing when OK, in both languages; with `easing`, the easing sentence follows
-      it.
-- [ ] AC-8: While the pointer or the focus is inside any card, no reason line appears,
-      disappears or changes, also in the other card (pointer in Processor, memory
-      level changes); the lines update after leaving. The figures' colours change at
+      it. For a Strained `Swapping`, neither the line, the VoiceOver verdict nor the
+      tooltip says that memory is short.
+- [ ] AC-8: While the pointer or the focus is inside the panel, no reason line
+      appears, disappears or changes: pointer in Processor or in the footer, memory
+      level changes. The lines update after leaving. The figures' colours change at
       once.
 - [ ] AC-9: Each memory level change logs the four values of §3.5.
 - [ ] AC-10: The site's demo shows the line in the Memory card in "Under strain", and
-      no line in "All good" or in "Critical", which is a full disk (§3.3). The
-      pictures of §3.6 show the whole panel.
+      no line in "All good" or in "Critical", which is a full disk (§3.3).
+      `site/public/panel.png` shows the whole panel; `og.png` and `hero-*.png`, which
+      are cut by design, show the new line.
 - [ ] AC-11: The docs of §3.6 match the code, and all checks in `AGENTS.md` pass.
 - [ ] AC-12 (owner): in normal use, the panel's colours make sense together with the
       line, in light and dark and at the largest text size.
 - [ ] AC-13: `easing` is true from 30 s after the condition ends until the level
       drops. It stays false when the processor goes 95% → one sample at 84% → 95%,
-      and after a wake with the cause still there.
+      and after a wake with the cause still there, swap-outs at normal pressure
+      included.
 
 ## 5. Test plan
 
@@ -240,7 +260,7 @@ still has none); `CHANGELOG.md`, the roadmap and a devlog entry.
 | AC-1 to AC-4 | `health::tests::memory`, `health::tests::hysteresis` | yes |
 | AC-5 | `notify` policy tests fed by the engine's report | yes |
 | AC-6, AC-13 | `health::tests` with four active reasons, two runaways, one low sample, an epoch change; `forced` tests | yes |
-| AC-7, AC-8 | `usage-reason.test.tsx`, `top-apps-section.test.tsx` | yes |
+| AC-7, AC-8 | `usage-reason.test.tsx`, `panel-shell.test.tsx`, `reasons.test.ts`, the tray view tests | yes |
 | AC-9 | unit test of the function that formats the values | yes |
 | AC-10 | `scenes.test.ts` for the data, a new component test that renders each scene's Memory card, and a look at the new pictures | partly |
 | AC-11 | CI, and a review of the diff against §3.6 | partly |
@@ -256,7 +276,8 @@ still has none); `CHANGELOG.md`, the roadmap and a devlog entry.
 | D2 | May the panel show one reason line again? SPEC-0025 removed the visible reason by your decision of 2026-12-21. | Yes, only in a card that is not OK (§3.3) |
 | D3 | Should the line add "Já está melhorando." when the problem is over and only the 3-minute hold keeps the colour? | Yes: it answers "why is it still coloured?" |
 
-D1 and D2 are independent: either one can be approved without the other. D3 needs D2.
+D1 and D2 are independent: either one can be approved without the other. D3 needs D2,
+and the new words for a plain burst (§3.3) come with D1.
 
 ### 6.2 Risks
 
