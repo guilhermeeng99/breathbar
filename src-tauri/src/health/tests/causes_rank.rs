@@ -205,6 +205,23 @@ fn ac14_dictionary_entries() {
     assert_eq!(listed, PRESENCE_NAMES.len());
 }
 
+/// SPEC-0031 AC-1: the causes of the other systems are not in the Mac tables.
+#[cfg(target_os = "macos")]
+#[test]
+fn mac_has_no_new_cause() {
+    let ids: Vec<CauseId> = DICTIONARY.iter().map(|e| e.id).collect();
+    assert_eq!(
+        ids,
+        [
+            CauseId::Spotlight,
+            CauseId::Photos,
+            CauseId::ICloud,
+            CauseId::TimeMachine,
+            CauseId::MacosUpdate,
+        ]
+    );
+}
+
 fn reason(kind: ReasonKind, sev: Severity, dim: Dimension, since: u64) -> Reason {
     Reason::plain(kind, sev, dim, since)
 }

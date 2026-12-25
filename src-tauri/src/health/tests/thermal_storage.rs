@@ -49,6 +49,7 @@ fn ac7_thermal_and_power() {
 }
 
 #[test]
+#[cfg_attr(target_os = "linux", ignore = "other bands: linux_bands")]
 fn ac8_band_machine() {
     use StorageLevel::{Critical, Low, Ok};
     let plenty = 100 * GB;
@@ -144,6 +145,7 @@ fn stateless_since_wall_is_written_once() {
 }
 
 #[test]
+#[cfg_attr(target_os = "linux", ignore = "other bands: linux_bands")]
 fn ac8_engine_storage() {
     let mut s = Stream::new();
     s.sample.disk = None;

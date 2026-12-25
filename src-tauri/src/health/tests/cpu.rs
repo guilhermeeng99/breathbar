@@ -2,7 +2,7 @@
 
 use super::*;
 use crate::health::thresholds::{
-    CPU_BUSY_FOR, CPU_BUSY_PCT, MAX_SNAPSHOT_GAP, RUNAWAY_CORE_PCT, RUNAWAY_FOR,
+    CPU_BUSY_FOR, CPU_BUSY_PCT, EXIT_HOLD, MAX_SNAPSHOT_GAP, RUNAWAY_CORE_PCT, RUNAWAY_FOR,
 };
 
 #[test]
@@ -146,4 +146,56 @@ fn ac6_two_apps_and_hot_frontmost() {
             "com.google.chrome".into()
         ]
     );
+}
+
+/// SPEC-0031 AC-7: nobody is called a background app while the system cannot say
+/// which app is in front. The processor is still busy, by the same app.
+#[test]
+fn unknown_front_keeps_r6_quiet() {
+    let f = RUNAWAY_FOR.as_secs();
+    for known in [true, false] {
+        let mut s = Stream::new();
+        s.apps = Some(vec![docker(60.0)]);
+        s.sample.cpu.total_pct = CPU_BUSY_PCT;
+        s.sample.front_known = known;
+        let r = s.run_with_snapshots(0, 2 * f);
+        assert_eq!(has(&r, &runaway()), known);
+        assert_eq!(r.cpu_hot_apps, vec!["com.docker.docker".to_owned()]);
+        let busy = r.reasons.iter().find(|x| x.kind == ReasonKind::CpuBusy);
+        assert_eq!(busy.unwrap().culprits[0].name, "Docker");
+    }
+    // One such sample since the last snapshot is enough to start over.
+    let mut s = Stream::new();
+    s.apps = Some(vec![docker(9.0)]);
+    s.run_with_snapshots(0, 100);
+    s.sample.front_known = false;
+    s.at(105);
+    s.sample.front_known = true;
+    assert!(!has(&s.run_with_snapshots(110, 120 + f), &runaway()));
+    assert!(has(&s.run_with_snapshots(120 + f + 5, 150 + f), &runaway()));
+}
+
+/// SPEC-0031 AC-7: an active reason ends after its hold, and comes back only
+/// after the full time.
+#[test]
+fn front_becoming_unknown_ends_r6() {
+    let f = RUNAWAY_FOR.as_secs();
+    let hold = EXIT_HOLD.as_secs();
+    let mut s = Stream::new();
+    s.apps = Some(vec![docker(9.0)]);
+    assert!(has(&s.run_with_snapshots(0, f), &runaway()));
+    s.sample.front_known = false;
+    let unknown = f + 30;
+    let r = s.run_with_snapshots(f + 5, unknown + hold - 5);
+    assert!(has(&r, &runaway()), "the normal hold");
+    let known_again = unknown + hold;
+    assert!(!has(
+        &s.run_with_snapshots(known_again, known_again),
+        &runaway()
+    ));
+    s.sample.front_known = true;
+    let r = s.run_with_snapshots(known_again + 5, known_again + f);
+    assert!(!has(&r, &runaway()), "not the short way back");
+    let r = s.run_with_snapshots(known_again + f + 5, known_again + f + 30);
+    assert!(has(&r, &runaway()));
 }

@@ -137,7 +137,8 @@ impl HealthEngine {
                 .update(at, m.pressure == PressureLevel::Critical, MAX_SAMPLE_GAP);
             self.cpu_busy
                 .update(at, sample.cpu.total_pct >= CPU_BUSY_PCT, MAX_SAMPLE_GAP);
-            self.runaway.add_front(&sample.front_pids);
+            self.runaway
+                .add_front(&sample.front_pids, sample.front_known);
             self.last_at = Some(at);
         }
         // 3. Process data.

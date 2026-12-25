@@ -179,6 +179,7 @@ fn last_day(points: &[Point]) -> LocalDay {
 }
 
 #[test]
+#[cfg_attr(target_os = "linux", ignore = "other bands: linux_bands")]
 fn trend_vectors() {
     let s = d(2026, 12, 1);
     // (a)

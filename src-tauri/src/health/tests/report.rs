@@ -161,6 +161,7 @@ fn forecast_reason_is_info_only() {
 }
 
 #[test]
+#[cfg_attr(target_os = "linux", ignore = "other bands: linux_bands")]
 fn forecast_since_and_critical_gate() {
     let since = |r: &HealthReport| {
         r.reasons
