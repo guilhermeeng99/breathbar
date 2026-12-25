@@ -405,7 +405,10 @@ pub fn update(&mut self, eval: Eval, now: Instant, wall_of: impl Fn(Instant) -> 
     snapshot → `Clear` at once, so a runaway that ended still leaves `EXIT_HOLD`
     later, and isolated spikes shorter than 60 s do not keep it. Once the app was
     **frontmost**, the episode is over: every shorter streak is `Clear` until the
-    rule leaves. Entering always needs the full `RUNAWAY_FOR`.
+    rule leaves. Entering always needs the full `RUNAWAY_FOR`. **Limit:** a load
+    that sits at the threshold, with dips less than 60 s apart, can still leave and
+    come back every few minutes: it enters on 30 s averages and is then judged on
+    5 s ones, because a Strained CPU raises the snapshot rate.
   - Without this, R3 and R6 would drop 180 s after every wake while their cause
     persisted, then come back at 600 s or 300 s: the flapping the hold exists to
     prevent, with a reset `DimState.since` that SPEC-0015's "sustained" logic
@@ -895,7 +898,8 @@ snapshots. Boundary inputs are written from `thresholds::*` ± 1 unit (1 byte,
   - CPU busy and runaway follow the same hold.
   - Active runaway with 30 s below the threshold every 240 s → one episode, same
     `since`; quiet for good → leaves `EXIT_HOLD` after the first quiet snapshot.
-    Quiet with one hot 5 s snapshot every 175 s → leaves at that same time.
+    Quiet with one hot 5 s snapshot every 175 s → leaves at that same time. Quiet
+    for 130 s, then hot again → stays active.
   - Active runaway whose app is frontmost in one snapshot, then hot in the
     background → leaves `EXIT_HOLD` after that snapshot, and starts again only
     after a full `RUNAWAY_FOR`, with a new `since`.

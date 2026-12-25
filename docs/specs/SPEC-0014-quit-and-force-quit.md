@@ -265,7 +265,7 @@ a toolchain `git` run in the same terminal; they are named in the confirmation
 | --- | --- | --- |
 | App row, `gui` non-empty | `terminate()` each `gui` pid; `SIGTERM` each `via_extra` target; every other target (the app's helpers and renderers, `via_host` or not) untouched, they exit with the app | `forceTerminate()` each live `gui` pid; `SIGKILL` each live force target that is not `gui` (§3.5: the signalled pids and their descendants, not every pid of the row); after 3 s, `SIGKILL` any `gui` pid still alive (re-checked, below) |
 | App row, `gui` empty and none predicted (`quitAsksApp` false: no executable in `Contents/MacOS`, e.g. tools of an app that is closed) | `SIGTERM` each target; the confirmation listed them all (§3.1 item 3) | `SIGKILL` each live target |
-| App row, `gui` empty but predicted (`quitAsksApp` true: a background agent or a command-line program in `Contents/MacOS`) | `SIGTERM` only the shown pids; none shown → `failed` (§6, §8 code review fix 3) | `SIGKILL` each live target |
+| App row, `gui` empty but predicted (`quitAsksApp` true: a background agent or a command-line program in `Contents/MacOS`) | `SIGTERM` only the shown pids; none shown → `failed` (§6, §8 code review fix 3) | `SIGKILL` each live force target (§3.5: the shown pids and their descendants); not reachable when none was shown |
 | Own row | `SIGTERM` each target, never the host app (SPEC-0005 §3.5) | `SIGKILL` each live target |
 
 The 3 s escalation exists because `forceTerminate()` was observed to deliver
@@ -661,8 +661,9 @@ check** items go to the [owner checklist](../owner-checklist.md).
   signal one the user was not shown. **Known gap (2026-12-24):** command-line
   programs that live in an app bundle and are run from a terminal, such as
   Homebrew's Python (`Python.app/Contents/MacOS/Python`), are predicted as GUI but
-  have no `NSRunningApplication`. Their confirmation shows the app copy and every
-  graceful quit ends in `failed`; force quit works.
+  have no `NSRunningApplication`. Their confirmation shows the app copy, every
+  quit ends in `failed`, and force quit is never offered, because a failed request
+  leaves no tracker entry (§3.5). Breathbar cannot end them; Activity Monitor can.
 - **Path canonicalisation.** `bundle:` GUI matching canonicalises both sides
   (symlinks, cryptex, `/System/Volumes/Data` firmlink form); the deny rule 3
   accepts both cryptex spellings without touching the file system, so

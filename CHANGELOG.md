@@ -13,7 +13,7 @@ All notable user-facing changes. Format based on
 - An app you are using is no longer reported as busy "in the background" when it
   was started from a terminal and has its own window, such as the Android emulator.
 - The processor warning about a busy background app no longer goes away and comes
-  back when the app slows down for a moment.
+  back because of a single quieter moment.
 - The notification about a busy background app names known macOS tasks in plain
   words ("Photos analysing the library") instead of the process name.
 - With the lid closed, Breathbar stays paused while macOS does its own maintenance.

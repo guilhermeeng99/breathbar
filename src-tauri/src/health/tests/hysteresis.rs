@@ -254,6 +254,23 @@ fn run_fast_snaps(s: &mut Stream, from: u64, to: u64) {
     }
 }
 
+/// Hot again near the end of the hold: a streak below 60 s neither clears nor
+/// holds, so the rule does not leave in the middle of it.
+#[test]
+fn ac11_runaway_waits_for_a_streak_that_has_just_begun() {
+    let f = RUNAWAY_FOR.as_secs();
+    let mut s = Stream::new();
+    s.apps = Some(vec![docker(9.0)]);
+    run_fast_snaps(&mut s, 0, f);
+    s.apps = Some(vec![docker(0.1)]);
+    run_fast_snaps(&mut s, f + 5, f + 135);
+    s.apps = Some(vec![docker(9.0)]);
+    for t in (f + 140..f + 400).step_by(5) {
+        run_fast_snaps(&mut s, t, t);
+        assert!(runaway_active(&s), "t={t}");
+    }
+}
+
 /// Isolated spikes do not keep a finished runaway: it leaves at the first quiet
 /// snapshot after the hold.
 #[test]
