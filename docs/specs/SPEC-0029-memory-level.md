@@ -96,9 +96,9 @@ Results for the user:
 | macOS reports pressure for 60 s, no swap-outs | Under strain | Under strain |
 
 The tray icon and its word, VoiceOver and the notifications follow the level by
-themselves; only the words for a plain burst change (§3.3). The `Critical` notification ("Seu Mac está
-sobrecarregado") needs 2 minutes of live Critical, so it stops for plain bursts.
-`Strained` never notifies (SPEC-0015).
+themselves; only the words for a plain burst change (§3.3). The `Critical`
+notification ("Seu Mac está sobrecarregado") needs 2 minutes of live Critical, so it
+stops for plain bursts. `Strained` never notifies (SPEC-0015).
 
 ### 3.3 The reason line
 
