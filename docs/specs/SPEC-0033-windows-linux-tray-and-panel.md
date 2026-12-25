@@ -7,7 +7,7 @@
 | Requirements | FR-1, FR-2, FR-3, FR-4, FR-5, FR-66, FR-67, FR-68, NFR-1, NFR-5, NFR-12 |
 | Related ADRs | ADR-0012, ADR-0003, ADR-0005 |
 | Branch / PR | PR 6 of [SPEC-0030](SPEC-0030-windows-and-linux-foundation.md) §3.8 |
-| Created / Done | 2026-12-25 / 2026-12-25, except AC-11 to AC-16 |
+| Created / Done | 2026-12-25 / 2026-12-25, except AC-11 to AC-17 |
 
 ## 1. Summary
 
@@ -39,7 +39,7 @@ one line that says why. Two scripts measure idle CPU and memory.
 | `tray/native.rs` | macOS | the AppKit calls of `tray/mod.rs`, moved |
 | `tray/native_windows.rs`, `tray/native_linux.rs` | one each | its siblings (§3.2) |
 | `tray/tooltip.rs`, `tray/pixels.rs` | pure | tooltip text; glyph colour and size |
-| `tray/host_linux.rs` | Linux | whether a tray exists (§3.6) |
+| `tray/host.rs`, `tray/host_linux.rs` | pure; Linux | what follows from the answers about the tray; the questions (§3.6) |
 | `session_linux.rs`, `start.rs` | pure + one call | `GDK_BACKEND`; login start and first run (§3.7) |
 | `tray/menu.rs`, `dock_none.rs` | Windows, Linux | the menu; `show` and `release` that do nothing |
 
@@ -159,7 +159,9 @@ WebView2 can deliver events during `setup`.
   no monitor: a warning in the log, nothing else. The event carries `arrowX: null`, for
   which the page draws no arrow, and `noTray: true` only in §3.6.
 - **Hide:** `begin_hide`; `sampler::notify(PanelHidden)`; `hide`; `rest`; emit
-  `panel:hidden`. Reasons: icon click, Esc, a handoff, focus loss, a close request.
+  `panel:hidden`. Reasons: icon click, Esc, a handoff, focus loss, a close request. The log
+  says `panel: hidden` only after the window was hidden. When nobody could open the panel
+  again (`tray::alone()`, §3.7), it stays.
 - **Focus loss** hides only if the panel had the focus since it was shown (`Focus`).
   Otherwise the first "not focused" event would close it while it opens.
 - **Close request** (Alt+F4, window manager): `api.prevent_close()`, then hide. Without it
@@ -216,14 +218,22 @@ itself, normally in the centre. We accept that.
 ### 3.6 Linux without a tray
 
 GNOME shows no tray icons without an extension, and there is no error.
-`host_linux::watch()` runs in `setup`, before `tray::create`; `present() -> bool` reads an
-atomic.
+`host_linux::start()` runs in `setup`, after `panel::init`. It asks, makes the icon and
+follows the tray for the life of the app; `tray/host.rs` decides.
 - `gio::bus_get_sync(Session)`; an error means no tray. Then `subscribe_to_signal` for
-  `NameOwnerChanged` of `org.kde.StatusNotifierWatcher`, kept for the life of the app, and
-  `call_sync` of `NameHasOwner`, with a limit of 1 s so that a broken bus cannot hold the
-  start. An error is logged and counts as no tray.
-- Any event from the icon or its menu also sets it to true. If `tray::create` fails, that
-  is logged, `present()` is false, and the app goes on.
+  `NameOwnerChanged` of `org.kde.StatusNotifierWatcher`, and `call_sync` of that program's
+  property `IsStatusNotifierHostRegistered`. Not `NameHasOwner`: the bus itself answers
+  that, also for a desktop that hangs. No question at the start waits longer than 1 s.
+- **Host** is `Missing` (nobody has the name), `Answers` (an answer, also an error of its
+  own) or `Silent` (neither within 1 s).
+- **The icon** is made for `Missing` and `Answers`. For `Missing`, `ksni` waits for a tray by
+  itself. For `Silent` it is not: the registration waits for the desktop on the main thread,
+  without a limit, and the app would not start. The question is then asked again without
+  waiting, and the icon comes with the answer.
+- If the icon cannot be made, that is logged, the app goes on, and each later news of the
+  tray is a new try.
+- `present()` is "the icon was made **and** the host answers". Any event from the icon or
+  its menu also counts as an answer.
 - Do not use `gio::bus_watch_name`: its closure panics when there is no bus.
 
 If `present()` is false when `show` runs, the panel is a **normal window**: decorated, in
@@ -248,20 +258,29 @@ Order in `run()`:
    it opens the log.
 3. Log, notification; macOS only: nspanel, no default menu, no activation; commands;
    updater if enabled.
-4. `setup` as today, with `host_linux::watch` before `panel::init` and `tray::create`.
-   Last, off macOS: `panel::show` if `start::opens_panel(..)`.
+4. `setup` as today; on Linux `host_linux::start` in the place of `tray::create`. Last, off
+   macOS: `panel::show` if `start::opens_panel(..)`.
 5. macOS only: activation policy and `Reopen`, whose body becomes
    `fn reopened(&AppHandle)`: Settings forward if it is open, else the panel.
 
 The plugin's callback ignores a start with `--login` and otherwise posts `reopened` to the
-main thread. Without a session bus on Linux two copies can run. The plugin's own warning
-goes to `tracing`, which our log does not collect.
+main thread. On Windows it can run while `setup` still makes the web view of the panel,
+which handles messages: `panel::reopen` then only notes the wish, and the last step of the
+start opens the panel, also after a login start.
+
+Without a session bus on Linux there is no lock, so two copies can run, and no icon. A
+hidden panel would leave a process that nobody can open or quit. `tray::alone()` is true
+when there is no icon and the bus, or its absence, tells that no second start finds this
+copy (nobody owns `<identifier>.SingleInstance`); "could not ask" is false. Then the close
+button ends the app, nothing else hides the panel (Esc does nothing), and a login start
+ends at once. The plugin's own warning goes to `tracing`, which our log does not collect.
 
 `start.rs` has `LOGIN_ARG = "--login"`, which SPEC-0035 writes in the login entry;
 `is_login_start(args) -> bool`, true when an argument after the program name is exactly
 that, used by `setup` and by the plugin's callback; and the pure `opens_panel(login: bool,
-first_run: bool, tray: bool) -> bool`: `!login && (first_run || !tray)`. The first run opens
-the panel because Windows puts new icons behind the arrow, where nobody sees them.
+first_run: bool, tray: bool, asked: bool) -> bool`: `asked || (!login && (first_run ||
+!tray))`, where `asked` is the noted wish of a second start. The first run opens the panel
+because Windows puts new icons behind the arrow, where nobody sees them.
 `take_first_run(&Path) -> bool` creates the empty file `first-run-done` in `local_state_dir`
 (SPEC-0030 §3.6) with `create_new`; any failure gives `false`, so a read-only folder does
 not open the panel at every start. A login start does not call it. One log line gives
@@ -341,8 +360,9 @@ test of SPEC-0035 AC-8 reads this file too.
 - [x] AC-5: A fitted tooltip has at most 127 UTF-16 units and the verdict first.
 - [x] AC-6: Off macOS each stored display mode acts as A and stays in the file.
 - [x] AC-7: Tinted glyphs have 3:1 or more on known bars; `shrink` keeps a flat colour.
-- [x] AC-8: `wants_x11` and `opens_panel` are right in every case; the first run is once;
-      `is_login_start` accepts only the exact argument.
+- [x] AC-8: `wants_x11` and `opens_panel` are right in every case, also after a second start
+      that came too early; the first run is once; `is_login_start` accepts only the exact
+      argument.
 - [x] AC-9: The repeated `app.windows` differ from the base only as in §3.4.
 - [x] AC-10: Shortcuts use Cmd on macOS, Ctrl elsewhere, not AltGr. Off macOS the page has
       no radio button. The no-tray line needs `noTray: true`.
@@ -358,6 +378,9 @@ test of SPEC-0035 AC-8 reads this file too.
       normal panel.
 - [ ] AC-15: A second start opens the first copy's panel or Settings; one process remains.
 - [ ] AC-16: Both scripts ran on a real computer; §7 has the numbers, or a decision.
+- [ ] AC-17: Linux: a tray that hangs costs the start at most 1 s for each question; an icon
+      that could not be made never counts as one; the app never stays without a way to
+      reach it. The window has the same width at every display scale.
 
 ## 5. Test plan
 
@@ -378,10 +401,9 @@ test of SPEC-0035 AC-8 reads this file too.
 
 ## 6. Risks and open questions
 
-- **Not verified:** nothing here ran on Windows or Linux. A throwaway crate with the
-  window, geometry, click, tooltip, pixel, menu, registry and D-Bus calls type-checked for
-  both, and its pure tests passed on a Mac. `ksni` and the single-instance plugin are not
-  in the lock yet; they were read, not compiled.
+- **Not verified:** a desktop as a person uses it. CI has no graphics card, no tray on
+  Linux and no native Wayland, so the title bar there has only a test on X11, and nobody
+  has seen it.
 - The watcher's name can exist with no visible tray (KDE parts under GNOME). The panel
   then opens without the line, on a second start only.
 - XWayland can blur at fractional scaling and give a wrong pointer position; the 96 px
@@ -395,12 +417,14 @@ test of SPEC-0035 AC-8 reads this file too.
   window: with a large value its content scrolls. The panel follows it (§9). Whether a
   Linux desktop's "Large text" does the same to WebKitGTK is not known.
 - `linux-ksni` is new in Tauri 2.13. If it fails, the older backend remains, with the menu
-  only. The 150 MB of NFR-1 may not be possible with these web views.
+  only.
 
 ## 7. Verification
 
-2026-12-25, on a Mac. The code of this step has not run on Windows or Linux yet: there it
-is only type-checked and linted (`scripts/check-other-systems.sh`, no warning).
+2026-12-25, on a Mac, where the code for Windows and Linux is type-checked and linted
+(`scripts/check-other-systems.sh`, no warning). CI ran the first version of this step on both
+systems, tests and `check-start.sh`. The changes of §9 from "Linux without a session bus"
+on, and their `live_ci` tests and script steps, have not run there yet.
 
 | AC | Result | Evidence |
 | --- | --- | --- |
@@ -453,3 +477,7 @@ replaces the question to the desktop (Linux).
 | 2026-12-25 | §3.6: `window_frame(&Area, card_h)` | the normal window has no arrow and no shadow margins |
 | 2026-12-25 | §3.7: `take_first_run` makes the folder; `BREATHBAR_OPEN` and `BREATHBAR_TRAY` in debug builds | first run on a new computer; pictures on CI |
 | 2026-12-25 | §5: `live_ci` tests and a larger `check-start.sh` with `check-start.ps1` | CI has the only real Windows and Linux computers of the project |
+| 2026-12-25 | §3.4, §3.7: Linux without a session bus: the close button ends the app, a login start ends at once | a hidden panel left a process that nobody could reach |
+| 2026-12-25 | §3.6: the host itself is asked, not the bus; `Silent` delays the icon | a desktop that hangs held the whole start |
+| 2026-12-25 | §3.6: `present()` needs an icon that exists; a failed one is tried again | a restart of the tray counted as an icon |
+| 2026-12-25 | §3.7: a second start during `setup` is noted and opens the panel at its end | on Windows it was lost |

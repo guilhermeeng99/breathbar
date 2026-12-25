@@ -13,9 +13,10 @@ pub fn is_login_start(args: impl IntoIterator<Item = String>) -> bool {
 }
 
 /// The first run opens the panel, because Windows puts new icons where nobody
-/// sees them; so does every start on a desktop that has no tray.
-pub fn opens_panel(login: bool, first_run: bool, tray: bool) -> bool {
-    !login && (first_run || !tray)
+/// sees them; so does every start on a desktop that has no tray. `asked`: the
+/// program was started once more in the meantime, which counts by itself.
+pub fn opens_panel(login: bool, first_run: bool, tray: bool, asked: bool) -> bool {
+    asked || (!login && (first_run || !tray))
 }
 
 /// What a debug build opens at the start.
@@ -117,8 +118,10 @@ mod tests {
             (true, false, false, false),
             (true, true, false, false),
         ] {
-            let got = opens_panel(login, first_run, tray);
+            let got = opens_panel(login, first_run, tray, false);
             assert_eq!(got, opens, "{login} {first_run} {tray}");
+            // A second start that came too early is not lost.
+            assert!(opens_panel(login, first_run, tray, true));
         }
     }
 

@@ -240,13 +240,11 @@ pub fn run() {
             // SPEC-0032 §3.6: after GTK, and before the sampler asks for windows.
             #[cfg(target_os = "linux")]
             x11::init();
-            #[cfg(target_os = "linux")]
-            tray::host_linux::watch();
             panel::init(app.handle())?;
             #[cfg(not(target_os = "linux"))]
             tray::create(app.handle())?;
             #[cfg(target_os = "linux")]
-            tray::host_linux::created(tray::create(app.handle()));
+            tray::host_linux::start(app.handle());
             // SPEC-0008 §3.6: the history is loaded before the sampler starts.
             let dir = local_state_dir(app.handle()).map_err(|e| e.to_string());
             #[cfg(not(debug_assertions))]
@@ -342,8 +340,12 @@ fn open_at_start(app: &tauri::AppHandle) {
     let login = start::is_login_start(args);
     // A login start does not use up the first run.
     let first_run = !login && local_state_dir(app).is_ok_and(|dir| start::take_first_run(&dir));
-    if start::opens_panel(login, first_run, tray::present()) {
+    if start::opens_panel(login, first_run, tray::present(), panel::asked_early()) {
         panel::show(app);
+    } else if tray::alone() {
+        // A login start that nobody could ever open or quit.
+        log::info!("start: no icon, and no second start would find this one: the app ends");
+        app.exit(0);
     }
 }
 

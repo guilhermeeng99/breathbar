@@ -5,6 +5,8 @@
 //! touches the system's own icon is in `native`.
 
 pub mod glyph;
+#[cfg(any(test, target_os = "linux"))]
+mod host;
 #[cfg(target_os = "linux")]
 pub mod host_linux;
 #[cfg(not(target_os = "macos"))]
@@ -157,7 +159,10 @@ fn apply(app: &AppHandle, posted: PostedDiff) {
         d.label
     );
     let Some(tray) = app.tray_by_id(TRAY_ID) else {
-        log::error!("tray: status item not found");
+        // Linux without an icon: `host_linux` said so, once.
+        if cfg!(not(target_os = "linux")) {
+            log::error!("tray: status item not found");
+        }
         return state.set_last(None);
     };
     let mut ok = true;
@@ -269,6 +274,18 @@ pub fn present() -> bool {
     #[cfg(target_os = "windows")]
     let present = true;
     present
+}
+
+/// Whether nobody could open the panel again once it is hidden (SPEC-0033
+/// §3.7): Linux without a session bus has no icon, and no second start finds
+/// this one.
+#[cfg(not(target_os = "macos"))]
+pub fn alone() -> bool {
+    #[cfg(target_os = "linux")]
+    let alone = host_linux::alone();
+    #[cfg(target_os = "windows")]
+    let alone = false;
+    alone
 }
 
 /// Builds the status item with `starting_view` (needs `TrayState` managed).

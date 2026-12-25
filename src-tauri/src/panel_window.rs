@@ -7,6 +7,7 @@
 mod screen;
 
 use std::sync::Mutex;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Instant;
 
 use serde::Serialize;
@@ -112,11 +113,11 @@ pub fn init(app: &AppHandle) -> tauri::Result<()> {
         .ok_or(tauri::Error::WindowNotFound)?;
     let handle = app.clone();
     window.on_window_event(move |event| match event {
-        // Alt+F4 or the window manager only hides it: Tauri ends the app with
-        // its last window.
+        // Alt+F4 or the window manager: without this Tauri would destroy the
+        // window and end the app.
         WindowEvent::CloseRequested { api, .. } => {
             api.prevent_close();
-            hide(&handle, HideReason::Escape);
+            close(&handle);
         }
         WindowEvent::Focused(focused) => focus_changed(&handle, *focused),
         WindowEvent::ScaleFactorChanged { .. } => scale_changed(&handle),
@@ -272,8 +273,23 @@ fn ask_for_focus_again(app: &AppHandle) {
     });
 }
 
-/// Hides the panel. Idempotent.
+/// The close button or Alt+F4: hides the panel, or ends the app when nobody
+/// could open the panel again.
+fn close(app: &AppHandle) {
+    if crate::tray::alone() {
+        log::info!("panel: closed, and nothing could open it again: the app ends");
+        app.exit(0);
+        return;
+    }
+    hide(app, HideReason::Escape);
+}
+
+/// Hides the panel, unless nobody could open it again. Idempotent.
 pub fn hide(app: &AppHandle, reason: HideReason) {
+    if crate::tray::alone() {
+        log::debug!("panel: stays open ({reason:?}), nothing could open it again");
+        return;
+    }
     log::debug!("panel: hide requested ({reason:?})");
     let measured = with_state(app, |p| {
         p.state
@@ -286,8 +302,9 @@ pub fn hide(app: &AppHandle, reason: HideReason) {
     sampler::notify(app, Msg::PanelHidden);
     on_main(app, move |app| {
         if let Some(window) = window(app) {
-            if let Err(error) = window.hide() {
-                log::error!("panel: hide failed: {error}");
+            match window.hide() {
+                Ok(()) => log::debug!("panel: hidden"),
+                Err(error) => log::error!("panel: hide failed: {error}"),
             }
             // A page at rest cannot tell its first height.
             if measured {
@@ -313,9 +330,23 @@ pub fn on_left(app: &AppHandle, press: Press, icon: Option<PxRect>) {
     }
 }
 
-/// The app was started again while it was open (FR-66).
+/// The app was started again while it was open (FR-66). On Windows that can
+/// come while the app still makes the panel's web view, which handles messages:
+/// the start then opens the panel as its last step.
 pub fn reopen(app: &AppHandle) {
-    show(app);
+    if with_state(app, |_| ()).is_some() {
+        show(app);
+    } else {
+        log::debug!("panel: asked for before it was made");
+        ASKED_EARLY.store(true, Ordering::Relaxed);
+    }
+}
+
+static ASKED_EARLY: AtomicBool = AtomicBool::new(false);
+
+/// Whether a second start asked for the panel before it was made.
+pub fn asked_early() -> bool {
+    ASKED_EARLY.load(Ordering::Relaxed)
 }
 
 /// Stores the card's height, reported by the page, and resizes an open panel.
