@@ -75,6 +75,9 @@ pub struct AppRowDto {
     /// confirmation shows the app copy; false = it lists every process of the
     /// row. A prediction (SPEC-0014 §3.5, §6).
     pub quit_asks_app: bool,
+    /// What the confirmation must add (SPEC-0032 §3.9). Never on macOS.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub quit_note: Option<QuitNoteDto>,
     /// From the quit tracker; `None` when idle.
     pub quit: Option<QuitPhaseDto>,
     /// App rows only: the predicted `via_extra` pids, ≤ `QUIT_EXTRA_SHOWN`.
@@ -84,6 +87,14 @@ pub struct AppRowDto {
     /// process the confirmation names (SPEC-0014 §3.5).
     #[serde(skip)]
     pub quit_shown: Vec<(i32, u64)>,
+}
+
+/// Why quitting may lose what is not saved, in a row that cannot be asked.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum QuitNoteDto {
+    MayLose,
+    EndsNow,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -188,6 +199,8 @@ fn row(a: &AppUsage, quit: &QuitInputs) -> AppRowDto {
         can_quit: !denied && phase != Some(QuitPhase::Done),
         own_row: a.own_row,
         quit_asks_app: plan::predicts_gui(no_app, &a.processes),
+        // SPEC-0032 fills this off macOS.
+        quit_note: None,
         quit: phase.map(QuitPhaseDto::from),
         quit_extra: extra
             .iter()

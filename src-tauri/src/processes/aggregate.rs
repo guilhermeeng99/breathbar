@@ -7,6 +7,7 @@ use std::path::PathBuf;
 use super::paths::file_name;
 use super::{AppUsage, ProcUsage};
 
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))] // a macOS idea; `Unsupported` elsewhere
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Responsible {
     Pid(i32),
@@ -16,6 +17,7 @@ pub enum Responsible {
     Unsupported,
 }
 
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))] // SPEC-0032 reads the processes
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Footprint {
     Read(u64),
@@ -32,6 +34,7 @@ pub struct RawProc {
     pub start: u64,
     pub ppid: Option<i32>,
     pub path: Option<PathBuf>,
+    #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
     pub responsible: Responsible,
     pub footprint: Footprint,
     /// 100 = one core; 0 if no CPU time was used (§3.3 step 5).

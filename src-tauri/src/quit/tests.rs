@@ -3,14 +3,21 @@
 
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
+#[cfg(target_os = "macos")]
 use std::path::{Path, PathBuf};
 
-use super::deny::{DenyContext, DenyReason, check, is_system_path};
+use super::deny::DenyContext;
+#[cfg(target_os = "macos")]
+use super::deny::{DenyReason, check, is_system_path};
+#[cfg(target_os = "macos")]
+use super::os::{BsdInfo, filter};
 use super::os::{
-    BsdInfo, GuiJob, GuiOutcome, KillResult, MainThreadTimeout, ProcOs, ProcState, QuitOs, Signal,
-    escalate, filter, run_gated,
+    GuiJob, GuiOutcome, KillResult, MainThreadTimeout, ProcOs, ProcState, QuitOs, Signal, escalate,
+    run_gated,
 };
-use super::plan::{self, Target, canon, gui_match};
+use super::plan::{self, Target};
+#[cfg(target_os = "macos")]
+use super::plan::{canon, gui_match};
 
 pub const SELF_KEY: &str = "io.github.guilhermeeng99.breathbar";
 pub const SELF_PID: i32 = 4242;
@@ -113,11 +120,13 @@ impl QuitOs for FakeOs {
     }
 }
 
+#[cfg(target_os = "macos")]
 fn p(s: &str) -> PathBuf {
     PathBuf::from(s)
 }
 
 /// AC-1.
+#[cfg(target_os = "macos")]
 #[test]
 fn deny_list() {
     let c = ctx();
@@ -284,6 +293,7 @@ fn escalation_skips_reused_zombie_and_foreign_pids() {
 }
 
 /// AC-2: `canon` resolves symlinks and the Data-volume firmlink form.
+#[cfg(target_os = "macos")]
 #[test]
 fn canon_paths() {
     let dir = std::env::temp_dir().join(format!("bb-quit-canon-{}", std::process::id()));
@@ -314,6 +324,7 @@ fn canon_paths() {
 }
 
 /// AC-3: the target filter over injected `proc_pidinfo` results.
+#[cfg(target_os = "macos")]
 #[test]
 fn target_filter() {
     let info = |status, start, uid| {
@@ -331,6 +342,7 @@ fn target_filter() {
 }
 
 /// AC-3: the real call on our own pid and on a missing one.
+#[cfg(target_os = "macos")]
 #[test]
 fn bsd_info_of_own_and_missing_pid() {
     use super::os::{SysProcs, bsd_info};

@@ -3,13 +3,19 @@
 //! (owner, start time, deny-list) at the moment of acting.
 
 pub mod deny;
+#[cfg(any(test, target_os = "linux"))]
+mod deny_linux;
+#[cfg(any(test, target_os = "windows"))]
+mod deny_windows;
 pub mod machine;
+#[cfg_attr(target_os = "windows", path = "os_windows.rs")]
+#[cfg_attr(target_os = "linux", path = "os_linux.rs")]
 pub mod os;
 mod os_types;
 pub mod plan;
 pub mod tracker;
 
-#[cfg(test)]
+#[cfg(all(test, target_os = "macos"))]
 mod live_tests;
 #[cfg(test)]
 mod test_panel;
@@ -334,7 +340,10 @@ pub async fn run(
     let row = row_info(state, tracker, &key);
     let tracker = tracker.clone();
     let deny = deny_context(&app);
+    #[cfg(target_os = "macos")]
     let os = AppOs { app };
+    #[cfg(not(target_os = "macos"))]
+    let os = AppOs::new(app);
     tauri::async_runtime::spawn_blocking(move || {
         let done = execute(&os, &tracker, row, &deny, force, Instant::now());
         if done == Err(QuitError::NoApp) {

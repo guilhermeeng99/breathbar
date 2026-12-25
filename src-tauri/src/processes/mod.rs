@@ -2,26 +2,58 @@
 //! CPU, grouped into the apps the user knows. Runs on the sampler thread only.
 
 mod aggregate;
+#[cfg(target_os = "macos")]
 mod bundle;
+#[cfg(any(test, target_os = "linux"))]
+mod classify_linux;
+#[cfg(any(test, target_os = "windows"))]
+mod classify_windows;
+#[cfg(any(test, target_os = "linux"))]
+mod desktop_linux;
+#[cfg(any(target_os = "macos", target_os = "windows"))]
+#[cfg_attr(target_os = "windows", path = "ffi_windows.rs")]
 mod ffi;
+#[cfg(target_os = "macos")]
 mod group;
 pub mod hosts;
+#[cfg(any(test, target_os = "linux"))]
+mod hosts_linux;
+#[cfg(any(test, target_os = "windows"))]
+mod hosts_windows;
+#[cfg(any(test, target_os = "windows"))]
+mod nt_windows;
 pub mod paths;
+#[cfg(any(test, not(target_os = "macos")))]
+mod place;
+#[cfg(any(test, target_os = "linux"))]
+mod procfs_linux;
+#[cfg(not(target_os = "macos"))]
+#[cfg_attr(target_os = "windows", path = "sampler_windows.rs")]
+#[cfg_attr(target_os = "linux", path = "sampler_linux.rs")]
+mod sampler;
 
-#[cfg(test)]
+#[cfg(all(test, target_os = "macos"))]
 mod live_tests;
-#[cfg(test)]
+#[cfg(all(test, target_os = "macos"))]
 mod tests;
 
+#[cfg(target_os = "macos")]
 use std::collections::{HashMap, HashSet};
+#[cfg(target_os = "macos")]
 use std::fmt;
 use std::path::PathBuf;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
+#[cfg(target_os = "macos")]
 use sysinfo::{ProcessRefreshKind, ProcessesToUpdate, System};
 
-use self::aggregate::{Footprint, RawProc, Responsible};
+#[cfg(target_os = "macos")]
+use self::aggregate::Responsible;
+use self::aggregate::{Footprint, RawProc};
+#[cfg(target_os = "macos")]
 use self::bundle::BundleCache;
+#[cfg(not(target_os = "macos"))]
+pub use self::sampler::ProcessSampler;
 use crate::health::causes::PRESENCE_NAMES;
 use crate::sampler::worker::ProcessRunner;
 
@@ -107,12 +139,14 @@ impl ProcessSnapshot {
     }
 }
 
+#[cfg(target_os = "macos")]
 #[derive(Debug)]
 pub enum ProcessError {
     System(sysinfo::Error),
     CpuCount(std::io::Error),
 }
 
+#[cfg(target_os = "macos")]
 impl fmt::Display for ProcessError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
@@ -128,7 +162,10 @@ fn present_system(procs: &[RawProc]) -> Vec<(i32, String)> {
         .iter()
         .filter(|p| p.footprint == Footprint::Unreadable)
         .filter_map(|p| {
+            #[cfg(target_os = "macos")]
             let name = paths::file_name(p.path.as_deref()?);
+            #[cfg(not(target_os = "macos"))]
+            let name = presence_name(p);
             PRESENCE_NAMES
                 .contains(&name.as_str())
                 .then_some((p.pid, name))
@@ -138,8 +175,22 @@ fn present_system(procs: &[RawProc]) -> Vec<(i32, String)> {
     out
 }
 
+/// Off macOS a refused path still has a name (SPEC-0032 §3.1). Windows file
+/// names have no case, so its presence names are lower case.
+#[cfg(not(target_os = "macos"))]
+fn presence_name(p: &RawProc) -> String {
+    let path = p.path.as_deref();
+    let name = path.map_or_else(|| p.name.clone(), paths::file_name);
+    if cfg!(target_os = "windows") {
+        name.to_lowercase()
+    } else {
+        name
+    }
+}
+
 /// Cached per `(pid, start_time)`; a reused pid has a new start time. `path`
 /// is re-read on every refresh of a readable pid, since exec keeps both.
+#[cfg(target_os = "macos")]
 struct PidMeta {
     start: u64,
     path: Option<PathBuf>,
@@ -151,6 +202,7 @@ struct PidMeta {
     seen: bool,
 }
 
+#[cfg(target_os = "macos")]
 pub struct ProcessSampler {
     system: System,
     pid_meta: HashMap<i32, PidMeta>,
@@ -159,14 +211,20 @@ pub struct ProcessSampler {
     last_refresh: Option<Instant>,
 }
 
-/// Refresh guard (§3.3 step 1): CPU deltas under 200 ms are mostly rounding.
+/// CPU deltas under 200 ms are mostly rounding.
+#[cfg(target_os = "macos")]
+const REFRESH_GUARD: Duration = sysinfo::MINIMUM_CPU_UPDATE_INTERVAL;
+/// The same, where sysinfo is not a dependency (SPEC-0032 §3.1).
+#[cfg(not(target_os = "macos"))]
+const REFRESH_GUARD: Duration = Duration::from_millis(200);
+
+/// Refresh guard (§3.3 step 1).
 pub fn should_refresh(last: Option<Instant>, now: Instant) -> bool {
-    last.is_none_or(|last| {
-        now.saturating_duration_since(last) >= sysinfo::MINIMUM_CPU_UPDATE_INTERVAL
-    })
+    last.is_none_or(|last| now.saturating_duration_since(last) >= REFRESH_GUARD)
 }
 
 /// CPU of one process since the previous refresh; 100 = one full core.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))] // SPEC-0032 calls it
 pub fn cpu_raw(prev: Option<(u64, Instant)>, now_ms: u64, now: Instant) -> f32 {
     let Some((prev_ms, at)) = prev else {
         return 0.0;
@@ -178,6 +236,7 @@ pub fn cpu_raw(prev: Option<(u64, Instant)>, now_ms: u64, now: Instant) -> f32 {
     (now_ms.saturating_sub(prev_ms) as f64 / elapsed * 100.0) as f32
 }
 
+#[cfg(target_os = "macos")]
 impl ProcessSampler {
     /// Creates the sampler and runs the priming refresh (steps 2–5, no snapshot).
     pub fn new() -> Result<Self, ProcessError> {
@@ -297,6 +356,7 @@ impl ProcessSampler {
     }
 }
 
+#[cfg(target_os = "macos")]
 impl PidMeta {
     /// First sight (or a reused pid): no previous CPU time, so the first reading is 0.
     fn fresh(pid: i32, start: u64, now: Instant) -> Self {

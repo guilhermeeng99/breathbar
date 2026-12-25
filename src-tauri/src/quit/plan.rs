@@ -2,6 +2,7 @@
 //! symlinks for the `bundle:` GUI match.
 
 use std::collections::HashSet;
+#[cfg(target_os = "macos")]
 use std::path::{Path, PathBuf};
 
 use crate::processes::ProcUsage;
@@ -166,6 +167,7 @@ pub fn force(targets: &[Target], gui: &HashSet<i32>) -> Plan {
 /// `canonicalize` (symlinks, cryptexes), then drop a leading
 /// `/System/Volumes/Data` (the firmlink form it leaves as is). A path that
 /// fails to canonicalise is compared as given.
+#[cfg(target_os = "macos")]
 pub fn canon(path: &Path) -> PathBuf {
     let real = std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
     match real.strip_prefix("/System/Volumes/Data") {
@@ -176,6 +178,7 @@ pub fn canon(path: &Path) -> PathBuf {
 
 /// GUI membership of one `NSRunningApplication` (§3.4): its bundle id equals
 /// a bundle-id key, or for a `bundle:` key its bundle URL is the row's bundle.
+#[cfg(target_os = "macos")]
 pub fn gui_match(
     key: &str,
     bundle_path: &Path,
