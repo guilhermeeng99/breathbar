@@ -203,6 +203,7 @@ mod tests {
         for colour in [AMBER, RED] {
             check(colour, &windows_dark);
             check(colour, &windows_light);
+            check(colour, &linux);
         }
     }
 }

@@ -32,7 +32,7 @@ work="$(mktemp -d)"
 "$program" --login >/dev/null 2>&1 &
 root=$!
 # Ends only the copy that this script started.
-trap 'kill "$root" 2>/dev/null || true; rm -rf "$work"' EXIT
+trap '{ kill "$root" && wait "$root"; } 2>/dev/null || true; rm -rf "$work"' EXIT
 
 echo "Waiting $settle s for the start to settle…"
 sleep "$settle"

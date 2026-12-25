@@ -2,12 +2,12 @@
 
 | Field | Value |
 | --- | --- |
-| Status | Approved (autonomous mode, 2026-12-25) |
+| Status | Implemented (real computers open) |
 | Milestone | M7 |
 | Requirements | FR-1, FR-2, FR-3, FR-4, FR-5, FR-66, FR-67, FR-68, NFR-1, NFR-5, NFR-12 |
 | Related ADRs | ADR-0012, ADR-0003, ADR-0005 |
 | Branch / PR | PR 6 of [SPEC-0030](SPEC-0030-windows-and-linux-foundation.md) §3.8 |
-| Created / Done | 2026-12-25 / |
+| Created / Done | 2026-12-25 / 2026-12-25, except AC-11 to AC-16 |
 
 ## 1. Summary
 
@@ -330,21 +330,21 @@ test of SPEC-0035 AC-8 reads this file too.
 
 ## 4. Acceptance criteria
 
-- [ ] AC-1: macOS passes SPEC-0030 §3.2; `cargo tree` there has no new crate.
-- [ ] AC-2: For every height, `frame` keeps the edge next to the bar and stays in the work
+- [x] AC-1: macOS passes SPEC-0030 §3.2; `cargo tree` there has no new crate.
+- [x] AC-2: For every height, `frame` keeps the edge next to the bar and stays in the work
       area: bar on each side, bar that hides itself, second monitor at 150 %. From 100 to
       225 % it is never lower than the page asked, except at the 80 % limit.
-- [ ] AC-3: Without an anchor `place` gives a corner of the main monitor, without monitors
+- [x] AC-3: Without an anchor `place` gives a corner of the main monitor, without monitors
       `None`. A pointer at (0, 0), off the monitors or far from the bar is no anchor.
-- [ ] AC-4: One click never hides and shows; a double click ends open; no hide before a
+- [x] AC-4: One click never hides and shows; a double click ends open; no hide before a
       first focus.
-- [ ] AC-5: A fitted tooltip has at most 127 UTF-16 units and the verdict first.
-- [ ] AC-6: Off macOS each stored display mode acts as A and stays in the file.
-- [ ] AC-7: Tinted glyphs have 3:1 or more on known bars; `shrink` keeps a flat colour.
-- [ ] AC-8: `wants_x11` and `opens_panel` are right in every case; the first run is once;
+- [x] AC-5: A fitted tooltip has at most 127 UTF-16 units and the verdict first.
+- [x] AC-6: Off macOS each stored display mode acts as A and stays in the file.
+- [x] AC-7: Tinted glyphs have 3:1 or more on known bars; `shrink` keeps a flat colour.
+- [x] AC-8: `wants_x11` and `opens_panel` are right in every case; the first run is once;
       `is_login_start` accepts only the exact argument.
-- [ ] AC-9: The repeated `app.windows` differ from the base only as in §3.4.
-- [ ] AC-10: Shortcuts use Cmd on macOS, Ctrl elsewhere, not AltGr. Off macOS the page has
+- [x] AC-9: The repeated `app.windows` differ from the base only as in §3.4.
+- [x] AC-10: Shortcuts use Cmd on macOS, Ctrl elsewhere, not AltGr. Off macOS the page has
       no radio button. The no-tray line needs `noTray: true`.
 - [ ] AC-11: Windows 10 and 11: left click opens and closes the panel beside the taskbar;
       right click only opens the menu; Esc, a click outside and Alt+F4 hide it and the app
@@ -374,6 +374,7 @@ test of SPEC-0035 AC-8 reads this file too.
 | AC-8, AC-9 | `session_linux::tests::x11_first`; `start::tests`: `when_the_panel_opens`, `the_first_run_is_reported_once`, `login_argument_is_exact`; `config_tests` | yes, CI |
 | AC-10 | Vitest: `shortcut.test.ts`, `menu-bar-page.test.tsx`, `panel-app.test.tsx` | yes, Frontend job |
 | AC-11 to AC-16 | steps for a friend; the two scripts for AC-16 | no, real computer |
+| part of AC-11, AC-14, AC-15 | on the CI computers: `live_ci` in `host_linux.rs`, `native_windows.rs` and `panel_screen.rs`; `scripts/check-start.sh` (first run, close request, second start, a click over the session bus on Linux, pictures) | yes, CI |
 
 ## 6. Risks and open questions
 
@@ -390,14 +391,65 @@ test of SPEC-0035 AC-8 reads this file too.
   `WEBKIT_DISABLE_DMABUF_RENDERER=1` is a known way round, for the guide (SPEC-0035).
 - On Windows the panel may appear in Alt+Tab while open. On Linux, Settings may not shrink
   with the text size.
+- "Text size" of Windows also makes the page of the Settings window larger, but not that
+  window: with a large value its content scrolls. The panel follows it (§9). Whether a
+  Linux desktop's "Large text" does the same to WebKitGTK is not known.
 - `linux-ksni` is new in Tauri 2.13. If it fails, the older backend remains, with the menu
   only. The 150 MB of NFR-1 may not be possible with these web views.
 
 ## 7. Verification
 
+2026-12-25, on a Mac. The code of this step has not run on Windows or Linux yet: there it
+is only type-checked and linted (`scripts/check-other-systems.sh`, no warning).
+
+| AC | Result | Evidence |
+| --- | --- | --- |
+| AC-1 | Pass | SPEC-0030 §3.2 (a) 609 → 644 tests pass on macOS, none removed; one assert became `600.0 - TITLEBAR`, and a macOS test holds `TITLEBAR` at 28. (b) `cargo tree` for `aarch64-apple-darwin` is identical to `main` (1048 lines). (c) no diff in the protected files. (e) both `comm` commands print nothing. (f) `quit::live` 3 of 3. (g) the page as built for macOS, before and after, in headless Chromium: 52 of 52 pictures and page contents are identical (every `snapshot-*` fixture, every Settings page, modes A, C and D, light and dark). Not done: the same look in the real app |
+| AC-2, AC-3 | Pass | `panel_geometry_desktop::tests`, 10 tests; AC-2 for 61 heights up to 1200 and seven scales from 100 to 225 % |
+| AC-4 | Pass | `panel_click::tests`, 6 tests |
+| AC-5 | Pass | `tray::tooltip::tests`, 6 tests, with the longest lines of each kind in both languages, and app names of up to 300 characters |
+| AC-6, AC-7 | Pass | `the_mode_is_a_where_no_text_is_possible`; `tray::pixels::tests`, 7 tests |
+| AC-8 | Pass | `x11_first`, `when_the_panel_opens`, `the_first_run_is_reported_once`, `a_folder_that_cannot_be_written_is_no_first_run`, `login_argument_is_exact` |
+| AC-9 | Pass | `updater::config_tests::repeated_window_differs_only_where_listed` |
+| AC-10 | Pass | `shortcut.test.ts`, `menu-bar-page.test.tsx`, `panel-app.test.tsx`; 1015 frontend tests pass |
+| AC-11 to AC-16 | Open | boxes in `docs/test-preview.md`; CI shows a part (§5) |
+
+The window look of §3.6, the Icon page and the contrast theme were also looked at in
+headless Chromium with the pages built for Linux and Windows: readable, nothing cut at the
+sides. That is not WebKitGTK or WebView2. `check-start.sh` and `measure-idle-linux.sh` ran
+against stand-in programs and made-up `/proc` files, also with a program that dies, a
+second start that fails and a process without memory numbers. The two PowerShell scripts
+have not run anywhere.
+
 ## 8. Implementation log
+
+### 2026-12-25
+
+Built as in §3, with the changes of §9. `panel_window.rs` keeps the state and the order of
+the steps, and `panel_screen.rs` the calls to the system.
+
+Found on the way:
+- The panel can open in `setup`, before the page listens: `panel:will-show` is then lost,
+  and with it the no-tray line. The page's first height proves that it listens, so both
+  events are sent again then, if the panel is open.
+- Windows resizes a window for a new scale **after** the event about it. So the frame is set
+  again from the event loop, not in the event.
+- On Windows a page pixel is the monitor's scale times "Text size". Without the second
+  factor the panel would cut its content.
+- `create_new` fails when the folder is missing, which is the case on the very first run.
+  `take_first_run` makes the folder first.
+
+For whoever tests by hand, only in debug builds: `BREATHBAR_OPEN=panel|settings` opens that
+window at the start and keeps the panel open without the focus; `BREATHBAR_TRAY=yes|no`
+replaces the question to the desktop (Linux).
 
 ## 9. Changes to this spec
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-25 | §3.1: `panel_screen.rs`, the calls of the panel to the system | `panel_window.rs` would pass 400 lines |
+| 2026-12-25 | §3.5: on Windows `Area.scale` is the monitor's scale times `UISettings.TextScaleFactor`; feature `UI_ViewManagement` of `windows` | Microsoft: WebView2's scale "is the combination of the monitor DPI scale and text scaling set by the user" |
+| 2026-12-25 | §3.4: with the first height the page gets `panel:will-show` and `panel:shown` again if the panel is open | the panel can open before the page listens |
+| 2026-12-25 | §3.6: `window_frame(&Area, card_h)` | the normal window has no arrow and no shadow margins |
+| 2026-12-25 | §3.7: `take_first_run` makes the folder; `BREATHBAR_OPEN` and `BREATHBAR_TRAY` in debug builds | first run on a new computer; pictures on CI |
+| 2026-12-25 | §5: `live_ci` tests and a larger `check-start.sh` with `check-start.ps1` | CI has the only real Windows and Linux computers of the project |

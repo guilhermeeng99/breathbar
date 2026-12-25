@@ -76,6 +76,25 @@ others, or give it something large to open.
       has no row of its own. (0032 AC-15)
 - [ ] **One of two.** With Outlook and Word: open a Word attachment from a mail, then close
       Outlook from Breathbar. Word stays open with the document. (0032 AC-15)
+- [ ] **Clicks.** Click the Breathbar icon near the clock (it may be behind the arrow `^`):
+      the panel opens beside the taskbar, near the icon. Click it again: it closes and does
+      not blink. Click it twice quickly: it ends open. Then open it and close it with Esc, with
+      a click on the desktop, and with Alt+F4: each time the icon stays. The right button
+      only opens the menu. If you can, repeat with the taskbar on another side or hidden
+      automatically, with a second screen, and with Settings › Accessibility › Text size at
+      150%: the panel is whole, with no scroll bar at its side. Try Windows 10 and 11.
+      (0033 AC-11)
+- [ ] **Icon.** You can read the icon on the taskbar. In Settings › Personalization › Colors
+      change between Light and Dark: within a minute the icon changes too, without a new
+      start. If you know Narrator: it reads the state ("Breathbar", then for example "All
+      good") on the icon. (0033 AC-12)
+- [ ] **Only once.** With Breathbar open, start it again from the Start menu: the panel of
+      the first one opens. With its Settings open, the same brings Settings to the front.
+      Task Manager › Details shows one `breathbar.exe`. (0033 AC-15)
+- [ ] **Quiet.** Quit Breathbar and leave the computer alone for 12 minutes while
+      `powershell -ExecutionPolicy Bypass -File scripts\measure-idle.ps1` runs from a copy
+      of the project. Send all of what it prints; then once more with `opened` at the end.
+      It prints no name of you, your computer or your files. (0033 AC-16)
 
 ### Linux, GNOME
 
@@ -127,6 +146,22 @@ others, or give it something large to open.
       Firefox from the dock with an empty page. The confirmation of its row lists its
       processes and says that unsaved work may be lost. Confirm: Firefox ends.
       (0032 AC-17)
+- [ ] **With icons.** Ubuntu has them; other GNOMEs need the extension "AppIndicator and
+      KStatusNotifierItem Support". One click on the icon opens a menu whose first line
+      opens the panel; a double click opens the panel, near the top bar. You can read the
+      icon on the bar. (0033 AC-13)
+- [ ] **Without icons.** Turn that extension off and start Breathbar: a normal window opens,
+      and its first line says that there is no tray icon. It stays when you click elsewhere,
+      and closes with Esc or its close button. `breathbar --login` in a terminal opens
+      nothing (quit Breathbar before with Ctrl+Q). Turn the extension on again while
+      Breathbar runs and open it once more: now it is the panel without a frame.
+      (0033 AC-14)
+- [ ] **Only once.** With Breathbar open, start it again: the panel of the first one opens,
+      or its Settings if they are open. `pgrep -c breathbar` prints 1. (0033 AC-15)
+- [ ] **Quiet.** Quit Breathbar and leave the computer alone for 12 minutes while
+      `scripts/measure-idle-linux.sh` runs from a copy of the project. Send all of what it
+      prints; then once more with `opened` at the end. It prints no name of you, your
+      computer or your files. (0033 AC-16)
 
 ### Linux, KDE
 
@@ -153,3 +188,8 @@ others, or give it something large to open.
       not saved: Kate asks. (0032 AC-17)
 - [ ] **A Wayland window.** As for GNOME, with Kate from the menu and nothing unsaved.
       (0032 AC-17)
+- [ ] **Clicks.** One click on the icon opens the panel near the bar, one more closes it,
+      and it does not blink. A click elsewhere and Esc close it too. The right button only
+      opens the menu. The icon is readable on a light and on a dark bar. The same test counts
+      on Cinnamon (Linux Mint): say which one you used. (0033 AC-13)
+- [ ] **Only once** and **Quiet**: the same two boxes as for GNOME. (0033 AC-15, AC-16)
