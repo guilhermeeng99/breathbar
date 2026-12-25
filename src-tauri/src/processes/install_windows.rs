@@ -115,6 +115,13 @@ impl Folders {
     }
 }
 
+/// Git, MSYS2 and Cygwin bring the tools of a whole Unix, side by side.
+pub fn is_unix_tool(path: &str) -> bool {
+    [r"\usr\bin\", r"\cygwin\bin\", r"\cygwin64\bin\"]
+        .iter()
+        .any(|folder| path.contains(folder))
+}
+
 /// `app-1.0.9012`, `131.0.2903.86`, `v2.1`.
 fn is_version(folder: &str) -> bool {
     let rest = folder.strip_prefix("app-");

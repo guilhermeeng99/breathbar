@@ -71,3 +71,24 @@ fn starters_of_a_package_manager() {
     assert_eq!(desk.row(4), row("node"));
     assert_eq!(desk.row(5), row("redis-server"));
 }
+
+/// Git and MSYS2 have the tools of a whole Unix in one folder. The editor in a
+/// shell is no part of the shell.
+#[test]
+fn tools_of_git() {
+    let git = r"C:\Program Files\Git";
+    let mut desk = Desk::new();
+    desk.add(1, EXPLORER_PID, TERMINAL).window();
+    // The first one only starts the second one.
+    desk.add(2, 1, &format!(r"{git}\bin\bash.exe"));
+    desk.add(3, 2, &format!(r"{git}\usr\bin\bash.exe"));
+    desk.add(4, 3, &format!(r"{git}\usr\bin\vim.exe"));
+    desk.add(5, 3, r"C:\cygwin64\bin\ssh.exe");
+    desk.add(6, 5, r"C:\cygwin64\bin\less.exe");
+    let row = |path: &str, name| own_row(&format!("exe:{path}").to_lowercase(), name);
+    let bash = row(&format!(r"{git}\bin\bash.exe"), "bash");
+    assert_eq!((desk.row(2), desk.row(3)), (bash.clone(), bash));
+    let vim = row(&format!(r"{git}\usr\bin\vim.exe"), "vim");
+    assert_eq!(desk.row(4), vim);
+    assert_eq!(desk.row(6), row(r"C:\cygwin64\bin\less.exe", "less"));
+}

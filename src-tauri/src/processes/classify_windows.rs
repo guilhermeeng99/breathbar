@@ -5,7 +5,7 @@ use std::path::PathBuf;
 
 use super::aggregate::Row;
 use super::hosts_windows::is_host_program;
-use super::install_windows::Folders;
+use super::install_windows::{Folders, is_unix_tool};
 use super::place::{Facts, Place, Program, Walk, file_name, own_row, self_row, stem};
 use super::runtime::{is_shared_runtime, split};
 use super::system_names_windows::{EXPLORER, is_system};
@@ -163,8 +163,15 @@ impl Case<'_> {
         self.folders.in_system_apps(path) || (unseen && self.folders.in_windows(path))
     }
 
-    /// Rule 5.
+    /// Rule 5. Not for the tools that Git or MSYS2 has in one folder: the editor
+    /// in a shell is no part of the shell. A second `bash` is.
     fn same_folder(&self) -> Option<Row> {
+        let me = &self.known[self.i];
+        let starter = self.walk.ancestors(self.i).next();
+        let again = starter.is_some_and(|a| self.known[a].program() == me.program());
+        if !again && me.path.as_deref().is_some_and(is_unix_tool) {
+            return None;
+        }
         let program = |i: usize| {
             let p = &self.known[i];
             let stem = stem(&p.file);
