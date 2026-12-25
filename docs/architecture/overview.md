@@ -43,6 +43,7 @@ breathbar/
 │   │   ├── main.rs           # calls breathbar_lib::run()
 │   │   ├── lib.rs            # setup, plugin registration, command handler
 │   │   ├── panel.rs          # NSPanel creation, show/hide/toggle (adapted from Pacebar)
+│   │   ├── panel_state.rs    # why the panel hides, open/closed state (shared with other systems, SPEC-0030)
 │   │   ├── panel_geometry.rs # pure positioning maths (unit-tested)
 │   │   ├── panel_dto.rs      # PanelSnapshot envelope + panel_dto/{health,apps,storage,storage_scan,usage}.rs
 │   │   │                     #   (pure; apps.rs: top-apps rows, orders, processes, SPEC-0011;
@@ -55,7 +56,8 @@ breathbar/
 │   │   ├── tray/             # status item: icon, title, tooltip, a11y label (SPEC-0006/0013);
 │   │   │                     #   view.rs (pure TrayView), metric.rs (modes C/D titles, SPEC-0017),
 │   │   │                     #   palette.rs (glyph and title colours), title_style.rs (AppKit font
-│   │   │                     #   and coloured title), state.rs, glyph.rs, publisher.rs
+│   │   │                     #   and coloured title), native.rs (the other AppKit calls),
+│   │   │                     #   state.rs, glyph.rs, publisher.rs
 │   │   ├── dock.rs           # activation policy switching for the settings window (SPEC-0013; onboarding removed in SPEC-0026)
 │   │   ├── app_windows.rs    # what a normal window needs (only Settings since SPEC-0026): Dock policy, Reopen, ready fallback (SPEC-0016)
 │   │   ├── login_item/       # launch at login: SMAppService status/register/unregister, debug fake (SPEC-0016)
@@ -69,14 +71,18 @@ breathbar/
 │   │   │   ├── schedule.rs   # the scheduler (pure)
 │   │   │   ├── worker.rs     # the sampler thread: loop, jobs, errors
 │   │   │   ├── observers.rs  # sleep/wake, thermal and power notifications
+│   │   │   ├── maths.rs      # CPU tick and swap-out maths (pure)
 │   │   │   ├── memory.rs     # pressure, vm stats, swap
 │   │   │   ├── cpu.rs
 │   │   │   ├── disk.rs
 │   │   │   ├── frontmost.rs  # frontmost apps: NSWorkspaceDidActivateApplication
 │   │   │   │                 #   observer + frontmostApplication seed (SPEC-0007)
-│   │   │   └── system.rs     # thermal, low power, uptime
+│   │   │   ├── front_tracker.rs # the list of pids in front (no AppKit)
+│   │   │   ├── system.rs     # thermal, low power, uptime
+│   │   │   └── system_types.rs # SystemRead, now_unix
 │   │   ├── processes/        # process snapshot (SPEC-0005): sysinfo + phys_footprint,
-│   │   │                     #   app grouping (pure group.rs/paths.rs/hosts.rs),
+│   │   │                     #   app grouping (pure aggregate.rs: sums and order;
+│   │   │                     #   group.rs/paths.rs/hosts.rs: which app a process belongs to),
 │   │   │                     #   Info.plist names (bundle.rs), FFI (ffi.rs)
 │   │   ├── health/           # PURE (no objc2/libc/tauri/fs/clock, SPEC-0007 AC-19):
 │   │   │                     #   engine, windows, rules, causes, ranking, forced,
@@ -90,8 +96,9 @@ breathbar/
 │   │   │                     #   (FDA probe, the gate every scan path passes, Downloads opt-in and relaunch hooks)
 │   │   ├── storage_actions/  # reveal_in_finder { category } (pure reveal plan) and rescan_storage (SPEC-0020)
 │   │   ├── quit/             # quit/force quit (SPEC-0014, M4): deny-list, planner and
-│   │   │                     #   state machine (pure), tracker, OS layer (os.rs: the
-│   │   │                     #   only proc_pidinfo/kill/NSRunningApplication caller)
+│   │   │                     #   state machine (pure), tracker, OS layer (os_types.rs:
+│   │   │                     #   its traits; os.rs: the only
+│   │   │                     #   proc_pidinfo/kill/NSRunningApplication caller)
 │   │   ├── updater/          # in-app updater (SPEC-0022, M6): availability (env.rs),
 │   │   │                     #   schedule + state machine (pure), plugin source, thread
 │   │   ├── i18n/             # loads ../locales/*.json; format.rs (bytes, percent), names.rs

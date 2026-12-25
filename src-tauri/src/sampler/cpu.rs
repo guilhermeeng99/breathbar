@@ -4,54 +4,8 @@ use mach2::kern_return::KERN_SUCCESS;
 use mach2::mach_types::host_t;
 use mach2::processor_info::processor_info_array_t;
 
+use super::maths::{Ticks, long_enough, total_pct};
 use super::sysctl::CollectError;
-
-/// Per-core ticks in `libc::CPU_STATE_*` order: user, system, idle, nice.
-pub type Ticks = Vec<[u32; 4]>;
-
-/// Busy share of all cores between two readings, 0..=100. `None` when the core
-/// count changed or no time passed.
-pub fn total_pct(prev: &[[u32; 4]], cur: &[[u32; 4]]) -> Option<f32> {
-    if prev.len() != cur.len() || cur.is_empty() {
-        return None;
-    }
-    let (mut busy, mut total) = (0u64, 0u64);
-    for (p, c) in prev.iter().zip(cur) {
-        let d = |i: usize| u64::from(c[i].wrapping_sub(p[i]));
-        let core_busy = d(libc::CPU_STATE_USER as usize)
-            + d(libc::CPU_STATE_SYSTEM as usize)
-            + d(libc::CPU_STATE_NICE as usize);
-        busy += core_busy;
-        total += core_busy + d(libc::CPU_STATE_IDLE as usize);
-    }
-    if total == 0 {
-        return None;
-    }
-    Some((busy as f64 / total as f64 * 100.0) as f32)
-}
-
-/// Ticks per core a delta must cover before it is published (~0.5 s at the
-/// 100 Hz tick rate). Event-driven reads (panel shown, power/thermal changes)
-/// can come milliseconds after a grid read; such tiny windows are too coarse.
-pub const MIN_TICKS_PER_CORE: u64 = 50;
-
-/// True when the summed tick delta between two readings covers at least
-/// `MIN_TICKS_PER_CORE` per core.
-pub fn long_enough(prev: &[[u32; 4]], cur: &[[u32; 4]]) -> bool {
-    if prev.len() != cur.len() || cur.is_empty() {
-        return true; // total_pct rejects these; let it decide
-    }
-    let total: u64 = prev
-        .iter()
-        .zip(cur)
-        .map(|(p, c)| {
-            (0..4)
-                .map(|i| u64::from(c[i].wrapping_sub(p[i])))
-                .sum::<u64>()
-        })
-        .sum();
-    total >= MIN_TICKS_PER_CORE * cur.len() as u64
-}
 
 /// Frees the array `host_processor_info` returned, also on early returns.
 struct Dealloc {
@@ -168,44 +122,6 @@ impl CpuReader {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn short_windows_are_not_long_enough() {
-        let prev = vec![[0, 0, 0, 0]; 10];
-        let short = vec![[2, 1, 10, 0]; 10]; // 13 ticks per core
-        let long = vec![[20, 10, 30, 0]; 10]; // 60 ticks per core
-        assert!(!long_enough(&prev, &short));
-        assert!(long_enough(&prev, &long));
-    }
-
-    #[test]
-    fn normal() {
-        let prev = [[100, 50, 800, 0], [0, 0, 0, 0]];
-        let cur = [[130, 60, 850, 10], [10, 10, 80, 0]];
-        // busy 30+10+10 + 10+10 = 70; idle 50 + 80 = 130
-        assert_eq!(total_pct(&prev, &cur), Some(35.0));
-    }
-
-    #[test]
-    fn all_idle_and_all_busy() {
-        let prev = [[0, 0, 0, 0]];
-        assert_eq!(total_pct(&prev, &[[0, 0, 100, 0]]), Some(0.0));
-        assert_eq!(total_pct(&prev, &[[60, 30, 0, 10]]), Some(100.0));
-    }
-
-    #[test]
-    fn wraps_around() {
-        let prev = [[u32::MAX - 9, 0, u32::MAX - 9, 0]];
-        let cur = [[10, 0, 10, 0]];
-        assert_eq!(total_pct(&prev, &cur), Some(50.0));
-    }
-
-    #[test]
-    fn changed_core_count_or_zero_delta() {
-        let a = [[1, 1, 1, 1]];
-        assert_eq!(total_pct(&a, &[[1, 1, 1, 1], [0, 0, 0, 0]]), None);
-        assert_eq!(total_pct(&a, &a), None);
-    }
 
     fn footprint() -> u64 {
         use mach2::task_info::{TASK_VM_INFO, task_vm_info};

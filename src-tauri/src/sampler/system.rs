@@ -1,12 +1,11 @@
 //! Thermal state, Low Power Mode and uptime (SPEC-0004 §3.5).
 
-use std::time::{SystemTime, UNIX_EPOCH};
-
 use objc2_core_graphics::{CGDisplayIsAsleep, CGMainDisplayID};
 use objc2_foundation::NSProcessInfo;
 
 use super::ThermalState;
 use super::sysctl::{self, CollectError};
+pub use super::system_types::{SystemRead, now_unix};
 
 pub fn thermal(raw: isize) -> Result<ThermalState, CollectError> {
     match raw {
@@ -36,25 +35,10 @@ pub fn uptime_secs(now_unix: u64, boot_sec: i64) -> u64 {
     now_unix.saturating_sub(boot)
 }
 
-pub fn now_unix() -> u64 {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map(|d| d.as_secs())
-        .unwrap_or(0)
-}
-
 /// The main display sleeps in a dark wake and with the lid closed; a Mac with
 /// no display counts as awake.
 pub fn display_asleep() -> bool {
     CGDisplayIsAsleep(CGMainDisplayID())
-}
-
-/// What the system part of a fast tick reads.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct SystemRead {
-    pub thermal: ThermalState,
-    pub low_power: bool,
-    pub uptime_secs: u64,
 }
 
 /// Reads thermal state, Low Power Mode and uptime. An unknown thermal value only

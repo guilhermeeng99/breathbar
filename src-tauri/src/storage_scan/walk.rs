@@ -10,10 +10,12 @@ use std::mem::MaybeUninit;
 use std::os::fd::{AsRawFd, OwnedFd};
 use std::os::unix::ffi::OsStrExt;
 use std::path::{Path, PathBuf};
-use std::time::{Duration, Instant};
+// The clock of `Budget`: it must not count sleep.
+use std::time::{Duration, Instant as Awake};
 
-use super::catalog;
-use super::parse::{self, Entry, Kind};
+use super::catalog::{self, Root};
+use super::entry::{Entry, Kind};
+use super::parse;
 use super::tally::{Descend, LINK_CAP, Sums, Tally};
 use crate::privacy::{self, AccessContext, BlockReason, Gate, nofollow};
 
@@ -57,11 +59,11 @@ pub fn thread_cpu() -> Duration {
     )
 }
 
-/// Scan-wide CPU and awake wall time (`Instant` stops during sleep).
+/// Scan-wide CPU and awake wall time (`Awake` stops during sleep).
 #[derive(Debug)]
 pub struct Budget {
     pub limits: Limits,
-    wall_start: Instant,
+    wall_start: Awake,
     cpu_start: Duration,
 }
 
@@ -69,7 +71,7 @@ impl Budget {
     pub fn start(limits: Limits) -> Self {
         Self {
             limits,
-            wall_start: Instant::now(),
+            wall_start: Awake::now(),
             cpu_start: thread_cpu(),
         }
     }
@@ -145,7 +147,7 @@ impl DirReader {
     /// The `stat` of the directory `path`, opened with `O_NOFOLLOW_ANY`:
     /// `ELOOP` for a symlink in any component below the home, `ENOTDIR` for a
     /// non-directory (a regular file is never opened).
-    pub fn stat_dir(&mut self, path: &Path) -> Result<libc::stat, i32> {
+    fn stat_dir(&mut self, path: &Path) -> Result<libc::stat, i32> {
         self.record(path);
         let fd = self.open(path)?;
         let mut st = MaybeUninit::<libc::stat>::zeroed();
@@ -157,6 +159,15 @@ impl DirReader {
         }
         // SAFETY: fstat succeeded and filled `st`.
         Ok(unsafe { st.assume_init() })
+    }
+
+    /// The device of the root `path`; `ENOTDIR` when it is not a directory.
+    pub fn root_dev(&mut self, path: &Path) -> Result<u32, i32> {
+        let st = self.stat_dir(path)?;
+        if st.st_mode & libc::S_IFMT != libc::S_IFDIR {
+            return Err(libc::ENOTDIR);
+        }
+        Ok(st.st_dev as u32)
     }
 
     /// Opens `dir` (no symlink in any component below the home) and calls
@@ -231,8 +242,9 @@ impl<'a> Walker<'a> {
             Gate::Blocked(r) => return Err(RootOutcome::Blocked(r)),
             Gate::Open => {}
         }
-        match self.io.stat_dir(root) {
-            Err(libc::ENOENT | libc::ENOTDIR | libc::ELOOP) => Err(RootOutcome::Missing),
+        match self.io.root_dev(root) {
+            Ok(dev) => Ok(dev),
+            Err(e) if privacy::root_is_absent(e, root) => Err(RootOutcome::Missing),
             Err(e) => match privacy::classify_root_errno(e, root, self.ctx) {
                 Some(r) => Err(RootOutcome::Blocked(r)),
                 None => {
@@ -240,8 +252,6 @@ impl<'a> Walker<'a> {
                     Err(RootOutcome::Read(None))
                 }
             },
-            Ok(st) if st.st_mode & libc::S_IFMT != libc::S_IFDIR => Err(RootOutcome::Missing),
-            Ok(st) => Ok(st.st_dev as u32),
         }
     }
 
@@ -305,14 +315,23 @@ impl<'a> Walker<'a> {
         RootOutcome::Read(None)
     }
 
-    /// Every `Library/Developer/Xcode/*DeviceSupport` directory.
-    pub fn device_support_roots(&mut self) -> Vec<PathBuf> {
-        device_support_dirs(&mut self.io, self.ctx)
+    /// The directories of a catalog root.
+    pub fn expand(&mut self, root: &Root) -> Vec<PathBuf> {
+        expand(&mut self.io, self.ctx, root)
+    }
+}
+
+/// The directories of a catalog root (shared with the cache's path rebuild): a
+/// static root as it is, the glob as the folders that are there now.
+pub fn expand(io: &mut DirReader, ctx: &AccessContext, root: &Root) -> Vec<PathBuf> {
+    match root {
+        Root::Fixed(_) => catalog::path_of(root, &ctx.home).into_iter().collect(),
+        Root::DeviceSupportGlob => device_support_dirs(io, ctx),
     }
 }
 
 /// Every `Library/Developer/Xcode/*DeviceSupport` directory, behind `gate`
-/// and the no-follow open (shared with the cache's path rebuild).
+/// and the no-follow open.
 pub fn device_support_dirs(io: &mut DirReader, ctx: &AccessContext) -> Vec<PathBuf> {
     let xcode = ctx.home.join(catalog::XCODE_DIR);
     if privacy::gate(&xcode, ctx) != Gate::Open {

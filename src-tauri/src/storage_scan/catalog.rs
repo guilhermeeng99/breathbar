@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 use super::{CategoryId, PartId};
 
 /// A root below the home.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Root {
     Fixed(&'static str),
     /// Every `Library/Developer/Xcode/*DeviceSupport` directory, expanded by the
@@ -113,6 +113,23 @@ pub const CATALOG: &[Unit] = &[
     unit(C::NodeModules, None, &[]),
 ];
 
+/// The path of a static root; `None` for one that `walk::expand` looks up.
+pub fn path_of(root: &Root, home: &Path) -> Option<PathBuf> {
+    match root {
+        Root::Fixed(rel) => Some(home.join(rel)),
+        Root::DeviceSupportGlob => None,
+    }
+}
+
+/// The path shown for a blocked root (the `*DeviceSupport` glob shows as its
+/// Xcode folder).
+pub fn anchor(root: &Root, home: &Path) -> Option<PathBuf> {
+    match root {
+        Root::Fixed(rel) => Some(home.join(rel)),
+        Root::DeviceSupportGlob => Some(home.join(XCODE_DIR)),
+    }
+}
+
 /// Category ids in catalog order, each once.
 pub fn categories() -> Vec<CategoryId> {
     let mut out: Vec<CategoryId> = Vec::new();
@@ -140,10 +157,7 @@ pub fn roots(id: CategoryId, part: Option<PartId>, home: &Path) -> Vec<PathBuf> 
     units(id)
         .filter(|u| part.is_none() || u.part == part)
         .flat_map(|u| u.roots.iter())
-        .filter_map(|r| match r {
-            Root::Fixed(rel) => Some(home.join(rel)),
-            Root::DeviceSupportGlob => None,
-        })
+        .filter_map(|r| path_of(r, home))
         .collect()
 }
 
@@ -161,11 +175,5 @@ pub fn carve_outs(unit: &Unit, home: &Path) -> Vec<PathBuf> {
 }
 
 fn static_roots(unit: &Unit, home: &Path) -> Vec<PathBuf> {
-    unit.roots
-        .iter()
-        .filter_map(|r| match r {
-            Root::Fixed(rel) => Some(home.join(rel)),
-            Root::DeviceSupportGlob => None,
-        })
-        .collect()
+    unit.roots.iter().filter_map(|r| path_of(r, home)).collect()
 }

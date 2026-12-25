@@ -7,6 +7,7 @@
 pub mod cache;
 pub mod cadence;
 pub mod catalog;
+pub mod entry;
 pub mod node_modules;
 pub mod parse;
 pub mod run;

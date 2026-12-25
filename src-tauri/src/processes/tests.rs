@@ -313,7 +313,7 @@ fn process_rows_are_sorted_named_and_sum_to_the_row() {
         assert!(
             app.processes
                 .windows(2)
-                .all(|w| super::group::proc_order(&w[0], &w[1]).is_lt())
+                .all(|w| super::aggregate::proc_order(&w[0], &w[1]).is_lt())
         );
     }
     let chrome = row_of(&apps, 101);

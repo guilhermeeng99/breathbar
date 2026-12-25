@@ -189,7 +189,7 @@ pub fn on_downloads_enabled<E: Env>(env: &E, spawner: &dyn Spawn) {
         };
         let denied = match env.opener().open_dir(&home, "Downloads") {
             Ok(()) => Some(false),
-            Err(libc::EPERM) => Some(true),
+            Err(fda::DENIED) => Some(true),
             Err(errno) => {
                 log::warn!("privacy: Downloads not opened (errno {errno})");
                 None

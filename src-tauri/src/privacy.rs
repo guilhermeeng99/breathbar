@@ -23,7 +23,7 @@ use std::time::Instant;
 
 use serde::{Deserialize, Serialize};
 
-pub use gate::{classify_root_errno, gate};
+pub use gate::{classify_root_errno, gate, inside, root_is_absent, search_gate};
 pub use hooks::{note_settings_opened, refresh};
 
 use crate::storage_scan::{CategoryId, PartId};

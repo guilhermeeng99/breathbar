@@ -5,6 +5,7 @@
 pub mod deny;
 pub mod machine;
 pub mod os;
+mod os_types;
 pub mod plan;
 pub mod tracker;
 

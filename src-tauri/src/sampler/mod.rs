@@ -5,12 +5,15 @@
 pub mod cpu;
 pub mod disk;
 pub mod drift;
+mod front_tracker;
 pub mod frontmost;
+mod maths;
 pub mod memory;
 mod observers;
 pub mod schedule;
 pub mod sysctl;
 pub mod system;
+mod system_types;
 pub mod worker;
 
 #[cfg(test)]

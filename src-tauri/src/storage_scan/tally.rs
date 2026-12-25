@@ -5,7 +5,7 @@
 
 use std::collections::HashSet;
 
-use super::parse::{DIR_MNTSTATUS_TRIGGER, Entry, Kind, SF_DATALESS};
+use super::entry::{DATALESS, Entry, Kind, MOUNT_POINT, TRIGGER};
 
 /// The hard-link set holds at most this many `(dev, ino)` pairs (§3.7).
 pub const LINK_CAP: usize = 1_000_000;
@@ -56,7 +56,7 @@ impl Tally {
             Kind::Symlink | Kind::Other => return Descend::No,
             Kind::Dir | Kind::File => {}
         }
-        let mask = libc::DIR_MNTSTATUS_MNTPOINT | DIR_MNTSTATUS_TRIGGER;
+        let mask = MOUNT_POINT | TRIGGER;
         if e.kind == Kind::Dir && e.mount_status & mask != 0 {
             self.mounts_skipped += 1;
             return Descend::No;
@@ -65,7 +65,7 @@ impl Tally {
             return Descend::No;
         }
         if e.kind == Kind::Dir {
-            return if e.flags & SF_DATALESS != 0 {
+            return if e.flags & DATALESS != 0 {
                 Descend::No
             } else {
                 Descend::Yes
@@ -171,7 +171,7 @@ mod tests {
     fn mount_points_and_triggers_on_the_same_device_not_descended() {
         let mut t = Tally::new(LINK_CAP);
         let mut s = Sums::default();
-        for status in [libc::DIR_MNTSTATUS_MNTPOINT, DIR_MNTSTATUS_TRIGGER] {
+        for status in [MOUNT_POINT, TRIGGER] {
             let d = Entry {
                 mount_status: status,
                 ..e(Kind::Dir)
@@ -216,7 +216,7 @@ mod tests {
         let mut t = Tally::new(LINK_CAP);
         let mut s = Sums::default();
         let d = Entry {
-            flags: SF_DATALESS,
+            flags: DATALESS,
             ..e(Kind::Dir)
         };
         assert_eq!(t.add(&d, 7, &mut s), Descend::No);

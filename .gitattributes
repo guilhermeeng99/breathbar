@@ -1,0 +1,10 @@
+# Text files use LF on every system: tests and `include_str!` compare bytes, and a
+# Windows checkout would turn them into CRLF (SPEC-0030 §3.6).
+* text=auto eol=lf
+
+# `-text`, not `binary`: `git grep -I` skips `binary` files, and
+# scripts/check-no-private-keys.sh must keep reading them.
+*.png -text
+*.icns -text
+*.ico -text
+*.cer -text

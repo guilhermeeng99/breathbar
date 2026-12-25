@@ -1,10 +1,10 @@
 //! Frontmost apps for the runaway rule (SPEC-0007 §3.9): an observer for
 //! `NSWorkspaceDidActivateApplicationNotification` pushes each activated pid;
 //! the worker's fast job drains them. The lock is held only for a push or a
-//! drain, never across AppKit.
+//! drain, never across AppKit. The list itself is `front_tracker`.
 
 use std::ptr::NonNull;
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 
 use block2::RcBlock;
 use objc2_app_kit::{
@@ -13,37 +13,8 @@ use objc2_app_kit::{
 };
 use objc2_foundation::NSNotification;
 
-#[derive(Debug, Default, PartialEq, Eq)]
-pub struct FrontTracker {
-    current: Option<i32>,
-    since_drain: Vec<i32>,
-}
-
-pub type FrontSource = Mutex<FrontTracker>;
-
-impl FrontTracker {
-    pub fn push(&mut self, pid: i32) {
-        self.current = Some(pid);
-        self.since_drain.push(pid);
-    }
-
-    /// The current pid plus every pid activated since the last drain, deduplicated.
-    pub fn drain(&mut self) -> Vec<i32> {
-        let mut pids: Vec<i32> = self.current.into_iter().collect();
-        pids.append(&mut self.since_drain);
-        pids.sort_unstable();
-        pids.dedup();
-        pids
-    }
-}
-
-fn lock(src: &FrontSource) -> std::sync::MutexGuard<'_, FrontTracker> {
-    src.lock().unwrap_or_else(|p| p.into_inner())
-}
-
-pub fn drain(src: &FrontSource) -> Vec<i32> {
-    lock(src).drain()
-}
+use super::front_tracker::lock;
+pub use super::front_tracker::{FrontSource, drain};
 
 /// Seeds `current` once with `frontmostApplication()`; main thread (`setup`).
 pub fn seed(src: &FrontSource) {
@@ -86,20 +57,4 @@ pub fn register(src: &Arc<FrontSource>) {
     let _token = unsafe {
         center.addObserverForName_object_queue_usingBlock(Some(name), None, None, &block)
     };
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn drain_keeps_current_and_dedups() {
-        let mut t = FrontTracker::default();
-        assert!(t.drain().is_empty());
-        t.push(7);
-        t.push(3);
-        t.push(7);
-        assert_eq!(t.drain(), vec![3, 7]);
-        assert_eq!(t.drain(), vec![7], "current stays after a drain");
-    }
 }

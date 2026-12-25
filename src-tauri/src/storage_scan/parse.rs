@@ -8,10 +8,15 @@
 
 use std::ffi::CStr;
 
+pub use super::entry::{Entry, Kind};
+
 /// `sys/attr.h` values missing from `libc`.
 pub const ATTR_CMN_ERROR: u32 = 0x2000_0000;
+/// For the tests: the scanner uses `entry::TRIGGER` and `entry::DATALESS`.
+#[cfg(test)]
 pub const DIR_MNTSTATUS_TRIGGER: u32 = 0x2;
 /// `sys/stat.h`.
+#[cfg(test)]
 pub const SF_DATALESS: u32 = 0x4000_0000;
 /// `sys/vnode.h` `enum vtype`.
 pub const VREG: u32 = 1;
@@ -28,28 +33,6 @@ pub const COMMON: u32 = libc::ATTR_CMN_RETURNED_ATTRS
     | ATTR_CMN_ERROR;
 pub const DIR: u32 = libc::ATTR_DIR_MOUNTSTATUS;
 pub const FILE: u32 = libc::ATTR_FILE_LINKCOUNT | libc::ATTR_FILE_ALLOCSIZE;
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Kind {
-    File,
-    Dir,
-    Symlink,
-    /// Sockets, fifos, devices; also an entry without a returned type.
-    Other,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct Entry<'a> {
-    pub name: &'a CStr,
-    pub kind: Kind,
-    pub dev: u32,
-    pub ino: u64,
-    pub flags: u32,
-    pub mount_status: u32,
-    pub links: u32,
-    pub alloc: u64,
-    pub error: u32,
-}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ParseError {

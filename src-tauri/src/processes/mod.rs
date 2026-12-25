@@ -1,6 +1,7 @@
 //! The process snapshot (SPEC-0005): every process, its `phys_footprint` and
 //! CPU, grouped into the apps the user knows. Runs on the sampler thread only.
 
+mod aggregate;
 mod bundle;
 mod ffi;
 mod group;
@@ -19,8 +20,8 @@ use std::time::Instant;
 
 use sysinfo::{ProcessRefreshKind, ProcessesToUpdate, System};
 
+use self::aggregate::{Footprint, RawProc, Responsible};
 use self::bundle::BundleCache;
-use self::group::{Footprint, RawProc, Responsible};
 use crate::health::causes::PRESENCE_NAMES;
 use crate::sampler::worker::ProcessRunner;
 
@@ -96,7 +97,7 @@ impl ProcessSnapshot {
 
     pub fn top_by_cpu(&self, n: usize) -> Vec<&AppUsage> {
         let mut apps: Vec<&AppUsage> = self.apps.iter().collect();
-        apps.sort_by(|a, b| group::by_cpu(a, b));
+        apps.sort_by(|a, b| aggregate::by_cpu(a, b));
         apps.truncate(n);
         apps
     }
