@@ -1035,6 +1035,11 @@ Open:
   - Disk sizes on Windows are in decimal GB, as on the Mac. File Explorer divides by 1,024,
     so it shows 93 GB where Breathbar shows 100. Keep, or follow Windows before a public
     release?
+  - **Memory on Linux** is 256 MB in the background, above the 150 MB of NFR-1. Of these, 98 MB
+    are memory of its own. The rest come from files, such as libraries, which the numbers of the
+    Mac and of Windows do not count, or are shared memory
+    ([SPEC-0033](specs/SPEC-0033-windows-linux-tray-and-panel.md) §7). Count only its own memory
+    on Linux too, or ask for a smaller number before a public release?
   - The CI jobs `Windows` and `Linux` report but do not block a merge. Make them required
     after they were stable for some time?
 

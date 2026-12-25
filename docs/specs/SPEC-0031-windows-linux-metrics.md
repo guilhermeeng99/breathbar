@@ -313,7 +313,7 @@ On the list "never shown there" of SPEC-0030 §3.5: `tray.reason.hot`, `tray.sho
 
 "All" = automated in CI on macOS, Windows and Linux.
 
-- [ ] AC-1 (macOS, CI): SPEC-0030 §3.2 holds; `front_known` is true in every sample; the
+- [x] AC-1 (macOS, CI): SPEC-0030 §3.2 holds; `front_known` is true in every sample; the
       Mac tables have no new cause.
 - [x] AC-2 (all): the Windows level is right on both sides of each limit of §3.3, for 4,
       8, 16 and 64 GB; so is the Linux level (§3.4), with and without PSI, and with and
@@ -421,7 +421,7 @@ other apps: what needs those is open.
 
 | AC | Result | Evidence |
 | --- | --- | --- |
-| AC-1 | Open: CI | on the Mac: `front_is_always_known_on_macos`, `mac_has_no_new_cause`, `columns_match_libc`; (b) to (f) of SPEC-0030 §3.2. The checks of the pull request and the app build did not run yet |
+| AC-1 | Pass | `front_is_always_known_on_macos`, `mac_has_no_new_cause`, `columns_match_libc`; SPEC-0030 §3.2 with the numbers in the pull request |
 | AC-2 | Pass | `rules_windows::tests::{available_limits, commit_limits}`, `rules_linux::tests::levels`: both sides of every limit, and every computer of the criterion. `memory::swap_growth_with_memory_to_spare` expects "no reason" only off macOS; it and all other tests passed on the Mac with that `cfg` removed for a moment |
 | AC-3 | Pass | `rules_linux::tests::{parsers, swap_files, arcstats, wayland}`. `arcstats` is a [real sample](https://forum.proxmox.com/threads/arcstat-py-confusing-output.42584/); the other files are made up in the documented format |
 | AC-4 | Pass | `meters::tests::{when_swapouts_count, swapouts, cpu}`, `rules_windows::tests::cpu_row`, `rules_linux::tests::{swap_on_a_disk, stat_rows}` |

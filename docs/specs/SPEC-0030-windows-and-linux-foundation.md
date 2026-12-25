@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Status | In progress: steps 1 to 3 of §3.8 built |
+| Status | Implemented (the merge of the eight steps open) |
 | Milestone | M7 |
 | Requirements | FR-67, FR-68, NFR-7, NFR-8, NFR-12 |
 | Related ADRs | ADR-0012, ADR-0008, ADR-0005, ADR-0011 |
@@ -251,7 +251,7 @@ FR-42. 8: the guides, FR-60, FR-65. A changed requirement gets one sentence that
 
 ## 4. Acceptance criteria
 
-- [ ] AC-1: On macOS, each port pull request passes §3.2 (a) to (i); its text says so with
+- [x] AC-1: On macOS, each port pull request passes §3.2 (a) to (i); its text says so with
       the numbers of tests before and after.
 - [x] AC-2: `cargo clippy --all-targets --locked -- -D warnings` and `cargo test --locked`
       pass on Windows and on Linux in CI.
@@ -295,12 +295,12 @@ FR-42. 8: the guides, FR-60, FR-65. A changed requirement gets one sentence that
 
 ## 7. Verification
 
-After step 3 (2026-12-25). Windows and Linux are the CI computers, not desktops of people.
+After step 8 (2026-12-25). Windows and Linux are the CI computers, not desktops of people.
 
 | AC | Result |
 | --- | --- |
-| AC-1 | Steps 2 and 3 pass (a) to (f) and (h); the numbers are in their pull requests. Open for (g): nobody compared the panel by eye; the built CSS is identical. Ticked after step 8 |
-| AC-2 | Windows 477 tests, Linux 476, clippy clean on both |
+| AC-1 | Pass. The numbers of each step are in its pull request. For the whole stack: 592 → 914 Rust and 986 → 1,090 page tests, none of `main` is gone; `cargo tree` identical; no protected file and no base text changed; `quit::live` 3 of 3; `check-sampler.sh` 15 of 15; `dry-run-local.sh` 15 of 15. The code of `main` and of the stack were run side by side with the same made-up computers: 180,000 samples and 269,847 quit requests, 0 differences. The panel and Settings gave the same page in 44,150 states, and the same picture in 3,328 states in WebKit. The debug apps of both gave the same log lines, scan result and windows. Not tried: a real quit by hand in the new app, other versions of macOS |
+| AC-2 | [One run](https://github.com/guilhermeeng99/breathbar/actions/runs/51800795598) of the whole stack: Windows 825 tests and 34 live tests, Linux 813 and 41, clippy clean on both |
 | AC-3 | Both builds pass, and the app was still running after 20 s. On Linux the picture shows the panel |
 | AC-4, AC-5, AC-6 | `i18n`, `config_tests`, `locales.test.ts`; `front_known` and `quitNote` are set in one place each |
 | AC-7 | No diff |

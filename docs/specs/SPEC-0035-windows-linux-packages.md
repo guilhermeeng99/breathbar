@@ -193,7 +193,7 @@ have the SHA pins already used in this repository. It creates no tag and no rele
   make this job fail.
 - **apt list of the build:** `ca-certificates curl wget file git unzip xz-utils build-essential
   pkg-config libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev
-  libdbus-1-dev`. Not tried: the first run settles it.
+  libdbus-1-dev`. The first run settled it: nothing was missing.
 - **Known weakness:** Tauri downloads its AppImage tools with no checksum, one of them
   from a moving release. The job prints the SHA-256 of `~/.cache/tauri/*`. Accepted for
   previews, which hold no secret; not for a joint release.
@@ -331,7 +331,7 @@ Automated, with the system that runs it:
       261 units, a relative `XDG_CONFIG_HOME`; what is written reads back as on.
 - [x] AC-2 (all): `packaged_exe` gives a path only for Nsis, Deb, and AppImage with an
       absolute `$APPIMAGE`.
-- [ ] AC-3 (Windows, Linux): register, status and unregister work on a test value and in
+- [x] AC-3 (Windows, Linux): register, status and unregister work on a test value and in
       a temporary folder; the Windows code never writes `StartupApproved`.
 - [x] AC-4 (all): after a new epoch, a Critical state seen before it needs 120 s more;
       cooldowns and `armed` flags stay.
@@ -349,7 +349,7 @@ Automated, with the system that runs it:
       and a full release. After a failed upload `draft` prints the `delete` command.
 - [ ] AC-10 (`preview.yml`, after the merge): one green run, with every check of §3.6,
       gives `breathbar-preview` with the five files.
-- [ ] AC-11 (review): `release.yml`, `scripts/release/`, `scripts/install.sh`,
+- [x] AC-11 (review): `release.yml`, `scripts/release/`, `scripts/install.sh`,
       `README.md` and `site/` have no diff, and SPEC-0030 §3.2 holds.
 - [x] AC-16 (Frontend): the commands of the guides hold §3.8: the check answers in English,
       every start is apart from the terminal, both parts about the AppImage make it
@@ -389,12 +389,8 @@ every system.
 
 ## 6. Risks and open questions
 
-- **Not verified.** No package was built or installed. The registry calls and
-  `bundle_type` were type-checked for the two systems, the pure rules of §3.2 ran on a
-  Mac, and Tauri's own parser accepted §3.5. Names, folders and installer behaviour come
-  from the source of Tauri CLI 2.13.1. Build time and size are unknown.
-- **The start check may not work on a runner** without a real desktop. If the cause is
-  not ours, remove it by a change to this spec.
+- **Not verified:** the packages on a computer that a person uses. CI built, installed and
+  started them (§7), but has no download warning, no FUSE and no desktop.
 - **Some friends cannot run it at all**: Smart App Control, or a company PC. Open, for
   the owner: a paid certificate if this stops too many people.
 - `StartupApproved` can change its format; the switch could then say on when it is not.
@@ -403,19 +399,18 @@ every system.
 
 ## 7. Verification
 
-On 2026-12-25, on the branch `spec/0035-packages`, on a Mac. Nothing of this has run on
-Windows or Linux yet: for them the code was type-checked, with lints, tests included.
+On 2026-12-25, on a Mac and on the Windows and Linux computers of CI.
 
 | AC | Result | Evidence |
 | --- | --- | --- |
 | AC-1, AC-2, AC-5, AC-7 | Pass | the tests of §5; the CI jobs `Windows` and `Linux` repeat them |
-| AC-3 | Open | the check of the source passes on a Mac; the round trips need the CI jobs `Windows` and `Linux` |
+| AC-3 | Pass | the check of the source, on all systems; in CI `login_item::service::platform::tests::{round_trip, this_build_is_not_a_package}` on both, and `live_ci::the_real_run_key` on Windows |
 | AC-4 | Pass | the tests of §5; a cooldown and a runaway that had calmed down also cross a sleep in `notify::tests::sleep` |
 | AC-6 | Pass | the tests of §5. For macOS also: the old and the new component side by side gave the same HTML in 12 states of the update and 5 of the switch, in two languages |
 | AC-8 | Pass | `preview-workflow.test.ts`; it fails with `contents: write` |
 | AC-9 | Pass | `scripts/test-preview.sh`, 157 checks, on a Mac with bash 3.2; the CI job `Linux` repeats it. Ten rules were undone in turn: checks failed every time |
-| AC-10 | Open | needs the workflow on `main` |
-| AC-11 | Open | the five paths have no diff with `main`. In Rust, only code behind `cfg(test)` or another system changed; in `src/`, the two components of AC-6. Open: CI, and the rehearsal of the release path (SPEC-0030 §3.2 h) |
+| AC-10 | Open | needs the workflow on `main`. With another trigger, on a throwaway branch, [one run](https://github.com/guilhermeeng99/breathbar/actions/runs/51801917132) was green with every check of §3.6 and gave the five files: installer 4.0 MB, `.deb` 9.1 MB, AppImage 86.8 MB, highest glibc symbol 2.34. It took 9 minutes |
+| AC-11 | Pass | the five paths have no diff with `main`. The macOS proof of SPEC-0030 §3.2 for the whole stack is in its AC-1, with the rehearsal of the release path: 15 of 15 checks |
 | AC-12 to AC-15 | Open | the owner's Mac and [`docs/test-preview.md`](../test-preview.md) |
 | AC-16 | Pass | `preview-guides.test.ts`; its tests fail with the guides and the form as they were. That the commands work on a real desktop is part of AC-14 |
 
@@ -447,11 +442,7 @@ scripts and the documents.
   panics when it can write neither there nor to the error output. So a start needs both
   `setsid`, against the end of the terminal, and `/dev/null`.
 
-**Waits for SPEC-0033:** `measure-idle.yml` calls `scripts/measure-idle.ps1` and
-`scripts/measure-idle-linux.sh`, which that spec brings.
-
-**Not verified:** that the packages build, install and start; the apt list; that the first
-bytes of the real files are those of §3.6; how long a run takes.
+**Not verified:** what a person meets when they download and open the packages.
 
 ## 9. Changes to this spec
 

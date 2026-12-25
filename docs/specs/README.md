@@ -40,9 +40,9 @@ Done when they are ticked.
 | [SPEC-0027](SPEC-0027-app-icon.md) | App icon and final menu bar glyphs | Post-M6 | Done |
 | [SPEC-0028](SPEC-0028-website.md) | Website and short README | Post-M6 | Done |
 | [SPEC-0029](SPEC-0029-memory-level.md) | Memory level and visible reason | Post-M6 | In progress (implemented 2026-12-25, not released yet; owner check pending: AC-12) |
-| [SPEC-0030](SPEC-0030-windows-and-linux-foundation.md) | Windows and Linux, foundation | M7 | In progress |
+| [SPEC-0030](SPEC-0030-windows-and-linux-foundation.md) | Windows and Linux, foundation | M7 | In progress (built; the merge of its eight steps open) |
 | [SPEC-0031](SPEC-0031-windows-linux-metrics.md) | Windows and Linux, metrics and levels | M7 | In progress (real computers open) |
 | [SPEC-0032](SPEC-0032-windows-linux-processes-and-quit.md) | Windows and Linux, processes, app icons and quit | M7 | In progress (real computers open) |
 | [SPEC-0033](SPEC-0033-windows-linux-tray-and-panel.md) | Windows and Linux, tray, panel and windows | M7 | In progress (real computers open) |
 | [SPEC-0034](SPEC-0034-windows-linux-storage.md) | Windows and Linux, storage scan and system links | M7 | In progress (real computers open) |
-| [SPEC-0035](SPEC-0035-windows-linux-packages.md) | Windows and Linux, notifications, launch at login, preview packages | M7 | Approved |
+| [SPEC-0035](SPEC-0035-windows-linux-packages.md) | Windows and Linux, notifications, launch at login, preview packages | M7 | In progress (first run of `preview.yml` on `main` and real computers open) |

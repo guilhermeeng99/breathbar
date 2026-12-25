@@ -37,7 +37,7 @@ are done and every open box is marked **owner step**.
 | M4 | Actions, notifications, settings, launch at login, signing identity | — | 🟨 shipped in v1.0.0; owner checks left |
 | M5 | Storage insights | — | 🟨 shipped in v1.0.0; owner checks left |
 | M6 | Release pipeline, updater, install guide | **v1.0.0** (first public release) | 🟨 v1.0.0 public 2026-12-21, v1.0.1 public 2026-12-22; owner checks left |
-| M7 | Windows and Linux | previews for friends first | 🟨 specs written 2026-12-25 |
+| M7 | Windows and Linux | previews for friends first | 🟨 built 2026-12-25; no preview yet, real computers open |
 | Later | Rich hover card, history, GPU, cleanups, … | — | — |
 
 ---
