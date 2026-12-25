@@ -356,8 +356,8 @@ a check on a real computer.
       `Granted`; `fullDiskAccess` and `downloadsDenied` are never produced.
 - [ ] AC-9 (auto, Linux): a root without permission gives no row and no blocked place;
       the same error on `/var/lib/docker` gives one `system` place.
-- [x] AC-10 (auto, all): no scanner, reader, `nofollow` or `links` file has a call that
-      writes, deletes, moves, empties the bin, or downloads a cloud file.
+- [x] AC-10 (auto, all): no scanner, reader, `nofollow`, `storage_actions` or `links` file
+      has a call that writes, deletes, moves, empties the bin, or downloads a cloud file.
 - [ ] AC-11 (auto, Windows and Linux): the scan thread is in background mode,
       `thread_cpu` grows with work, and a tiny budget ends the scan as `Partial`. On
       Windows, after `forbid_materialisation`, `RtlQueryThreadPlaceholderCompatibilityMode`
@@ -388,7 +388,7 @@ a check on a real computer.
 | AC-7 | `gate_other::tests::{catalog_places_are_open, refused_places}`, `bases::tests::bases_that_hold_the_home_are_dropped` | all |
 | AC-8 | `privacy::other_tests::{probe_is_granted, downloads_needs_the_switch}` | Windows, Linux |
 | AC-9 | `reader_tests::refused_root_is_left_out` (mode 000), `gate_other::tests::only_docker_is_reported` | Linux; all |
-| AC-10 | `storage_scan::tests::read_only_outside_cache`, with more files and words (`SHEmptyRecycleBin`, `SHFileOperation`, `IFileOperation`, `DeleteFile`, `FILE_DELETE_ON_CLOSE`, `FileDispositionInfo`, `SetFileInformationByHandle`, `NtSetInformationFile`, `CfHydratePlaceholder`, `GENERIC_WRITE`, `unlinkat`, `OFlags::CREATE`) | all |
+| AC-10 | `storage_scan::tests::read_only_outside_cache`, with more files and words (`SHEmptyRecycleBin`, `SHFileOperation`, `IFileOperation`, `DeleteFile`, `FILE_DELETE_ON_CLOSE`, `FileDispositionInfo`, `SetFileInformationByHandle`, `NtSetInformationFile`, `CfHydratePlaceholder`, `GENERIC_WRITE`, `unlinkat`, `OFlags::CREATE`, and what the library calls the same: `fs::rename`, `fs::write`, `fs::copy`, `set_permissions`, `.write(true)`, `MoveFile`, `SetFileAttributes`) | all |
 | AC-11 | `os::tests::{background_mode_is_on, cpu_clock_moves}`, `reader_tests::tiny_budget_is_partial` | Windows, Linux |
 | AC-12 | `links_rules::tests`, `bases::tests::wsl_folder_shape`; locale tests of SPEC-0030, `footer-links.test.tsx`, `storage-scan.test.ts` with the four names (Frontend job) | all |
 | AC-13 to AC-15 | steps in [`docs/test-preview.md`](../test-preview.md) | no |
@@ -429,7 +429,7 @@ CI** with the state before the review of §9 passed on Windows; on Linux one tes
 | AC-7 | Pass | `gate_other::tests::{catalog_places_are_open, no_place_without_a_row, refused_places, names_follow_the_system, refuses_by_default}`, `bases::tests` |
 | AC-8 | Open: CI | `privacy::other_tests::{probe_is_granted, downloads_needs_the_switch}` |
 | AC-9 | Open: CI | the rule `gate_other::tests::only_docker_is_reported`: pass. `reader_tests::refused_root_is_left_out` (Linux) |
-| AC-10 | Pass | `storage_scan::tests::read_only_outside_cache` reads the source of the scan, of `nofollow`, `bases` and the gate, and of `links` |
+| AC-10 | Pass | `storage_scan::tests::read_only_outside_cache` reads the source of the scan, of `nofollow`, `bases`, `resolve` and the gate, of `storage_actions`, `system_links` and `links`. A `rename`, a `write` and a `remove_file` put into three of these files each made it fail |
 | AC-11 | Open: CI | `os::tests`, `reader_tests::tiny_budget_is_partial`, `cloud_tests::a_thread_that_does_not_see_cloud_files_reads_nothing` |
 | AC-12 | Pass | `links_rules::tests`, `bases::tests::wsl_folder_shape`, `footer-links.test.tsx`, `storage-scan.test.ts`; the texts in `locales/` were compared with the tables of §3.8 |
 | AC-13 to AC-15 | Real computers | boxes in [`docs/test-preview.md`](../test-preview.md) |
@@ -457,6 +457,9 @@ SPEC-0030 §3.2 (f) was not run.
 and the update files; OneDrive; the desktops and their file managers; automount folders and
 folders of other computers, which CI does not have.
 
+After the review, each old behaviour that has a pure rule was put back once (links that lead
+out, the two meanings of `RECALL_ON_OPEN`, both Windows folders, the name of a disk file, the
+second window, three forbidden calls): a test failed each time.
 
 ## 8. Implementation log
 

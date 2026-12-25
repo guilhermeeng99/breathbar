@@ -335,21 +335,42 @@ fn read_only_outside_cache() {
         ["OFlags::", "CREATE"].concat(),
         ["OFlags::", "WRONLY"].concat(),
         ["OFlags::", "RDWR"].concat(),
+        // The library does the same things in its own words.
+        ["fs::", "rename"].concat(),
+        ["fs::", "write"].concat(),
+        ["fs::", "copy"].concat(),
+        ["fs::", "create"].concat(),
+        ["set_perm", "issions"].concat(),
+        ["set_", "len("].concat(),
+        [".write", "(true)"].concat(),
+        [".append", "(true)"].concat(),
+        ["Move", "File"].concat(),
+        ["SetFile", "Attributes"].concat(),
+        ["renam", "eat"].concat(),
+        // GIO moves to the trash and deletes too.
+        [".tra", "sh("].concat(),
+        [".dele", "te("].concat(),
     ];
     let mut files = sources("storage_scan");
+    files.extend(sources("storage_actions"));
     let others = [
         (
             "privacy",
-            &["nofollow", "bases", "gate_other", "fda_other"][..],
+            &["nofollow", "bases", "resolve", "gate_other", "fda_other"][..],
         ),
-        ("", &["links_"][..]),
+        ("", &["links_", "system_links"][..]),
     ];
     for (dir, names) in others {
         let found = sources(dir).into_iter();
         files.extend(found.filter(|(file, _)| names.iter().any(|n| file.starts_with(n))));
     }
-    // The three folders were really read.
-    for name in ["reader_windows.rs", "nofollow_linux.rs", "links_windows.rs"] {
+    // The four folders were really read.
+    for name in [
+        "reader_windows.rs",
+        "nofollow_linux.rs",
+        "links_windows.rs",
+        "reveal_plan.rs",
+    ] {
         assert!(files.iter().any(|(file, _)| file == name), "{name}");
     }
     for (name, text) in files {
