@@ -1,7 +1,7 @@
 //! PURE: which folder belongs to one program of Linux (SPEC-0032 §3.5, "Install
 //! folder"), and the keys of rule 9.
 
-use super::place::{file_name, steam_game};
+use super::place::{file_name, is_inside, steam_game};
 
 /// The folders that hold programs of many makers.
 #[derive(Clone, Debug, Default)]
@@ -20,15 +20,45 @@ impl Folders {
     /// The program's folder, without a last `bin`. `None`: a shared folder. An
     /// AppImage is one file wherever it lies, so it has none either.
     pub fn install_folder<'a>(&self, path: &'a str) -> Option<&'a str> {
-        if path.to_ascii_lowercase().ends_with(".appimage") {
+        if is_appimage(path) {
             return None;
         }
         let (folder, _) = path.rsplit_once('/')?;
         if self.is_shared(folder) {
             return None;
         }
-        let folder = folder.strip_suffix("/bin").unwrap_or(folder);
+        // Steam has its programs in several folders of its own.
+        let folder = ["/bin", "/ubuntu12_32", "/ubuntu12_64", "/steamrt64"]
+            .iter()
+            .find_map(|last| folder.strip_suffix(last))
+            .unwrap_or(folder);
         (!self.is_shared(folder)).then_some(folder)
+    }
+
+    /// The name of the folder that one maker has among the shared folders of the
+    /// system: `libreoffice` of `/usr/lib64/libreoffice/program/soffice.bin`.
+    pub fn maker<'a>(&self, path: &'a str) -> Option<&'a str> {
+        if self.is_personal(path) {
+            return None;
+        }
+        let ends = path.match_indices('/').map(|(at, _)| &path[..at]);
+        let folder = ends.into_iter().find(|folder| !self.is_shared(folder))?;
+        Some(file_name(folder, '/'))
+    }
+
+    /// Where a person keeps files and games: at home, or on another disk.
+    pub fn is_personal(&self, path: &str) -> bool {
+        let home = self.home.as_deref();
+        let mut roots = ["/mnt", "/media", "/run/media"].into_iter().chain(home);
+        roots.any(|root| is_inside(path, root, '/'))
+    }
+
+    /// An installer put it there, as Steam does in `~/.local/share`: the folders
+    /// that a person makes at home have no dot.
+    pub fn is_installed(&self, path: &str) -> bool {
+        let home = self.home.as_deref();
+        let hidden = home.and_then(|h| path.strip_prefix(h)?.strip_prefix("/."));
+        hidden.is_some() || !self.is_personal(path)
     }
 
     fn is_shared(&self, folder: &str) -> bool {
@@ -57,23 +87,39 @@ impl Folders {
     }
 }
 
-/// A folder of every system, or its library folder (`lib/x86_64-linux-gnu`).
+/// A folder of every system. Libraries can be in one more folder for the
+/// processor (`lib/x86_64-linux-gnu`), and KDE's services in one for its version.
 fn is_common(folder: &str) -> bool {
-    const LIBRARIES: [&str; 3] = ["lib", "lib32", "lib64"];
-    match folder.split_once('/') {
-        None => {
-            LIBRARIES.contains(&folder)
-                || matches!(folder, "bin" | "sbin" | "libexec" | "games" | "share")
-        }
-        Some((lib, arch)) => LIBRARIES.contains(&lib) && arch.ends_with("-linux-gnu"),
+    let mut parts = folder.split('/').peekable();
+    let first = parts.next();
+    let library = matches!(first, Some("lib" | "lib32" | "lib64"));
+    if !library && !matches!(first, Some("bin" | "sbin" | "libexec" | "games" | "share")) {
+        return false;
     }
+    if library && parts.next_if(|p| p.ends_with("-linux-gnu")).is_some() {
+        parts.next_if_eq(&"libexec");
+    }
+    if library || first == Some("libexec") {
+        parts.next_if(|p| matches!(*p, "kf5" | "kf6"));
+    }
+    parts.next().is_none()
+}
+
+/// An AppImage is one file that holds a whole app.
+pub fn is_appimage(path: &str) -> bool {
+    path.to_ascii_lowercase().ends_with(".appimage")
+}
+
+/// A program inside an AppImage that runs: it is mounted here.
+pub fn is_mounted(path: &str) -> bool {
+    path.starts_with("/tmp/.mount_")
 }
 
 /// Rule 9: `exe:<path>`. The folder of an AppImage changes at every start, so its
 /// programs go by name.
 pub fn program_key(path: &str) -> String {
     let name = file_name(path, '/');
-    if path.starts_with("/tmp/.mount_") {
+    if is_mounted(path) {
         format!("name:{name}")
     } else {
         format!("exe:{path}")
@@ -86,9 +132,19 @@ pub fn snap_folder(path: &str) -> Option<&str> {
     Some(&path[.."/snap/".len() + end])
 }
 
-/// A program below `steamapps/common/<game>/`.
+/// The folder of a Steam game, or of a tool that runs games.
 pub fn game_folder(path: &str) -> Option<&str> {
     steam_game(path, '/')
+}
+
+/// `folder` is that of Proton or of Steam's container, not that of a game.
+pub fn is_game_tool(folder: &str) -> bool {
+    let name = file_name(folder, '/');
+    let valve = ["Proton", "SteamLinuxRuntime", "Steamworks"];
+    folder
+        .to_ascii_lowercase()
+        .contains("/compatibilitytools.d/")
+        || valve.iter().any(|tool| name.starts_with(tool))
 }
 
 #[cfg(test)]
@@ -120,6 +176,15 @@ mod tests {
                 Some("/home/u/.local/share/JetBrains/Toolbox"),
             ),
             ("/home/u/telegram/Telegram", Some("/home/u/telegram")),
+            // Steam's programs are one app.
+            (
+                "/home/u/.local/share/Steam/ubuntu12_32/steam",
+                Some("/home/u/.local/share/Steam"),
+            ),
+            (
+                "/home/u/.local/share/Steam/ubuntu12_64/fossilize_replay",
+                Some("/home/u/.local/share/Steam"),
+            ),
             (
                 "/nix/store/abc-firefox/bin/firefox",
                 Some("/nix/store/abc-firefox"),
@@ -132,6 +197,17 @@ mod tests {
             ("/usr/libexec/gnome-terminal-server", None),
             ("/usr/lib/x86_64-linux-gnu/x", None),
             ("/usr/lib64/x", None),
+            // KDE's services, on Debian and elsewhere.
+            ("/usr/lib/x86_64-linux-gnu/libexec/kactivitymanagerd", None),
+            ("/usr/lib/x86_64-linux-gnu/libexec/kf6/kioworker", None),
+            ("/usr/lib/aarch64-linux-gnu/libexec/kf5/kioslave5", None),
+            ("/usr/lib/kf6/kioworker", None),
+            ("/usr/libexec/kf6/kioworker", None),
+            (
+                "/usr/lib/x86_64-linux-gnu/opera/opera",
+                Some("/usr/lib/x86_64-linux-gnu/opera"),
+            ),
+            ("/usr/share/kf6/x", Some("/usr/share/kf6")),
             ("/usr/share/x", None),
             ("/opt/x", None),
             ("/opt/bin/x", None),
@@ -166,5 +242,39 @@ mod tests {
         assert_eq!(snap_folder("/usr/bin/snap"), None);
         let game = "/home/u/.steam/steam/steamapps/common/Hades";
         assert_eq!(game_folder(&format!("{game}/x64/Hades")), Some(game));
+        assert!(!is_game_tool(game));
+        for tool in [
+            "/x/steamapps/common/Proton 9.0 (Beta)",
+            "/x/steamapps/common/SteamLinuxRuntime_sniper",
+            "/x/Steam/compatibilitytools.d/GE-Proton9-20",
+        ] {
+            assert!(is_game_tool(tool), "{tool}");
+        }
+    }
+
+    #[test]
+    fn makers() {
+        let folders = Folders::new(Some("/home/u".into()));
+        for (path, maker) in [
+            ("/usr/lib64/firefox/firefox", Some("firefox")),
+            (
+                "/usr/lib/libreoffice/program/soffice.bin",
+                Some("libreoffice"),
+            ),
+            ("/usr/lib/x86_64-linux-gnu/opera/opera", Some("opera")),
+            ("/opt/onlyoffice/desktopeditors/x", Some("onlyoffice")),
+            ("/usr/bin/firefox", None),
+            ("/usr/libexec/x", None),
+            ("/home/u/firefox/firefox", None),
+            ("/mnt/games/x/x", None),
+            ("x", None),
+        ] {
+            assert_eq!(folders.maker(path), maker, "{path}");
+        }
+        assert!(folders.is_personal("/run/media/u/disk/game"));
+        assert!(!folders.is_personal("/app/bin/x"));
+        assert!(folders.is_installed("/home/u/.local/share/Steam/steam"));
+        assert!(folders.is_installed("/opt/x/x"));
+        assert!(!folders.is_installed("/home/u/dev/steam"));
     }
 }

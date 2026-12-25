@@ -8,8 +8,10 @@ fn entry(id: &str, program: Option<&str>, bare: bool) -> DesktopEntry {
         file: format!("/usr/share/applications/{id}.desktop").into(),
         name: id.into(),
         program: program.map(PathBuf::from),
+        script: false,
         bare,
         no_display: false,
+        dev_host: false,
     }
 }
 
@@ -18,7 +20,8 @@ fn apps(entries: Vec<DesktopEntry>) -> Apps {
 }
 
 fn found<'a>(apps: &'a Apps, path: &str) -> Option<(&'a str, bool)> {
-    let found = apps.by_program(path)?;
+    let folders = Folders::new(Some("/home/u".into()));
+    let found = apps.by_program(path, &folders)?;
     Some((&found.entry.id, found.exact))
 }
 
@@ -68,6 +71,82 @@ fn the_nearest_folder_wins() {
     }
 }
 
+/// A package may install a script as the program of its entry.
+#[test]
+fn scripts() {
+    let script = |id: &str, program: &str| DesktopEntry {
+        script: true,
+        ..entry(id, Some(program), true)
+    };
+    let apps = apps(vec![
+        script("firefox", "/usr/bin/firefox"),
+        script("libreoffice-startcenter", "/usr/bin/libreoffice"),
+        script("tool", "/opt/tool/start.sh"),
+        script("steam", "/usr/games/steam"),
+        script("blueman", "/usr/bin/blueman-manager"),
+        entry("plain", Some("/usr/bin/plain"), true),
+        entry("keepassxc", Some("/usr/bin/keepassxc"), true),
+    ]);
+    for (path, want) in [
+        ("/usr/lib64/firefox/firefox", Some(("firefox", true))),
+        ("/usr/lib64/firefox/updater", Some(("firefox", false))),
+        (
+            "/usr/lib64/libreoffice/program/soffice.bin",
+            Some(("libreoffice-startcenter", false)),
+        ),
+        ("/opt/tool/bin/tool", Some(("tool", false))),
+        // The name of a script in a private folder says nothing elsewhere.
+        ("/opt/other/start.x86_64", None),
+        (
+            "/home/u/.local/share/Steam/ubuntu12_32/steam",
+            Some(("steam", true)),
+        ),
+        // Built or unpacked by the person: another Firefox.
+        ("/home/u/firefox/firefox", None),
+        ("/mnt/disk/firefox/firefox", None),
+        ("/usr/lib/plain/plain", None),
+    ] {
+        assert_eq!(found(&apps, path), want, "{path}");
+    }
+    let named = |name: &str| Some(apps.by_name(name)?.entry.id.as_str());
+    assert_eq!(named("blueman-manager"), Some("blueman"));
+    assert_eq!(named("keepassxc"), Some("keepassxc"));
+    assert_eq!(named("python3"), None);
+    assert_eq!(cut("blueman-manager-x"), "blueman-manager");
+    assert_eq!(cut("fourteen-bytesé"), "fourteen-bytes");
+}
+
+#[test]
+fn a_folder_of_several_apps_belongs_to_none() {
+    let apps = apps(vec![
+        entry("writer", Some("/opt/suite/writer"), true),
+        entry("sheets", Some("/opt/suite/sheets"), true),
+        entry("one", Some("/opt/one/one"), true),
+        entry("one-new-window", Some("/opt/one/one"), false),
+    ]);
+    assert_eq!(
+        found(&apps, "/opt/suite/writer"),
+        Some(("writer", true)),
+        "its own program"
+    );
+    assert_eq!(found(&apps, "/opt/suite/helper"), None);
+    assert_eq!(found(&apps, "/opt/one/helper"), Some(("one", false)));
+}
+
+#[test]
+fn terminals_and_editors() {
+    let apps = apps(vec![
+        DesktopEntry {
+            dev_host: true,
+            ..entry("org.new.Terminal", None, true)
+        },
+        entry("org.x", None, true),
+    ]);
+    assert!(apps.is_dev_host("org.new.Terminal"));
+    assert!(apps.is_dev_host("kitty"), "also without an entry");
+    assert!(!apps.is_dev_host("org.x") && !apps.is_dev_host("org.y"));
+}
+
 #[test]
 fn by_unit() {
     let apps = apps(vec![
@@ -100,6 +179,22 @@ fn by_unit() {
     );
     let code = Some(("code_editor", Unit::Snap("/snap/code")));
     assert_eq!(id(None, Some("/snap/code/1/code")), code, "no code_code");
+    // Started in the unit of another app.
+    assert_eq!(
+        id(Some(unit), Some(path)),
+        Some(("firefox_firefox", snap)),
+        "the path says more"
+    );
+    let own = "/app.slice/snap.code.url-handler-0f7c8c4e-7a53-4d4e-9a54-5f8b1d1c2e3f.scope";
+    assert_eq!(
+        id(Some(own), Some("/snap/code/1/code")),
+        Some(("code_url-handler", Unit::Cgroup(own))),
+        "the unit says which app of the snap"
+    );
+    assert_eq!(
+        id(Some(unit), Some("/snap/core22/1/usr/bin/x")),
+        Some(("org.mozilla.firefox", Unit::Cgroup(unit)))
+    );
     // An id without an entry counts for nothing.
     assert_eq!(id(Some("/app.slice/app-org.other-42.scope"), None), None);
     assert_eq!(id(None, Some("/snap/other/1/x")), None);

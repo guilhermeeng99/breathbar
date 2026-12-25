@@ -4,7 +4,8 @@ use std::collections::{HashMap, HashSet};
 use std::time::{Duration, Instant};
 
 use super::aggregate::{Footprint, GroupTotals, RawProc, aggregate};
-use super::place::{Place, is_shared_runtime};
+use super::place::Place;
+use super::runtime::is_runtime_row;
 use super::{AppUsage, ProcessSnapshot, present_system};
 
 /// What one refresh read.
@@ -14,10 +15,18 @@ pub struct Reading {
     pub places: HashMap<i32, Place>,
     /// The pids that have a window that can be asked to close (§3.6).
     pub windows: HashSet<i32>,
+    /// The process list names these by what they run, not by the file of the
+    /// runtime: four times `python3.12` tells a person nothing.
+    pub names: HashMap<i32, String>,
 }
 
 pub fn snapshot(mut read: Reading, used_bytes: u64, logical_cpus: u32) -> ProcessSnapshot {
-    let (apps, totals) = rows(&mut read, used_bytes, logical_cpus);
+    let (mut apps, totals) = rows(&mut read, used_bytes, logical_cpus);
+    for p in apps.iter_mut().flat_map(|a| &mut a.processes) {
+        if let Some(name) = read.names.remove(&p.pid) {
+            p.name = name;
+        }
+    }
     ProcessSnapshot {
         at: read.started,
         apps,
@@ -60,14 +69,7 @@ fn rows(read: &mut Reading, used_bytes: u64, logical_cpus: u32) -> (Vec<AppUsage
 /// The windows of this row are its app's (§3.2). Not so in an own row, or in one
 /// that rule 9 made from a runtime that many programs share.
 fn can_ask(usage: &AppUsage) -> bool {
-    let program = usage.key.strip_prefix("exe:");
-    let program = program.or_else(|| usage.key.strip_prefix("name:"));
-    let runtime = program.is_some_and(|path| {
-        let file = path.rsplit(['/', '\\']).next().unwrap_or(path);
-        let file = file.to_lowercase();
-        is_shared_runtime(file.strip_suffix(".exe").unwrap_or(&file))
-    });
-    !usage.own_row && !runtime
+    !usage.own_row && !is_runtime_row(&usage.key)
 }
 
 /// How many refreshes the line of §3.12 waits for: 10 min with the panel closed.
@@ -157,6 +159,7 @@ mod tests {
             procs,
             places: places.into_iter().collect(),
             windows: windows.iter().copied().collect(),
+            names: HashMap::from([(2, "blueman-applet".to_owned())]),
         };
         snapshot(read, 100 * MB, 2)
     }
@@ -189,6 +192,8 @@ mod tests {
         assert_eq!((snap.readable_count, snap.unreadable_count), (2, 3));
         assert_eq!(snap.apps[0].processes[0].start_secs, 7);
         assert!(!snap.apps[0].processes[0].via_host);
+        let names = |i: usize| snap.apps[0].processes[i].name.as_str();
+        assert_eq!((names(0), names(1)), ("a", "blueman-applet"));
     }
 
     /// AC-7: `main_exe` is what the confirmation promises to ask.
@@ -210,6 +215,7 @@ mod tests {
             r"exe:c:\python312\pythonw.exe",
             "name:Electron",
             r"exe:c:\program files\nodejs\node.exe",
+            "exe:4242:/usr/bin/java",
         ] {
             assert!(!asked(row(key), &[1]), "{key}");
         }

@@ -1,38 +1,22 @@
-//! PURE: which row a process of Linux goes to (SPEC-0032 §3.5).
+//! PURE: which row a process of Linux goes to (SPEC-0032 §3.5). Quit acts on the
+//! whole row, so a wrong extra row costs little and a wrong shared one costs a
+//! person their work: without good evidence a program gets a row of its own.
 
 use std::collections::HashMap;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 use super::aggregate::Row;
-use super::apps_linux::{Apps, Found, Unit};
+use super::apps_linux::{Apps, Found, Unit, cut};
 use super::desktop_linux::DesktopEntry;
-use super::hosts_linux::is_dev_host;
-use super::install_linux::{Folders, game_folder, program_key, snap_folder};
-use super::place::{Facts, Place, Program, Walk, file_name, is_inside, own_row, self_row, stem};
+use super::install_linux::Folders;
+use super::known_linux::Known;
+pub use super::known_linux::LinuxProc;
+use super::place::{Place, Program, Walk, own_row, self_row, stem};
+use super::runtime::split;
 use super::system_names_linux::{is_session, is_system};
-use super::units_linux::{in_session, in_session_bus, in_terminal_tab, is_in};
+use super::units_linux::{Scope, in_a_starter, in_session, is_flatpak};
 
 const SEP: char = '/';
-
-/// Programs that work for the one that started them (rule 3).
-const HELPERS: [&str; 6] = [
-    "WebKitWebProcess",
-    "WebKitNetworkProcess",
-    "WebKitGPUProcess",
-    "bwrap",
-    "xdg-dbus-proxy",
-    "steamwebhelper",
-];
-/// The kernel cuts the name of a process to this many bytes.
-const CUT: usize = 15;
-
-/// One process with what only Linux knows.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct LinuxProc {
-    pub facts: Facts,
-    /// Its cgroup path, which holds the names of its units (§3.7).
-    pub cgroup: Option<String>,
-}
 
 /// Breathbar itself.
 #[derive(Clone, Debug, Default)]
@@ -46,10 +30,22 @@ pub struct Me {
 /// The place of each process by pid.
 pub fn places(procs: &[LinuxProc], me: &Me, folders: &Folders, apps: &Apps) -> HashMap<i32, Place> {
     let mut walk = Walk::new(procs.iter().map(|p| &p.facts));
-    let known: Vec<Known> = procs.iter().map(|p| Known::new(p, apps)).collect();
-    let helper: Vec<bool> = known.iter().map(Known::is_helper).collect();
+    let breathbar = procs.iter().find(|p| p.facts.pid == me.pid);
+    let scope = Scope::of(breathbar.and_then(|p| p.cgroup.as_deref()));
+    let known: Vec<Known> = procs
+        .iter()
+        .map(|p| Known::new(p, &scope, folders, apps))
+        .collect();
+    let serves = |i: usize| {
+        let mut above = walk.ancestors(i);
+        known[i].is_appimage() && above.next().is_some_and(|a| known[a].is_mounted())
+    };
+    let helper = (0..known.len()).map(|i| is_helper(&known[i]) || serves(i));
+    let helper: Vec<bool> = helper.collect();
+    let host = walk.hosts(&helper);
     let mut window: Vec<bool> = procs.iter().map(|p| p.facts.window).collect();
-    walk.lend_windows(&mut window, &helper);
+    walk.lend_windows(&mut window, &host);
+    walk.lend_to_first_copy(&mut window, |i| stem(known[i].title()));
     let session = session_starters(&walk, &known);
     for i in walk.order() {
         let case = Case {
@@ -57,21 +53,34 @@ pub fn places(procs: &[LinuxProc], me: &Me, folders: &Folders, apps: &Apps) -> H
             walk: &walk,
             known: &known,
             helper: &helper,
+            host: host[i],
             window: &window,
             session: session[i],
             folders,
+            apps,
         };
         let place = case.place(me);
         walk.set(i, place);
     }
+    split(&mut walk, |i| {
+        let p = &known[i];
+        (p.is_runtime() || p.runs().is_some()).then(|| p.key())
+    });
     walk.finish()
+}
+
+/// Rule 3. The system refuses the path of Chrome's and Electron's helpers. One
+/// that has a window can stand for itself. The process that serves the files of an
+/// AppImage is a helper too: without it the app crashes.
+fn is_helper(p: &Known) -> bool {
+    p.is_named_helper() || (p.ours && p.path.is_none() && !p.proc.facts.window)
 }
 
 /// What started a program that holds the session, and all above it. Not when an
 /// app is among them: that one opened a second desktop in a window.
 fn session_starters(walk: &Walk, known: &[Known]) -> Vec<bool> {
     let mut out = vec![false; known.len()];
-    for i in (0..known.len()).filter(|&i| known[i].ours() && known[i].is_named(is_session)) {
+    for i in (0..known.len()).filter(|&i| known[i].ours && known[i].is_named(is_session)) {
         let is_app = |a: usize| known[a].entry.is_some() || known[a].unit.is_some();
         if !walk.ancestors(i).any(is_app) {
             walk.ancestors(i).for_each(|a| out[a] = true);
@@ -80,76 +89,26 @@ fn session_starters(walk: &Walk, known: &[Known]) -> Vec<bool> {
     out
 }
 
-/// One process with what the desktop entries say about it.
-struct Known<'a> {
-    proc: &'a LinuxProc,
-    path: Option<&'a str>,
-    /// The file name, else the name of the process.
-    program: &'a str,
-    entry: Option<Found<'a>>,
-    unit: Option<(&'a DesktopEntry, Unit<'a>)>,
-}
-
-impl<'a> Known<'a> {
-    fn new(proc: &'a LinuxProc, apps: &'a Apps) -> Self {
-        let path = proc.facts.path.as_deref();
-        let ours = proc.facts.ours;
-        Self {
-            proc,
-            path,
-            program: path.map_or(&proc.facts.name, |path| file_name(path, SEP)),
-            entry: path.filter(|_| ours).and_then(|path| apps.by_program(path)),
-            unit: ours
-                .then(|| apps.by_unit(proc.cgroup.as_deref(), path))
-                .flatten(),
-        }
-    }
-
-    fn ours(&self) -> bool {
-        self.proc.facts.ours
-    }
-
-    /// Its file, or its process: a Python program has only its own process name.
-    fn is_named(&self, matches: fn(&str) -> bool) -> bool {
-        matches(self.program) || matches(&self.proc.facts.name)
-    }
-
-    /// Rule 3. The system refuses the path of Chrome's and Electron's helpers.
-    /// One that has a window, or a unit of an app, can stand for itself.
-    fn is_helper(&self) -> bool {
-        let named = |h: &str| self.program == h || (h.len() > CUT && self.program == &h[..CUT]);
-        if HELPERS.into_iter().any(named) {
-            return true;
-        }
-        let in_app = self.unit.is_some_and(|(app, _)| !is_dev_host(&app.id));
-        self.ours() && self.path.is_none() && !self.proc.facts.window && !in_app
-    }
-
-    fn is_in(&self, unit: Unit) -> bool {
-        match unit {
-            Unit::Cgroup(unit) => self.proc.cgroup.as_deref().is_some_and(|c| is_in(c, unit)),
-            Unit::Snap(folder) => self.path.is_some_and(|p| is_inside(p, folder, SEP)),
-        }
-    }
-}
-
 /// The process `i` while its place is looked for.
-struct Case<'a> {
-    i: usize,
-    walk: &'a Walk,
-    known: &'a [Known<'a>],
-    helper: &'a [bool],
-    window: &'a [bool],
+pub struct Case<'a> {
+    pub i: usize,
+    pub walk: &'a Walk,
+    pub known: &'a [Known<'a>],
+    pub helper: &'a [bool],
+    /// The program that `i` helps, if it is a helper.
+    host: Option<usize>,
+    pub window: &'a [bool],
     /// It started the session.
     session: bool,
-    folders: &'a Folders,
+    pub folders: &'a Folders,
+    pub apps: &'a Apps,
 }
 
 impl Case<'_> {
-    /// The rules of §3.5, in their order.
+    /// The rules of §3.5, in their order. 7 and 8 are in `started_linux.rs`.
     fn place(&self, me: &Me) -> Place {
         let p = &self.known[self.i];
-        if !p.ours() {
+        if !p.ours {
             return Place::System;
         }
         if p.proc.facts.pid == me.pid || (p.path.is_some() && p.path == me.appimage.as_deref()) {
@@ -161,13 +120,8 @@ impl Case<'_> {
         if self.is_system() {
             return Place::System;
         }
-        let row = self
-            .same_folder()
-            .or_else(|| self.by_program())
-            .or_else(|| self.by_unit())
-            .or_else(|| self.of_a_terminal())
-            .unwrap_or_else(|| self.own_program());
-        Place::App(row)
+        let row = self.same_folder().or_else(|| self.by_program());
+        Place::App(row.unwrap_or_else(|| self.by_start()))
     }
 
     fn icon(&self) -> Option<PathBuf> {
@@ -176,165 +130,111 @@ impl Case<'_> {
         entry.or_else(|| p.path.map(PathBuf::from))
     }
 
-    /// Rule 3. The outer `bwrap` of a Flatpak has only the session above it: its
-    /// unit says whose it is, and the helpers below follow it.
+    /// Rule 3.
     fn helped(&self) -> Option<Place> {
         if !self.helper[self.i] {
             return None;
         }
-        let place = self.walk.above_helpers(self.i, self.helper);
-        let Some((_, unit)) = self.known[self.i].unit else {
-            return place;
+        let p = &self.known[self.i];
+        let host = self.host.map(|host| &self.known[host]);
+        // The outer `bwrap` of a Flatpak has the session or a terminal above it.
+        if let Some((entry, unit)) = p.unit
+            && matches!(unit, Unit::Cgroup(unit) if is_flatpak(unit))
+            && !host.is_some_and(|host| host.is_in(unit))
+        {
+            return Some(Place::App(entry_row(entry)));
+        }
+        let place = self.host.and_then(|host| self.walk.place(host));
+        if p.path.is_some() || p.is_named_helper() {
+            let app = p.unit.map(|(entry, _)| entry);
+            let app = app.filter(|entry| !self.apps.is_dev_host(&entry.id));
+            let app = app.map(|entry| Place::App(entry_row(entry)));
+            let place = place.cloned();
+            return place
+                .filter(|p| *p != Place::System || app.is_none())
+                .or(app);
+        }
+        // Without a path it is a helper of the program with its name. Another one
+        // may be a program that hides, such as a password manager.
+        let host = host?;
+        let same_name = p.program == cut(host.program);
+        let follows = p.entry.is_none() && p.in_unit_of(host);
+        let is_app = |place: &Place| match place {
+            Place::App(row) => {
+                let id = row.bundle_id.as_deref();
+                !row.own_row && !id.is_some_and(|id| self.apps.is_dev_host(id))
+            }
+            Place::System => false,
         };
-        place.filter(|place| *place != Place::System).or_else(|| {
-            let parent = self.walk.ancestors(self.i).next()?;
-            let follows = self.helper[parent] && self.known[parent].is_in(unit);
-            Some(Place::App(
-                self.walk.row(parent).filter(|_| follows)?.clone(),
-            ))
-        })
+        let place = place.filter(|place| same_name || (follows && is_app(place)));
+        place.cloned()
     }
 
-    /// Rule 4.
+    /// Rule 4. The session bus and the portal start apps in their own unit.
     fn is_system(&self) -> bool {
         let p = &self.known[self.i];
         let cgroup = p.proc.cgroup.as_deref().unwrap_or("");
-        let started_by_bus = p.entry.is_some() && in_session_bus(cgroup);
-        self.session || p.is_named(is_system) || (in_session(cgroup) && !started_by_bus)
+        let is_app = || {
+            let parent = self.walk.ancestors(self.i).next();
+            let folder = p.path.filter(|path| !path.starts_with("/usr/"));
+            p.entry.is_some()
+                || parent.is_some_and(|parent| self.walk.row(parent).is_some())
+                || folder.is_some_and(|path| self.folders.install_folder(path).is_some())
+        };
+        let started = in_a_starter(cgroup) && is_app();
+        self.session || p.is_named(is_system) || (in_session(cgroup) && !started)
     }
 
     /// Rule 5. Not for a program with an entry of its own: a native Wayland
-    /// window is unknown, and an IDE is still no part of JetBrains Toolbox.
+    /// window is unknown, and an IDE is still no part of JetBrains Toolbox. Not
+    /// for what Steam starts each game with either.
     fn same_folder(&self) -> Option<Row> {
+        let me = &self.known[self.i];
         let program = |i: usize| {
             let p = &self.known[i];
             let stem = stem(p.program);
-            p.path.map(|path| Program { path, stem })
+            // An app may bring the Java that other programs run in.
+            let path = p.path.filter(|_| p.is_java() || !me.is_java());
+            path.map(|path| Program { path, stem })
         };
         let install_folder = |path| self.folders.install_folder(path);
         let window = self.window[self.i];
         let row = self
             .walk
             .same_folder(self.i, window, SEP, program, install_folder)?;
-        let own = self.known[self.i].entry.filter(|found| found.exact);
+        let own = me.entry.filter(|found| found.exact);
         let other = own.is_some_and(|found| found.entry.id.to_lowercase() != row.key);
-        (!other).then_some(row)
+        (!other && !me.is_reaper()).then_some(row)
     }
 
-    /// Rule 6. A neighbour in the folder of an app does not count when that app
-    /// started it and both have a window: rule 5 has just let go of it.
+    /// Rule 6. A neighbour in the folder of an app does not count when a program of
+    /// that app started it and it can be an app too: it has a window, or it is
+    /// Java. Rule 5 has just let go of it.
     fn by_program(&self) -> Option<Row> {
-        let found = self.known[self.i].entry?;
-        if self.is_game_outside(found.entry.program.as_deref().and_then(Path::to_str)) {
-            return None;
-        }
-        let row = entry_row(found.entry);
-        let let_go = !found.exact
-            && self
-                .other_windows_above()
-                .any(|a| self.walk.row(a).is_some_and(|r| r.key == row.key));
-        (!let_go).then_some(row)
-    }
-
-    /// The ancestors with a window and another file name, if this one has a window.
-    fn other_windows_above(&self) -> impl Iterator<Item = usize> {
-        let me = stem(self.known[self.i].program);
-        self.walk
-            .ancestors(self.i)
-            .filter(|_| self.window[self.i])
-            .filter(move |&a| self.window[a] && stem(self.known[a].program) != me)
-    }
-
-    /// Rule 7.
-    fn by_unit(&self) -> Option<Row> {
         let p = &self.known[self.i];
-        let (entry, unit) = p.unit?;
-        if self.is_game_outside(entry.program.as_deref().and_then(Path::to_str)) {
-            return None;
-        }
-        if is_dev_host(&entry.id) {
-            return match (self.is_host(entry, unit), self.window[self.i]) {
-                (true, _) => Some(entry_row(entry)),
-                (false, false) => self.own(),
-                (false, true) => None,
-            };
-        }
-        let let_go = self
-            .other_windows_above()
-            .any(|a| self.known[a].is_in(unit));
-        (!let_go).then(|| entry_row(entry))
-    }
-
-    /// The terminal or editor itself, in its own unit.
-    fn is_host(&self, entry: &DesktopEntry, unit: Unit) -> bool {
-        let p = &self.known[self.i];
-        if p.proc.cgroup.as_deref().is_some_and(in_terminal_tab) {
-            return false;
-        }
-        let snap = entry.id.split_once('_').map(|(snap, _)| snap);
-        let in_snap = |path| snap_folder(path).is_some_and(|f| snap == Some(file_name(f, SEP)));
-        p.path
-            .is_some_and(|path| path.starts_with("/app/") || in_snap(path))
-            || self
-                .walk
-                .order()
-                .into_iter()
-                .find(|&j| self.starts(j, unit))
-                == Some(self.i)
-    }
-
-    /// `j` is in the unit and its parent is not. The oldest one is the program
-    /// that the unit was made for. The others lost their parent since: a server
-    /// that somebody left running in the terminal.
-    fn starts(&self, j: usize, unit: Unit) -> bool {
-        let parent = self.walk.ancestors(j).next();
-        self.known[j].is_in(unit) && !parent.is_some_and(|a| self.known[a].is_in(unit))
-    }
-
-    /// Rule 8.
-    fn of_a_terminal(&self) -> Option<Row> {
-        if self.window[self.i] {
-            return None;
-        }
-        // Rows with an id come from an entry; Breathbar's own starts nothing.
-        let with_entry = |a: usize| {
-            let row = self.walk.row(a)?;
-            Some((a, row, row.bundle_id.as_deref()?))
+        let found = p.entry?;
+        let is_app = |a: usize| {
+            let a = &self.known[a];
+            let of_app = |f: Found| f.entry.id == found.entry.id && (f.exact || p.is_java());
+            a.entry.is_some_and(of_app) && stem(a.program) != stem(p.program)
         };
-        let mut above = self.walk.ancestors(self.i).filter_map(with_entry);
-        let (nearest, row, id) = above.next()?;
-        if is_dev_host(id) {
-            return self.own();
-        }
-        let terminal_above = above.any(|(_, _, id)| is_dev_host(id));
-        if !terminal_above {
-            return None;
-        }
-        if self.is_game_outside(self.known[nearest].path) {
-            return self.own();
-        }
-        self.known[self.i].path.map(|_| row.clone())
+        let can_be_app = self.window[self.i] || p.is_java();
+        let let_go = !found.exact && can_be_app && self.walk.ancestors(self.i).any(is_app);
+        (!let_go).then(|| entry_row(found.entry))
     }
 
-    /// A Steam game that `other` is not a part of.
-    fn is_game_outside(&self, other: Option<&str>) -> bool {
-        let game = self.known[self.i].path.and_then(game_folder);
-        game.is_some_and(|game| !other.is_some_and(|path| is_inside(path, game, SEP)))
-    }
-
-    fn own(&self) -> Option<Row> {
+    /// What was started in a terminal or an editor.
+    pub fn own(&self) -> Row {
         let p = &self.known[self.i];
-        p.path.map(|path| own_row(&program_key(path), p.program))
+        own_row(&p.key(), p.title())
     }
 
-    /// Rule 9.
-    fn own_program(&self) -> Row {
-        let p = &self.known[self.i];
+    /// Rule 9, for `i`.
+    pub fn own_program(&self, i: usize) -> Row {
+        let p = &self.known[i];
         Row {
-            key: p
-                .path
-                .map_or_else(|| format!("name:{}", p.program), program_key),
-            name: p.program.to_owned(),
+            key: p.key(),
+            name: p.title().to_owned(),
             bundle_id: None,
             bundle_path: Some(PathBuf::from(p.path.unwrap_or(p.program))),
             own_row: false,
@@ -342,7 +242,7 @@ impl Case<'_> {
     }
 }
 
-fn entry_row(entry: &DesktopEntry) -> Row {
+pub fn entry_row(entry: &DesktopEntry) -> Row {
     Row {
         key: entry.id.to_lowercase(),
         name: entry.name.clone(),

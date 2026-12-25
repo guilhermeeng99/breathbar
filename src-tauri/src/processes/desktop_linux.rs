@@ -3,7 +3,8 @@
 
 use std::path::{Path, PathBuf};
 
-use super::place::{file_name, is_shared_runtime};
+use super::place::file_name;
+use super::runtime::{is_shared_runtime, is_shell};
 
 /// One app that the desktop shows.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -14,10 +15,15 @@ pub struct DesktopEntry {
     /// The program of `Exec`, found through `PATH` with links resolved. `None`
     /// also when that program says nothing about the app (`flatpak`, `python3`).
     pub program: Option<PathBuf>,
+    /// That program is a script. What runs then is a shell or a runtime with the
+    /// name of the script, or another program that the script became.
+    pub script: bool,
     /// `Exec` has no argument but field codes.
     pub bare: bool,
     /// The app does not want to be in menus: often a second entry of the same.
     pub no_display: bool,
+    /// Its categories say that it is a terminal or a code editor.
+    pub dev_host: bool,
 }
 
 /// `None`: not an app to show. `langs` as `pt-BR`, most preferred first.
@@ -25,13 +31,14 @@ pub fn parse(id: &str, file: &Path, text: &str, langs: &[String]) -> Option<Desk
     parse_with(id, file, text, langs, &find_program)
 }
 
-/// `find` gives the file behind the first word of `Exec`, links resolved.
+/// `find` gives the file behind the first word of `Exec`, links resolved, and
+/// whether it is a script.
 pub fn parse_with(
     id: &str,
     file: &Path,
     text: &str,
     langs: &[String],
-    find: &dyn Fn(&str) -> Option<PathBuf>,
+    find: &dyn Fn(&str) -> Option<(PathBuf, bool)>,
 ) -> Option<DesktopEntry> {
     let keys = main_group(text);
     let raw = |key: &str| keys.iter().find(|(k, _)| *k == key).map(|(_, v)| *v);
@@ -43,7 +50,9 @@ pub fn parse_with(
     let program = word
         .filter(|word| identifies(file_name(word, '/')))
         .and_then(|word| find(&word))
-        .filter(|path| identifies(&file_name_of(path)));
+        .filter(|(path, _)| identifies(&file_name_of(path)));
+    let (program, script) = program.map_or((None, false), |(path, script)| (Some(path), script));
+    let mut categories = raw("Categories").unwrap_or("").split(';');
     let name = localized(&raw, langs).unwrap_or_else(|| match &program {
         Some(path) => file_name_of(path),
         None => id.to_owned(),
@@ -53,8 +62,10 @@ pub fn parse_with(
         file: file.to_owned(),
         name,
         program,
+        script,
         bare,
         no_display: is_true("NoDisplay"),
+        dev_host: categories.any(|c| matches!(c, "TerminalEmulator" | "IDE")),
     })
 }
 
@@ -157,14 +168,7 @@ fn words(exec: &str) -> Vec<String> {
 /// Programs that start or run other programs never say which app it is. Also
 /// asked after links are resolved: `/snap/bin/firefox` is a link to `snap`.
 fn identifies(program: &str) -> bool {
-    const STARTERS: [&str; 14] = [
-        "sh",
-        "bash",
-        "dash",
-        "zsh",
-        "fish",
-        "ksh",
-        "busybox",
+    const STARTERS: [&str; 7] = [
         "env",
         "flatpak",
         "snap",
@@ -173,7 +177,9 @@ fn identifies(program: &str) -> bool {
         "gapplication",
         "",
     ];
-    !STARTERS.contains(&program) && !is_shared_runtime(&program.to_lowercase())
+    !STARTERS.contains(&program)
+        && !is_shell(program)
+        && !is_shared_runtime(&program.to_lowercase())
 }
 
 fn file_name_of(path: &Path) -> String {
@@ -181,18 +187,30 @@ fn file_name_of(path: &Path) -> String {
 }
 
 /// The file that a word of `Exec` starts.
-fn find_program(word: &str) -> Option<PathBuf> {
-    if word.contains('/') {
+fn find_program(word: &str) -> Option<(PathBuf, bool)> {
+    let file = if word.contains('/') {
         let absolute = word.starts_with('/').then_some(word)?;
-        return std::fs::canonicalize(absolute).ok();
-    }
-    let path = std::env::var_os("PATH")?;
-    std::env::split_paths(&path)
-        .filter(|folder| folder.is_absolute())
-        .find_map(|folder| {
-            let file = std::fs::canonicalize(folder.join(word)).ok()?;
-            file.is_file().then_some(file)
-        })
+        std::fs::canonicalize(absolute).ok()?
+    } else {
+        let path = std::env::var_os("PATH")?;
+        std::env::split_paths(&path)
+            .filter(|folder| folder.is_absolute())
+            .find_map(|folder| {
+                let file = std::fs::canonicalize(folder.join(word)).ok()?;
+                file.is_file().then_some(file)
+            })?
+    };
+    let script = is_script(&file);
+    Some((file, script))
+}
+
+/// It starts with `#!`. Only a plain file is opened: a pipe would never answer.
+fn is_script(file: &Path) -> bool {
+    use std::io::Read;
+    let mut start = [0; 2];
+    file.is_file()
+        && std::fs::File::open(file).is_ok_and(|mut f| f.read_exact(&mut start).is_ok())
+        && start == *b"#!"
 }
 
 #[cfg(test)]
@@ -203,16 +221,16 @@ mod tests {
     const CHROME: &str = "[Desktop Entry]\nVersion=1.0\nName=Google Chrome\nName[pt_BR]=Google Chrome (BR)\nExec=/usr/bin/google-chrome-stable %U\nStartupNotify=true\nTerminal=false\nIcon=google-chrome\nType=Application\nActions=new-window;\n\n[Desktop Action new-window]\nName=New Window\nExec=/usr/bin/google-chrome-stable --new\n";
 
     /// Links resolved as on a real computer.
-    fn find(word: &str) -> Option<PathBuf> {
+    fn find(word: &str) -> Option<(PathBuf, bool)> {
         let path = match file_name(word, '/') {
             "google-chrome-stable" => "/opt/google/chrome/google-chrome",
             "libreoffice" => "/usr/lib/libreoffice/program/soffice",
             "firefox" if word.starts_with("/snap") => "/usr/bin/snap",
             "x-www" => "/usr/bin/python3.12",
             "gone" => return None,
-            name => return Some(PathBuf::from(format!("/usr/bin/{name}"))),
+            name => return Some((format!("/usr/bin/{name}").into(), name == "firefox")),
         };
-        Some(path.into())
+        Some((path.into(), path.ends_with("soffice")))
     }
 
     fn entry(text: &str, langs: &[&str]) -> Option<DesktopEntry> {
@@ -307,6 +325,45 @@ mod tests {
             assert_eq!(e.bare, *bare, "{exec}");
         }
         assert_eq!(app("X=").unwrap().program, None, "no Exec");
+    }
+
+    #[test]
+    fn scripts() {
+        for (exec, script) in [
+            ("firefox %u", true),
+            ("libreoffice --writer", true),
+            ("gedit", false),
+            // No program, so no script either.
+            ("sh -c \"exec gedit\"", false),
+            ("gone", false),
+        ] {
+            assert_eq!(app(&format!("Exec={exec}")).unwrap().script, script);
+        }
+        let dir = std::env::temp_dir().join(format!("bb-script-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let is = |text: &str| {
+            let file = dir.join("x");
+            std::fs::write(&file, text).unwrap();
+            is_script(&file)
+        };
+        assert!(is("#!/bin/sh\n"));
+        assert!(!is("#") && !is("") && !is("\x7fELF"));
+        assert!(!is_script(&dir), "a folder");
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn terminals_and_editors_say_so() {
+        for (categories, is) in [
+            ("Categories=System;TerminalEmulator;", true),
+            ("Categories=Development;IDE;", true),
+            ("Categories=IDE", true),
+            ("Categories=Development;TextEditor;", false),
+            ("Categories=X-TerminalEmulator;", false),
+            ("X=1", false),
+        ] {
+            assert_eq!(app(categories).unwrap().dev_host, is, "{categories}");
+        }
     }
 
     #[test]

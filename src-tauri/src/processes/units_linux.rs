@@ -2,6 +2,8 @@
 //! each app in a unit that has the id of its desktop entry in its name
 //! (<https://systemd.io/DESKTOP_ENVIRONMENTS/>).
 
+use super::place::file_name;
+
 /// The ids that one part of a cgroup path may name, the whole name first. An id
 /// counts only when a desktop entry has it.
 pub fn ids(part: &str) -> Vec<String> {
@@ -116,14 +118,73 @@ pub fn in_terminal_tab(cgroup: &str) -> bool {
     parts(cgroup).any(|(part, _)| part.starts_with("vte-spawn-") && part.ends_with(".scope"))
 }
 
+/// The unit that GNOME and COSMIC make for a program they start has its pid:
+/// `app-gnome-<id>-<pid>.scope`. Flatpak writes another number there.
+pub fn made_for(unit: &str) -> Option<i32> {
+    let part = file_name(unit, '/');
+    let name = part.strip_prefix("app-")?.strip_suffix(".scope")?;
+    let (name, pid) = name.rsplit_once('-')?;
+    (!name.starts_with("flatpak-")).then(|| pid.parse().ok())?
+}
+
+pub fn is_flatpak(unit: &str) -> bool {
+    file_name(unit, '/').starts_with("app-flatpak-")
+}
+
+pub fn is_snap(unit: &str) -> bool {
+    file_name(unit, '/').starts_with("snap.")
+}
+
+/// Where the programs of this person are, as seen from Breathbar's own unit. The
+/// uid alone does not tell: many images run as the uid of the first user, and so
+/// can a service of the computer.
+#[derive(Default)]
+pub struct Scope<'a> {
+    /// `/user.slice/user-1000.slice`. `None`: no systemd, or not in a session.
+    slice: Option<&'a str>,
+    /// Breathbar is in a container, as its programs are.
+    contained: bool,
+}
+
+impl<'a> Scope<'a> {
+    pub fn of(cgroup: Option<&'a str>) -> Self {
+        Self {
+            slice: cgroup.and_then(user_slice),
+            contained: cgroup.is_some_and(in_container),
+        }
+    }
+
+    pub fn has(&self, cgroup: &str) -> bool {
+        self.contained
+            || (!in_container(cgroup) && self.slice.is_none_or(|slice| is_in(cgroup, slice)))
+    }
+}
+
+fn user_slice(cgroup: &str) -> Option<&str> {
+    let is_user = |part: &str| part.starts_with("user-") && part.ends_with(".slice");
+    parts(cgroup).find_map(|(part, path)| is_user(part).then_some(path))
+}
+
+/// A container of Docker, Podman or Kubernetes. Each writes the id of the
+/// container in its own way, but the id is always 64 hexadecimal digits.
+fn in_container(cgroup: &str) -> bool {
+    const ID: usize = 64;
+    let is_id = |run: &str| run.len() == ID;
+    cgroup.split(|c: char| !c.is_ascii_hexdigit()).any(is_id)
+}
+
 /// Below `session.slice`, where desktops keep their own programs.
 pub fn in_session(cgroup: &str) -> bool {
     parts(cgroup).any(|(part, _)| part == "session.slice")
 }
 
-/// The session bus starts apps too, and on Ubuntu they stay in its unit.
-pub fn in_session_bus(cgroup: &str) -> bool {
-    parts(cgroup).any(|(part, _)| matches!(part, "dbus.service" | "dbus-broker.service"))
+/// The session bus starts apps too, and on Ubuntu they stay in its unit. So do
+/// the apps that the portal opens for a Flatpak or a Snap.
+pub fn in_a_starter(cgroup: &str) -> bool {
+    parts(cgroup).any(|(part, _)| {
+        matches!(part, "dbus.service" | "dbus-broker.service")
+            || (part.starts_with("xdg-desktop-portal") && part.ends_with(".service"))
+    })
 }
 
 #[cfg(test)]
@@ -216,8 +277,78 @@ mod tests {
         assert!(in_terminal_tab(&tab) && !in_terminal_tab(app));
         assert_eq!(parts("").count(), 0);
         let bus = "/user@1000.service/session.slice/dbus.service";
-        assert!(in_session(bus) && in_session_bus(bus));
-        assert!(!in_session(app) && !in_session_bus(app));
+        assert!(in_session(bus) && in_a_starter(bus));
+        assert!(!in_session(app) && !in_a_starter(app));
         assert!(in_session("/session.slice/org.gnome.Shell@wayland.service"));
+        assert!(in_a_starter("/session.slice/xdg-desktop-portal.service"));
+        assert!(in_a_starter(
+            "/session.slice/xdg-desktop-portal-gnome.service"
+        ));
+        assert!(!in_a_starter("/session.slice/xdg-document-portal.service"));
+    }
+
+    #[test]
+    fn what_a_unit_was_made_for() {
+        for (part, pid) in [
+            ("app-gnome-org.gnome.Nautilus-4242.scope", Some(4242)),
+            ("app-cosmic-com.system76.CosmicTerm-10.scope", Some(10)),
+            ("app-flatpak-org.mozilla.firefox-4242.scope", None),
+            (
+                "app-org.kde.konsole-a1b2c3d4e5f60718293a4b5c6d7e8f90.scope",
+                None,
+            ),
+            ("app-org.x@4242.service", None),
+            ("session-2.scope", None),
+            ("", None),
+        ] {
+            let unit = format!("/user.slice/app.slice/{part}");
+            assert_eq!(made_for(&unit), pid, "{part}");
+            assert_eq!(is_flatpak(&unit), part.contains("flatpak"), "{part}");
+        }
+    }
+
+    #[test]
+    fn whose_part_of_the_tree() {
+        let mine = "/user.slice/user-1000.slice";
+        for below in ["", "/session-2.scope", "/user@1000.service/app.slice/x"] {
+            assert_eq!(user_slice(&format!("{mine}{below}")), Some(mine));
+        }
+        for other in ["/system.slice/x.service", "/user.slice", "/init.scope", ""] {
+            assert_eq!(user_slice(other), None, "{other}");
+        }
+        let id = "0123456789abcdef".repeat(4);
+        for container in [
+            format!("/system.slice/docker-{id}.scope"),
+            format!("/docker/{id}"),
+            format!("{mine}/user@1000.service/user.slice/libpod-{id}.scope/container"),
+            format!("/kubepods.slice/cri-containerd-{id}.scope"),
+        ] {
+            assert!(in_container(&container), "{container}");
+        }
+        let container = format!("/system.slice/docker-{id}.scope");
+        let desktop = format!("{mine}/session-2.scope");
+        for (from, cgroup, has) in [
+            (Some(desktop.as_str()), mine, true),
+            (Some(&desktop), "/system.slice/x.service", false),
+            (
+                Some(&desktop),
+                "/user.slice/user-10001.slice/x.scope",
+                false,
+            ),
+            (Some(&desktop), &container, false),
+            (Some("/"), "/system.slice/x.service", true),
+            (None, "/system.slice/x.service", true),
+            (None, &container, false),
+            (Some(&container), &container, true),
+        ] {
+            assert_eq!(Scope::of(from).has(cgroup), has, "{from:?} {cgroup}");
+        }
+        for not in [
+            "app-org.kde.dolphin@a1b2c3d4e5f60718293a4b5c6d7e8f90.service".to_owned(),
+            format!("/x-{id}0.scope"),
+            format!("/snap.firefox.firefox-{UUID}.scope"),
+        ] {
+            assert!(!in_container(&not), "{not}");
+        }
     }
 }

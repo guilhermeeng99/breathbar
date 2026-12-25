@@ -1,7 +1,8 @@
 //! PURE: terminals and code editors of Linux, whose children get their own rows
 //! (SPEC-0032 §3.5). The ids are from memory.
 
-/// Ids of desktop entries, compared ASCII case-insensitively.
+/// Ids of desktop entries, compared ASCII case-insensitively. The categories of
+/// an entry add others (`Apps::is_dev_host`).
 const DEV_HOSTS: &[&str] = &[
     "org.gnome.Terminal",
     "org.gnome.Console",
@@ -35,6 +36,11 @@ const DEV_HOSTS: &[&str] = &[
     "tilda",
     "tabby",
     "com.raggesilver.BlackBox",
+    "com.system76.CosmicTerm",
+    "io.elementary.terminal",
+    "deepin-terminal",
+    "xterm",
+    "debian-xterm",
 ];
 
 /// Every JetBrains IDE, from its own installer or from Flathub.
@@ -75,6 +81,6 @@ mod tests {
         ] {
             assert!(!is_dev_host(id), "{id}");
         }
-        assert_eq!(DEV_HOSTS.len(), 32, "the table of §3.5");
+        assert_eq!(DEV_HOSTS.len(), 37, "the table of §3.5");
     }
 }

@@ -4,7 +4,7 @@
 use super::*;
 
 #[test]
-fn rule_7_the_unit() {
+fn rule_8_the_unit() {
     let mut desk = Desk::new();
     let flatpak = app_unit("app-flatpak-org.mozilla.firefox-1.scope");
     desk.add(1, USER, "/usr/bin/bwrap", &flatpak);
@@ -31,10 +31,31 @@ fn rule_7_the_unit() {
         (desk.key(10), desk.key(11)),
         ("firefox_firefox".into(), "firefox_firefox".into())
     );
-    // KDE.
+}
+
+/// A unit alone proves nothing: what an app opens stays in its unit.
+#[test]
+fn a_unit_needs_a_second_sign() {
     let kde = app_unit("app-org.gnome.Nautilus@a1b2c3d4e5f60718293a4b5c6d7e8f90.service");
-    desk.add(20, USER, "/opt/odd/files", &kde);
-    assert_eq!(desk.key(20), "org.gnome.nautilus");
+    let mut desk = Desk::new();
+    desk.add(20, USER, "/opt/odd/nautilus-bin", &kde);
+    desk.add(21, USER, "/opt/odd/files", &kde);
+    assert_eq!(desk.key(20), "org.gnome.nautilus", "its name");
+    assert_eq!(desk.key(21), "exe:/opt/odd/files", "nothing");
+    // GNOME writes the pid of the program into the name of the unit.
+    let gnome = app_unit("app-gnome-org.gnome.Nautilus-22.scope");
+    desk.add(22, USER, "/opt/odd/files", &gnome).window();
+    desk.add(23, USER, "/opt/odd/other", &gnome);
+    assert_eq!(desk.key(22), "org.gnome.nautilus", "its pid");
+    assert_eq!(desk.key(23), "exe:/opt/odd/other");
+    // `python3 main.py`: neither the entry nor the process has a name.
+    let python = "/usr/bin/python3.12";
+    desk.entries.push(entry("org.x.Main", ""));
+    let main = app_unit("app-org.x.Main@a1b2c3d4e5f60718293a4b5c6d7e8f90.service");
+    desk.add(30, USER, python, &main);
+    desk.add(31, USER, python, &main);
+    assert_eq!(desk.key(30), "org.x.main", "the oldest one");
+    assert_eq!(desk.key(31), format!("exe:{python}"));
 }
 
 #[test]
@@ -50,16 +71,27 @@ fn programs_in_a_terminal_have_own_rows() {
     assert_eq!(desk.key(1), "org.gnome.terminal");
     assert!(!desk.row(1).own_row);
     assert_eq!(desk.row(2), own_row("exe:/usr/bin/bash", "bash"));
-    for pid in 3..6 {
-        assert_eq!(desk.row(pid), own_row("exe:/usr/bin/node", "node"), "{pid}");
+    // Two programs that run in Node: each has its own row.
+    for (pid, first) in [(3, 3), (4, 3), (5, 5)] {
+        let key = format!("exe:{first}:/usr/bin/node");
+        let row = own_row(&key, &format!("node ({first})"));
+        assert_eq!(desk.row(pid), row, "{pid}");
     }
     assert_eq!(desk.key(6), "exe:/usr/bin/mpv");
     assert!(!desk.row(6).own_row);
+    // Its name is like that of the terminal, but it runs in a tab.
+    desk.add(7, USER, "/home/u/bin/terminal", &tab);
+    assert!(desk.row(7).own_row);
 }
 
 #[test]
 fn programs_in_an_editor_have_own_rows() {
-    let node = own_row("exe:/usr/bin/node", "node");
+    let node = |pid| {
+        own_row(
+            &format!("exe:{pid}:/usr/bin/node"),
+            &format!("node ({pid})"),
+        )
+    };
     // One unit for the editor and its terminal; one entry known by program, and
     // one only by its unit (Snap, Flatpak).
     let snap = "snap.code.code-0f7c8c4e-7a53-4d4e-9a54-5f8b1d1c2e3f.scope";
@@ -86,17 +118,13 @@ fn programs_in_an_editor_have_own_rows() {
             "{key}"
         );
         assert!(desk.row(3).own_row, "{key}");
-        assert_eq!(
-            (desk.row(4), desk.row(5)),
-            (node.clone(), node.clone()),
-            "{key}"
-        );
+        assert_eq!((desk.row(4), desk.row(5)), (node(4), node(5)), "{key}");
     }
 }
 
-/// Rule 8 without units: only the parents tell.
+/// Rule 9 without units: only the parents tell.
 #[test]
-fn rule_8_by_parents() {
+fn rule_9_own_rows_by_parents() {
     let session = "/user.slice/user-1000.slice/session-2.scope";
     let mut desk = Desk::new();
     desk.add(1, USER, "/usr/bin/gnome-terminal", session)
@@ -111,17 +139,19 @@ fn rule_8_by_parents() {
     assert_eq!(desk.row(3), own_row("exe:/usr/bin/node", "node"));
     assert_eq!(desk.key(5), "google-chrome");
     assert_eq!(desk.key(6), "exe:/usr/bin/mpv");
-    // Not below a terminal: the app that started it does not matter.
+    // The same without a terminal, but only a part of Chrome joins it.
     desk.add(7, USER, CHROME, session);
     desk.add(8, 7, "/usr/bin/xdg-helper", session);
-    assert_eq!(desk.key(8), "exe:/usr/bin/xdg-helper");
+    desk.add(11, 7, "/opt/other/tool", session);
+    assert_eq!(desk.key(8), "google-chrome");
+    assert_eq!(desk.key(11), "exe:/opt/other/tool");
     // A game that Steam started, Steam being started from the terminal.
     let steam = "/home/u/.local/share/Steam";
     let game = format!("{steam}/steamapps/common/Hades/hades");
     desk.add(9, 2, &format!("{steam}/ubuntu12_32/steam"), session);
     desk.add(10, 9, &game, session);
     assert_eq!(desk.key(9), "steam");
-    assert_eq!(desk.key(10), format!("own:exe:{game}"));
+    assert_eq!(desk.key(10), format!("exe:{game}"));
 }
 
 #[test]
@@ -188,17 +218,15 @@ fn a_program_with_its_own_window_leaves_its_starter() {
     assert_eq!(desk.key(2), "jetbrains-idea-1234");
     assert_eq!(desk.key(3), "jetbrains-idea-1234");
 
-    // Lutris is a Python program, so only its unit has its name.
+    // `lutris-wrapper` (11) ends its game when it is ended.
     let unit = app_unit("app-gnome-net.lutris.Lutris-10.scope");
     desk.add(10, USER, "/usr/bin/python3.12", &unit).window();
     desk.add(11, 10, "/usr/bin/python3.12", &unit);
     desk.add(12, 11, "/home/u/Games/Hollow/hollow", &unit)
         .window();
-    assert_eq!(
-        (desk.key(10), desk.key(11)),
-        ("net.lutris.lutris".into(), "net.lutris.lutris".into())
-    );
-    assert_eq!(desk.key(12), "exe:/home/u/Games/Hollow/hollow");
+    assert_eq!(desk.key(10), "net.lutris.lutris");
+    let game = "exe:/home/u/Games/Hollow/hollow";
+    assert_eq!((desk.key(11), desk.key(12)), (game.into(), game.into()));
 }
 
 #[test]

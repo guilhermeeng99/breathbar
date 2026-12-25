@@ -28,6 +28,8 @@ mod hosts_windows;
 mod install_linux;
 #[cfg(any(test, target_os = "windows"))]
 mod install_windows;
+#[cfg(any(test, target_os = "linux"))]
+mod known_linux;
 #[cfg(target_os = "windows")]
 mod names_windows;
 #[cfg(any(test, target_os = "windows"))]
@@ -39,10 +41,14 @@ pub mod paths;
 mod place;
 #[cfg(any(test, target_os = "linux"))]
 mod procfs_linux;
+#[cfg(any(test, not(target_os = "macos")))]
+mod runtime;
 #[cfg(not(target_os = "macos"))]
 #[cfg_attr(target_os = "windows", path = "sampler_windows.rs")]
 #[cfg_attr(target_os = "linux", path = "sampler_linux.rs")]
 mod sampler;
+#[cfg(any(test, target_os = "linux"))]
+mod started_linux;
 #[cfg(any(test, target_os = "linux"))]
 pub mod system_names_linux;
 #[cfg(any(test, target_os = "windows"))]

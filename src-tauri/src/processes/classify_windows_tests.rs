@@ -3,6 +3,9 @@
 use super::*;
 use crate::processes::place::SELF_KEY;
 
+#[path = "classify_windows_split_tests.rs"]
+mod split;
+
 const EXPLORER_PID: i32 = 100;
 const ME: i32 = 9000;
 
@@ -241,21 +244,18 @@ fn steam() {
 }
 
 #[test]
-fn rule_8_programs_of_a_terminal_or_an_editor() {
+fn rule_9_programs_of_a_terminal_or_an_editor() {
     let mut desk = Desk::new();
     desk.add(1, EXPLORER_PID, TERMINAL).window();
     desk.add(2, 1, POWERSHELL);
     desk.add(3, 2, NODE);
-    let node = desk.row(3);
-    assert_eq!(
-        node,
-        own_row(r"exe:c:\program files\nodejs\node.exe", "node")
-    );
+    let node = r"c:\program files\nodejs\node.exe";
+    assert_eq!(desk.row(3), own_row(&format!("exe:{node}"), "node"));
     assert!(desk.row(2).own_row, "a shell in a tab");
     assert!(!desk.row(1).own_row);
     // A child in the same folder stays with it.
     desk.add(4, 3, r"C:\Program Files\nodejs\esbuild.exe");
-    assert_eq!(desk.row(4), node);
+    assert_eq!(desk.row(4), desk.row(3));
     // The editor's own processes, and what runs in its terminal.
     let code = r"C:\Users\Ana\AppData\Local\Programs\Microsoft VS Code\Code.exe";
     desk.add(5, EXPLORER_PID, code).window();
@@ -263,7 +263,11 @@ fn rule_8_programs_of_a_terminal_or_an_editor() {
     desk.add(7, 6, NODE);
     assert_eq!(desk.row(6), desk.row(5));
     assert_eq!(desk.row(5).bundle_id.as_deref(), Some("code.exe"));
-    assert_eq!(desk.row(7), node);
+    // Now two programs run in Node, so each has its own row.
+    for (pid, first) in [(3, 3), (4, 3), (7, 7)] {
+        let row = own_row(&format!("exe:{first}:{node}"), &format!("node ({first})"));
+        assert_eq!(desk.row(pid), row, "{pid}");
+    }
     // A window makes it an app, whoever started it.
     desk.add(8, 2, r"C:\Windows\System32\notepad.exe").window();
     assert_eq!(desk.key(8), r"exe:%systemroot%\system32\notepad.exe");
@@ -281,8 +285,13 @@ fn no_window_in_an_own_row() {
     desk.add(1, EXPLORER_PID, POWERSHELL).window();
     desk.add(2, 1, r"C:\Apps\Game\game.exe");
     desk.add(3, 2, r"C:\Apps\Game\game.exe").window();
-    assert!(desk.row(2).own_row);
+    desk.add(4, 1, r"C:\Apps\Tool\tool.exe");
+    desk.add(5, 4, r"C:\Apps\Tool\viewer.exe").window();
+    // It started itself again: one program, and it has a window.
+    assert_eq!(desk.row(2), desk.row(3));
     assert_eq!(desk.key(3), r"exe:c:\apps\game\game.exe");
+    assert!(desk.row(4).own_row);
+    assert_eq!(desk.key(5), r"exe:c:\apps\tool\viewer.exe");
 }
 
 #[test]

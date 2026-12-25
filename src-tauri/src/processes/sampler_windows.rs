@@ -142,6 +142,8 @@ impl ProcessSampler {
             procs,
             places,
             windows: windows.map(|p| p.facts.pid).collect(),
+            // A process of Windows has no name but that of its file.
+            names: HashMap::new(),
         };
         let snap = snapshot(reading, used_bytes, self.logical_cpus);
         log_refresh(&mut self.cost, &snap);

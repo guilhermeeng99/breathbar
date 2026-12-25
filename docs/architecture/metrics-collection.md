@@ -170,7 +170,7 @@ the CI computers.
 | Every process | one `NtQuerySystemInformation` call, no handle | `/proc/<pid>/stat` |
 | Memory | private working set, as Task Manager's Processes tab | resident − shared pages of `statm`, as GNOME's system monitor |
 | Program | `QueryFullProcessImageNameW`, asked once per `(pid, start)` | the `exe` link; again at the next refresh and when the name changes (`exec`) |
-| "Ours" | same session and user, no system account, not elevated unless Breathbar is | the uid of `status` is ours, and not 0 |
+| "Ours" | same session and user, no system account, not elevated unless Breathbar is | the uid of `status` is ours, and not 0; the cgroup is below our own user slice and is no container |
 | CPU | user + kernel time, all processor groups | user + system ticks |
 | If it fails | the documented calls (`CreateToolhelp32Snapshot`, `GetProcessTimes`, `GetProcessMemoryInfo`) for the rest of the run | the process is left out |
 
@@ -180,8 +180,8 @@ the CI computers.
   update of September 2023), the panel says that the apps are unavailable: working set and
   commit are other numbers and never stand in.
 - **A program can hide its path on Linux.** Chrome and Electron do it for the helpers that
-  hold most of their memory. Owner and memory are still readable; the parent or the systemd
-  unit says whose they are.
+  hold most of their memory. Owner and memory are still readable; the parent, or the systemd
+  unit together with the name, says whose they are.
 - `cmdline` and `environ` are never read. Logs hold counts, no names and no paths.
 
 **Rows** (`classify_windows.rs`, `classify_linux.rs`): neither system has bundles or a
@@ -190,7 +190,10 @@ reused), the install folder, the lists of terminals and editors, and on Linux th
 entries (`desktop_linux.rs`, `apps_linux.rs`) and the systemd unit (`units_linux.rs`). What
 belongs to the system, or to another user, stays in the system row by subtraction, as on the
 Mac. A program with a window of its own is never put in the row of the one that started it:
-closing Outlook must not touch Word.
+closing Outlook must not touch Word. A unit alone proves nothing, because what an app opens
+stays in the unit of that app. "Quit" acts on the whole row, so without good evidence a
+program gets a row of its own; so does each program that runs in a shared Python, Java or
+Electron (`runtime.rs`).
 
 **Keys:** the entry id in lower case (Linux), `exe:<path>`, `name:<name>`, and `own:` for the
 programs of a terminal or an editor. On Windows the path is in lower case, without version

@@ -1,8 +1,13 @@
 //! AC-6, AC-7 and the rows of AC-8 on Linux.
 
-use super::*;
-use crate::processes::place::SELF_KEY;
+use std::path::Path;
 
+use super::*;
+use crate::processes::apps_linux::CUT;
+use crate::processes::place::{Facts, SELF_KEY, file_name};
+
+#[path = "classify_linux_tree_tests.rs"]
+mod trees;
 #[path = "classify_linux_unit_tests.rs"]
 mod units;
 
@@ -16,6 +21,30 @@ fn slice(rest: &str) -> String {
 
 fn app_unit(unit: &str) -> String {
     slice(&format!("app.slice/{unit}"))
+}
+
+/// `program` is empty when `Exec` says nothing about the app.
+fn entry(id: &str, program: &str) -> DesktopEntry {
+    // The programs of entries that are scripts, in the usual packages.
+    const SCRIPTS: [&str; 7] = [
+        "blueman-manager",
+        "discord",
+        "firefox",
+        "libreoffice",
+        "lutris",
+        "obsidian",
+        "steam",
+    ];
+    DesktopEntry {
+        id: id.into(),
+        file: format!("/usr/share/applications/{id}.desktop").into(),
+        name: format!("Name of {id}"),
+        program: (!program.is_empty()).then(|| program.into()),
+        script: SCRIPTS.contains(&file_name(program, '/')),
+        bare: true,
+        no_display: false,
+        dev_host: false,
+    }
 }
 
 /// The processes of one user, started in the order they are added.
@@ -40,25 +69,17 @@ impl Desk {
                 "jetbrains-toolbox",
                 "/home/u/.local/share/JetBrains/Toolbox/bin/jetbrains-toolbox",
             ),
-            ("steam", "/home/u/.local/share/Steam/steam"),
-            // Only known by its unit: a Python program, a Flatpak, a Snap.
-            ("net.lutris.Lutris", ""),
+            ("steam", "/usr/games/steam"),
+            ("net.lutris.Lutris", "/usr/games/lutris"),
+            // Only known by its unit: a Flatpak, a Snap.
             ("org.mozilla.firefox", ""),
             ("firefox_firefox", ""),
             ("code_code", ""),
             ("com.visualstudio.code", ""),
         ];
-        let entry = |(id, program): (&str, &str)| DesktopEntry {
-            id: id.into(),
-            file: format!("/usr/share/applications/{id}.desktop").into(),
-            name: format!("Name of {id}"),
-            program: (!program.is_empty()).then(|| program.into()),
-            bare: true,
-            no_display: false,
-        };
         let mut desk = Self {
             procs: Vec::new(),
-            entries: entries.map(entry).into(),
+            entries: entries.map(|(id, program)| entry(id, program)).into(),
             me: Me {
                 pid: ME,
                 appimage: None,

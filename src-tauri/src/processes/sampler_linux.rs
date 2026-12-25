@@ -13,6 +13,7 @@ use super::apps_linux::{AppFolders, roots};
 use super::assemble::{Cost, Reading, log_refresh, snapshot};
 use super::classify_linux::{LinuxProc, Me, places};
 use super::install_linux::Folders;
+use super::known_linux::shown_names;
 use super::place::Facts;
 use super::procfs_linux::{self, Stat};
 use super::{ProcessSnapshot, cpu_raw, should_refresh};
@@ -138,6 +139,7 @@ impl ProcessSampler {
             procs,
             places,
             windows: windows.map(|p| p.facts.pid).collect(),
+            names: shown_names(&facts),
         };
         let snap = snapshot(reading, used_bytes, self.system.logical_cpus);
         log_refresh(&mut self.cost, &snap);

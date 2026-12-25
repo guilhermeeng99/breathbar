@@ -7,6 +7,7 @@ use super::aggregate::Row;
 use super::hosts_windows::is_host_program;
 use super::install_windows::Folders;
 use super::place::{Facts, Place, Program, Walk, file_name, own_row, self_row, stem};
+use super::runtime::{is_shared_runtime, split};
 use super::system_names_windows::{EXPLORER, is_system};
 
 const SEP: char = '\\';
@@ -40,20 +41,26 @@ pub fn places(
         .iter()
         .map(|k| HELPERS.contains(&k.program()))
         .collect();
+    let host = walk.hosts(&helper);
     let mut window: Vec<bool> = procs.iter().map(|p| p.facts.window).collect();
-    walk.lend_windows(&mut window, &helper);
+    walk.lend_windows(&mut window, &host);
+    walk.lend_to_first_copy(&mut window, |i| known[i].program());
     for i in walk.order() {
         let case = Case {
             i,
             walk: &walk,
             known: &known,
-            helper: &helper,
+            host: host[i],
             window: window[i],
             folders,
         };
         let place = case.place(self_pid, names);
         walk.set(i, place);
     }
+    split(&mut walk, |i| {
+        let runtime = is_shared_runtime(known[i].program());
+        runtime.then(|| known[i].key(folders))
+    });
     walk.finish()
 }
 
@@ -80,6 +87,14 @@ impl<'a> Known<'a> {
     fn program(&self) -> &str {
         self.file.strip_suffix(".exe").unwrap_or(&self.file)
     }
+
+    /// Rule 9.
+    fn key(&self, folders: &Folders) -> String {
+        match &self.path {
+            Some(path) => format!("exe:{}", folders.stable(path)),
+            None => format!("name:{}", self.file),
+        }
+    }
 }
 
 /// The process `i` while its place is looked for.
@@ -87,7 +102,8 @@ struct Case<'a> {
     i: usize,
     walk: &'a Walk,
     known: &'a [Known<'a>],
-    helper: &'a [bool],
+    /// The program that `i` helps, if it is a helper.
+    host: Option<usize>,
     window: bool,
     folders: &'a Folders,
 }
@@ -102,10 +118,8 @@ impl Case<'_> {
         if p.proc.facts.pid == self_pid {
             return Place::App(self_row(p.proc.facts.path.as_ref().map(PathBuf::from)));
         }
-        if self.helper[self.i]
-            && let Some(place) = self.walk.above_helpers(self.i, self.helper)
-        {
-            return place;
+        if let Some(place) = self.host.and_then(|host| self.walk.place(host)) {
+            return place.clone();
         }
         let of_a_terminal = self.has_terminal_above();
         if self.is_system(of_a_terminal) {
@@ -114,10 +128,7 @@ impl Case<'_> {
         if let Some(row) = self.same_folder() {
             return Place::App(row);
         }
-        let key = match &p.path {
-            Some(path) => format!("exe:{}", self.folders.stable(path)),
-            None => format!("name:{}", p.file),
-        };
+        let key = p.key(self.folders);
         if of_a_terminal && !self.window && p.path.is_some() {
             return Place::App(own_row(&key, &shown_file_name(&p.proc.facts)));
         }

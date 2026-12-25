@@ -93,6 +93,21 @@ others, or give it something large to open.
       1 GB until you press Enter: it has a row of its own, not inside the terminal's. On
       Ubuntu open Files from the dock: it has a row too. Write down every row whose name or
       icon is wrong or missing, and every app with two rows. (0032 AC-16)
+- [ ] **Opened by another app.** Click a link in a chat app (Slack, Discord, Telegram) and
+      open a document from Files. The browser and the office program have rows of their own,
+      not inside the chat app or Files. Do the same from a Flatpak or Snap app. Quit nothing:
+      the rows are the test. (0032 AC-16)
+- [ ] **Games.** Start a game from Steam, Lutris, Heroic, Bottles or Prism Launcher, one for
+      Windows if you can, and close the launcher's window so that only its icon stays. The
+      game has a row of its own, beside that of the launcher. If the confirmation of the
+      launcher's row lists processes, the game is not among them; cancel it. Write down the
+      name of the game's row. (0032 AC-16)
+- [ ] **A closed terminal.** Run `tmux` in a terminal, close the window, open a new one. If the
+      confirmation of the terminal's row lists processes, `tmux` is not among them; cancel
+      it. (0032 AC-16)
+- [ ] **Programs in Python.** With two or more icons near the clock that are Python programs
+      (Blueman, Ulauncher, Mint's update manager): each one that is in the Memory card has a
+      row with its own name. No row is called "python3". (0032 AC-16)
 - [ ] **What a look costs.** Start Breathbar and leave the panel closed for 11 minutes. The
       log has one line `processes: median refresh … ms`: 50 or less. Send that line; it holds
       only numbers. (0032 AC-18)
@@ -120,6 +135,8 @@ others, or give it something large to open.
       name and icon of its menu entry, and Python has a row of its own, not inside Konsole's.
       Write down every row whose name or icon is wrong or missing, and every app with two rows.
       (0032 AC-16)
+- [ ] **Opened by another app, games, a closed terminal, Python.** The four boxes of GNOME,
+      here with Dolphin and Konsole. (0032 AC-16)
 - [ ] **What a look costs.** As on GNOME: the line `processes: median refresh … ms` says 50 or
       less after 11 minutes with the panel closed. (0032 AC-18)
 - [ ] **Closing asks first.** As for GNOME, with `QT_QPA_PLATFORM=xcb kate` and a line that is

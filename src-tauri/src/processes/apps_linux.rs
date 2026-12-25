@@ -6,9 +6,13 @@ use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
 use super::desktop_linux::{DesktopEntry, parse};
+use super::hosts_linux::is_dev_host;
 use super::install_linux::{Folders, snap_folder};
 use super::place::{file_name, stem};
 use super::units_linux;
+
+/// The kernel cuts the name of a process to this many bytes.
+pub const CUT: usize = 15;
 
 /// PURE: the entries, indexed. The first entry with an id wins.
 #[derive(Default)]
@@ -16,7 +20,12 @@ pub struct Apps {
     entries: Vec<DesktopEntry>,
     by_id: HashMap<String, usize>,
     by_program: HashMap<String, usize>,
-    by_folder: HashMap<String, usize>,
+    /// `None`: it holds the programs of several apps, so it belongs to none.
+    by_folder: HashMap<String, Option<usize>>,
+    /// By the name of a process that has just started.
+    by_name: HashMap<String, usize>,
+    /// Scripts in a shared folder (`/usr/bin/firefox`), by name.
+    by_script: HashMap<String, usize>,
 }
 
 /// An entry found by program.
@@ -54,9 +63,19 @@ impl Apps {
             let Some(program) = apps.entries[i].program.as_deref().and_then(Path::to_str) else {
                 continue;
             };
+            let entries = &apps.entries;
+            let other = |first: &mut Option<usize>| {
+                first.take_if(|first| entries[*first].program != entries[i].program);
+            };
             if let Some(folder) = folders.install_folder(program) {
-                apps.by_folder.entry(folder.to_owned()).or_insert(i);
+                let folder = apps.by_folder.entry(folder.to_owned());
+                folder.and_modify(other).or_insert(Some(i));
+            } else if entries[i].script {
+                let script = stem(file_name(program, '/')).to_owned();
+                apps.by_script.entry(script).or_insert(i);
             }
+            let name = cut(file_name(program, '/')).to_owned();
+            apps.by_name.entry(name).or_insert(i);
             apps.by_program.entry(program.to_owned()).or_insert(i);
         }
         for (i, e) in apps.entries.iter().enumerate() {
@@ -69,57 +88,98 @@ impl Apps {
         self.entries.len()
     }
 
-    /// Rule 6: the entry with this program, else the one with the nearest
-    /// install folder around it.
-    pub fn by_program(&self, path: &str) -> Option<Found<'_>> {
+    /// Rule 6: the entry with this program, else the one with the nearest install
+    /// folder around it, else the one whose script has the name of the program
+    /// (`/usr/lib64/firefox/firefox`) or of its folder.
+    pub fn by_program(&self, path: &str, folders: &Folders) -> Option<Found<'_>> {
+        let found = |i: usize, exact| Found {
+            entry: &self.entries[i],
+            exact,
+        };
         if let Some(&i) = self.by_program.get(path) {
-            let entry = &self.entries[i];
-            return Some(Found { entry, exact: true });
+            return Some(found(i, true));
         }
+        let name = stem(file_name(path, '/'));
         let mut folder = path;
         while let Some((up, _)) = folder.rsplit_once('/') {
             folder = up;
-            if let Some(&i) = self.by_folder.get(folder) {
-                let entry = &self.entries[i];
-                let program = entry.program.as_deref()?.to_str()?;
-                let same_name = stem(file_name(program, '/')) == stem(file_name(path, '/'));
+            if let Some(&owner) = self.by_folder.get(folder) {
+                let i = owner?;
+                let program = self.entries[i].program.as_deref()?.to_str()?;
+                let same_name = stem(file_name(program, '/')) == name;
                 let same_folder = program.rsplit_once('/').map(|(f, _)| f)
                     == path.rsplit_once('/').map(|(f, _)| f);
-                return Some(Found {
-                    entry,
-                    exact: same_name && same_folder,
-                });
+                return Some(found(i, same_name && same_folder));
             }
         }
-        None
+        // Not what a person built or unpacked: that is another copy.
+        let script = |name: &str| self.by_script.get(name).copied();
+        let named = script(name).filter(|_| folders.is_installed(path));
+        named
+            .map(|i| found(i, true))
+            .or_else(|| script(folders.maker(path)?).map(|i| found(i, false)))
     }
 
-    /// Rule 7: the entry that the unit names, else the snap in the path.
+    /// Rule 6 for a process whose file says nothing: a script has the name of
+    /// its file, and a program that hides its path still has a name.
+    pub fn by_name(&self, name: &str) -> Option<Found<'_>> {
+        let &i = self.by_name.get(name)?;
+        let entry = &self.entries[i];
+        Some(Found { entry, exact: true })
+    }
+
+    pub fn entry(&self, id: &str) -> Option<&DesktopEntry> {
+        Some(&self.entries[*self.by_id.get(id)?])
+    }
+
+    /// A terminal or a code editor: by the list, or by the categories of its entry.
+    pub fn is_dev_host(&self, id: &str) -> bool {
+        is_dev_host(id) || self.entry(id).is_some_and(|entry| entry.dev_host)
+    }
+
+    /// Rule 8: the entry that the unit names. The path of a snap says more than
+    /// the unit of another app, in which it was started.
     pub fn by_unit<'a>(
         &self,
         cgroup: Option<&'a str>,
         path: Option<&'a str>,
     ) -> Option<(&DesktopEntry, Unit<'a>)> {
         let in_cgroup = cgroup.into_iter().flat_map(units_linux::parts);
-        for (part, unit) in in_cgroup {
+        let in_cgroup = in_cgroup.into_iter().find_map(|(part, unit)| {
             let mut ids = units_linux::ids(part).into_iter();
-            if let Some(i) = ids.find_map(|id| self.by_id.get(&id)) {
-                return Some((&self.entries[*i], Unit::Cgroup(unit)));
-            }
-        }
-        let folder = snap_folder(path?)?;
-        let snap = file_name(folder, '/');
-        // `<snap>_<app>`: the app is mostly called like its snap.
-        let entry = match self.by_id.get(&format!("{snap}_{snap}")) {
-            Some(&i) => &self.entries[i],
-            None => {
-                let start = format!("{snap}_");
-                let of_snap = self.entries.iter().filter(|e| e.id.starts_with(&start));
-                of_snap.min_by_key(|e| (e.no_display, &e.id))?
-            }
-        };
-        Some((entry, Unit::Snap(folder)))
+            let i = ids.find_map(|id| self.by_id.get(&id))?;
+            Some((&self.entries[*i], Unit::Cgroup(unit)))
+        });
+        let folder = path.and_then(snap_folder);
+        let of_snap = folder.and_then(|folder| {
+            let snap = file_name(folder, '/');
+            let known = in_cgroup.filter(|(entry, _)| is_of_snap(&entry.id, snap));
+            known.or_else(|| Some((self.snap(snap)?, Unit::Snap(folder))))
+        });
+        of_snap.or(in_cgroup)
     }
+
+    /// `<snap>_<app>`: the app is mostly called like its snap.
+    fn snap(&self, snap: &str) -> Option<&DesktopEntry> {
+        self.entry(&format!("{snap}_{snap}")).or_else(|| {
+            let of_snap = self.entries.iter().filter(|e| is_of_snap(&e.id, snap));
+            of_snap.min_by_key(|e| (e.no_display, &e.id))
+        })
+    }
+}
+
+/// The entry `id` belongs to the snap.
+pub fn is_of_snap(id: &str, snap: &str) -> bool {
+    id.split_once('_').is_some_and(|(of, _)| of == snap)
+}
+
+/// The start of `name` that a process keeps.
+pub fn cut(name: &str) -> &str {
+    let mut end = name.len().min(CUT);
+    while !name.is_char_boundary(end) {
+        end -= 1;
+    }
+    &name[..end]
 }
 
 /// A file larger than this is no desktop entry.

@@ -2,7 +2,9 @@
 //! it with `cargo test -- --ignored live_ci`. It prints counts and sizes, never
 //! a user's name or path, and ends only the programs that it started.
 
+use std::fs::Permissions;
 use std::io::{BufRead, BufReader, Write};
+use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::time::{Duration, Instant};
@@ -261,6 +263,36 @@ fn a_program_that_hides_its_path() {
     assert_eq!(row_of(&snap, child.pid()).expect("a row").key, SELF_KEY);
 }
 
+/// The kernel gives a script the name of its file. Two programs that run in one
+/// Python have no name, but a row each.
+#[test]
+#[ignore = "real computer: CI"]
+fn programs_of_a_shared_runtime() {
+    let dir = std::env::temp_dir().join(format!("bb-scripts-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let scripts = ["bb-one", "bb-two"].map(|name| {
+        let file = dir.join(name);
+        std::fs::write(&file, "#!/bin/sh\nread x\n").unwrap();
+        std::fs::set_permissions(&file, Permissions::from_mode(0o755)).unwrap();
+        (name, Ours::start(&file, &[]))
+    });
+    let python = Path::new("/usr/bin/python3");
+    let pythons = [(); 2].map(|()| Ours::start(python, &["-c", "input()"]));
+    let mut sampler = ProcessSampler::new().expect("a sampler");
+    let snap = next(&mut sampler);
+    for (name, script) in &scripts {
+        let row = row_of(&snap, script.pid()).expect("a row");
+        assert_eq!(row.key, format!("name:{name}"));
+        assert_eq!(row.processes[0].name, *name);
+    }
+    for child in &pythons {
+        let row = row_of(&snap, child.pid()).expect("a row");
+        assert_eq!(row.pids, [child.pid()]);
+        assert!(row.name.ends_with(&format!(" ({})", child.pid())));
+    }
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
 /// The entries of this computer, and one that names a program without a path.
 #[test]
 #[ignore = "real computer: CI"]
@@ -281,7 +313,9 @@ fn desktop_entries() {
     let sleep = ["/usr/bin/sleep", "/bin/sleep"]
         .iter()
         .find_map(|p| Path::new(p).canonicalize().ok());
-    let found = apps.by_program(sleep.unwrap().to_str().unwrap()).unwrap();
+    let found = apps
+        .by_program(sleep.unwrap().to_str().unwrap(), &Folders::new(None))
+        .unwrap();
     assert_eq!(
         (found.entry.name.as_str(), found.entry.bare),
         ("Sleeper", false)

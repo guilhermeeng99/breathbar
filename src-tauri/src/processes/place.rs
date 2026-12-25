@@ -85,8 +85,16 @@ impl Walk {
         std::iter::successors(self.parent[i], |&a| self.parent[a])
     }
 
+    pub fn pid(&self, i: usize) -> i32 {
+        self.pids[i]
+    }
+
     pub fn set(&mut self, i: usize, place: Place) {
         self.places[i] = Some(place);
+    }
+
+    pub fn place(&self, i: usize) -> Option<&Place> {
+        self.places[i].as_ref()
     }
 
     /// The row of a process that already has its place.
@@ -97,21 +105,34 @@ impl Walk {
         }
     }
 
-    /// Rule 3: the place of the nearest ancestor that is no helper.
-    pub fn above_helpers(&self, i: usize, helper: &[bool]) -> Option<Place> {
-        let host = self.ancestors(i).find(|&a| !helper[a])?;
-        self.places[host].clone()
+    /// Rule 3: the program that each helper works for, its nearest ancestor that
+    /// is no helper.
+    pub fn hosts(&self, helper: &[bool]) -> Vec<Option<usize>> {
+        let host = |i| self.ancestors(i).find(|&a| !helper[a]);
+        (0..helper.len())
+            .map(|i| if helper[i] { host(i) } else { None })
+            .collect()
     }
 
     /// A helper's window is a window of the program it works for: Steam's
     /// windows belong to `steamwebhelper`.
-    pub fn lend_windows(&self, window: &mut [bool], helper: &[bool]) {
+    pub fn lend_windows(&self, window: &mut [bool], host: &[Option<usize>]) {
         for i in 0..window.len() {
             if window[i]
-                && helper[i]
-                && let Some(host) = self.ancestors(i).find(|&a| !helper[a])
+                && let Some(host) = host[i]
             {
                 window[host] = true;
+            }
+        }
+    }
+
+    /// Some programs start themselves again, and only the second one shows a
+    /// window. The first one counts as having it: one program, one row.
+    pub fn lend_to_first_copy<'a>(&self, window: &mut [bool], name: impl Fn(usize) -> &'a str) {
+        for i in 0..window.len() {
+            if window[i] {
+                let copies = self.ancestors(i).take_while(|&a| name(a) == name(i));
+                copies.for_each(|a| window[a] = true);
             }
         }
     }
@@ -158,7 +179,7 @@ pub fn self_row(icon: Option<PathBuf>) -> Row {
     }
 }
 
-/// Rule 8: a program of a terminal or an editor. `key` is `exe:…` or `name:…`.
+/// Rule 9: a program of a terminal or an editor. `key` is `exe:…` or `name:…`.
 pub fn own_row(key: &str, name: &str) -> Row {
     Row {
         key: format!("own:{key}"),
@@ -167,31 +188,6 @@ pub fn own_row(key: &str, name: &str) -> Row {
         bundle_path: None,
         own_row: true,
     }
-}
-
-/// Programs that run other people's programs (§3.2). A row made from one says
-/// nothing about whose windows it has, so its processes are always listed. In
-/// lower case, without `.exe`. The programs behind `gjs`, `mono` and Debian's
-/// `ruby` and `perl` are called `gjs-console`, `mono-sgen`, `ruby3.2`, `perl5.38`.
-pub fn is_shared_runtime(program: &str) -> bool {
-    const NAMES: [&str; 9] = [
-        "java", "javaw", "node", "nodejs", "dotnet", "mono", "gjs", "ruby", "perl",
-    ];
-    const PREFIXES: [&str; 7] = [
-        "python",
-        "electron",
-        "wine",
-        "gjs-console",
-        "mono-sgen",
-        "ruby",
-        "perl",
-    ];
-    // `ruby3.2` and `perl5.38`, not `rubymine`.
-    let versioned = |prefix: &str| {
-        let rest = program.strip_prefix(prefix);
-        rest.is_some_and(|r| !matches!(prefix, "ruby" | "perl") || r.starts_with(char::is_numeric))
-    };
-    NAMES.contains(&program) || PREFIXES.into_iter().any(versioned)
 }
 
 /// The last part of a path.
@@ -213,12 +209,17 @@ pub fn is_inside(path: &str, folder: &str, sep: char) -> bool {
         .is_some_and(|rest| rest.starts_with(sep))
 }
 
-/// `…/steamapps/common/<game>` for a program below it. Steam's own folder holds
-/// the games, but a game is not a part of Steam.
+/// `…/steamapps/common/<game>` for a program below it, or the folder of a tool
+/// that runs games (`…/compatibilitytools.d/<tool>`). Both can lie in Steam's own
+/// folder, but a game is not a part of Steam.
 pub fn steam_game(path: &str, sep: char) -> Option<&str> {
-    let mark = format!("{sep}steamapps{sep}common{sep}");
     // ASCII lower case keeps every byte where it is.
-    let start = path.to_ascii_lowercase().find(&mark)? + mark.len();
+    let lower = path.to_ascii_lowercase();
+    let marks = [
+        format!("{sep}steamapps{sep}common{sep}"),
+        format!("{sep}compatibilitytools.d{sep}"),
+    ];
+    let start = marks.iter().find_map(|m| Some(lower.find(m)? + m.len()))?;
     let end = path[start..].find(sep)?;
     Some(&path[..start + end])
 }
@@ -300,46 +301,12 @@ mod tests {
             steam_game("/x/SteamApps/common/Dota/dota", '/'),
             Some("/x/SteamApps/common/Dota")
         );
+        let proton = "/home/u/.local/share/Steam/compatibilitytools.d/GE-Proton9-20";
+        assert_eq!(
+            steam_game(&format!("{proton}/files/bin/wine64-preloader"), '/'),
+            Some(proton)
+        );
         assert_eq!(steam_game(&format!("{game}.sh"), '/'), None);
         assert_eq!(steam_game("/home/u/.local/share/Steam/steam", '/'), None);
-    }
-
-    #[test]
-    fn shared_runtimes() {
-        for name in [
-            "python",
-            "python3",
-            "python3.12",
-            "pythonw",
-            "java",
-            "javaw",
-            "node",
-            "electron",
-            "electron33",
-            "dotnet",
-            "mono",
-            "mono-sgen",
-            "ruby",
-            "ruby3.2",
-            "perl",
-            "perl5.38",
-            "gjs",
-            "gjs-console",
-            "wine",
-            "wine64-preloader",
-        ] {
-            assert!(is_shared_runtime(name), "{name}");
-        }
-        for name in [
-            "rubymine64",
-            "javadoc",
-            "chrome",
-            "monodevelop",
-            "nodepad",
-            "perlite",
-            "",
-        ] {
-            assert!(!is_shared_runtime(name), "{name}");
-        }
     }
 }
