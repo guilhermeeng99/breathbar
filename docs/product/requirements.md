@@ -3,7 +3,7 @@
 Numbered so specs, issues, PRs and tests can reference them (`FR-12`, `NFR-3`).
 Priority: **P0** = core, built first (M0–M4); **P1** = also required for v1.0 (built in M3–M6); **P2** = later.
 The milestone column says when each one was built.
-There are no public releases before v1.0: P0 and P1 together are the first usable version.
+There are no public releases before v1.0: P0 and P1 together are the first usable version (P1 rows of M7 came after it).
 The milestone column maps to the [roadmap](../roadmap.md).
 
 ## Functional requirements
@@ -73,6 +73,8 @@ The milestone column maps to the [roadmap](../roadmap.md).
 | FR-64 | ~~First-run onboarding explaining the three states in one screen~~ Removed (owner decision 2026-12-21, [SPEC-0026](../specs/SPEC-0026-remove-onboarding.md)): first launch only shows the menu bar icon | — | — |
 | FR-65 | Automatic updates (minisign-verified, background download, "restart to update") | P1 | M6 |
 | FR-66 | Reopening the app (e.g. from Finder/Spotlight) opens the panel — fallback when the icon is hidden behind the notch | P0 | M0 |
+| FR-67 | Breathbar runs on **Windows** 10 22H2 and 11 (x64) with the same panel, levels and actions, in words that fit the system; what Windows cannot do is left out, not imitated ([SPEC-0030](../specs/SPEC-0030-windows-and-linux-foundation.md) §3.1) | P1 | M7 |
+| FR-68 | Breathbar runs on **Linux** x86_64 (GNOME and KDE first, X11 and Wayland), same rule; it stays usable on a desktop with no tray | P1 | M7 |
 
 ## Non-functional requirements
 
@@ -85,7 +87,8 @@ The milestone column maps to the [roadmap](../roadmap.md).
 | NFR-5 | **Accessible**: VoiceOver labels everywhere, keyboard navigation, WCAG AA contrast in light and dark, never color alone | Checklist per UI spec |
 | NFR-6 | **Bilingual**: every user-facing string exists in pt-BR and English; one shared catalog for Rust and React | CI check for missing keys |
 | NFR-7 | **Tested**: the health engine and formatting logic have unit tests; CI runs `cargo fmt`, `clippy`, `cargo test`, `tsc`, `vitest` on every PR | CI |
-| NFR-8 | **Platform**: macOS 14+ on Apple Silicon | `minimumSystemVersion` in bundle config |
+| NFR-8 | **Platform**: macOS 14+ on Apple Silicon. Since M7 also Windows 10 22H2 or later and Linux with glibc 2.35 or later, both x64 ([ADR-0012](../architecture/decisions/0012-windows-and-linux.md)) | `minimumSystemVersion` in bundle config; CI jobs `Windows` and `Linux` |
 | NFR-9 | **Free, verifiable releases**: signed with the project's self-signed certificate (stable identity, so TCC grants survive updates), SHA-256 checksums, a documented one-time Gatekeeper step; no paid Apple account ([ADR-0011](../architecture/decisions/0011-free-distribution-self-signed.md)) | Release checklist (M6) |
 | NFR-10 | **Small files**: source files stay under ~400 lines; split when bigger | Review |
 | NFR-11 | **Never destructive by default**: nothing is deleted or killed without explicit confirmation | Review + tests for deny-list |
+| NFR-12 | **macOS is not affected by the port**: same behaviour, same texts, same files in a release, same dependencies | The proof of [SPEC-0030](../specs/SPEC-0030-windows-and-linux-foundation.md) §3.2 in every port pull request |

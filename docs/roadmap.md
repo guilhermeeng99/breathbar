@@ -37,6 +37,7 @@ are done and every open box is marked **owner step**.
 | M4 | Actions, notifications, settings, launch at login, signing identity | — | 🟨 shipped in v1.0.0; owner checks left |
 | M5 | Storage insights | — | 🟨 shipped in v1.0.0; owner checks left |
 | M6 | Release pipeline, updater, install guide | **v1.0.0** (first public release) | 🟨 v1.0.0 public 2026-12-21, v1.0.1 public 2026-12-22; owner checks left |
+| M7 | Windows and Linux | previews for friends first | 🟨 specs written 2026-12-25 |
 | Later | Rich hover card, history, GPU, cleanups, … | — | — |
 
 ---
@@ -300,6 +301,36 @@ What had passed by then: the `v0.1.0-rc.1` draft installed and opened on the
 owner's Mac (SPEC-0021 AC-12) and the updater end-to-end test, with Full Disk
 Access kept (SPEC-0022 AC-15), both on 2026-12-20. v1.0.1 was published on
 2026-12-22 with the owner's approval (PR #62).
+
+## M7 — Windows and Linux
+
+Goal: friends of the owner can install Breathbar on Windows and Linux and say what is
+wrong, while nothing changes on a Mac
+([ADR-0012](architecture/decisions/0012-windows-and-linux.md), owner request 2026-12-25).
+
+Specs:
+- [`SPEC-0030`](specs/SPEC-0030-windows-and-linux-foundation.md) Foundation: how macOS is
+  protected, file layout, texts per system, CI jobs, order of the work
+- [`SPEC-0031`](specs/SPEC-0031-windows-linux-metrics.md) Metrics and health levels
+- [`SPEC-0032`](specs/SPEC-0032-windows-linux-processes-and-quit.md) Processes, app icons,
+  quit
+- [`SPEC-0033`](specs/SPEC-0033-windows-linux-tray-and-panel.md) Tray, panel and windows
+- [`SPEC-0034`](specs/SPEC-0034-windows-linux-storage.md) Storage scan and system links
+- [`SPEC-0035`](specs/SPEC-0035-windows-linux-packages.md) Notifications, launch at login,
+  preview packages, install guides
+- A later spec, no number yet: updates and a joint release on the three systems, after the
+  previews were used by real people
+
+Covers: FR-67, FR-68, NFR-8, NFR-12.
+
+Exit criteria:
+- [ ] CI builds and tests Breathbar on the three systems, and every port pull request shows
+      the macOS proof (SPEC-0030 §3.2)
+- [ ] A friend installs a preview on Windows and one on Linux by following only the guide —
+      **owner step**
+- [ ] The tester's checklist is done on Windows 11, on GNOME and on KDE — **owner step**
+- [ ] The levels were compared with how the computer felt for a few days, and the numbers of
+      SPEC-0031 were kept or changed — **owner step**
 
 ## Later (P2 backlog)
 
