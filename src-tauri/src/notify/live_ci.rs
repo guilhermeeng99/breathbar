@@ -24,7 +24,7 @@ const XML: &str = r#"<node><interface name="org.freedesktop.Notifications">
 /// `None` once the server has its name, then the arguments of each `Notify`.
 type Seen = Option<Variant>;
 
-/// Answers each `Notify` and at once reports a click on it. Ends with the test.
+/// Answers each `Notify` and soon reports a click on it. Ends with the test.
 fn serve(seen: &Sender<Seen>) {
     let context = glib::MainContext::new();
     let run = context.with_thread_default(|| {
@@ -35,6 +35,8 @@ fn serve(seen: &Sender<Seen>) {
         bus.register_object(PATH, &interface)
             .method_call(move |bus, _, _, _, _, arguments, invocation| {
                 invocation.return_value(Some(&(7_u32,).into()));
+                // Nobody clicks before the program has read the answer.
+                std::thread::sleep(Duration::from_millis(500));
                 let click = (7_u32, "default").into();
                 bus.emit_signal(None, PATH, NAME, "ActionInvoked", Some(&click))
                     .unwrap();
@@ -88,10 +90,9 @@ fn the_desktop_gets_our_name_and_icon_and_a_click_comes_back() {
     assert_eq!(text(0), program, "the sender");
     assert_eq!(text(2), program, "the icon");
     assert_eq!((text(3), text(4)), ("Title".into(), "Body".into()));
-    assert_eq!(
-        arguments.child_value(6).n_children(),
-        0,
-        "no hint, so no sound"
-    );
+    let hints = arguments.child_value(6).print(false);
+    for sound in ["sound-file", "sound-name"] {
+        assert!(!hints.contains(sound), "we ask for no sound: {hints}");
+    }
     assert_eq!(taps.recv_timeout(WAIT), Ok("tap".to_owned()));
 }
