@@ -128,6 +128,11 @@ pub fn init(app: &AppHandle) -> tauri::Result<()> {
 
 /// A click outside hides the panel, but only after it had the focus.
 fn focus_changed(app: &AppHandle, focused: bool) {
+    let inside = !focused && window(app).is_some_and(|w| screen::in_front(&w));
+    if inside {
+        log::debug!("panel: the focus moved inside the window");
+    }
+    let focused = focused || inside;
     let closes = with_state(app, |p| {
         let lost = p.focus.on_change(focused);
         lost && !p.state.placement.is_some_and(|shown| shown.is_window())
@@ -178,11 +183,16 @@ fn resize(window: &WebviewWindow, shown: &Shown, card_h: f64) {
     match shown {
         Shown::Beside(place) => {
             let frame = frame(place, card_h);
-            screen::set_frame(window, frame);
+            screen::set_frame(window, frame, place.area.scale);
             screen::log_frame(window, frame);
         }
         #[cfg(target_os = "linux")]
-        Shown::Window(area) => screen::set_size(window, window_frame(area, card_h)),
+        Shown::Window(area) => {
+            // It stays open while the person changes the scale, and Linux sends
+            // no event for that.
+            let area = screen::area_now(window).unwrap_or(*area);
+            screen::set_size(window, window_frame(&area, card_h), area.scale);
+        }
     }
 }
 
@@ -213,12 +223,12 @@ fn show_beside(app: &AppHandle, icon: Option<PxRect>) {
         Shown::Beside(place) => {
             #[cfg(target_os = "linux")]
             set_normal(app, &window, false);
-            screen::set_frame(&window, frame(&place, card_h));
+            screen::set_frame(&window, frame(&place, card_h), place.area.scale);
         }
         #[cfg(target_os = "linux")]
         Shown::Window(area) => {
             set_normal(app, &window, true);
-            screen::set_frame(&window, window_frame(&area, card_h));
+            screen::set_frame(&window, window_frame(&area, card_h), area.scale);
         }
     }
     // SPEC-0022 §3.4: the updater's panel rule (unbounded send, never blocks).

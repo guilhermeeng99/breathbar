@@ -163,9 +163,13 @@ WebView2 can deliver events during `setup`.
   says `panel: hidden` only after the window was hidden. When nobody could open the panel
   again (`tray::alone()`, §3.7), it stays.
 - **Focus loss** hides only if the panel had the focus since it was shown (`Focus`).
-  Otherwise the first "not focused" event would close it while it opens.
-- **Close request** (Alt+F4, window manager): `api.prevent_close()`, then hide. Without it
-  the window is destroyed, and Tauri ends the app with its last window.
+  Otherwise the first "not focused" event would close it while it opens. On Windows the
+  events come from WebView2, which also tells of a loss when the focus moves between the
+  window and the page in it. So a loss counts only if `GetForegroundWindow` is another
+  window than the panel.
+- **Close request** (Alt+F4, close button): `api.prevent_close()`, then hide, or end the app
+  if `tray::alone()`. Without `prevent_close` the window is destroyed, and Tauri ends the app
+  with its last window.
 - **Focus on Linux** is dropped while the window is not mapped. `show` asks again after
   100 ms (normal mapping) and 400 ms (slow window manager) if the panel is open and never
   had it. If all fail, the panel stays until a click on the icon or in the panel.
@@ -212,8 +216,11 @@ pub fn frame(place: &Place, card_h: f64) -> Frame;
 On Windows one `SetWindowPos(hwnd, None, x, y, w, h, SWP_NOACTIVATE | SWP_NOZORDER)` moves
 and resizes together. It is called twice when the target's scale differs from
 `window.scale_factor()`, because the move itself makes Windows resize. On Linux:
-`set_size`, then `set_position`. Native Wayland ignores the position and places the window
-itself, normally in the centre. We accept that.
+`set_size`, then `set_position`, both in logical pixels, which is how GTK counts:
+`Frame::in_points(scale)` with the scale of the monitor that the frame was computed for,
+size rounded up, place rounded down. With physical pixels `tao` would divide by the scale
+that the window has at that moment, which can be another one. Native Wayland ignores the
+position and places the window itself, normally in the centre. We accept that.
 
 ### 3.6 Linux without a tray
 
@@ -241,6 +248,13 @@ the task list, not always on top, centred, 392 wide. Focus loss does not hide it
 close do. With `noTray: true` the page sets `<html data-panel="window">` (opaque, the card
 fills the window) and shows `panel.noTray` as its first, muted line. If the extension
 starts later, the next `show` is the normal panel.
+- **Another display scale** while it is open: Linux sends no event, but GTK keeps the logical
+  size. `resize` reads the monitor again, for the 80 % limit.
+- **Title bar.** On X11 and XWayland the window manager draws it. On native Wayland `tao`
+  gives a window that was made without a frame an empty title bar, which stays after
+  `set_decorations(true)`. There `set_style` puts a `gtk::HeaderBar` with the title and a
+  close button in its place, and an empty one back for the panel. Changing one for the
+  other does not make GTK build the window again; removing it would.
 
 ### 3.7 Start
 
@@ -397,7 +411,8 @@ test of SPEC-0035 AC-8 reads this file too.
 | AC-8, AC-9 | `session_linux::tests::x11_first`; `start::tests`: `when_the_panel_opens`, `the_first_run_is_reported_once`, `login_argument_is_exact`; `config_tests` | yes, CI |
 | AC-10 | Vitest: `shortcut.test.ts`, `menu-bar-page.test.tsx`, `panel-app.test.tsx` | yes, Frontend job |
 | AC-11 to AC-16 | steps for a friend; the two scripts for AC-16 | no, real computer |
-| part of AC-11, AC-14, AC-15 | on the CI computers: `live_ci` in `host_linux.rs`, `native_windows.rs` and `panel_screen.rs`; `scripts/check-start.sh` (first run, close request, second start, a click over the session bus on Linux, pictures) | yes, CI |
+| AC-17 | `tray::host::tests`, 4 tests; `panel_geometry_desktop::tests::gtk_gets_the_same_width_at_every_scale` | yes, CI |
+| part of AC-11, AC-14, AC-15, AC-17 | on the CI computers: `live_ci` in `host_linux.rs` (also a tray that hangs), `native_windows.rs` and `panel_screen.rs` (also the title bar of §3.6); `scripts/check-start.sh`: first run and a later quiet start, the panel stays open, a close request hides the window, second start, also an early one, and pictures; on Linux two clicks over the session bus and a start without that bus | yes, CI |
 
 ## 6. Risks and open questions
 
@@ -429,7 +444,7 @@ on, and their `live_ci` tests and script steps, have not run there yet.
 | AC | Result | Evidence |
 | --- | --- | --- |
 | AC-1 | Pass | SPEC-0030 §3.2 (a) 609 → 644 tests pass on macOS, none removed; one assert became `600.0 - TITLEBAR`, and a macOS test holds `TITLEBAR` at 28. (b) `cargo tree` for `aarch64-apple-darwin` is identical to `main` (1048 lines). (c) no diff in the protected files. (e) both `comm` commands print nothing. (f) `quit::live` 3 of 3. (g) the page as built for macOS, before and after, in headless Chromium: 52 of 52 pictures and page contents are identical (every `snapshot-*` fixture, every Settings page, modes A, C and D, light and dark). Not done: the same look in the real app |
-| AC-2, AC-3 | Pass | `panel_geometry_desktop::tests`, 10 tests; AC-2 for 61 heights up to 1200 and seven scales from 100 to 225 % |
+| AC-2, AC-3 | Pass | `panel_geometry_desktop::tests`, 11 tests; AC-2 for 61 heights up to 1200 and seven scales from 100 to 225 % |
 | AC-4 | Pass | `panel_click::tests`, 6 tests |
 | AC-5 | Pass | `tray::tooltip::tests`, 6 tests, with the longest lines of each kind in both languages, and app names of up to 300 characters |
 | AC-6, AC-7 | Pass | `the_mode_is_a_where_no_text_is_possible`; `tray::pixels::tests`, 7 tests |
@@ -481,3 +496,6 @@ replaces the question to the desktop (Linux).
 | 2026-12-25 | §3.6: the host itself is asked, not the bus; `Silent` delays the icon | a desktop that hangs held the whole start |
 | 2026-12-25 | §3.6: `present()` needs an icon that exists; a failed one is tried again | a restart of the tray counted as an icon |
 | 2026-12-25 | §3.7: a second start during `setup` is noted and opens the panel at its end | on Windows it was lost |
+| 2026-12-25 | §3.5, §3.6: logical pixels on Linux | half the width after a change of the display scale |
+| 2026-12-25 | §3.6: title bar on native Wayland | the window had no close button |
+| 2026-12-25 | §3.4: on Windows a loss of focus counts only with another window in front | the first panel closed by itself on CI |

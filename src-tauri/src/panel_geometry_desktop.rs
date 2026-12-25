@@ -110,6 +110,23 @@ pub struct Frame {
     pub h: i32,
 }
 
+impl Frame {
+    /// In pixels of the page, as GTK counts: whole numbers. The size is rounded
+    /// up, for the reason in `height`, and the place down, so that a panel above
+    /// a bar still ends there.
+    #[cfg_attr(target_os = "windows", allow(dead_code))]
+    pub fn in_points(self, scale: f64) -> Frame {
+        let down = |n: i32| (f64::from(n) / scale).floor() as i32;
+        let up = |n: i32| (f64::from(n) / scale).ceil() as i32;
+        Frame {
+            x: down(self.x),
+            y: down(self.y),
+            w: up(self.w),
+            h: up(self.h),
+        }
+    }
+}
+
 /// The pointer as an anchor, if it can be where the icon is. Wayland reports
 /// (0, 0) for a pointer it does not tell.
 #[cfg_attr(target_os = "windows", allow(dead_code))]

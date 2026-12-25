@@ -252,6 +252,42 @@ fn a_window_without_a_tray_has_no_margins_and_is_centred() {
     assert!(inside(f, &a.work));
 }
 
+/// GTK gets pixels of the page. tao would turn physical ones into those with
+/// the scale of the window, which can be another one than the monitor's.
+#[test]
+fn gtk_gets_the_same_width_at_every_scale() {
+    for scale in [1.0, 2.0, 3.0] {
+        let screen = |edge| area(0.0, 0.0, 1920.0 * scale, 1080.0 * scale, scale, edge, 32.0);
+        for card in heights() {
+            let window = window_frame(&screen(Edge::Top), card).in_points(scale);
+            assert_eq!(window.w, WINDOW_W as i32, "{scale}");
+            let limit = (1048.0 * MAX_SHARE).floor() as i32;
+            let enough = f64::from(window.h) >= card.max(MIN_CARD_H);
+            assert!(enough || window.h >= limit, "{scale} {card} {window:?}");
+
+            for (edge, side) in [(Edge::Top, 32), (Edge::Bottom, 1048)] {
+                let place = place(None, &[screen(edge)], 0).unwrap();
+                let panel = frame(&place, card).in_points(scale);
+                assert_eq!(panel.w, WINDOW_W as i32, "{scale}");
+                assert_eq!(bar_side(edge, panel), side, "{scale} {card} {panel:?}");
+            }
+        }
+    }
+    let odd = Frame {
+        x: 1,
+        y: 1199,
+        w: 785,
+        h: 801,
+    };
+    let points = Frame {
+        x: 0,
+        y: 599,
+        w: 393,
+        h: 401,
+    };
+    assert_eq!(odd.in_points(2.0), points);
+}
+
 #[test]
 fn a_work_area_smaller_than_the_panel_keeps_the_corner_on_screen() {
     let a = area(0.0, 0.0, 300.0, 200.0, 1.0, Edge::Bottom, 40.0);

@@ -156,6 +156,11 @@ others, or give it something large to open.
       nothing (quit Breathbar before with Ctrl+Q). Turn the extension on again while
       Breathbar runs and open it once more: now it is the panel without a frame.
       (0033 AC-14)
+- [ ] **Without icons, size and Wayland.** With that extension off and the window open, change
+      the scale in Settings › Displays from 100 % to 200 % and back: the window keeps its
+      shape and no text is cut. In a Wayland session, quit it and run
+      `GDK_BACKEND=wayland breathbar`: the window has a title bar with a close button.
+      (0033 AC-14)
 - [ ] **Only once.** With Breathbar open, start it again: the panel of the first one opens,
       or its Settings if they are open. `pgrep -c breathbar` prints 1. (0033 AC-15)
 - [ ] **Quiet.** Quit Breathbar and leave the computer alone for 12 minutes while

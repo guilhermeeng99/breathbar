@@ -97,9 +97,34 @@ pub fn anchor(app: &AppHandle, _clicked: Option<PxRect>, areas: &[Area]) -> Opti
     }
 }
 
+/// The monitor of a window that is open, as it is now.
+#[cfg(target_os = "linux")]
+pub fn area_now(window: &WebviewWindow) -> Option<Area> {
+    let monitor = window.current_monitor().ok().flatten()?;
+    Some(area_of(&monitor, text_scale()))
+}
+
+/// Whether the panel is still the window in front. WebView2 also tells of a
+/// "loss" when the focus only moves between the window and the page in it, as
+/// at the first show.
+#[cfg(target_os = "windows")]
+pub fn in_front(window: &WebviewWindow) -> bool {
+    use windows::Win32::UI::WindowsAndMessaging::GetForegroundWindow;
+    // SAFETY: takes nothing and gives a plain handle.
+    window
+        .hwnd()
+        .is_ok_and(|w| w == unsafe { GetForegroundWindow() })
+}
+
+/// GTK tells only of a focus that left the window.
+#[cfg(target_os = "linux")]
+pub fn in_front(_window: &WebviewWindow) -> bool {
+    false
+}
+
 /// Moves and resizes in one step: two would show the panel away from the bar.
 #[cfg(target_os = "windows")]
-pub fn set_frame(window: &WebviewWindow, frame: Frame) {
+pub fn set_frame(window: &WebviewWindow, frame: Frame, _scale: f64) {
     use windows::Win32::UI::WindowsAndMessaging::{SWP_NOACTIVATE, SWP_NOZORDER, SetWindowPos};
 
     let hwnd = match window.hwnd() {
@@ -125,20 +150,22 @@ pub fn set_frame(window: &WebviewWindow, frame: Frame) {
     }
 }
 
+/// `scale` is that of the monitor in `frame`. The window's own can be another:
+/// it stands for the monitor where the window was.
 #[cfg(target_os = "linux")]
-pub fn set_frame(window: &WebviewWindow, frame: Frame) {
-    set_size(window, frame);
-    let at = tauri::PhysicalPosition::new(frame.x, frame.y);
-    if let Err(e) = window.set_position(at) {
+pub fn set_frame(window: &WebviewWindow, frame: Frame, scale: f64) {
+    set_size(window, frame, scale);
+    let frame = frame.in_points(scale);
+    if let Err(e) = window.set_position(tauri::LogicalPosition::new(frame.x, frame.y)) {
         log::error!("panel: could not set its place: {e}");
     }
 }
 
 /// Only the size: the user may have moved the window that replaces the panel.
 #[cfg(target_os = "linux")]
-pub fn set_size(window: &WebviewWindow, frame: Frame) {
-    let size = tauri::PhysicalSize::new(frame.w, frame.h);
-    if let Err(e) = window.set_size(size) {
+pub fn set_size(window: &WebviewWindow, frame: Frame, scale: f64) {
+    let frame = frame.in_points(scale);
+    if let Err(e) = window.set_size(tauri::LogicalSize::new(frame.w, frame.h)) {
         log::error!("panel: could not set its size: {e}");
     }
 }
@@ -182,6 +209,14 @@ pub fn wake(_window: &WebviewWindow) {}
 /// windows can cover (§3.6).
 #[cfg(target_os = "linux")]
 pub fn set_style(window: &WebviewWindow, normal: bool) {
+    use gtk::gdk::prelude::DisplayExtManual;
+    use gtk::prelude::WidgetExt;
+
+    match window.gtk_window() {
+        Ok(gtk) if gtk.display().backend().is_wayland() => set_title_bar(&gtk, normal),
+        Ok(_) => {} // the window manager draws the frame
+        Err(e) => log::error!("panel: no GTK window: {e}"),
+    }
     for (what, result) in [
         ("frame", window.set_decorations(normal)),
         ("task list", window.set_skip_taskbar(!normal)),
@@ -190,6 +225,89 @@ pub fn set_style(window: &WebviewWindow, normal: bool) {
         if let Err(e) = result {
             log::error!("panel: could not change its {what}: {e}");
         }
+    }
+}
+
+/// On native Wayland tao gives a window without a frame an empty title bar of
+/// its own, which stays when the window gets a frame. A title bar takes the
+/// place of the other one here: GTK then keeps the window as it is.
+#[cfg(target_os = "linux")]
+fn set_title_bar(window: &impl gtk::prelude::IsA<gtk::Window>, normal: bool) {
+    use gtk::prelude::{GtkWindowExt, HeaderBarExt, WidgetExt};
+
+    if !normal {
+        window.set_titlebar(Some(&gtk::EventBox::new()));
+        return;
+    }
+    let bar = gtk::HeaderBar::new();
+    // First of all: the window takes over the title of its bar.
+    bar.set_title(window.title().as_deref());
+    bar.set_show_close_button(true);
+    bar.show();
+    window.set_titlebar(Some(&bar));
+}
+
+#[cfg(all(test, target_os = "linux"))]
+mod live_ci {
+    use gtk::prelude::*;
+
+    use super::*;
+    use crate::test_child;
+
+    /// No test of its own: the next one starts it, because GTK wants the first
+    /// thread that uses it.
+    #[test]
+    #[ignore = "real computer: CI"]
+    fn title_bar_child() {
+        if test_child::mode().is_none() {
+            return;
+        }
+        gtk::init().expect("a display");
+        // As tao makes the panel on Wayland.
+        let window = gtk::Window::new(gtk::WindowType::Toplevel);
+        window.set_title("a title");
+        window.set_decorated(false);
+        window.set_titlebar(Some(&gtk::EventBox::new()));
+        window.add(&gtk::Box::new(gtk::Orientation::Vertical, 0));
+        window.show_all();
+        window.hide();
+
+        set_title_bar(&window, true);
+        window.set_decorated(true);
+        assert!(window.is_realized(), "the page in it would be made again");
+        window.show_all();
+        let bar = window.titlebar().and_downcast::<gtk::HeaderBar>();
+        let bar = bar.expect("a title bar");
+        test_child::wait_for("height of the title bar", || {
+            while gtk::events_pending() {
+                gtk::main_iteration_do(false);
+            }
+            (bar.allocated_height() > 1).then_some(())
+        });
+        println!("title bar: {} px high", bar.allocated_height());
+        assert!(bar.shows_close_button());
+        assert_eq!(bar.title().as_deref(), Some("a title"));
+        assert_eq!(window.title().as_deref(), Some("a title"));
+
+        set_title_bar(&window, false);
+        window.set_decorated(false);
+        assert!(window.is_realized());
+        assert!(
+            window
+                .titlebar()
+                .is_some_and(|bar| bar.is::<gtk::EventBox>())
+        );
+        assert_eq!(window.title().as_deref(), Some("a title"));
+    }
+
+    #[test]
+    #[ignore = "real computer: CI"]
+    fn the_title_bar_of_wayland_can_be_changed() {
+        let mut child = test_child::command("panel::screen::live_ci::title_bar_child", "gtk");
+        let done = child.output().expect("a child");
+        println!("{}", String::from_utf8_lossy(&done.stdout));
+        eprintln!("{}", String::from_utf8_lossy(&done.stderr));
+        assert!(done.status.success());
     }
 }
 
