@@ -18,7 +18,7 @@ pub struct DenyContext {
     pub self_pid: i32,
 }
 
-#[cfg_attr(not(target_os = "macos"), allow(dead_code))] // the system paths are SPEC-0032's
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))] // each system has its own rules
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum DenyReason {
     /// FR-32's list (and launchd, rule 5).
