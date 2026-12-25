@@ -243,6 +243,23 @@ fn levels() {
     }
 }
 
+/// SPEC-0031 §3.7.
+#[test]
+fn power_saver() {
+    for saver in ["low-power\n", "cool\n", "quiet\n"] {
+        assert!(is_low_power(saver), "{saver:?}");
+    }
+    for other in [
+        "balanced\n",
+        "balanced-performance\n",
+        "performance\n",
+        "custom\n",
+        "",
+    ] {
+        assert!(!is_low_power(other), "{other:?}");
+    }
+}
+
 /// AC-3.
 #[test]
 fn wayland() {

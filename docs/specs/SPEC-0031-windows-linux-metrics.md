@@ -198,7 +198,7 @@ the same names. So `rules.rs` does not change, and the forecast aims at 3 GB on 
 | Function | Windows | Linux |
 | --- | --- | --- |
 | `system::time_asleep() -> Option<Duration>` | `GetTickCount64` − `QueryUnbiasedInterruptTime` (100 ns units) | `CLOCK_BOOTTIME` − `CLOCK_MONOTONIC` |
-| low power, in `system::read` | `GetSystemPowerStatus`: `SystemStatusFlag == 1` | `/sys/firmware/acpi/platform_profile`, trimmed, equals `low-power`; no file is normal: `false` |
+| low power, in `system::read` | `GetSystemPowerStatus`: `SystemStatusFlag == 1` | `/sys/firmware/acpi/platform_profile`, trimmed, is `low-power`, `cool` or `quiet`: the names that [power-profiles-daemon](https://gitlab.freedesktop.org/upower/power-profiles-daemon) writes for the power saver of the desktop, by what the firmware offers; no file is normal: `false` |
 | uptime (counts sleep, as on macOS) | `GetTickCount64 / 1000` | first number of `/proc/uptime` |
 | `set_utility_qos() -> i32`, 0 = success; also used by the updater; a failure is only logged | `SetThreadInformation(ThreadPowerThrottling)`, `EXECUTION_SPEED` | `setpriority(PRIO_PROCESS, 0, 5)`: there, the calling thread |
 | `forecast_io::local_day(unix)`, `None` = no point that day, as today | `FileTimeToSystemTime`, `SystemTimeToTzSpecificLocalTime(None, …)` | `tzset()` first, so a changed time zone is seen, then `localtime_r` |
@@ -471,4 +471,5 @@ words on macOS).
 | Date | Change | Why |
 | --- | --- | --- |
 | 2026-12-25 | §3.1: `sampler/calibration.rs` and `pdh_windows.rs` | See §8 |
+| 2026-12-25 | §3.7: `cool` and `quiet` are the power saver too | power-profiles-daemon writes them where the firmware has no `low-power`, as on ASUS laptops |
 | 2026-12-25 | §3.11: 14 of the 15 tests get `cfg_attr(target_os = "linux", ignore = …)` instead of `cfg(not(target_os = "linux"))`; `values_match_the_health_model` keeps a `cfg` on its storage lines | With `cfg` seven test files also need one on their imports and helpers. This is one line per test, and Linux lists them as ignored |

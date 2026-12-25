@@ -196,6 +196,13 @@ pub fn window_pid(format: i32, data: &[u8]) -> Option<i32> {
         .ok()
         .filter(|&pid| format == 32 && pid > 0)
 }
+/// The power saver in `/sys/firmware/acpi/platform_profile`. The names of the
+/// kernel that power-profiles-daemon, behind the menu of the desktop, uses for it:
+/// "low-power", and "cool" or "quiet" on computers without it.
+pub fn is_low_power(profile: &str) -> bool {
+    matches!(profile.trim(), "low-power" | "cool" | "quiet")
+}
+
 
 /// The real user of a process, from `/proc/<pid>/status`.
 pub fn owner(status: &str) -> Option<u32> {

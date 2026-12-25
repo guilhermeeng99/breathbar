@@ -237,7 +237,7 @@ yet**; `sampler/live_ci.rs` compares them with the systems' own tools on the CI 
 | Swap-outs | PDH `\Memory\Pages Output/sec`, the raw count of pages | `pswpout` of `/proc/vmstat`; none with a zram device |
 | CPU | `GetSystemTimes`; kernel time includes idle time | `cpuN` rows of `/proc/stat`; `iowait` is idle, `steal` is left out |
 | Disk | `GetDiskFreeSpaceExW` on the drive of Windows | `statvfs` on the home folder |
-| Power saver | `GetSystemPowerStatus` | `/sys/firmware/acpi/platform_profile` = `low-power` |
+| Power saver | `GetSystemPowerStatus` | `/sys/firmware/acpi/platform_profile` = `low-power`, `cool` or `quiet` |
 | Uptime, with sleep | `GetTickCount64` | `/proc/uptime` |
 | Sleep noticed by | `GetTickCount64` − `QueryUnbiasedInterruptTime` | `CLOCK_BOOTTIME` − `CLOCK_MONOTONIC` |
 | App in front | `GetForegroundWindow`; for store apps the program inside the frame | X11 only, through GDK on the GTK thread; the answer is that of the tick before |

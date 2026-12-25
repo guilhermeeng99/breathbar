@@ -7,6 +7,7 @@ use std::sync::Once;
 use std::time::Duration;
 
 use super::ThermalState;
+use super::rules_linux::is_low_power;
 use super::sysctl::{CollectError, io};
 pub use super::system_types::{SystemRead, now_unix};
 
@@ -55,10 +56,6 @@ fn low_power() -> bool {
     }
 }
 
-fn is_low_power(profile: &str) -> bool {
-    profile.trim() == "low-power"
-}
-
 /// The first number: seconds since the start, sleep included.
 fn uptime_secs(text: &str) -> Option<u64> {
     text.split_whitespace()
@@ -88,14 +85,10 @@ mod tests {
     use super::*;
 
     #[test]
-    fn uptime_and_power_mode() {
+    fn uptime() {
         assert_eq!(uptime_secs("350735.47 234388.90\n"), Some(350_735));
         assert_eq!(uptime_secs("0.05 0.00\n"), Some(0));
         assert_eq!(uptime_secs(""), None);
         assert_eq!(uptime_secs("x 1\n"), None);
-        assert!(is_low_power("low-power\n"));
-        for other in ["balanced\n", "performance\n", "balanced-performance\n", ""] {
-            assert!(!is_low_power(other), "{other:?}");
-        }
     }
 }
