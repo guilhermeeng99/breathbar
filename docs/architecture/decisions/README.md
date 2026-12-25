@@ -17,3 +17,4 @@ Short records of decisions that shape the project, so nobody has to rediscover
 | [0009](0009-launch-at-login-smappservice.md) | Launch at login via `SMAppService` instead of the autostart plugin | Accepted |
 | [0010](0010-spec-driven-development.md) | Spec-driven development | Accepted |
 | [0011](0011-free-distribution-self-signed.md) | Free distribution: self-signed certificate, not notarized, GitHub Releases | Accepted |
+| [0012](0012-windows-and-linux.md) | Windows and Linux from the same repository, without touching macOS (extends 0008) | Accepted |

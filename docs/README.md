@@ -5,6 +5,7 @@ Start here. Everything is written before it is built
 
 ## Using it
 - [Install guide](install.md) — messages, manual install, updates, verify, uninstall
+- [Testing a preview on Windows or Linux](test-preview.md) — nothing to install yet
 - [Website](https://guilhermeeng99.github.io/breathbar/) — source in `site/`
 
 ## Product — what and why
@@ -20,7 +21,7 @@ Start here. Everything is written before it is built
 - [Decisions (ADRs)](architecture/decisions/README.md)
 
 ## Planning and process
-- [Roadmap](roadmap.md) — milestones M0–M6, exit criteria, open questions
+- [Roadmap](roadmap.md) — milestones M0–M7, exit criteria, open questions
 - [Spec-driven development](process/spec-driven-development.md) — how we work
 - [Code signing](process/code-signing.md) — the self-signed identity: create, back up, restore, CI, rotate
 - [Releasing](process/releasing.md) — bump, tag, draft check, publish; the updater key; dry runs; install-guide items (SPEC-0023)

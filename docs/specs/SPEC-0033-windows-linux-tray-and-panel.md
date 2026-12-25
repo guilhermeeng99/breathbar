@@ -1,0 +1,403 @@
+# SPEC-0033: Windows and Linux, tray, panel and windows
+
+| Field | Value |
+| --- | --- |
+| Status | Approved (autonomous mode, 2026-12-25) |
+| Milestone | M7 |
+| Requirements | FR-1, FR-2, FR-3, FR-4, FR-5, FR-66, FR-67, FR-68, NFR-1, NFR-5, NFR-12 |
+| Related ADRs | ADR-0012, ADR-0003, ADR-0005 |
+| Branch / PR | PR 6 of [SPEC-0030](SPEC-0030-windows-and-linux-foundation.md) §3.8 |
+| Created / Done | 2026-12-25 / |
+
+## 1. Summary
+
+On Windows and Linux, Breathbar gets its icon near the clock, a small menu, the same panel
+and the same Settings window. The panel is an ordinary borderless window beside the
+taskbar. A Linux desktop that shows no tray icons gets the panel as a normal window, with
+one line that says why. Two scripts measure idle CPU and memory.
+
+## 2. Scope
+
+**In scope**
+- Icon, tooltip, menu, clicks; the panel window; Linux without a tray; Settings window.
+- First run, second start, silent start at login; shortcuts; the idle measurement.
+
+**Out of scope**
+- Protection of the Mac, CI: SPEC-0030. Opening programs: SPEC-0034. Login entry,
+  packages, guides: SPEC-0035.
+- Numbers inside the icon, native Wayland placement (layer shell), a global hotkey.
+
+## 3. Design
+
+### 3.1 Files
+
+| New file in `src-tauri/src` | System | Holds |
+| --- | --- | --- |
+| `panel_state.rs` | all | `HideReason`, `PanelState<P>` and their tests, moved from `panel.rs` |
+| `panel_window.rs` | Windows, Linux | the panel, with the public functions of `panel.rs` (§3.4) |
+| `panel_geometry_desktop.rs`, `panel_click.rs` | pure | place and size (§3.5); clicks and focus (§3.3) |
+| `tray/native.rs` | macOS | the AppKit calls of `tray/mod.rs`, moved |
+| `tray/native_windows.rs`, `tray/native_linux.rs` | one each | its siblings (§3.2) |
+| `tray/tooltip.rs`, `tray/pixels.rs` | pure | tooltip text; glyph colour and size |
+| `tray/host_linux.rs` | Linux | whether a tray exists (§3.6) |
+| `session_linux.rs`, `start.rs` | pure + one call | `GDK_BACKEND`; login start and first run (§3.7) |
+| `tray/menu.rs`, `dock_none.rs` | Windows, Linux | the menu; `show` and `release` that do nothing |
+
+The two moves and the stubs belong to PR 2 and 3 of SPEC-0030; this pull request fills the
+stubs. `PanelState` becomes generic because the placement type differs; `panel.rs` uses
+`PanelState<Placement>`.
+
+| Shared file | Change | On macOS |
+| --- | --- | --- |
+| `lib.rs` | start order (§3.7) | same calls, same order |
+| `settings/mod.rs`, `tray_display()` | mode A where no text is possible | same value |
+| `settings_window.rs` | `TITLEBAR` by `cfg`; two builder options on Windows | 28.0, no option |
+| `use-panel.ts`, `settings-app.tsx` | `isCommand(event)` instead of `event.metaKey` | Cmd |
+| `menu-bar-page.tsx`, `panel-shell.tsx`, `main.tsx`, `controls.css`, `panel.css` | §3.2, §3.6, §3.8 | not active |
+
+```toml
+# Windows block
+tauri-plugin-single-instance = "2"
+windows = { version = "0.62", features = ["Win32_Foundation", "Win32_UI_WindowsAndMessaging"] }
+windows-registry = "0.101"
+# Linux block
+tauri = { version = "2.13", features = ["linux-ksni"] }
+tauri-plugin-single-instance = "2"
+gio = "0.22"
+```
+
+### 3.2 Icon, tooltip and menu
+
+`tray::create` and `apply` keep their logic and call what each system has:
+`image(&AppHandle, Glyph, bool) -> (Image<'static>, bool)`,
+`set_title(&TrayIcon, Option<Title>) -> bool`,
+`set_tooltip(&TrayIcon, &str) -> tauri::Result<()>`,
+`set_label(&TrayIcon, String) -> bool`, `after_build(&TrayIcon)`,
+`on_event(&AppHandle, TrayIconEvent)`. Off macOS, `set_title`, `set_label` and
+`after_build` do nothing and report success. `TRAY_ID` is `"breathbar"` on Linux, where
+desktops store choices under that name.
+
+**Glyph.** No new images: `pixels.rs` works on the 44 px glyphs of the Mac with
+`tint(&[u8], Rgb) -> Vec<u8>` (new colour, same alpha) and
+`shrink(&[u8], from: u32, to: u32) -> Vec<u8>` (area average, weighted by alpha, so edges
+get no dark fringe). Only the two template glyphs (level OK) are tinted. Amber and red
+stay, and differ in shape too (NFR-5).
+- **Windows:** white; black when `SystemUsesLightTheme` (DWORD) is not 0 in
+  `HKCU\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize`. Missing or
+  unreadable means dark, the Windows default. `render` reads it at each sampler tick and
+  calls `set_last(None)` when it changed: no extra timer. Size: 16 px (the small icon at
+  100 %) × the main monitor's scale, rounded, 16 to 44, read on the main thread when the
+  icon is set and on `ScaleFactorChanged`.
+- **Linux:** grey `#808080`, 44 px. No app can read the colour of the bar. This grey has
+  3:1 or more on each bar we calculated; the lowest is 3.09, on Breeze Dark `#31363B`.
+
+**Tooltip.** `tray/view.rs` does not change. `tooltip.rs` has two functions:
+- `fit_tooltip(&str, max_utf16: usize) -> String`, on Windows with **127**: the field
+  holds 128 UTF-16 units and `tray-icon` 0.27 does not force the final zero. A text that
+  fits stays. Else the last line ("Click for details") goes if there are more than two;
+  then the longest line is cut between characters and ends in "…". The longest text today
+  is 161 units.
+- `split_tooltip(&str) -> (String, String)`, on Linux: the first line, with the verdict,
+  is the icon's title; the rest is the description. `<` and `>` become `‹` and `›`,
+  because KDE can read a tooltip as rich text and app names are not ours.
+- Screen readers read the tooltip on Windows and the title on Linux. Both start with the
+  verdict (FR-4).
+
+**Menu:** `menu::build(&AppHandle, Locale) -> tauri::Result<Menu<Wry>>` and
+`menu::on_event(&AppHandle, &str)`. Items: `open` (`tray.menu.open`, always
+`panel::show`), `settings` (`footer.settings`), a separator, `quit` (`panel.quit`, the
+same `app.exit(0)` as `quit_breathbar`). The builder gets
+`show_menu_on_left_click(false)`. After a change of language, `set_prefs` posts `set_menu`
+to the main thread; on error the old menu stays and a line is logged.
+
+**Display modes.** `tray_display()` uses the pure
+`shown_mode(stored, text_possible: bool)`, with `cfg!(target_os = "macos")`. B, C and D
+act as A; the stored value is never rewritten. The Settings page has no radio buttons
+there, only `settings.display.dNote`.
+
+### 3.3 Clicks
+
+Only the **left** button opens or closes the panel. Right opens the menu and never
+toggles; middle does nothing. Windows sends down, up and double, with the icon's
+rectangle. Linux sends one "up" with a pointer position: after one click on KDE and
+Cinnamon, after a double click on GNOME, whose extension keeps the single click for the
+menu; an app cannot change that.
+
+```rust
+pub enum Press { Down, Up, Double }    pub enum Outcome { Show, Hide, Ignore }
+impl Clicks { pub fn on_left(&mut self, press: Press, open: bool,
+    last_focus_hide: Option<Instant>, now: Instant) -> Outcome; }
+impl Focus { pub fn on_shown(&mut self); pub fn on_change(&mut self, focused: bool) -> bool; }
+```
+
+The trap: the press takes the focus and hides the panel, then the release opens it again.
+- `Down` only stores "was open": open now, or hidden by focus loss less than 300 ms ago
+  (`RESIGN_GUARD`, the Mac's number).
+- `Up`: was open and still is → `Hide`; was open and is hidden → `Ignore`; was closed →
+  `Show`. So a long press is safe. Without a `Down` (Linux), "was open" is computed now.
+- `Up` after `Double`: `Show` if closed, else `Ignore`. A double click always ends open.
+
+### 3.4 The panel window
+
+`panel_window.rs` has the functions of `panel.rs` that callers use, and
+`on_left(&AppHandle, Press, Option<PxRect>)`. Window calls run on the main thread. The
+state is one `Mutex`, never held during a window call, read with `try_state`, because
+WebView2 can deliver events during `setup`.
+
+`app.windows` in the two configuration files differs from the base file only here:
+
+| Field | Windows | Linux | Why |
+| --- | --- | --- | --- |
+| `alwaysOnTop` | `true` | `true` | on the Mac the panel class does it |
+| `scrollBarStyle` | `"fluentOverlay"` | | a classic bar takes width and can start a resize loop |
+| `browserAcceleratorKeys` | `false` | | no F5, Ctrl+P or Ctrl+F; copy stays |
+| `height` | | `144` | GTK never makes a fixed window smaller than its first size |
+
+- **Show:** find the place; `wake`; emit `panel:will-show`; set the frame;
+  `updater::notify(PanelWillShow)`; `show`; `set_focus`; mark as shown;
+  `sampler::notify(PanelShown)`; emit `panel:shown`; `privacy::refresh(PanelShown)`. With
+  no monitor: a warning in the log, nothing else. The event carries `arrowX: null`, for
+  which the page draws no arrow, and `noTray: true` only in §3.6.
+- **Hide:** `begin_hide`; `sampler::notify(PanelHidden)`; `hide`; `rest`; emit
+  `panel:hidden`. Reasons: icon click, Esc, a handoff, focus loss, a close request.
+- **Focus loss** hides only if the panel had the focus since it was shown (`Focus`).
+  Otherwise the first "not focused" event would close it while it opens.
+- **Close request** (Alt+F4, window manager): `api.prevent_close()`, then hide. Without it
+  the window is destroyed, and Tauri ends the app with its last window.
+- **Focus on Linux** is dropped while the window is not mapped. `show` asks again after
+  100 ms (normal mapping) and 400 ms (slow window manager) if the panel is open and never
+  had it. If all fail, the panel stays until a click on the icon or in the panel.
+- **`rest` and `wake`:** on Windows, `hide()` and `show()` of the `tauri::Webview`, which
+  set WebView2's `IsVisible` and save CPU and memory, as Microsoft documents. A resting
+  page draws no frames and cannot report its height, so the first `rest` after the start
+  waits for the first `set_card_height`. On Linux they do nothing.
+
+### 3.5 Place and size
+
+Pure, in physical pixels, y down. The sizes of `panel_geometry.rs` stay: card 360, margins
+16 at the sides and below and 8 above, so the window is 392 wide.
+
+```rust
+pub struct PxRect { pub x: f64, pub y: f64, pub w: f64, pub h: f64 }
+pub struct Area { pub monitor: PxRect, pub work: PxRect, pub scale: f64 }
+pub enum Edge { Top, Bottom, Left, Right }
+pub struct Place { pub area: Area, pub edge: Edge, pub anchor: Option<PxRect> }
+pub struct Frame { pub x: i32, pub y: i32, pub w: i32, pub h: i32 }
+pub fn pointer_anchor(p: (f64, f64), areas: &[Area]) -> Option<PxRect>;
+pub fn place(anchor: Option<PxRect>, areas: &[Area], primary: usize) -> Option<Place>;
+pub fn frame(place: &Place, card_h: f64) -> Frame;
+```
+
+- **Input.** `Area` comes from Tauri's `available_monitors()`.
+- **Anchor.** Windows: the rectangle of the click, else `tray.rect()`. Linux: the pointer,
+  if it is on a monitor, not at (0, 0) (what Wayland reports) and within 96 logical px of
+  the bar's side (about twice a normal panel). An empty rectangle, or one on no monitor,
+  is no anchor.
+- **Side.** A side has a bar where the work area is at least 1 px smaller. With an anchor:
+  the nearest such side, or the nearest of all four when the bar hides itself. Without:
+  the first of top, bottom, left, right with a bar, else bottom; so Ubuntu's top bar wins
+  over its dock.
+- **Position.** The window touches the work area on that side, centred on the anchor along
+  the bar and kept inside the work area. Beside a vertical bar, the lower edges of card
+  and icon line up. Without an anchor: the right (or lower) end of the bar, on the main
+  monitor. When the bar hides itself, the panel stops at the icon.
+- **Height.** `ceil((8 + card_h + 16) × scale)`. Rounding **up** matters: half a pixel
+  less brings a scroll bar and a resize loop. At least 144 logical px (a card of 120), at
+  most 80 % of the work area.
+- **Changes.** `set_card_height` and `ScaleFactorChanged` call `frame` with the stored
+  `Place`: the edge next to the bar stays, and the panel grows away from it.
+
+On Windows one `SetWindowPos(hwnd, None, x, y, w, h, SWP_NOACTIVATE | SWP_NOZORDER)` moves
+and resizes together. It is called twice when the target's scale differs from
+`window.scale_factor()`, because the move itself makes Windows resize. On Linux:
+`set_size`, then `set_position`. Native Wayland ignores the position and places the window
+itself, normally in the centre. We accept that.
+
+### 3.6 Linux without a tray
+
+GNOME shows no tray icons without an extension, and there is no error.
+`host_linux::watch()` runs in `setup`, before `tray::create`; `present() -> bool` reads an
+atomic.
+- `gio::bus_get_sync(Session)`; an error means no tray. Then `subscribe_to_signal` for
+  `NameOwnerChanged` of `org.kde.StatusNotifierWatcher`, kept for the life of the app, and
+  `call_sync` of `NameHasOwner`, with a limit of 1 s so that a broken bus cannot hold the
+  start. An error is logged and counts as no tray.
+- Any event from the icon or its menu also sets it to true. If `tray::create` fails, that
+  is logged, `present()` is false, and the app goes on.
+- Do not use `gio::bus_watch_name`: its closure panics when there is no bus.
+
+If `present()` is false when `show` runs, the panel is a **normal window**: decorated, in
+the task list, not always on top, centred, 392 wide. Focus loss does not hide it; Esc and
+close do. With `noTray: true` the page sets `<html data-panel="window">` (opaque, the card
+fills the window) and shows `panel.noTray` as its first, muted line. If the extension
+starts later, the next `show` is the normal panel.
+
+### 3.7 Start
+
+`session_linux::prefer_x11()` is the first statement of `run()`, the only thing `main`
+calls. If `GDK_BACKEND` is unset, and `WAYLAND_DISPLAY` is not empty or `XDG_SESSION_TYPE`
+is `wayland`, it sets `x11,wayland`. GTK 3 on Wayland cannot move a window, keep it on top
+or hide it from the task list; through XWayland it can. A value set by the user wins. The
+pure rule is `wants_x11(backend, wayland, session: Option<&OsStr>) -> bool`. `set_var` is
+`unsafe` in edition 2024; its `SAFETY` comment: no other thread exists yet. Child programs
+inherit the variable, so whatever starts one removes it (SPEC-0034).
+
+Order in `run()`:
+1. `prefer_x11` (Linux); context; `updater::env::prepare`.
+2. Off macOS: the single-instance plugin, before all others, so a second start ends before
+   it opens the log.
+3. Log, notification; macOS only: nspanel, no default menu, no activation; commands;
+   updater if enabled.
+4. `setup` as today, with `host_linux::watch` before `panel::init` and `tray::create`.
+   Last, off macOS: `panel::show` if `start::opens_panel(..)`.
+5. macOS only: activation policy and `Reopen`, whose body becomes
+   `fn reopened(&AppHandle)`: Settings forward if it is open, else the panel.
+
+The plugin's callback ignores a start with `--login` and otherwise posts `reopened` to the
+main thread. Without a session bus on Linux two copies can run. The plugin's own warning
+goes to `tracing`, which our log does not collect.
+
+`start.rs` has `LOGIN_ARG = "--login"`, which SPEC-0035 writes in the login entry;
+`is_login_start(args) -> bool`, true when an argument after the program name is exactly
+that, used by `setup` and by the plugin's callback; and the pure `opens_panel(login: bool,
+first_run: bool, tray: bool) -> bool`: `!login && (first_run || !tray)`. The first run opens
+the panel because Windows puts new icons behind the arrow, where nobody sees them.
+`take_first_run(&Path) -> bool` creates the empty file `first-run-done` in `local_state_dir`
+(SPEC-0030 §3.6) with `create_new`; any failure gives `false`, so a read-only folder does
+not open the panel at every start. A login start does not call it. One log line gives
+system, session type, `GDK_BACKEND`, session bus (yes or no) and tray.
+
+### 3.8 Settings window and page
+
+- `TITLEBAR` is 28 on macOS, 40 on Windows and 48 on Linux. It only limits the height on
+  short screens. The new values are high estimates, not measured.
+- On Windows the builder gets `.scroll_bar_style(ScrollBarStyle::FluentOverlay)` and
+  `.browser_accelerator_keys(false)` behind `cfg`. Web views that share a data folder need
+  the same style. WebView2 before 125 does not have it.
+- `settings_window::tests::a_short_screen_clamps_the_height` asserts `600.0 - TITLEBAR`, and
+  a macOS test asserts `TITLEBAR == 28.0`. The `tray_display()` assert in
+  `settings/tests.rs` expects `shown_mode(DisplayMode::C, cfg!(target_os = "macos"))`.
+- `src/lib/shortcut.ts`, `isCommand(event, os = OS)`: Cmd on macOS; elsewhere Ctrl without
+  Alt or Meta (AltGr arrives as Ctrl+Alt). It serves Ctrl+, Ctrl+Q and Ctrl+W.
+- Off macOS in production, `main.tsx` cancels `contextmenu`, the browser's own menu. One
+  `@media (forced-colors: active)` block: borders in `CanvasText`, filled parts of meters
+  and switches in `Highlight`. Windows contrast themes remove backgrounds and shadows.
+
+### 3.9 Texts
+
+New base keys, shown only off macOS. `pub const MENU_KEYS` (`tray.menu.open`,
+`footer.settings`, `panel.quit`) is in `tray/mod.rs` with
+`cfg(any(test, not(target_os = "macos")))` and joins the catalog test on every system.
+
+| Key | en | pt-BR |
+| --- | --- | --- |
+| `tray.menu.open` | Open Breathbar | Abrir o Breathbar |
+| `panel.noTray` | No tray icon here. On GNOME, the AppIndicator extension shows it. | Sem ícone na bandeja. No GNOME, a extensão AppIndicator mostra o ícone. |
+
+Overrides (SPEC-0030 §3.5), the same on both systems unless two texts are given:
+
+| Key | en | pt-BR |
+| --- | --- | --- |
+| `panel.loading` | Windows: Reading your PC's data… Linux: Reading your computer's data… | Windows: Lendo os dados do seu PC… Linux: Lendo os dados do seu computador… |
+| `settings.display.dNote` | Windows: Windows shows only the icon near the clock. Point at it to read the details. Linux: Here Breathbar shows only its icon. The details are in the panel. | Windows: O Windows mostra só o ícone perto do relógio. Passe o mouse nele para ler os detalhes. Linux: Aqui o Breathbar mostra só o ícone. Os detalhes ficam no painel. |
+| `settings.page.menuBar` | Icon | Ícone |
+| `footer.settings` | Settings | Configurações |
+| `settings.window.title` | Breathbar Settings | Configurações do Breathbar |
+| `settings.error.load` | Couldn't read your settings. Close this window and open it again. | Não consegui ler suas configurações. Feche esta janela e abra de novo. |
+| `apps.mute.errorFull` | You can mute up to 100 apps. Unmute one in Settings. | Limite de 100 apps silenciados. Libere algum em Configurações. |
+
+### 3.10 Idle measurement
+
+`scripts/measure-idle.ps1` and `scripts/measure-idle-linux.sh` measure the program given as
+the first argument, or the installed app without one, without administrator rights. They stop if Breathbar is already open, start it with
+`--login` (no panel), wait 60 s and take 121 samples, 5 s apart: 10 minutes, as on the
+Mac. With the argument `opened` they first ask the person to open and close the panel
+once. They count Breathbar and its child processes, and end only the copy they started.
+
+| | CPU, in % of one core | Memory |
+| --- | --- | --- |
+| Windows | growth of kernel and user time | sum of `WorkingSetPrivate`, from `Win32_PerfFormattedData_PerfProc_Process` |
+| Linux | growth of `utime + stime` in `/proc/<pid>/stat` | sum of `Pss` in `/proc/<pid>/smaps_rollup` |
+
+They print both averages against NFR-1 (1 % and 150 MB) and the versions of system and web
+view, but no name of a person, computer or file. What cannot be read is "unknown", never
+0. A manual workflow, `measure-idle.yml`, runs them on the CI images (Linux with
+`xvfb-run` and `dbus-run-session`): a trend, not a check. It builds the program first with
+`bun tauri build --no-bundle -- --locked` and passes its path. Its one trigger is
+`workflow_dispatch`; `permissions: contents: read` and no other; no `secrets.`, no
+`environment`, no cache; every action has a SHA pin already used in this repository. The
+test of SPEC-0035 AC-8 reads this file too.
+
+## 4. Acceptance criteria
+
+- [ ] AC-1: macOS passes SPEC-0030 §3.2; `cargo tree` there has no new crate.
+- [ ] AC-2: For every height, `frame` keeps the edge next to the bar and stays in the work
+      area: bar on each side, bar that hides itself, second monitor at 150 %. From 100 to
+      225 % it is never lower than the page asked, except at the 80 % limit.
+- [ ] AC-3: Without an anchor `place` gives a corner of the main monitor, without monitors
+      `None`. A pointer at (0, 0), off the monitors or far from the bar is no anchor.
+- [ ] AC-4: One click never hides and shows; a double click ends open; no hide before a
+      first focus.
+- [ ] AC-5: A fitted tooltip has at most 127 UTF-16 units and the verdict first.
+- [ ] AC-6: Off macOS each stored display mode acts as A and stays in the file.
+- [ ] AC-7: Tinted glyphs have 3:1 or more on known bars; `shrink` keeps a flat colour.
+- [ ] AC-8: `wants_x11` and `opens_panel` are right in every case; the first run is once;
+      `is_login_start` accepts only the exact argument.
+- [ ] AC-9: The repeated `app.windows` differ from the base only as in §3.4.
+- [ ] AC-10: Shortcuts use Cmd on macOS, Ctrl elsewhere, not AltGr. Off macOS the page has
+      no radio button. The no-tray line needs `noTray: true`.
+- [ ] AC-11: Windows 10 and 11: left click opens and closes the panel beside the taskbar;
+      right click only opens the menu; Esc, a click outside and Alt+F4 hide it and the app
+      keeps running.
+- [ ] AC-12: Windows: the glyph is readable on a light and a dark taskbar and follows a
+      change without a restart; Narrator reads the verdict.
+- [ ] AC-13: KDE and Cinnamon: one click opens the panel near the bar. GNOME with the
+      extension: the menu and a double click open it.
+- [ ] AC-14: GNOME without the extension: a manual start shows the window and the line, a
+      start with `--login` shows nothing; once the extension is on, the next open is the
+      normal panel.
+- [ ] AC-15: A second start opens the first copy's panel or Settings; one process remains.
+- [ ] AC-16: Both scripts ran on a real computer; §7 has the numbers, or a decision.
+
+## 5. Test plan
+
+"CI" is `cargo test` on the three systems. Friends use
+[`docs/test-preview.md`](../test-preview.md).
+
+| AC | How verified | Automated? |
+| --- | --- | --- |
+| AC-1 | CI on macOS; `cargo tree` and `git diff` in the pull request | partly |
+| AC-2, AC-3 | `panel_geometry_desktop::tests`: `each_edge_is_kept`, `a_hidden_bar_uses_the_icon`, `a_second_monitor_with_another_scale`, `heights_are_rounded_up`, `no_anchor_uses_the_corner`, `a_dock_does_not_win_over_the_top_bar`, `a_far_pointer_is_no_anchor` | yes, CI |
+| AC-4 | `panel_click::tests`: `one_click_is_one_change`, `a_long_press_does_not_reopen`, `a_double_click_ends_open`, `up_alone_follows_the_guard`, `focus_must_come_first` | yes, CI |
+| AC-5 | `tray::tooltip::tests`: `every_verdict_fits`, `a_surrogate_pair_is_not_cut`, `markup_is_removed` | yes, CI |
+| AC-6, AC-7 | `settings::tests::the_mode_is_a_where_no_text_is_possible`; `tray::pixels::tests`: `a_flat_colour_stays`, `glyphs_have_contrast_on_known_bars` | yes, CI |
+| AC-8, AC-9 | `session_linux::tests::x11_first`; `start::tests`: `when_the_panel_opens`, `the_first_run_is_reported_once`, `login_argument_is_exact`; `config_tests` | yes, CI |
+| AC-10 | Vitest: `shortcut.test.ts`, `menu-bar-page.test.tsx`, `panel-app.test.tsx` | yes, Frontend job |
+| AC-11 to AC-16 | steps for a friend; the two scripts for AC-16 | no, real computer |
+
+## 6. Risks and open questions
+
+- **Not verified:** nothing here ran on Windows or Linux. A throwaway crate with the
+  window, geometry, click, tooltip, pixel, menu, registry and D-Bus calls type-checked for
+  both, and its pure tests passed on a Mac. `ksni` and the single-instance plugin are not
+  in the lock yet; they were read, not compiled.
+- The watcher's name can exist with no visible tray (KDE parts under GNOME). The panel
+  then opens without the line, on a second start only.
+- XWayland can blur at fractional scaling and give a wrong pointer position; the 96 px
+  rule then uses the corner.
+- X11 without a compositor paints the panel's margin black. Not handled.
+- With some NVIDIA drivers WebKitGTK shows an empty window.
+  `WEBKIT_DISABLE_DMABUF_RENDERER=1` is a known way round, for the guide (SPEC-0035).
+- On Windows the panel may appear in Alt+Tab while open. On Linux, Settings may not shrink
+  with the text size.
+- `linux-ksni` is new in Tauri 2.13. If it fails, the older backend remains, with the menu
+  only. The 150 MB of NFR-1 may not be possible with these web views.
+
+## 7. Verification
+
+## 8. Implementation log
+
+## 9. Changes to this spec
+
+| Date | Change | Why |
+| --- | --- | --- |

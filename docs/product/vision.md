@@ -62,7 +62,9 @@ A small, native-feeling menu bar app that:
   actions, if ever added, always move to Trash and always ask first.
 - **Not an enthusiast dashboard.** No per-core graphs, fan speeds, temperatures in
   °C, network throughput or 30-day histories in v1.
-- **Not cross-platform (for now).** macOS only. Tauri keeps the door open.
+- **macOS first.** Windows and Linux are supported since M7
+  ([ADR-0012](../architecture/decisions/0012-windows-and-linux.md)), but they never
+  change how Breathbar works on a Mac.
 - **Not in the Mac App Store.** The sandbox blocks the APIs we need
   (see [ADR-0002](../architecture/decisions/0002-distribution-outside-app-store.md)).
 - **No accounts, no cloud, no telemetry.**

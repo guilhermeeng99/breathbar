@@ -1018,6 +1018,25 @@ Open:
   (SPEC-0006 D6), Finder windows per reveal (SPEC-0020), the tone and the
   hover **Sair** (SPEC-0014 AC-19), the menu bar colours of modes C and D
   (SPEC-0017 §6).
+- **Windows and Linux (M7, [SPEC-0030](specs/SPEC-0030-windows-and-linux-foundation.md)).**
+  The agent decided the points below to keep going; each one can still change. No port pull
+  request is merged, and no preview is published, without you.
+  - What only a real computer can prove is in [Testing a preview](test-preview.md); this list
+    has only your steps.
+  - The order of the pull requests is SPEC-0030 §3.8. A merge to `main` also publishes the
+    website, and nothing else; Mac releases stay as they are.
+  - The name Windows shows as publisher: "Guilherme Passos", from `LICENSE`. The previews are
+    not signed, so Windows also warns. A paid certificate only if this stops too many people.
+  - Previews are GitHub **pre-releases** with tags `preview-<N>`, published by you with a
+    script that checks that Macs still find their own release
+    ([SPEC-0035](specs/SPEC-0035-windows-linux-packages.md) §3.7).
+  - The levels on Windows and Linux are not calibrated: they come from other programs and
+    from judgement ([SPEC-0031](specs/SPEC-0031-windows-linux-metrics.md) §6).
+  - Disk sizes on Windows are in decimal GB, as on the Mac. File Explorer divides by 1,024,
+    so it shows 93 GB where Breathbar shows 100. Keep, or follow Windows before a public
+    release?
+  - The CI jobs `Windows` and `Linux` report but do not block a merge. Make them required
+    after they were stable for some time?
 
 Taken:
 
