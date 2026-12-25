@@ -241,7 +241,12 @@ fn each_lists_one_level_of_real_folders() {
     assert_eq!(super::os::forbid_materialisation(), 0);
     let dir = std::env::temp_dir().join(format!("breathbar-each-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
-    for rel in ["apps/b/cache/deeper", "apps/a", "elsewhere/cache"] {
+    for rel in [
+        "apps/b/cache/deeper",
+        "apps/a",
+        "elsewhere/cache",
+        "Downloads/x",
+    ] {
         std::fs::create_dir_all(dir.join(rel)).unwrap();
     }
     std::fs::write(dir.join("apps/file"), b"x").unwrap();
@@ -264,10 +269,12 @@ fn each_lists_one_level_of_real_folders() {
     assert_eq!(itself, [apps.join("a"), apps.join("b")]);
     let nothing: [std::path::PathBuf; 0] = [];
     assert_eq!(at(Root::Each(Base::Home, "missing", "")), nothing);
-    // The gate comes first, and a fixture has no system folders.
+    // The gate comes first (Downloads is there, with its switch off), and a
+    // fixture has no system folders.
     assert_eq!(at(Root::Each(Base::Downloads, "", "")), nothing);
     assert_eq!(at(Root::Each(Base::System, "", "")), nothing);
     assert_eq!(at(Root::In(Base::Home, "x/y")), [home.join("x").join("y")]);
+    assert!(!io.attempted.contains(&home.join("Downloads")));
     let _ = std::fs::remove_dir_all(&home);
 }
 

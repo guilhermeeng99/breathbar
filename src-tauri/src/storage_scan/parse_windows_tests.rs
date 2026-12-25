@@ -176,6 +176,15 @@ fn bad_buffers_are_errors() {
             "{next}"
         );
     }
+    // Inside this one, where the name happens to look like a listing.
+    let mut trap = item("", FILE);
+    trap.name = listing(&[item("fake", FILE)])
+        .chunks(2)
+        .map(|c| u16::from_le_bytes([c[0], c[1]]))
+        .collect();
+    let mut trap = listing(&[trap]);
+    trap[..4].copy_from_slice(&(NAME as u32).to_le_bytes());
+    assert_eq!(seen(&trap), Err(ParseError));
     // The name: none, half a unit, longer than the buffer.
     for length in [0u32, 3, 4096, u32::MAX] {
         let got = patched(NAME_LENGTH, &length.to_le_bytes());

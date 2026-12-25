@@ -34,12 +34,67 @@ pub struct Entry<'a> {
     pub error: u32,
 }
 
-#[cfg(all(test, target_os = "macos"))]
+#[cfg(any(test, not(target_os = "macos")))]
+impl Entry<'_> {
+    /// A folder of this volume whose content is here: no link, no mount, and not
+    /// in the cloud.
+    pub fn is_real_folder(&self) -> bool {
+        self.kind == Kind::Dir
+            && self.error == 0
+            && self.mount_status == 0
+            && self.flags & DATALESS == 0
+    }
+}
+
+#[cfg(test)]
 mod tests {
     use super::*;
+    #[cfg(target_os = "macos")]
     use crate::storage_scan::parse::{DIR_MNTSTATUS_TRIGGER, SF_DATALESS};
 
+    #[test]
+    fn links_mounts_and_cloud_folders_are_not_real() {
+        let folder = Entry {
+            name: c"x",
+            kind: Kind::Dir,
+            dev: 1,
+            ino: 1,
+            flags: 0,
+            mount_status: 0,
+            links: 1,
+            alloc: 0,
+            error: 0,
+        };
+        assert!(folder.is_real_folder());
+        for other in [
+            Entry {
+                kind: Kind::Symlink,
+                ..folder
+            },
+            Entry {
+                kind: Kind::File,
+                ..folder
+            },
+            Entry {
+                flags: DATALESS,
+                ..folder
+            },
+            Entry {
+                mount_status: MOUNT_POINT,
+                ..folder
+            },
+            Entry {
+                mount_status: TRIGGER,
+                ..folder
+            },
+            Entry { error: 1, ..folder },
+        ] {
+            assert!(!other.is_real_folder(), "{other:?}");
+        }
+    }
+
     /// macOS: the reader copies the kernel's values as they are.
+    #[cfg(target_os = "macos")]
     #[test]
     fn constants_match_the_system() {
         assert_eq!(MOUNT_POINT, libc::DIR_MNTSTATUS_MNTPOINT);

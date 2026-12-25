@@ -20,9 +20,9 @@ use std::time::Duration;
 pub use std::time::Instant as Awake;
 
 use super::catalog::{self, Root};
-#[cfg(any(test, not(target_os = "macos")))]
-use super::entry::DATALESS;
-use super::entry::{Entry, Kind};
+use super::entry::Entry;
+#[cfg(target_os = "macos")]
+use super::entry::Kind;
 #[cfg(target_os = "windows")]
 pub use super::os::{Awake, thread_cpu};
 #[cfg(target_os = "macos")]
@@ -390,8 +390,7 @@ fn each(
     }
     let mut out = Vec::new();
     let _ = io.read(&parent, |e| {
-        let here = e.mount_status == 0 && e.flags & DATALESS == 0;
-        if e.kind == Kind::Dir && e.error == 0 && here {
+        if e.is_real_folder() {
             out.push(bases.style.join(&child(&parent, e), rel));
         }
     });
