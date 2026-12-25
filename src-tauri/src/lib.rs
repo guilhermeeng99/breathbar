@@ -4,30 +4,50 @@
 mod app_windows;
 mod atomic_file;
 mod commands;
+#[cfg_attr(not(target_os = "macos"), path = "dock_none.rs")]
 mod dock;
 mod forecast_io;
 mod health;
 mod i18n;
 mod icons;
+#[cfg(not(target_os = "macos"))]
+#[cfg_attr(target_os = "windows", path = "links_windows.rs")]
+#[cfg_attr(target_os = "linux", path = "links_linux.rs")]
+mod links;
+#[cfg(any(test, target_os = "linux"))]
+mod links_rules;
 mod login_item;
 mod notify;
+#[cfg_attr(not(target_os = "macos"), path = "panel_window.rs")]
 mod panel;
+#[cfg(any(test, not(target_os = "macos")))]
+mod panel_click;
 mod panel_dto;
 mod panel_feed;
 mod panel_geometry;
+#[cfg(any(test, not(target_os = "macos")))]
+mod panel_geometry_desktop;
 mod panel_state;
 mod privacy;
 mod processes;
 mod quit;
 mod sampler;
+#[cfg(any(test, target_os = "linux"))]
+mod session_linux;
 mod settings;
 mod settings_window;
+#[cfg(any(test, not(target_os = "macos")))]
+mod start;
 mod state;
 mod storage_actions;
 mod storage_scan;
 mod system_links;
+#[cfg(target_os = "windows")]
+mod top_windows;
 mod tray;
 mod updater;
+#[cfg(target_os = "linux")]
+mod x11;
 
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -102,22 +122,45 @@ fn log_plugin<R: tauri::Runtime>() -> tauri::plugin::TauriPlugin<R> {
         .build()
 }
 
+/// Where the files that describe this one computer go (SPEC-0030 §3.6): the disk
+/// history, the notification ledger and the scan cache. On Windows the app data
+/// folder follows the user to other computers, so it holds only the settings.
+fn local_state_dir(app: &tauri::AppHandle) -> tauri::Result<std::path::PathBuf> {
+    if cfg!(target_os = "windows") {
+        app.path().app_local_data_dir()
+    } else {
+        app.path().app_data_dir()
+    }
+}
+
 /// Entry point shared by the binary (and, in the future, tests).
 pub fn run() {
+    // SPEC-0033 §3.7: before any thread, and before GTK reads the variable.
+    #[cfg(target_os = "linux")]
+    session_linux::prefer_x11();
     // SPEC-0022 §3.3: decided before the builder, so the updater plugin is
     // registered only with a pubkey (it fails app start without one).
     let mut context = tauri::generate_context!();
     let availability = updater::env::prepare(&mut context);
-    let mut builder = tauri::Builder::default()
+    let builder = tauri::Builder::default();
+    // First of all plugins, so a second start ends before it opens the log.
+    // macOS itself opens an app only once.
+    #[cfg(not(target_os = "macos"))]
+    let builder = builder.plugin(tauri_plugin_single_instance::init(started_again));
+    let builder = builder
         .plugin(log_plugin())
         // SPEC-0015 §3.6: notifications from Rust only (the JS API is not granted).
-        .plugin(tauri_plugin_notification::init())
+        .plugin(tauri_plugin_notification::init());
+    #[cfg(target_os = "macos")]
+    let builder = builder
         // Registers the panel registry that `to_panel` uses; must come before setup.
         .plugin(tauri_nspanel::init())
         // No app menu: Cmd-H/Cmd-W/Cmd-Q would bypass the panel's own handling.
         .enable_macos_default_menu(false)
         // Do not steal focus from the user's app at launch.
-        .activate_ignoring_other_apps(false)
+        .activate_ignoring_other_apps(false);
+    let mut builder = builder
+        // Each command is granted per window in capabilities/.
         .invoke_handler(tauri::generate_handler![
             commands::hide_panel,
             commands::set_panel_height,
@@ -157,11 +200,17 @@ pub fn run() {
             // SPEC-0016 §3.2: availability is read before anything (SPEC-0015's
             // attribution included) can touch the main bundle. No register call.
             let (login_service, forced_unavailable) = login_item::service::from_env();
+            #[cfg(target_os = "macos")]
             app.manage(login_item::apply::LoginItemState::launch(
                 &login_item::service::MainBundle::current(),
                 &app.config().identifier,
                 login_service,
                 forced_unavailable,
+            ));
+            #[cfg(not(target_os = "macos"))]
+            app.manage(login_item::apply::LoginItemState::launch_packaged(
+                login_service,
+                !forced_unavailable,
             ));
             // Order (SPEC-0006 §3.7, SPEC-0013 §3.4): system locale and
             // overrides, settings, managed state, panel, tray, then the
@@ -169,7 +218,7 @@ pub fn run() {
             let system = i18n::launch_locale();
             let dir = app.path().app_data_dir().map_err(|e| e.to_string());
             let (settings, settings_path) =
-                settings::file::open(settings::file::settings_path(dir.clone()));
+                settings::file::open(settings::file::settings_path(dir));
             log::info!("{}", settings::apply::loaded_line(&settings));
             let locale = settings::effective_locale(settings.language, system);
             let tray_display = settings.tray_display();
@@ -184,9 +233,15 @@ pub fn run() {
             app.manage(icons::IconCache::default());
             app.manage(quit::QuitTracker::default());
             app.manage(tray_state);
+            #[cfg(target_os = "linux")]
+            tray::host_linux::watch();
             panel::init(app.handle())?;
+            #[cfg(not(target_os = "linux"))]
             tray::create(app.handle())?;
+            #[cfg(target_os = "linux")]
+            tray::host_linux::created(tray::create(app.handle()));
             // SPEC-0008 §3.6: the history is loaded before the sampler starts.
+            let dir = local_state_dir(app.handle()).map_err(|e| e.to_string());
             #[cfg(not(debug_assertions))]
             let (path, fake_disk) = (forecast_io::history_path(dir), None);
             // SPEC-0012 §3.10: the debug-only disk override. With it active and
@@ -236,19 +291,47 @@ pub fn run() {
             privacy::refresh(app.handle(), privacy::Trigger::Launch);
             // SPEC-0022 §3.3: `Unavailable` starts no thread and no timer.
             updater::start(app.handle(), availability)?;
+            #[cfg(not(target_os = "macos"))]
+            open_at_start(app.handle());
             Ok(())
         });
 
+    #[cfg_attr(not(target_os = "macos"), allow(unused_mut))]
     let mut app = builder
         .build(context)
         .expect("error while building Breathbar");
     // Before run(): tao would otherwise launch as Regular and flash a Dock icon.
+    #[cfg(target_os = "macos")]
     app.set_activation_policy(tauri::ActivationPolicy::Accessory);
+    #[cfg(target_os = "macos")]
     app.run(|handle, event| {
         if let tauri::RunEvent::Reopen { .. } = event {
             reopened(handle);
         }
     });
+    #[cfg(not(target_os = "macos"))]
+    app.run(|_, _| {});
+}
+
+/// The last step of the start off macOS (SPEC-0033 §3.7).
+#[cfg(not(target_os = "macos"))]
+fn open_at_start(app: &tauri::AppHandle) {
+    let args = std::env::args_os().map(|arg| arg.to_string_lossy().into_owned());
+    let login = start::is_login_start(args);
+    // A login start does not use up the first run.
+    let first_run = !login && local_state_dir(app).is_ok_and(|dir| start::take_first_run(&dir));
+    if start::opens_panel(login, first_run, tray::present()) {
+        panel::show(app);
+    }
+}
+
+/// The program was started while it was open (SPEC-0033 §3.7). A start by the
+/// login entry opens nothing.
+#[cfg(not(target_os = "macos"))]
+fn started_again(app: &tauri::AppHandle, args: Vec<String>, _folder: String) {
+    if !start::is_login_start(args) {
+        app_windows::post(app, "a second start", reopened);
+    }
 }
 
 /// Finder, Spotlight or the Dock icon opened the app again (FR-66). With

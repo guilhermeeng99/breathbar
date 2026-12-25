@@ -24,12 +24,32 @@ fn every_tray_key_resolves_in_both_locales() {
             .iter()
             .chain(crate::settings::KEYS)
             .chain(crate::notify::KEYS)
+            .chain(&crate::tray::MENU_KEYS)
         {
             let text = catalog.t(locale, key, &[]);
             assert_ne!(&text, key, "{key} missing in {locale:?}");
         }
     }
     assert_eq!(catalog.missing_logged(), 0);
+}
+
+/// SPEC-0030 AC-4: a system's own text wins there, and only there.
+#[test]
+fn a_system_uses_its_own_text_then_the_base_one() {
+    let json = r#"{"a":"base","b":"both","windows":{"a":"win"},"linux":{"a":"lin"}}"#;
+    let catalog = Catalog::from_json(json, json).unwrap();
+    for locale in [Locale::PtBr, Locale::En] {
+        let text = |os, key| catalog.text(os, locale, key).map(String::as_str);
+        assert_eq!(text(None, "a"), Some("base"));
+        assert_eq!(text(Some("windows"), "a"), Some("win"));
+        assert_eq!(text(Some("linux"), "a"), Some("lin"));
+        for os in [None, Some("windows"), Some("linux")] {
+            assert_eq!(text(os, "b"), Some("both"));
+            assert_eq!(text(os, "c"), None);
+        }
+    }
+    #[cfg(target_os = "macos")]
+    assert_eq!(OS_TEXTS, None);
 }
 
 #[test]
@@ -155,6 +175,10 @@ fn tray_strings_avoid_technical_words() {
         let mut strings = Vec::new();
         walk("tray", &root["tray"], &mut strings);
         assert!(!strings.is_empty(), "{name}: no tray strings");
+        // The texts of the other systems follow the same rule.
+        for os in ["windows", "linux"] {
+            walk("tray", &root[os]["tray"], &mut strings);
+        }
         for (key, text) in strings {
             // Mode D's "CPU"/"Mem" are technical on purpose: it is the opt-in
             // power-user mode (SPEC-0017 §3.7, UX §1).
