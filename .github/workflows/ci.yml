@@ -116,7 +116,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install --yes --no-install-recommends \
             libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libdbus-1-dev \
-            xvfb xauth dbus imagemagick
+            xvfb xauth dbus imagemagick openbox picom wmctrl
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version-file: package.json
@@ -142,11 +142,11 @@ jobs:
           cargo test --locked -- --ignored live_ci --nocapture --test-threads=1
         working-directory: src-tauri
       - run: bun tauri build --debug --no-bundle -- --locked
-      # A panic at start passes everything above. The picture shows the look to
-      # whoever has no such computer.
+      # A panic at start passes everything above. The pictures show the look to
+      # whoever has no such computer (SPEC-0033).
       - run: >-
-          ${{ runner.os == 'Linux' && 'xvfb-run -a dbus-run-session --' || '' }}
-          scripts/check-start.sh src-tauri/target/debug/breathbar 20 screen/start.png
+          ${{ runner.os == 'Linux' && 'xvfb-run -a -s "-screen 0 1280x1024x24" dbus-run-session --' || '' }}
+          scripts/check-start.sh src-tauri/target/debug/breathbar 20 screen
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

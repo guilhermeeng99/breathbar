@@ -1,0 +1,56 @@
+# Idle CPU and memory on Windows and Linux (SPEC-0033 §3.10), started by hand.
+# A trend, not a check: these computers have no graphics card, no tray and other
+# programs than a person's. It publishes nothing and needs no secret.
+name: Measure idle
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  measure:
+    name: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2025, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends \
+            libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libdbus-1-dev \
+            xvfb xauth dbus
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+          no-cache: true
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - uses: actions-rust-lang/setup-rust-toolchain@3f76200202540b8520e0c156f4476e06c333d410 # v2.0.2
+        with:
+          cache: false
+          build-warnings: warn
+      - run: bun install --frozen-lockfile
+      - run: bun tauri build --no-bundle -- --locked
+      - if: runner.os == 'Linux'
+        run: xvfb-run -a dbus-run-session -- scripts/measure-idle-linux.sh src-tauri/target/release/breathbar
+      - if: runner.os == 'Windows'
+        run: >-
+          powershell -NoProfile -ExecutionPolicy Bypass -File scripts/measure-idle.ps1
+          src-tauri/target/release/breathbar.exe
