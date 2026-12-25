@@ -25,6 +25,19 @@ describe("quit-store (SPEC-0014 §3.7)", () => {
     await vi.waitFor(() => expect(entry("k")).toMatchObject({ step: "idle", sent: true }));
   });
 
+  it("send passes the seq on, and leaves it out when there is none (SPEC-0032 §3.9)", () => {
+    const { dispatch, send } = useQuitStore.getState();
+    for (const [key, seq] of [["a", 7], ["b", undefined]] as const) {
+      dispatch(key, { type: "open" }, "memory");
+      send(key, null, seq);
+    }
+    const args = vi.mocked(invoke).mock.calls.map(([, a]) => a);
+    expect(args).toStrictEqual([
+      { key: "a", force: false, seq: 7 },
+      { key: "b", force: false },
+    ]);
+  });
+
   it("the origin is the card that changed the step; events without one keep it", () => {
     const { dispatch } = useQuitStore.getState();
     expect(entry("k").origin).toBe("memory");

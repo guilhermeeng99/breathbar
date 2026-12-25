@@ -9,7 +9,7 @@ use std::time::Instant;
 use super::os::{ProcState, Signal};
 use super::tests::{FakeOs, ctx, t};
 use super::{Executed, QuitError, QuitPhase, QuitSource, QuitTracker};
-use super::{execute, row_info, view_with};
+use super::{execute, row_info, row_info_at, view_with};
 use crate::health::tests::{app, ok_sample, snapshot};
 use crate::panel_dto::PanelSnapshot;
 use crate::panel_dto::apps::{self, AppRowDto, AppsDto};
@@ -114,6 +114,22 @@ impl Panel {
     pub fn quit(&self, force: bool, now: Instant) -> Result<Executed, QuitError> {
         let row = row_info(&self.state, &self.tracker, &self.key);
         execute(&self.os, &self.tracker, row, &ctx(), force, now)
+    }
+
+    /// `quit::run` off macOS: the request names the snapshot that was on screen.
+    pub fn quit_at(
+        &self,
+        seq: Option<u64>,
+        force: bool,
+        now: Instant,
+    ) -> Result<Executed, QuitError> {
+        let row = row_info_at(&self.state, &self.tracker, &self.key, force, seq);
+        row.and_then(|row| execute(&self.os, &self.tracker, row, &ctx(), force, now))
+    }
+
+    /// The `seq` of the last snapshot that the panel got.
+    pub fn seq(&self) -> Option<u64> {
+        Some(self.seq.get())
     }
 
     pub fn phase(&self, now: Instant) -> Option<QuitPhase> {

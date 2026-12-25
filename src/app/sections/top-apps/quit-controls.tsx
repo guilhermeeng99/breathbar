@@ -1,8 +1,18 @@
-import { type KeyboardEvent, type MouseEvent, type ReactNode, useEffect, useId, useLayoutEffect, useRef } from "react";
+import {
+  type KeyboardEvent,
+  type MouseEvent,
+  type ReactNode,
+  type RefObject,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+} from "react";
 import { Button } from "@/components/ui/button";
 import type { Translate } from "@/lib/i18n";
 import { useT } from "@/lib/i18n-context";
 import type { AppRowDto, ProcessRowDto } from "@/lib/ipc";
+import { OS } from "@/lib/os";
 import { type Display, display, statusKey } from "@/lib/quit-flow";
 import { moreText, VISIBLE_ROWS } from "@/lib/top-apps";
 import { usePanelStore } from "@/stores/panel-store";
@@ -102,13 +112,48 @@ function ConfirmBody({ row, force, t }: { row: AppRowDto; force: boolean; t: Tra
     </>
   );
   // No window to ask: every process gets the signal, so every one is named.
-  if (!row.quitAsksApp) return processes(row.processCount, row.processes);
+  if (!row.quitAsksApp) {
+    return (
+      <>
+        {processes(row.processCount, row.processes)}
+        {row.quitNote !== undefined && <p className="m-0">{t(`quit.note.${row.quitNote}`)}</p>}
+      </>
+    );
+  }
   return (
     <>
       <p className="m-0">{t("quit.confirm.app")}</p>
       {row.quitExtraCount > 0 && processes(row.quitExtraCount, row.quitExtra)}
     </>
   );
+}
+
+/**
+ * The snapshot that an open confirmation was last painted with (SPEC-0032 §3.9). A new
+ * snapshot is in the page before the person can see it, so this waits for the end of the
+ * next frame. macOS sends none: it does not even look.
+ */
+function usePaintedSeq(open: boolean): RefObject<number | undefined> {
+  const seq = usePanelStore((s) => (OS === "macos" || !open ? undefined : s.snapshot?.seq));
+  const painted = useRef<number | undefined>(undefined);
+  useEffect(() => {
+    if (seq === undefined) {
+      painted.current = undefined;
+      return;
+    }
+    let after: ReturnType<typeof setTimeout> | undefined;
+    // A frame callback runs right before the paint, and a timer set there after it.
+    const frame = requestAnimationFrame(() => {
+      after = setTimeout(() => {
+        painted.current = seq;
+      });
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+      clearTimeout(after);
+    };
+  }, [seq]);
+  return painted;
 }
 
 type ActionsProps = {
@@ -135,6 +180,16 @@ export function QuitActions({ row, missing, origin, triggerClass }: ActionsProps
   const prev = useRef<Display>(shown);
   const mine = useOwns(row.key, origin);
   const confirming = mine && CONFIRMING.has(shown);
+  const paintedSeq = usePaintedSeq(confirming);
+  const note = useRef(row.quitNote);
+
+  // Nobody confirms words that just changed (SPEC-0032 §3.9). Before the paint, so the new
+  // words are never on screen with the old question. Never on macOS: it has no note.
+  useLayoutEffect(() => {
+    const changed = note.current !== row.quitNote;
+    note.current = row.quitNote;
+    if (changed && mine && shown === "confirm") dispatch(row.key, { type: "cancel" });
+  }, [row.quitNote, row.key, mine, shown, dispatch]);
 
   useLayoutEffect(() => {
     const was = prev.current;
@@ -163,6 +218,8 @@ export function QuitActions({ row, missing, origin, triggerClass }: ActionsProps
   let body: ReactNode = null;
   if (confirming) {
     const force = entry.force;
+    // Ending at once looks and reads like the second question (SPEC-0032 §3.9).
+    const hard = force || row.quitNote === "endsNow";
     // Not `disabled`: WebKit takes the focus from a disabled button, and the
     // panel then moves it to the scroll area. The store ignores both clicks.
     const busy = shown === "sending" || undefined;
@@ -175,7 +232,7 @@ export function QuitActions({ row, missing, origin, triggerClass }: ActionsProps
         onKeyDown={onKeyDown}
       >
         <p id={`${uid}-t`} className="quit-title m-0 font-semibold" data-user-data>
-          {t(force ? "quit.force.title" : "quit.confirm.title", { app: row.name })}
+          {t(hard ? "quit.force.title" : "quit.confirm.title", { app: row.name })}
         </p>
         <div id={`${uid}-b`} className="quit-body text-secondary">
           <ConfirmBody row={row} force={force} t={t} />
@@ -185,11 +242,11 @@ export function QuitActions({ row, missing, origin, triggerClass }: ActionsProps
             {t("quit.confirm.cancel")}
           </Button>
           <Button
-            variant={force ? "danger" : "secondary"}
+            variant={hard ? "danger" : "secondary"}
             aria-disabled={busy}
-            onClick={(event) => single(event) && send(row.key, row.quit)}
+            onClick={(event) => single(event) && send(row.key, row.quit, paintedSeq.current)}
           >
-            {t(force ? "quit.force.ok" : "quit.confirm.ok")}
+            {t(hard ? "quit.force.ok" : "quit.confirm.ok")}
           </Button>
         </div>
       </div>

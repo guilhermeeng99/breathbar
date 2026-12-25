@@ -26,6 +26,8 @@ mod tests_command;
 #[cfg(test)]
 mod tests_no_app;
 #[cfg(test)]
+mod tests_other_systems;
+#[cfg(test)]
 mod tests_shown;
 
 use std::collections::{HashMap, HashSet};
@@ -40,6 +42,7 @@ pub use self::machine::QuitPhase;
 use self::machine::{Decision, Entry};
 use self::os::{AppOs, GuiJob, KillResult, ProcOs, ProcState, QuitOs, Signal, SysProcs};
 use self::plan::Target;
+use self::tracker::Shown;
 pub use self::tracker::{QuitSource, QuitTracker};
 use crate::state::{self, SharedAppState};
 
@@ -118,7 +121,31 @@ impl RowInfo {
 /// newer than the panel, so what the user was shown comes from the tracker's
 /// record: a process that joined the row since is no target (§3.5).
 pub fn row_info(shared: &SharedAppState, tracker: &QuitTracker, key: &str) -> Option<RowInfo> {
-    let shown = tracker.shown(key);
+    row_with(shared, key, tracker.shown(key))
+}
+
+/// `row_info` for a page that says which snapshot the person read (SPEC-0032
+/// §3.9): the row as that one showed it. Without a known `seq` there is no
+/// telling what was read, so nothing may be touched. A force needs none: the
+/// first request bounds it.
+pub fn row_info_at(
+    shared: &SharedAppState,
+    tracker: &QuitTracker,
+    key: &str,
+    force: bool,
+    seq: Option<u64>,
+) -> Result<Option<RowInfo>, QuitError> {
+    if force {
+        return Ok(row_info(shared, tracker, key));
+    }
+    let Some(shown) = seq.and_then(|seq| tracker.shown_at(seq, key)) else {
+        log::info!("quit: the request names no snapshot the panel still has");
+        return Err(QuitError::NoApp);
+    };
+    Ok(row_with(shared, key, shown))
+}
+
+fn row_with(shared: &SharedAppState, key: &str, shown: Option<Shown>) -> Option<RowInfo> {
     let guard = state::lock(shared);
     let a = guard
         .processes
@@ -329,15 +356,21 @@ pub fn execute(
     })
 }
 
-/// `quit_app`'s body: copy the row, then act off the async runtime.
+/// `quit_app`'s body: copy the row, then act off the async runtime. `seq`: the
+/// snapshot on screen; macOS sends none and acts on the last one, as before.
 pub async fn run(
     app: AppHandle,
     state: &SharedAppState,
     tracker: &QuitTracker,
     key: String,
     force: bool,
+    seq: Option<u64>,
 ) -> Result<QuitOutcome, QuitError> {
-    let row = row_info(state, tracker, &key);
+    let row = if cfg!(target_os = "macos") {
+        Ok(row_info(state, tracker, &key))
+    } else {
+        row_info_at(state, tracker, &key, force, seq)
+    };
     let tracker = tracker.clone();
     let deny = deny_context(&app);
     #[cfg(target_os = "macos")]
@@ -345,7 +378,7 @@ pub async fn run(
     #[cfg(not(target_os = "macos"))]
     let os = AppOs::new(app);
     tauri::async_runtime::spawn_blocking(move || {
-        let done = execute(&os, &tracker, row, &deny, force, Instant::now());
+        let done = row.and_then(|row| execute(&os, &tracker, row, &deny, force, Instant::now()));
         if done == Err(QuitError::NoApp) {
             // The list of processes now, not at the next sample (§3.5).
             crate::panel_feed::republish(&os.app);

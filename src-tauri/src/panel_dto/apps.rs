@@ -188,6 +188,7 @@ fn row(a: &AppUsage, quit: &QuitInputs) -> AppRowDto {
     let denied = deny::check(&a.key, a.bundle_path.as_deref(), &a.pids, &quit.deny).is_some();
     let no_app = a.own_row || quit.no_app.contains(&a.key);
     let extra = plan::predicted_extra(no_app, &a.processes);
+    let quit_asks_app = plan::predicts_gui(no_app, &a.processes);
     AppRowDto {
         key: a.key.clone(),
         name: a.name.clone(),
@@ -198,9 +199,8 @@ fn row(a: &AppUsage, quit: &QuitInputs) -> AppRowDto {
         processes: top_processes(&a.processes),
         can_quit: !denied && phase != Some(QuitPhase::Done),
         own_row: a.own_row,
-        quit_asks_app: plan::predicts_gui(no_app, &a.processes),
-        // SPEC-0032 fills this off macOS.
-        quit_note: None,
+        quit_asks_app,
+        quit_note: quit_note(std::env::consts::OS, quit_asks_app),
         quit: phase.map(QuitPhaseDto::from),
         quit_extra: extra
             .iter()
@@ -212,6 +212,16 @@ fn row(a: &AppUsage, quit: &QuitInputs) -> AppRowDto {
             .iter()
             .map(|p| (p.pid, p.start_secs))
             .collect(),
+    }
+}
+
+/// SPEC-0032 §3.9. An app that is asked can still save. Else Windows ends the
+/// processes at once, and Linux sends them `SIGTERM`. macOS keeps its own text.
+fn quit_note(os: &str, asks_app: bool) -> Option<QuitNoteDto> {
+    match os {
+        "windows" if !asks_app => Some(QuitNoteDto::EndsNow),
+        "linux" if !asks_app => Some(QuitNoteDto::MayLose),
+        _ => None,
     }
 }
 

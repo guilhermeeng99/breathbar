@@ -48,6 +48,8 @@ pub struct FakeOs {
     pub traps_term: HashSet<i32>,
     /// `terminate()` ends a GUI pid at once.
     pub gui_exits: bool,
+    /// No GUI pid accepts the request.
+    pub refuses: bool,
     pub timeout: bool,
     pub kills: RefCell<Vec<(i32, Signal)>>,
     pub jobs: RefCell<Vec<GuiJob>>,
@@ -114,7 +116,7 @@ impl QuitOs for FakeOs {
             gui.iter().for_each(|&p| self.exit(p));
         }
         Ok(GuiOutcome {
-            acted: gui.len(),
+            acted: if self.refuses { 0 } else { gui.len() },
             gui,
         })
     }

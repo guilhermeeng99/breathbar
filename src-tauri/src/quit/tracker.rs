@@ -1,7 +1,7 @@
 //! What Rust remembers between quit requests (SPEC-0014 §3.5): the quits in
 //! progress, the rows with no app, and what the panel last showed.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{HashMap, HashSet, VecDeque};
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::Instant;
 
@@ -11,6 +11,9 @@ use super::os::{ProcOs, SysProcs};
 use super::{QuitInputs, view_with};
 use crate::panel_dto::PanelSnapshot;
 use crate::panel_dto::apps::AppsDto;
+
+/// Snapshots that a request can refer to with their `seq` (SPEC-0032 §3.9).
+const KEPT: usize = 4;
 
 /// What one row's confirmation says.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -27,9 +30,9 @@ pub(super) struct Tracked {
     pub entries: HashMap<String, Entry>,
     /// Rows for which AppKit had no app to ask, last time.
     pub no_app: HashSet<String>,
-    /// The rows of the last snapshot that went to the panel, and its `seq`.
-    shown: HashMap<String, Shown>,
-    shown_seq: u64,
+    /// The rows of the last snapshots that went to the panel, by `seq`, the
+    /// newest last.
+    shown: VecDeque<(u64, HashMap<String, Shown>)>,
 }
 
 /// Managed state. Never locked while `AppState` is locked.
@@ -43,7 +46,15 @@ impl QuitTracker {
 
     /// What the panel shows for `key` now; `None` = the row is not there.
     pub fn shown(&self, key: &str) -> Option<Shown> {
-        self.lock().shown.get(key).cloned()
+        self.lock().shown.back()?.1.get(key).cloned()
+    }
+
+    /// What the snapshot `seq` showed for `key`. The outer `None`: that snapshot
+    /// is too old, or never went to the panel (SPEC-0032 §3.9).
+    pub fn shown_at(&self, seq: u64, key: &str) -> Option<Option<Shown>> {
+        let t = self.lock();
+        let (_, rows) = t.shown.iter().find(|(s, _)| *s == seq)?;
+        Some(rows.get(key).cloned())
     }
 
     /// Call it once `snap` has gone to the panel, never before: from here on a
@@ -51,11 +62,10 @@ impl QuitTracker {
     /// equal or lower `seq`, as the panel does (`panel-store.accept`).
     pub fn record_shown(&self, snap: &PanelSnapshot) {
         let mut t = self.lock();
-        if snap.seq <= t.shown_seq {
+        if snap.seq <= t.shown.back().map_or(0, |(seq, _)| *seq) {
             return;
         }
-        t.shown_seq = snap.seq;
-        t.shown = match &snap.apps {
+        let rows = match &snap.apps {
             AppsDto::Ready(top) => top
                 .rows
                 .iter()
@@ -69,6 +79,10 @@ impl QuitTracker {
                 .collect(),
             AppsDto::Pending | AppsDto::Unavailable => HashMap::new(),
         };
+        if t.shown.len() == KEPT {
+            t.shown.pop_front();
+        }
+        t.shown.push_back((snap.seq, rows));
     }
 }
 

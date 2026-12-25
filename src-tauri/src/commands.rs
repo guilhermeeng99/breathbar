@@ -101,7 +101,8 @@ pub fn get_snapshot(
 }
 
 /// Quits one app row (SPEC-0014 §3.6). The WebView sends only the row's key
-/// and `force`; Rust resolves and re-checks the pids.
+/// and `force`, off macOS also the `seq` of the snapshot on screen (SPEC-0032
+/// §3.9); Rust resolves and re-checks the pids.
 #[tauri::command]
 pub async fn quit_app(
     app: tauri::AppHandle,
@@ -109,8 +110,9 @@ pub async fn quit_app(
     tracker: tauri::State<'_, QuitTracker>,
     key: String,
     force: bool,
+    seq: Option<u64>,
 ) -> Result<QuitOutcome, QuitError> {
-    quit::run(app, &state, &tracker, key, force).await
+    quit::run(app, &state, &tracker, key, force, seq).await
 }
 
 /// The launch-at-login state (SPEC-0016 §3.5), for the Settings window.
