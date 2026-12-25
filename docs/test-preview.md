@@ -43,7 +43,8 @@ fine. A step that does not work is a good result: note it and go on.
 
 Then send your notes and the log with the
 [bug form](https://github.com/guilhermeeng99/breathbar/issues/new?template=bug_report.yml),
-also if nothing went wrong. **Read the log before you send it.**
+also if nothing went wrong. **Read the log before you send it**, and drag the file
+`Breathbar.log` into the form: its text is too long to paste. The guide says where it is.
 
 ## For a careful tester
 
@@ -254,6 +255,10 @@ others, or give it something large to open.
       step 7 `~/.config/autostart/io.github.guilhermeeng99.breathbar.desktop` names the
       program you installed; after step 12 the file is gone. In step 9 note the icon and
       whether there was a sound. (SPEC-0035 AC-14)
+- [ ] Start the AppImage as the guide says and close the terminal: the icon stays, also a
+      minute later. (SPEC-0035 AC-14)
+- [ ] Only with an NVIDIA card: write down whether the panel is empty, and if it is, whether
+      the way in the guide helps. (SPEC-0035 AC-14)
 - [ ] With the AppImage and "Open at login" on, delete the AppImage without turning the switch
       off, then sign out and in: no message appears. (SPEC-0035 AC-14)
 - [ ] Give the link of a preview to somebody new to the project and say nothing else. They

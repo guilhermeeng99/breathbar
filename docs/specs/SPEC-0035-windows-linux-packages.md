@@ -260,18 +260,19 @@ no automatic updates, and the links.
 
 ### 3.8 Guides, checklist and bug form
 
-All in English. `README.md` and `site/` do not change until a public release, not a
-pre-release, has the files. The preview notes, `docs/README.md` and
+All in English, with the Portuguese name beside a button that the reader must find: the
+system of a tester can be in Portuguese. `README.md` and `site/` do not change until a
+public release, not a pre-release, has the files. The preview notes, `docs/README.md` and
 `docs/process/releasing.md` (new section 9, the steps of §3.7) link to them.
 
 | | `docs/install-windows.md` | `docs/install-linux.md` |
 | --- | --- | --- |
 | Start | "Preview", in the first paragraph. Windows 10 22H2 or 11, Intel or AMD | "Preview", in the first paragraph. x86_64, glibc 2.35 or later. Ubuntu, Mint, Debian: the `.deb`. Fedora, Arch, others: the AppImage |
-| Check | `Get-FileHash .\Breathbar_<v>_x64-setup.exe`, compared with `SHA256SUMS.txt` (capital letters do not matter). If it differs, delete the file and tell us | `sha256sum -c SHA256SUMS.txt --ignore-missing`; the same |
-| Install | Run it. No administrator password. WebView2 comes from Microsoft if it is missing | `.deb`: `sudo apt install ./Breathbar_<v>_amd64.deb`; only this asks for a password. AppImage: save it as `~/Applications/Breathbar.AppImage` and make it executable; if it says that FUSE is missing, add `--appimage-extract-and-run` |
-| Update | Quit Breathbar, run the new installer, choose **Do not uninstall** ("Não desinstalar"). The other choice, selected at first, works too, but turns "Start with Windows" off | `.deb`: install the new one. AppImage: replace the file under the **same name**; with another name, "Open at login" shows off and the old file still starts |
-| Good to know | Breathbar sends nothing. Microsoft's WebView2, which draws the panel, sends Microsoft its own required diagnostic data | GNOME needs the AppIndicator extension for the icon; Ubuntu has it. Plain i3 and sway do not read autostart files, so "Open at login" does nothing there. If the window is empty (some NVIDIA drivers), start it with `WEBKIT_DISABLE_DMABUF_RENDERER=1` |
-| Log ("Read it before you send it") | `%LOCALAPPDATA%\io.github.guilhermeeng99.breathbar\logs\Breathbar.log` | `~/.local/share/io.github.guilhermeeng99.breathbar/logs/Breathbar.log` |
+| Check | `Get-FileHash .\Breathbar_<v>_x64-setup.exe`, compared with `SHA256SUMS.txt` (capital letters do not matter). If it differs, delete the file and tell us | `LC_ALL=C sha256sum -c SHA256SUMS.txt --ignore-missing`, so that the answer is `OK` in every language; the same |
+| Install | Run it. No administrator password. WebView2 comes from Microsoft if it is missing | `.deb`: `sudo apt install ./Breathbar_<v>_amd64.deb`; only this asks for a password. AppImage: save it as `~/Applications/Breathbar.AppImage` and make it executable. Start it with `setsid -f <path> > /dev/null 2>&1`, so that it does not end with the terminal; if FUSE is missing, add `--appimage-extract-and-run` |
+| Update | Quit Breathbar, run the new installer, choose **Do not uninstall** ("Não desinstalar"). The other choice, selected at first, works too, but turns "Start with Windows" off | `.deb`: install the new one. AppImage: both commands, `mv` to the **same name** and `chmod +x`; with another name, "Open at login" shows off and the old file still starts |
+| Good to know | Breathbar sends nothing. Microsoft's WebView2, which draws the panel, sends Microsoft its own required diagnostic data | GNOME needs the AppIndicator extension for the icon; Ubuntu has it. Plain i3 and sway do not read autostart files, so "Open at login" does nothing there. If the panel is empty (some NVIDIA drivers): quit first, because a second start only shows the first one, then start it with `WEBKIT_DISABLE_DMABUF_RENDERER=1`. "Open at login" starts it without that, so leave it off |
+| Log ("Read it before you send it", then drag the file into the form) | `Breathbar.log` in `%LOCALAPPDATA%\io.github.guilhermeeng99.breathbar\logs` | `Breathbar.log` in `~/.local/share/io.github.guilhermeeng99.breathbar/logs` |
 | Remove | Settings › Apps › Installed apps. "Delete the application data" ("Remover dados do programa") also removes the folder with our identifier in `%APPDATA%` and `%LOCALAPPDATA%` | Turn "Open at login" off, then `sudo apt remove breathbar` or delete the AppImage, then the folder of the log and its namesake in `~/.cache` |
 
 The Windows guide also has a part "Windows does not know Breathbar", which says:
@@ -305,8 +306,9 @@ one box per step, 20 minutes and then a few days of use.
 Linux) and a required input `computer`, "System version and computer", placeholder
 `macOS 15.2, MacBook Air M2 16 GB · Windows 11 24H2, 16 GB · Fedora 44, GNOME, Wayland`.
 `compare` becomes "What does the system's own tool show? (Activity Monitor, Finder, Task
-Manager, system monitor)". New optional `log`, with the three paths and "Read it before
-you paste it".
+Manager, system monitor)". New optional `log`, with the three paths, "Read it first"
+and "drag the file into this field". It has no `render`: with it the field takes no files,
+and the text of a log is soon longer than GitHub allows.
 
 Also: `SECURITY.md` (previews are not signed; check the SHA-256) and
 `docs/owner-checklist.md`. No entry in `CHANGELOG.md` yet: "Unreleased" becomes the
@@ -349,13 +351,18 @@ Automated, with the system that runs it:
       gives `breathbar-preview` with the five files.
 - [ ] AC-11 (review): `release.yml`, `scripts/release/`, `scripts/install.sh`,
       `README.md` and `site/` have no diff, and SPEC-0030 §3.2 holds.
+- [x] AC-16 (Frontend): the commands of the guides hold §3.8: the check answers in English,
+      every start is apart from the terminal, both parts about the AppImage make it
+      executable. The quoted names of buttons are those of the catalog, in both languages,
+      and the form takes the log as a file.
 
 On a real computer (step numbers are those of `docs/test-preview.md`):
 
 - [ ] AC-12 (owner's Mac): after a preview is published, `prerelease.sh check` passes
       and "Check now" still says "You're on the latest version."
 - [ ] AC-13 (friend, Windows 11): steps 2, 7, 8, 9, 10 and 12 pass.
-- [ ] AC-14 (friends, GNOME and KDE): steps 2, 7, 9 and 12 pass, with each package once.
+- [ ] AC-14 (friends, GNOME and KDE): steps 2, 7, 9 and 12 pass, with each package once. The
+      AppImage stays open when the terminal closes.
 - [ ] AC-15 (friend): someone new to the project installs it with the guide alone.
 
 ## 5. Test plan
@@ -374,6 +381,7 @@ On a real computer (step numbers are those of `docs/test-preview.md`):
 | AC-10 | one run of `preview.yml` | started by hand |
 | AC-11 | `git diff main --` on those paths | review |
 | AC-12 to AC-15 | owner checklist, `docs/test-preview.md` | no |
+| AC-16 | `src/lib/preview-guides.test.ts` (reads the guides and the form as text) | yes |
 
 The asserts with macOS texts in `notify/tests/text.rs` get `cfg(target_os = "macos")`; a new
 test checks the same events with `Catalog::text(Some("windows"), …)` and `Some("linux")` on
@@ -409,8 +417,10 @@ Windows or Linux yet: for them the code was type-checked, with lints, tests incl
 | AC-10 | Open | needs the workflow on `main` |
 | AC-11 | Open | the five paths have no diff with `main`. In Rust, only code behind `cfg(test)` or another system changed; in `src/`, the two components of AC-6. Open: CI, and the rehearsal of the release path (SPEC-0030 §3.2 h) |
 | AC-12 to AC-15 | Open | the owner's Mac and [`docs/test-preview.md`](../test-preview.md) |
+| AC-16 | Pass | `preview-guides.test.ts`; its tests fail with the guides and the form as they were. That the commands work on a real desktop is part of AC-14 |
 
-Tests on macOS: Rust 609 before, 630 after; Frontend 1,007 before, 1,029 after.
+Tests on macOS: Rust 609 before, 630 after; Frontend 1,007 before, 1,029 after,
+and 6 more for AC-16.
 
 Two tests named `live_ci` run on the CI computers. On Windows one writes a value with a name
 of its own in the real `Run` key, reads it with `reg.exe` and removes it. On Linux one runs
@@ -432,6 +442,10 @@ scripts and the documents.
 - **`gh run view` does not say which file a run comes from**, and a name can be copied. So
   `draft` asks the REST API, which gives the path of the workflow.
 - **A draft has no git tag yet.** `delete` removes the tag only where there is one.
+- **A review of the guides** found commands that fail for a real reader. `sha256sum`
+  translates `OK` ("SUCESSO"). The log is also written to the terminal, and the log library
+  panics when it can write neither there nor to the error output. So a start needs both
+  `setsid`, against the end of the terminal, and `/dev/null`.
 
 **Waits for SPEC-0033:** `measure-idle.yml` calls `scripts/measure-idle.ps1` and
 `scripts/measure-idle-linux.sh`, which that spec brings.
@@ -447,3 +461,7 @@ bytes of the real files are those of §3.6; how long a run takes.
 | 2026-12-25 | §3.2, §3.6: a log line names the package, and the two checks wait for it | Without it a green run would not show that "open at login" is available in a package |
 | 2026-12-25 | §5: the tests of AC-3 and AC-4 have other places | The check of the Windows source runs on every system, and the epoch belongs to `Notifier` |
 | 2026-12-25 | §3.7, AC-9: a draft must have every file `uploaded` and larger than 0; `draft` prints the `delete` command when it fails | `gh` keeps the draft after a failed upload, and only the names were compared |
+| 2026-12-25 | §3.8, AC-16: the check answers in English; Portuguese names beside the buttons | coreutils says "SUCESSO" on a system in Portuguese, and the guide then said to delete a good file |
+| 2026-12-25 | §3.8, AC-16: the AppImage starts apart from the terminal; the update has both commands | It ended with the terminal, and a new file is not executable |
+| 2026-12-25 | §3.8, AC-16: for an empty panel, quit first, and leave "Open at login" off | A second start hands over to the first one, which does not have the variable |
+| 2026-12-25 | §3.8, AC-16: the log is a file in the bug form, not text | `render` allows no file, and a log is longer than GitHub's limit for a text |

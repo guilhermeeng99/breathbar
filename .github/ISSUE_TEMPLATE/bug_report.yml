@@ -44,8 +44,7 @@ body:
     attributes:
       label: Log
       description: |
-        Read it before you paste it.
+        Read it first: everybody can open it here. Then drag the file into this field. Do not paste its text, which is soon too long for GitHub.
         - macOS: `~/Library/Logs/io.github.guilhermeeng99.breathbar/Breathbar.log`
         - Windows: `%LOCALAPPDATA%\io.github.guilhermeeng99.breathbar\logs\Breathbar.log`
         - Linux: `~/.local/share/io.github.guilhermeeng99.breathbar/logs/Breathbar.log`
-      render: text
