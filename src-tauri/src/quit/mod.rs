@@ -13,8 +13,14 @@ pub mod machine;
 pub mod os;
 mod os_types;
 pub mod plan;
+#[cfg(any(test, not(target_os = "macos")))]
+mod state_rules;
 pub mod tracker;
 
+#[cfg(all(test, any(target_os = "windows", target_os = "linux")))]
+#[cfg_attr(target_os = "windows", path = "live_ci_windows.rs")]
+#[cfg_attr(target_os = "linux", path = "live_ci_linux.rs")]
+mod live_ci;
 #[cfg(all(test, target_os = "macos"))]
 mod live_tests;
 #[cfg(test)]

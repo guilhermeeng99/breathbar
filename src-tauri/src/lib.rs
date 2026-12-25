@@ -3,6 +3,8 @@
 
 mod app_windows;
 mod atomic_file;
+#[cfg(any(test, not(target_os = "macos")))]
+mod close_rules;
 mod commands;
 #[cfg_attr(not(target_os = "macos"), path = "dock_none.rs")]
 mod dock;
@@ -42,6 +44,8 @@ mod state;
 mod storage_actions;
 mod storage_scan;
 mod system_links;
+#[cfg(all(test, any(target_os = "windows", target_os = "linux")))]
+mod test_child;
 #[cfg(target_os = "windows")]
 mod top_windows;
 mod tray;
@@ -233,6 +237,9 @@ pub fn run() {
             app.manage(icons::IconCache::default());
             app.manage(quit::QuitTracker::default());
             app.manage(tray_state);
+            // SPEC-0032 §3.6: after GTK, and before the sampler asks for windows.
+            #[cfg(target_os = "linux")]
+            x11::init();
             #[cfg(target_os = "linux")]
             tray::host_linux::watch();
             panel::init(app.handle())?;

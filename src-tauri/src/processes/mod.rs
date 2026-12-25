@@ -74,6 +74,11 @@ use self::aggregate::Responsible;
 use self::aggregate::{Footprint, RawProc};
 #[cfg(target_os = "macos")]
 use self::bundle::BundleCache;
+// Quit checks a process again before it acts (SPEC-0032 §3.9).
+#[cfg(target_os = "windows")]
+pub use self::ffi::ours;
+#[cfg(target_os = "linux")]
+pub use self::procfs_linux::{stat, uid};
 #[cfg(not(target_os = "macos"))]
 pub use self::sampler::ProcessSampler;
 use crate::health::causes::PRESENCE_NAMES;
