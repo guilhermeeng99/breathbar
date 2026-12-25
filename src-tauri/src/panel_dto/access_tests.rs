@@ -75,7 +75,11 @@ fn json_keys_and_values() {
         json!({
             "category": "mailMessages",
             "part": "mailData",
-            "displayPath": "~/Library/Mail",
+            "displayPath": if cfg!(target_os = "windows") {
+                r"/Users/u\Library/Mail"
+            } else {
+                "~/Library/Mail"
+            },
             "reason": "fullDiskAccess"
         })
     );
@@ -99,6 +103,17 @@ fn fda_words_only() {
     assert!(serde_json::from_str::<BlockReason>("\"system\"").is_ok());
 }
 
+/// SPEC-0034 §3.8: Windows has no `~`.
+#[cfg(target_os = "windows")]
+#[test]
+fn display_path_is_the_whole_path_on_windows() {
+    let home = Some(Path::new(r"C:\Users\u"));
+    for path in [r"C:\Users\u", r"C:\Users\u\Downloads", r"C:\Windows.old"] {
+        assert_eq!(display_path(Path::new(path), home), path);
+    }
+}
+
+#[cfg(not(target_os = "windows"))]
 #[test]
 fn display_path_replaces_only_the_home_prefix() {
     let home = Some(Path::new(HOME));
@@ -130,7 +145,12 @@ fn at_most_twenty_places_but_all_counted() {
     let dto = build_access(&state(Some(many)));
     assert_eq!(dto.places.len(), MAX_PLACES);
     assert_eq!(dto.blocked_count, 25);
-    assert_eq!(dto.places[19].display_path, "~/p19");
+    let last = if cfg!(target_os = "windows") {
+        r"/Users/u\p19"
+    } else {
+        "~/p19"
+    };
+    assert_eq!(dto.places[19].display_path, last);
 }
 
 #[test]

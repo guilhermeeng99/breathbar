@@ -78,6 +78,9 @@ pub struct BlockedPlaceDto {
 /// `path` with the `home` prefix (component-wise) replaced by `~`; any other
 /// path is shown as is.
 pub fn display_path(path: &Path, home: Option<&Path>) -> String {
+    // Windows has no `~` (SPEC-0034 §3.8).
+    #[cfg(target_os = "windows")]
+    let home = home.filter(|_| false);
     match home.and_then(|h| path.strip_prefix(h).ok()) {
         Some(rel) if rel.as_os_str().is_empty() => "~".to_owned(),
         Some(rel) => format!("~/{}", rel.to_string_lossy()),

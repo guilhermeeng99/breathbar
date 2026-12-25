@@ -52,6 +52,13 @@ pub enum PlanOutcome {
     Gone,
 }
 
+/// File Explorer shows such an item like any other.
+#[cfg(target_os = "windows")]
+fn dot_named(_path: &Path) -> bool {
+    false
+}
+
+#[cfg(not(target_os = "windows"))]
 fn dot_named(path: &Path) -> bool {
     path.file_name()
         .is_some_and(|n| n.as_encoded_bytes().first() == Some(&b'.'))
@@ -128,4 +135,8 @@ pub fn lstat_kind(path: &Path) -> PathKind {
 // The places in them, and what `gate` says about each, are those of macOS.
 #[cfg(all(test, target_os = "macos"))]
 #[path = "reveal_plan_tests.rs"]
+mod tests;
+
+#[cfg(all(test, not(target_os = "macos")))]
+#[path = "reveal_plan_other_tests.rs"]
 mod tests;
