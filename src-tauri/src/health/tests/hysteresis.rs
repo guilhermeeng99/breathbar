@@ -8,7 +8,7 @@ use crate::health::rules::{Eval, RuleState};
 use crate::health::thresholds::{
     EXIT_HOLD, MAX_SAMPLE_GAP, MAX_SNAPSHOT_GAP, MEM_WARN_FOR, RUNAWAY_FOR, STORAGE_LOW_AVAILABLE,
     STORAGE_LOW_EXIT_AVAILABLE, SWAP_GROWTH_MIN_PRESSURE_PCT, SWAP_GROWTH_WINDOW,
-    SWAPOUT_CRITICAL_BYTES,
+    SWAPOUT_HEAVY_BYTES,
 };
 
 const HOLD: u64 = EXIT_HOLD.as_secs();
@@ -365,13 +365,13 @@ fn ac11_exit_hold() {
 }
 
 #[test]
-fn ac11_critical_swapping_goes_straight_to_ok() {
+fn ac11_swapping_leaves_after_the_burst_and_the_hold() {
     let mut s = Stream::new();
     s.run(0, 30);
-    s.sample.memory.swapouts_total = SWAPOUT_CRITICAL_BYTES + 1;
-    assert_eq!(mem(s.at(35)), Level::Critical);
+    s.sample.memory.swapouts_total = SWAPOUT_HEAVY_BYTES + 1;
+    assert_eq!(mem(s.at(35)), Level::Strained);
     // The burst leaves the 120 s window at 155: first clear evaluation.
-    assert_eq!(mem(&s.run(40, 155 + HOLD - 5)), Level::Critical);
+    assert_eq!(mem(&s.run(40, 155 + HOLD - 5)), Level::Strained);
     assert_eq!(mem(s.at(155 + HOLD)), Level::Ok);
 }
 

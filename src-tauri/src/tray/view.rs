@@ -8,7 +8,7 @@ use super::metric::{Title, TrayDisplay, compact_title, metric_title, shown_free}
 use crate::health::rules::by_real_free;
 #[cfg(test)]
 use crate::health::{CauseId, Certainty, Culprit, CulpritKey};
-use crate::health::{HealthReport, Level, Reason, ReasonKind, StorageLevel};
+use crate::health::{HealthReport, Level, Reason, ReasonKind, Severity, StorageLevel};
 use crate::i18n::format::{format_disk, format_memory, format_percent};
 /// The culprit display-name rule now lives in `i18n::names` (SPEC-0015 §3.5).
 pub use crate::i18n::names::display_name as culprit_name;
@@ -104,6 +104,8 @@ pub const KEYS: &[&str] = &[
     "tray.tooltip.diskForecastOne",
     "tray.reason.memory",
     "tray.reason.memoryTopApp",
+    "tray.reason.swapping",
+    "tray.reason.swappingTopApp",
     "tray.reason.diskLow",
     "tray.reason.diskFull",
     "tray.reason.hot",
@@ -111,6 +113,7 @@ pub const KEYS: &[&str] = &[
     "tray.reason.cpuBusyTopApp",
     "tray.reason.runaway",
     "tray.short.memory",
+    "tray.short.swapping",
     "tray.short.cpu",
     "tray.short.diskLow",
     "tray.short.diskFull",
@@ -183,14 +186,29 @@ fn reason_line(r: &Reason, locale: Locale, catalog: &Catalog) -> Option<(String,
     let name = first.map(|c| culprit_name(c, locale, catalog));
     Some(match r.kind {
         ReasonKind::MemoryPressure | ReasonKind::SwapGrowth | ReasonKind::Swapping => {
+            // SPEC-0029 §3.3: swap-outs alone do not show a memory shortage.
+            let burst = r.kind == ReasonKind::Swapping && r.severity != Severity::Critical;
+            let (plain, top_app, short) = if burst {
+                (
+                    "tray.reason.swapping",
+                    "tray.reason.swappingTopApp",
+                    "tray.short.swapping",
+                )
+            } else {
+                (
+                    "tray.reason.memory",
+                    "tray.reason.memoryTopApp",
+                    "tray.short.memory",
+                )
+            };
             let line = match (first, &name) {
                 (Some(c), Some(app)) => {
                     let size = format_memory(c.memory_bytes, locale);
-                    t("tray.reason.memoryTopApp", &[("app", app), ("size", &size)])
+                    t(top_app, &[("app", app), ("size", &size)])
                 }
-                _ => t("tray.reason.memory", &[]),
+                _ => t(plain, &[]),
             };
-            (line, "tray.short.memory")
+            (line, short)
         }
         ReasonKind::CpuBusy => {
             let line = match &name {

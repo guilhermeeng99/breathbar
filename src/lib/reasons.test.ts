@@ -7,6 +7,7 @@ import golden from "@/test/fixtures/health-dto.json";
 import {
   culpritSize,
   displayName,
+  reasonSentence,
   reasonText,
   VERDICT_KEYS,
   verdictSentence,
@@ -285,6 +286,24 @@ describe("verdictSentence (AC-7)", () => {
       "Disco cheio: só 3,0 GB realmente livres",
       "Docker usa o processador em segundo plano há 7 min",
     ]);
+  });
+});
+
+/** SPEC-0029 AC-7: only a Critical one, with macOS under pressure, says "Falta memória". */
+describe("swap-outs alone (SPEC-0029)", () => {
+  it.each([
+    ["strained", "O Mac está usando o disco como memória extra.", "Your Mac is using the disk as extra memory."],
+    [
+      "critical",
+      "Falta memória: o Mac está usando o disco como memória extra.",
+      "Not enough memory: your Mac is using the disk as extra memory.",
+    ],
+  ] as const)("%s", (severity, pt, enText) => {
+    const r = reason({ kind: "swapping", severity, value: 2 * GIB });
+    expect(reasonSentence(r, tr["pt-BR"], "pt-BR")).toBe(pt);
+    expect(reasonSentence(r, tr.en, "en")).toBe(enText);
+    // What VoiceOver announces is the same sentence.
+    expect(verdictSentence(report(severity, [r]), tr.en, "en")).toBe(enText);
   });
 });
 

@@ -24,7 +24,7 @@ shot() {
 
 mkdir -p docs/images/readme
 shot site/public/og.png "$base/shots/index.html" 1200,630 light 1 &
-shot site/public/panel.png "$base/demo/index.html?scene=strained" 392,889 light 2 &
+shot site/public/panel.png "$base/demo/index.html?scene=strained" 392,932 light 2 &
 for scheme in light dark; do
   shot "docs/images/readme/hero-$scheme.png" "$base/shots/index.html" 1200,630 "$scheme" 1.5 &
 done

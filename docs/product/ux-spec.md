@@ -41,6 +41,8 @@ Rules:
 ### Accessibility label (FR-4)
 
 `"Breathbar: Pesado — pouca memória"` / `"Breathbar: Under strain — low memory"`.
+When the only cause is a burst of swap-outs: "usando o disco como memória" /
+"using the disk as memory" (SPEC-0029).
 
 ## 2. Hover tooltip (FR-5)
 
@@ -53,6 +55,8 @@ Disco: 38 GB livres — enche em ~12 dias
 Clique para ver detalhes
 ```
 
+When the only memory cause is a burst of swap-outs, line 2 is "Usando o disco como
+memória: Google Chrome usa 6,1 GB" (SPEC-0029): it does not say that memory is short.
 No article before the app name: its gender is unknown ("o Chrome", "a Música").
 When storage is critical because the *real* free space is below 5 GB and Finder
 shows more (purgeable space, snapshots), the disk line says so:
@@ -85,6 +89,8 @@ the home view.
 ┌────────────────────────────────────────────┐
 │ ╭────────────────────────────────────────╮ │
 │ │ Memória              13,0 GB / 16,0 GB │ │  ← used / total, used in the level's colour
+│ │ Falta memória: os apps abertos         │ │  ← why, only when not OK
+│ │ precisam de mais do que o Mac tem…     │ │
 │ │ ▢ Google Chrome  ███████      4,1 GB › │ │
 │ │ ▢ Docker         ███          2,0 GB › │ │
 │ │ ▢ Figma          ██           1,3 GB › │ │
@@ -115,8 +121,9 @@ the home view.
 
 - No visible verdict card (owner decision, 2026-12-21,
   [SPEC-0025](../specs/SPEC-0025-visual-refresh.md) §3.2): the menu bar icon
-  already shows the level. On screen the panel shows a level only as the colour
-  of each card's used amount (§3.3, §3.4).
+  already shows the level. On screen the panel shows a level as the colour of
+  each card's used amount (§3.3, §3.4) and, in Memória and Processador, one line
+  that says why (§3.3).
 - Visually hidden, first in the panel: the level word (`h1`), one sentence for
   the top reason, how long the level has lasted ("há 4 min"), and the live
   region (§8).
@@ -131,7 +138,8 @@ the home view.
 Removed by owner decision on 2026-12-21
 ([SPEC-0025](../specs/SPEC-0025-visual-refresh.md) §3.2): the panel has no list
 of reasons. The health model still ranks up to 3; the first one is in the tooltip
-(§2), in the status item's label (§1) and in the VoiceOver verdict (§3.1). Known
+(§2), in the status item's label (§1) and in the VoiceOver verdict (§3.1). Since
+2026-12-25 the Memória and Processador cards each show one reason line (§3.3). Known
 passing system work (Spotlight, Photos, iCloud…) is a **culprit label** of a
 reason, marked "(temporário)" in the tooltip, not a reason of its own (SPEC-0007
 D9).
@@ -144,6 +152,13 @@ D9).
   colour is the engine's held level, not the used ÷ total ratio
   ([health model](health-model.md#1-memory-the-main-slow-signal)).
   VoiceOver reads the units spoken and the level word (`tray.level.*`).
+- **Reason line** ([SPEC-0029](../specs/SPEC-0029-memory-level.md)): while the
+  card's level is not OK, one muted sentence under the header says why, e.g. "O
+  Mac está usando o disco como memória extra." When the problem is over and only
+  the 3-minute hold keeps the colour, it adds "Já está melhorando." It wraps, never
+  cut. While the pointer, or the focus of a control, is anywhere in the panel, no
+  line appears, changes or goes away, so nothing moves under the pointer; colours
+  stay live.
 - 5 rows: app icon (from the app bundle), name (truncate with tooltip), heat bar
   (relative to the top app), value:
   - Memory: "6,1 GB" (1 decimal), in **binary units like Activity Monitor**

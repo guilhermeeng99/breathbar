@@ -396,6 +396,7 @@ Reason line:
 | --- | --- | --- |
 | `MemoryPressure`, top app known | `Pouca memória: {app} usa {size}` | `Low memory: {app} uses {size}` |
 | same, no snapshot or no apps | `Pouca memória` | `Low memory` |
+| `Swapping` Strained, with and without a top app (added by SPEC-0029) | `Usando o disco como memória: {app} usa {size}` / `Usando o disco como memória` | `Using the disk as memory: {app} uses {size}` / `Using the disk as memory` |
 | `DiskLow` | `Disco quase cheio` | `Disk almost full` |
 | `DiskFull` | `Disco cheio` | `Disk full` |
 | `Hot` | `O Mac está quente e reduziu a velocidade` | `Your Mac is hot and slowed down` |
@@ -1104,3 +1105,4 @@ Filled during and after implementation.
 | 2026-12-20 | Code review fixes | Vision principle 4 aligned with D6 (memory binary, disk decimal) and added to Docs to update; English OK tooltip line uses "Processor" instead of "CPU" (UX §6 everyday words), with a test that keeps technical words out of every `tray.*` string | Code review findings #0 and #1 |
 | 2026-12-20 | Changed by SPEC-0007 / SPEC-0008 | `tray/provisional.rs` deleted; `render(app, state, report: Option<&HealthReport>)` and `tray_view(sample, report, mode, locale, catalog)` read the engine's report (forced levels through `HealthReport::forced`); `real_free` wording follows `by_real_free` (storage Critical with available ≥ 10 GB); new CPU, cause and forecast keys; `TrayPublisher::new(app, history, history_path)` |
 | 2026-12-21 | §2: VoiceOver press on the status item no longer "moves to SPEC-0009" (SPEC-0009 has no such item); not in v1.0, roadmap Later, workaround: reopen the app (SPEC-0002 AC-6) | Docs refresh |
+| 2026-12-25 | Changed by [SPEC-0029](SPEC-0029-memory-level.md) §3.3: a Strained `Swapping` reason has its own tooltip line and short label (`tray.reason.swapping`, `tray.reason.swappingTopApp`, `tray.short.swapping`) | Swap-outs alone do not show that memory is short, so "Pouca memória" was wrong there |

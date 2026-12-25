@@ -264,6 +264,10 @@
     "memoryTotalBytes": 17179869184,
     "memoryLevel": "ok",
     "cpuPct": 18.0,
-    "cpuLevel": "ok"
+    "cpuLevel": "ok",
+    "memoryReason": null,
+    "memoryEasing": false,
+    "cpuReason": null,
+    "cpuEasing": false
   }
 }

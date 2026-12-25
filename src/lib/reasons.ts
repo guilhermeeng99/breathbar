@@ -15,6 +15,7 @@ export const VERDICT_KEYS: readonly string[] = [
   "verdict.sentence.ok",
   "verdict.sentence.memory",
   "verdict.sentence.swap",
+  "verdict.sentence.swapping",
   "verdict.sentence.cpuBusy",
   "verdict.sentence.runaway",
   "verdict.sentence.hot",
@@ -178,10 +179,16 @@ export function reasonText(
   }
 }
 
-/** The card's sentence, from the top reason (timeless; §3.5). */
+/** The verdict's sentence, from the top reason (timeless; §3.5). */
 export function verdictSentence(report: HealthReportDto, t: Translate, locale: Locale): string {
   const r = report.reasons[0];
-  if (!r) return t("verdict.sentence.ok");
+  return r ? reasonSentence(r, t, locale) : t("verdict.sentence.ok");
+}
+
+/** One reason as a sentence: the verdict's, and a card's line (SPEC-0029 §3.3). */
+export function reasonSentence(r: ReasonDto, t: Translate, locale: Locale): string {
+  // Swap-outs alone do not show that memory is short (SPEC-0029 §3.1).
+  if (r.kind === "swapping" && r.severity !== "critical") return t("verdict.sentence.swapping");
   if (isMemory(r.kind)) {
     const swapping = r.kind !== "memoryPressure" || (r.value ?? 0) > 0;
     return t(swapping ? "verdict.sentence.swap" : "verdict.sentence.memory");

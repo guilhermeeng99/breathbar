@@ -2,12 +2,12 @@
 
 | Field | Value |
 | --- | --- |
-| Status | Approved (owner, 2026-12-25: D1, D2 and D3 of §6.1) |
+| Status | In progress (implemented 2026-12-25; owner check pending: AC-12). Approved by the owner on 2026-12-25: D1, D2 and D3 of §6.1 |
 | Milestone | Post-M6 polish |
 | Requirements | FR-12, FR-13 (visible reason, reduced form), FR-2 (icon level), NFR-6 |
 | Related ADRs | — |
 | Depends on | SPEC-0007 (health engine), SPEC-0010 (reason texts), SPEC-0011 (cards and the freeze rule), SPEC-0015 (`Critical` notification), SPEC-0025 (card header) |
-| Branch / PR | `spec/0029-memory-level` |
+| Branch / PR | `spec/0029-memory-level` (spec, #66), `spec/0029-implementation` (code) |
 | Created / Done | 2026-12-24 / — |
 
 ## 1. Summary
@@ -137,7 +137,9 @@ O Mac está usando o disco como memória extra.
 - **Nothing moves under the pointer.** The cards are stacked, so a line that appears
   in Memory pushes Processor and Storage down, with their buttons. While the pointer
   or the focus is anywhere **inside the panel**, footer included, no line appears,
-  disappears or changes; the lines catch up when it leaves. The figures and their colours stay
+  disappears or changes; the lines catch up when it leaves. "Focus" means the focus
+  of a control: the scroll area, where the focus rests while nobody uses the
+  keyboard (SPEC-0009 §3.7), does not count. The figures and their colours stay
   live. The order of the rows keeps its own freeze per card (SPEC-0011 rule 8).
 - **VoiceOver:** plain text read after the figure. It is not a live region; the
   verdict's announcement already exists.
@@ -188,14 +190,14 @@ Numbers only: no app names. The log stays on the Mac, as today.
 | --- | --- |
 | `src-tauri/src/health/thresholds.rs` | rename, two new constants, `values_match_the_health_model` |
 | `src-tauri/src/health/engine.rs`, `engine_parts.rs` | R4c, levels, `clearing`, one `Swapping` reason, `leading` and `easing`, log line |
-| `src-tauri/src/health/mod.rs`, `rank.rs`, `forced.rs` | `Leading` and its forced form |
+| `src-tauri/src/health/mod.rs`, `forced.rs`, `window.rs`, `runaway.rs` | `Leading` and its forced form; what `easing` needs to know |
 | `src-tauri/src/panel_dto/usage.rs`, `src/lib/ipc.ts`, `src/test/fixtures/*.json` | the four new fields |
 | `src/lib/reasons.ts` | `reasonSentence` |
 | `src/app/sections/top-apps/usage-reason.tsx` (new), `top-apps-section.tsx` | the line |
-| `src/app/panel-shell.tsx` or a small store | the panel-wide freeze of the lines |
+| `src/app/panel-shell.tsx`, `src/stores/panel-store.ts` | the panel-wide freeze of the lines |
 | `src-tauri/src/tray/view.rs` | the tooltip and label words of a Strained `Swapping` |
 | `locales/pt-BR.json`, `locales/en.json` | `apps.usage.easing` and the four keys of §3.3 |
-| `site/src/demo/scenes.ts` | the new fields per scene |
+| `site/src/demo/scenes.ts`, `vite.config.ts` | the new fields per scene; component tests under `site/` |
 | `site/shots/render.sh`, `site/shots/index.html` | a taller frame: the "Under strain" panel gains a line, and today's fixed 889 px is already full |
 | `site/public/panel.png`, `site/public/og.png`, `docs/images/readme/hero-*.png` | rendered again from that scene |
 
@@ -218,37 +220,37 @@ still has none); `CHANGELOG.md`, the roadmap and a devlog entry.
 
 ## 4. Acceptance criteria
 
-- [ ] AC-1: Swap-outs of 200 MB + 1 byte in 120 s with `pressure_level` Normal →
+- [x] AC-1: Swap-outs of 200 MB + 1 byte in 120 s with `pressure_level` Normal →
       memory Strained with one `Swapping` reason of Strained severity; exactly 200 MB
       → OK.
-- [ ] AC-2: The same swap-outs with `pressure_level` Warn → Strained until Warn has
+- [x] AC-2: The same swap-outs with `pressure_level` Warn → Strained until Warn has
       been held for 30 s, then Critical; one `Swapping` reason, Critical.
-- [ ] AC-3: From Critical by R4c, pressure back to Normal while swap-outs go on →
+- [x] AC-3: From Critical by R4c, pressure back to Normal while swap-outs go on →
       Strained 180 s later, not OK. `dims.memory.clearing` is true during those
       180 s, and `easing` is false, because the swap-outs go on.
-- [ ] AC-4: Kernel Critical for 30 s with no swap-outs → Critical, as before.
-- [ ] AC-5: A burst with Normal pressure never produces the `Critical` notification;
+- [x] AC-4: Kernel Critical for 30 s with no swap-outs → Critical, as before.
+- [x] AC-5: A burst with Normal pressure never produces the `Critical` notification;
       R4c live for 2 min does.
-- [ ] AC-6: `leading.memory` and `leading.cpu` are `Some` exactly when that level is
+- [x] AC-6: `leading.memory` and `leading.cpu` are `Some` exactly when that level is
       not OK, also when more than three reasons are active and under a forced level.
       Two runaway apps, the older one quit → `leading.cpu` names the one still busy.
-- [ ] AC-7: The Memory and Processor cards show the reason sentence when not OK and
+- [x] AC-7: The Memory and Processor cards show the reason sentence when not OK and
       nothing when OK, in both languages; with `easing`, the easing sentence follows
       it. For a Strained `Swapping`, neither the line, the VoiceOver verdict nor the
       tooltip says that memory is short.
-- [ ] AC-8: While the pointer or the focus is inside the panel, no reason line
+- [x] AC-8: While the pointer or the focus is inside the panel, no reason line
       appears, disappears or changes: pointer in Processor or in the footer, memory
       level changes. The lines update after leaving. The figures' colours change at
       once.
-- [ ] AC-9: Each memory level change logs the four values of §3.5.
-- [ ] AC-10: The site's demo shows the line in the Memory card in "Under strain", and
+- [x] AC-9: Each memory level change logs the four values of §3.5.
+- [x] AC-10: The site's demo shows the line in the Memory card in "Under strain", and
       no line in "All good" or in "Critical", which is a full disk (§3.3).
       `site/public/panel.png` shows the whole panel; `og.png` and `hero-*.png`, which
       are cut by design, show the new line.
-- [ ] AC-11: The docs of §3.6 match the code, and all checks in `AGENTS.md` pass.
+- [x] AC-11: The docs of §3.6 match the code, and all checks in `AGENTS.md` pass.
 - [ ] AC-12 (owner): in normal use, the panel's colours make sense together with the
       line, in light and dark and at the largest text size.
-- [ ] AC-13: `easing` is true from 30 s after the condition ends until the level
+- [x] AC-13: `easing` is true from 30 s after the condition ends until the level
       drops. It stays false when the processor goes 95% → one sample at 84% → 95%,
       and after a wake with the cause still there, swap-outs at normal pressure
       included.
@@ -293,14 +295,50 @@ and the new words for a plain burst (§3.3) come with D1.
 
 ## 7. Verification
 
-Filled when implementation is complete.
+On 2026-12-25, on the branch `spec/0029-implementation`.
+
+| AC | Result | Evidence |
+| --- | --- | --- |
+| AC-1 | Pass | `health::tests::memory_level::ac1_*`, `memory::ac4_swapouts` |
+| AC-2 | Pass | `ac2_swap_outs_with_pressure_become_critical_after_30_s` |
+| AC-3 | Pass | `ac3_critical_steps_down_while_swap_outs_go_on` |
+| AC-4 | Pass | `ac4_kernel_critical_needs_no_swap_outs` |
+| AC-5 | Pass | `notify::tests::critical::swap_outs_notify_only_with_kernel_pressure`: 30 min of swap-outs, 0 notifications at Normal and 1 at Warn |
+| AC-6 | Pass | `ac6_*`; `check_leading` also runs on every step of every engine test |
+| AC-7 | Pass | `usage-reason.test.tsx`, `reasons.test.ts`, `tray::view` `swapping_words` |
+| AC-8 | Pass | `usage-reason.test.tsx`; also with a real pointer over the demo |
+| AC-9 | Pass | `ac9_logged_values` |
+| AC-10 | Pass | `site/src/demo/memory-card.test.tsx`; the four pictures looked at |
+| AC-11 | Pass | the commands of `AGENTS.md`; CI on the PR |
+| AC-12 | Owner | [owner checklist](../owner-checklist.md), SPEC-0029 |
+| AC-13 | Pass | `ac13_*`: a burst, one low CPU sample, a wake and a data gap with swap-outs, swap growth and a runaway that go on |
+
+Each part of the rule was undone in turn (pressure for R4c, both windows after a
+wake, the background app, the order of the reasons, `clearing` of R4 and R4c, the
+tooltip words): at least one test fails every time. The line was looked at in the
+demo, in light and dark, in both languages, and at the largest text size, where it
+wraps to 2 or 3 lines and is not cut. **Not checked:** the panel of a built app, and
+VoiceOver.
 
 ## 8. Implementation log
 
-Not started.
+**2026-12-25.** Built on the branches of #64, #65 and #66, before they were merged.
+
+- **Focus.** The spec said that any focus inside the panel holds the lines. The panel
+  focuses its scroll area when it opens, so they would never have changed. Only the
+  focus of a control counts (§3.3).
+- **Pointer.** The card listens to "move" as well as "over": it is the same element
+  after a hide, so a pointer that is already over it causes no new "over".
+- **`easing` after a gap.** The 30 s start again after a wake or a data gap, so "Já
+  está melhorando." can go away for 30 s there.
+- **Log.** `level` is the kernel's own number: 1, 2 or 4.
+- **Demo.** Quitting Chrome in the demo turns the figure green at once, but the line
+  stays until the pointer leaves the panel, like the rows (rule 8 of SPEC-0011). In
+  the app, the 3-minute hold comes first.
 
 ## 9. Changes to this spec
 
 | Date | Change | Why |
 | --- | --- | --- |
 | 2026-12-25 | Status Approved; D1, D2 and D3 as recommended | Owner decision |
+| 2026-12-25 | Implemented; status In progress (owner check AC-12). §3.3: only the focus of a control holds the lines; §3.6: the files really changed | The panel focuses its scroll area when it opens |

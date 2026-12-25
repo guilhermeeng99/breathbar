@@ -184,10 +184,11 @@ export function sceneSnapshot(name: SceneName, seq: number, nowUnix: number): Pa
   const cpu = sum((a) => a[3]) + s.others.cpu;
   const byCpu = [...rows].sort((a, b) => b.cpuPct - a.cpuPct || b.memoryBytes - a.memoryBytes);
   const checked = nowUnix - 3 * 3600;
+  const why = reasons(s, rows, nowUnix - 240);
   return {
     seq,
     atUnix: nowUnix,
-    health: { verdict: s.verdict, sinceUnix: nowUnix - 240, reasons: reasons(s, rows, nowUnix - 240) },
+    health: { verdict: s.verdict, sinceUnix: nowUnix - 240, reasons: why },
     apps: {
       status: "ready",
       rows,
@@ -221,6 +222,10 @@ export function sceneSnapshot(name: SceneName, seq: number, nowUnix: number): Pa
       memoryLevel: s.memoryLevel,
       cpuPct: cpu + s.system.cpu,
       cpuLevel: s.cpuLevel,
+      memoryReason: why.find((r) => r.dimension === "memory") ?? null,
+      memoryEasing: false,
+      cpuReason: null,
+      cpuEasing: false,
     },
   };
 }
@@ -244,6 +249,7 @@ export function withoutApp(snapshot: PanelSnapshot, key: string, seq: number): P
   if (!gone) return { ...snapshot, seq };
   const memoryUsedBytes = usage.memoryUsedBytes - gone.memoryBytes;
   const memoryLevel: Level = memoryUsedBytes < 0.8 * usage.memoryTotalBytes ? "ok" : usage.memoryLevel;
+  const memoryReason = memoryLevel === "ok" ? null : usage.memoryReason;
   const keep = (k: string) => k !== key;
   const storage = snapshot.storage?.level;
   const verdict: Level = storage === "critical" ? "critical" : memoryLevel;
@@ -264,6 +270,6 @@ export function withoutApp(snapshot: PanelSnapshot, key: string, seq: number): P
       totalMemoryBytes: apps.totalMemoryBytes - gone.memoryBytes,
       totalCpuPct: apps.totalCpuPct - gone.cpuPct,
     },
-    usage: { ...usage, memoryUsedBytes, memoryLevel, cpuPct: usage.cpuPct - gone.cpuPct },
+    usage: { ...usage, memoryUsedBytes, memoryLevel, memoryReason, cpuPct: usage.cpuPct - gone.cpuPct },
   };
 }

@@ -39,13 +39,19 @@ Source signals (see [metrics collection](../architecture/metrics-collection.md))
 
 | Level | Condition |
 | --- | --- |
-| `Strained` | `pressure_level ≥ 2` for **60 s**, **or** `swap_used(now) − min(swap_used over the last 600 s) > 1 GB` while `pressure_pct ≥ 70` (evaluated only once 600 s of history exist) |
-| `Critical` | `pressure_level = 4` for **30 s**, **or** Δ`swapouts` × page size over the last **120 s** > **200 MB** |
+| `Strained` | `pressure_level ≥ 2` for **60 s**, **or** `swap_used(now) − min(swap_used over the last 600 s) > 1 GB` while `pressure_pct ≥ 70` (evaluated only once 600 s of history exist), **or** Δ`swapouts` × page size over the last **120 s** > **200 MB** |
+| `Critical` | `pressure_level = 4` for **30 s**, **or** the same swap-outs while `pressure_level ≥ 2` for **30 s** |
 
 The engine keeps a ring buffer of `(time, swap_used, swapouts)` for these windows.
 Swap-outs come in bursts, so rates are computed over the whole window, never per
 sample. The 120 s swap-out window needs **no coverage**: a partial window can only
 under-count, so a hit is always real (SPEC-0007 D4).
+
+Swap-outs **alone** are never `Critical`: macOS writes memory that has been idle for
+a long time to swap while it still has room, so a burst does not show that the Mac
+is short of memory. The words follow: a burst reads "O Mac está usando o disco como
+memória extra", without "Falta memória"
+([SPEC-0029](../specs/SPEC-0029-memory-level.md)).
 
 Never a trigger: "memory used %" or "compressed memory %". Memory used is shown,
 but not judged: it is the headline figure of the panel's Memory card ("10,0 GB /
@@ -53,7 +59,7 @@ but not judged: it is the headline figure of the panel's Memory card ("10,0 GB /
 memory level** from the table above, never the used ÷ total ratio
 ([SPEC-0025](../specs/SPEC-0025-visual-refresh.md) §3.2). So 10 of 16 GB can be
 amber or red, and it keeps that colour while the level is held on exit (3 min,
-see [smoothing](#smoothing-and-hysteresis)). Compressed memory has no figure of
+see [smoothing](#smoothing-and-hysteresis)); a line in the card then says why. Compressed memory has no figure of
 its own in the UI.
 
 Reason example: *"Falta memória — o Mac está usando o disco como memória extra
@@ -231,6 +237,12 @@ throttling" from per-process data; the thermal state covers that.
   flapping between OK and Strained). The hold is kept **per rule**; a dimension's
   level is the highest of its active rules, so every level shown keeps a matching
   reason during its exit (SPEC-0007 D6).
+- **Easing.** Once the condition of the memory or CPU level has been false for
+  **30 s**, the card's reason line adds "Já está melhorando." until the level
+  drops. The memory condition is any of: `pressure_level ≥ 2`, the swap-outs of the
+  table, the swap growth of the table; for CPU, `cpu_total ≥ 85%` or an app over
+  the runaway threshold in the background. After a wake, a swap rule that was
+  active counts as still true until its window is covered again (SPEC-0029 §3.4).
 - Storage leaves `Low` only when `available ≥ 30 GB`, and leaves `Critical` only when
   `available ≥ 15 GB` and `real_free ≥ 7 GB` (to `Low` or `Ok` by the bands).
 
@@ -242,7 +254,9 @@ first) → reason kind → first culprit (a total order). **When the verdict is 
 there are no reasons**; informational reasons are therefore in the report only next
 to a real problem (SPEC-0007 D8). The panel has no reason list since SPEC-0025: the
 tooltip, the status item's label and the panel's VoiceOver verdict use the first
-reason only.
+reason only. The Memory and Processor cards each show their own dimension's first
+reason, where a cause that is still going on comes before one that is only held
+(SPEC-0029 §3.4).
 
 ## Notification policy
 

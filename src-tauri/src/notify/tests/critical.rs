@@ -104,3 +104,25 @@ fn a_memory_reason_ranked_out_gives_no_reason() {
         Outcome::Deliver(Event::Critical { reason: None })
     ));
 }
+
+// --- SPEC-0029 AC-5: fed by the engine ---
+
+/// Swap-outs above the limit for `secs`, at `pressure`; the criticals.
+fn swap_outs(pressure: crate::sampler::PressureLevel, secs: u64) -> usize {
+    let mut engine = crate::health::tests::Stream::new();
+    engine.sample.memory.pressure = pressure;
+    let mut s = Script::new();
+    let mut fired = 0;
+    for t in (0..=secs).step_by(5) {
+        engine.sample.memory.swapouts_total += 20_000_000;
+        fired += criticals(&s.at(t, engine.at(t))).len();
+    }
+    fired
+}
+
+#[test]
+fn swap_outs_notify_only_with_kernel_pressure() {
+    use crate::sampler::PressureLevel;
+    assert_eq!(swap_outs(PressureLevel::Normal, 1800), 0);
+    assert_eq!(swap_outs(PressureLevel::Warn, 1800), 1);
+}

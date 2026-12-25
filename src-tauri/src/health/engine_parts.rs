@@ -6,10 +6,33 @@ use std::time::Instant;
 use super::HealthEngine;
 use crate::health::causes::{cpu_culprits, memory_culprits};
 use crate::health::forecast::Forecast;
+use crate::health::rank::compare;
 use crate::health::rules::{by_real_free, shown_free};
-use crate::health::{DimState, Dimension, Dims, Level, Reason, ReasonKind, Severity, StorageLevel};
+use crate::health::thresholds::{EASING_AFTER, SWAPOUT_WINDOW};
+use crate::health::window::Sustained;
+use crate::health::{
+    DimState, Dimension, Dims, Lead, Leading, Level, Reason, ReasonKind, Severity, StorageLevel,
+};
 use crate::processes::ProcessSnapshot;
-use crate::sampler::{Sample, ThermalState};
+use crate::sampler::{PressureLevel, Sample, ThermalState};
+
+/// What the memory rules saw, for the log line of a level change (SPEC-0029
+/// §3.5). Numbers only; `level` is the kernel's own number.
+pub(in crate::health) fn memory_values(sample: &Sample, swapouts: u64) -> String {
+    let m = &sample.memory;
+    let level = match m.pressure {
+        PressureLevel::Normal => 1,
+        PressureLevel::Warn => 2,
+        PressureLevel::Critical => 4,
+    };
+    format!(
+        "level={level} pct={} swapout={}MB/{}s swap={:.1}GB",
+        m.pressure_pct,
+        swapouts / 1_000_000,
+        SWAPOUT_WINDOW.as_secs(),
+        m.swap_used as f64 / 1e9
+    )
+}
 
 impl HealthEngine {
     pub(super) fn update_dims(
@@ -24,7 +47,8 @@ impl HealthEngine {
             sev(self.r1.is_active(), Level::Strained),
             sev(self.r2.is_active(), Level::Critical),
             sev(self.r3.is_active(), Level::Strained),
-            sev(self.r4.is_active(), Level::Critical),
+            sev(self.r4.is_active(), Level::Strained),
+            sev(self.r4c.is_active(), Level::Critical),
         ]
         .into_iter()
         .max()
@@ -61,9 +85,10 @@ impl HealthEngine {
             level: L,
             now: Instant,
             wall: u64,
+            values: impl Fn() -> String,
         ) {
             if d.level != level {
-                log::info!("health: {name} {:?} → {level:?}", d.level);
+                log::info!("health: {name} {:?} → {level:?}{}", d.level, values());
                 *d = DimState {
                     level,
                     since: now,
@@ -72,10 +97,25 @@ impl HealthEngine {
                 };
             }
         }
-        set(&mut dims.memory, "memory", memory, now, wall);
-        set(&mut dims.cpu, "cpu", cpu, now, wall);
-        set(&mut dims.thermal, "thermal", thermal, now, wall);
-        set(&mut dims.storage, "storage", storage, now, wall);
+        let seen = || format!(" ({})", memory_values(sample, self.ring.swapouts_delta()));
+        set(&mut dims.memory, "memory", memory, now, wall, seen);
+        set(&mut dims.cpu, "cpu", cpu, now, wall, String::new);
+        set(
+            &mut dims.thermal,
+            "thermal",
+            thermal,
+            now,
+            wall,
+            String::new,
+        );
+        set(
+            &mut dims.storage,
+            "storage",
+            storage,
+            now,
+            wall,
+            String::new,
+        );
         // SPEC-0015 §3.2: the level is kept only by the exit hold.
         let held = |rules: &[&crate::health::rules::RuleState]| {
             let mut active = rules.iter().filter(|r| r.is_active()).peekable();
@@ -83,8 +123,8 @@ impl HealthEngine {
         };
         dims.memory.clearing = match memory {
             Level::Ok => false,
-            Level::Strained => held(&[&self.r1, &self.r3]),
-            Level::Critical => held(&[&self.r2, &self.r4]),
+            Level::Strained => held(&[&self.r1, &self.r3, &self.r4]),
+            Level::Critical => held(&[&self.r2, &self.r4c]),
         };
         dims.cpu.clearing = cpu != Level::Ok
             && (!self.r5.is_active() || self.r5.clearing())
@@ -114,7 +154,13 @@ impl HealthEngine {
                 ReasonKind::MemoryPressure,
             ),
             (self.r3.since().map(|s| (s, false)), ReasonKind::SwapGrowth),
-            (self.r4.since().map(|s| (s, true)), ReasonKind::Swapping),
+            (
+                self.r4c
+                    .since()
+                    .or(self.r4.since())
+                    .map(|s| (s, self.r4c.is_active())),
+                ReasonKind::Swapping,
+            ),
         ];
         let mut mem_culprits = None;
         for (active, kind) in memory_rules {
@@ -215,5 +261,48 @@ impl HealthEngine {
             out.push(r);
         }
         out
+    }
+
+    /// The Memory and Processor cards' reasons (SPEC-0029 §3.4). `reasons`:
+    /// every active rule's, before `rank` cuts the list.
+    pub(super) fn leading(&self, dims: &Dims, reasons: &[Reason]) -> Leading {
+        let lead = |dimension: Dimension, level: Level, quiet: &Sustained| {
+            let severity = match level {
+                Level::Ok => return None,
+                Level::Strained => Severity::Strained,
+                Level::Critical => Severity::Critical,
+            };
+            let reason = reasons
+                .iter()
+                .filter(|r| r.dimension == dimension && r.severity == severity)
+                .min_by(|a, b| {
+                    self.kept_by_hold(a)
+                        .cmp(&self.kept_by_hold(b))
+                        .then_with(|| compare(a, b))
+                })?;
+            Some(Lead {
+                reason: reason.clone(),
+                easing: quiet.held().is_some_and(|h| h >= EASING_AFTER),
+            })
+        };
+        Leading {
+            memory: lead(Dimension::Memory, dims.memory.level, &self.memory_quiet),
+            cpu: lead(Dimension::Cpu, dims.cpu.level, &self.cpu_quiet),
+        }
+    }
+
+    /// The rule that gives `r` its severity is active only by its exit hold.
+    fn kept_by_hold(&self, r: &Reason) -> bool {
+        let rule = match (&r.kind, r.severity) {
+            (ReasonKind::MemoryPressure, Severity::Critical) => &self.r2,
+            (ReasonKind::MemoryPressure, _) => &self.r1,
+            (ReasonKind::SwapGrowth, _) => &self.r3,
+            (ReasonKind::Swapping, Severity::Critical) => &self.r4c,
+            (ReasonKind::Swapping, _) => &self.r4,
+            (ReasonKind::CpuBusy, _) => &self.r5,
+            (ReasonKind::CpuRunaway { key }, _) => return self.runaway.clearing(key),
+            _ => return false,
+        };
+        rule.clearing()
     }
 }

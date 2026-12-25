@@ -2,13 +2,14 @@
 //! moved onto the report.
 
 use super::causes::memory_culprits;
-use super::{Dimension, HealthReport, Level, Reason, ReasonKind, Severity};
+use super::{Dimension, HealthReport, Lead, Leading, Level, Reason, ReasonKind, Severity};
 use crate::processes::ProcessSnapshot;
 
 impl HealthReport {
     /// The report the tray shows under a forced level. Storage, `cpu_hot_apps`,
     /// `runaways` and `forecast` stay real; memory takes the level, CPU and thermal go Ok;
-    /// one `MemoryPressure` reason with the real memory culprits (none for Ok).
+    /// one `MemoryPressure` reason with the real memory culprits (none for Ok),
+    /// which is also the Memory card's (SPEC-0029 §3.4).
     pub fn forced(&self, level: Level, processes: Option<&ProcessSnapshot>) -> HealthReport {
         let mut r = self.clone();
         r.verdict = level;
@@ -19,6 +20,7 @@ impl HealthReport {
         r.dims.memory.clearing = false;
         r.dims.cpu.clearing = false;
         r.dims.thermal.clearing = false;
+        r.leading = Leading::default();
         let severity = match level {
             Level::Ok => {
                 r.reasons.clear();
@@ -36,15 +38,18 @@ impl HealthReport {
             .map(|x| x.culprits.clone())
             .or_else(|| processes.map(|p| memory_culprits(p, 0.0, None)))
             .unwrap_or_default();
-        r.reasons = vec![
-            Reason::plain(
-                ReasonKind::MemoryPressure,
-                severity,
-                Dimension::Memory,
-                self.since,
-            )
-            .with_culprits(culprits),
-        ];
+        let reason = Reason::plain(
+            ReasonKind::MemoryPressure,
+            severity,
+            Dimension::Memory,
+            self.since,
+        )
+        .with_culprits(culprits);
+        r.leading.memory = Some(Lead {
+            reason: reason.clone(),
+            easing: false,
+        });
+        r.reasons = vec![reason];
         r
     }
 }

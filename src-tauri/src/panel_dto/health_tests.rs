@@ -240,6 +240,10 @@ fn build_uses_the_shown_report() {
     assert_eq!(reason.kind, ReasonKindDto::MemoryPressure);
     let keys: Vec<Option<&str>> = reason.culprits.iter().map(|c| c.key.as_deref()).collect();
     assert_eq!(keys, [Some("com.test.big"), Some("com.test.mid")]);
+    // SPEC-0029 §3.4: the forced reason is the Memory card's too.
+    assert_eq!(snap.usage.memory_reason.as_ref(), Some(reason));
+    assert_eq!(snap.usage.cpu_reason, None);
+    assert!(!snap.usage.memory_easing && !snap.usage.cpu_easing);
 }
 
 /// SPEC-0007 §3.7–§3.8's rules for one snapshot.
@@ -266,6 +270,24 @@ fn check_rules(name: &str, snap: &PanelSnapshot) {
             r.app_key.is_some(),
             r.kind == ReasonKindDto::CpuRunaway,
             "{name}: appKey"
+        );
+    }
+    // SPEC-0029 §3.4: a card has a reason exactly when its level is not Ok.
+    let u = &snap.usage;
+    for (level, reason, easing, dimension) in [
+        (
+            u.memory_level,
+            &u.memory_reason,
+            u.memory_easing,
+            DimensionDto::Memory,
+        ),
+        (u.cpu_level, &u.cpu_reason, u.cpu_easing, DimensionDto::Cpu),
+    ] {
+        assert_eq!(reason.is_some(), level != LevelDto::Ok, "{name}: lead");
+        assert!(reason.is_some() || !easing, "{name}: easing");
+        assert!(
+            reason.iter().all(|r| r.dimension == dimension),
+            "{name}: lead"
         );
     }
     check_disk_rules(name, snap);

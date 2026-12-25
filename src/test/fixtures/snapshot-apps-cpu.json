@@ -707,6 +707,28 @@
     "memoryTotalBytes": 17179869184,
     "memoryLevel": "ok",
     "cpuPct": 72.0,
-    "cpuLevel": "strained"
+    "cpuLevel": "strained",
+    "memoryReason": null,
+    "memoryEasing": false,
+    "cpuReason": {
+      "kind": "cpuBusy",
+      "severity": "strained",
+      "dimension": "cpu",
+      "sinceUnix": 1797757000,
+      "temporary": false,
+      "value": null,
+      "byRealFree": false,
+      "appKey": null,
+      "culprits": [
+        {
+          "key": "exe:/usr/bin/yes",
+          "name": "yes",
+          "memoryBytes": 1048576,
+          "cpuPct": 50.0,
+          "cause": null
+        }
+      ]
+    },
+    "cpuEasing": false
   }
 }

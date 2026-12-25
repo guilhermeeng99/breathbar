@@ -32,6 +32,9 @@ pub struct Runaway {
     front: HashSet<i32>,
     last_at: Option<Instant>,
     hot: Vec<String>,
+    /// The latest snapshot had a hot app that was not in front. Kept over a
+    /// wake, until the next snapshot (SPEC-0029 §3.4).
+    hot_background: bool,
 }
 
 impl Runaway {
@@ -93,6 +96,7 @@ impl Runaway {
                 updates.push((app, is_hot && !front, front));
             }
         }
+        self.hot_background = updates.iter().any(|(_, cond, _)| *cond);
         for (app, cond, front) in updates {
             let e = self.apps.entry(app.key.clone()).or_insert_with(|| Entry {
                 streak: Sustained::default(),
@@ -158,6 +162,15 @@ impl Runaway {
             .values()
             .filter(|e| e.rule.is_active())
             .all(|e| e.rule.clearing())
+    }
+
+    /// The active rule of `key` is in its exit hold.
+    pub fn clearing(&self, key: &str) -> bool {
+        self.apps.get(key).is_some_and(|e| e.rule.clearing())
+    }
+
+    pub fn hot_background(&self) -> bool {
+        self.hot_background
     }
 
     pub fn hot_apps(&self) -> &[String] {

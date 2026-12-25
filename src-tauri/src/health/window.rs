@@ -80,12 +80,12 @@ impl MemRing {
         self.points.clear();
     }
 
-    /// An anchor at or before `latest − SWAP_GROWTH_WINDOW` exists.
-    pub fn covered(&self) -> bool {
+    /// An anchor at or before `latest − window` exists.
+    pub fn covers(&self, window: Duration) -> bool {
         match (self.points.front(), self.points.back()) {
             (Some(first), Some(last)) => last
                 .at
-                .checked_sub(SWAP_GROWTH_WINDOW)
+                .checked_sub(window)
                 .is_some_and(|cutoff| first.at <= cutoff),
             _ => false,
         }
@@ -94,7 +94,7 @@ impl MemRing {
     /// `swap_used(latest) − min(swap_used over the window)`, saturating;
     /// `None` when not covered.
     pub fn swap_growth(&self) -> Option<u64> {
-        if !self.covered() {
+        if !self.covers(SWAP_GROWTH_WINDOW) {
             return None;
         }
         let latest = self.points.back()?.swap_used;

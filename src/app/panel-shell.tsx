@@ -1,4 +1,4 @@
-import { type ReactNode, type RefObject, useEffect, useLayoutEffect } from "react";
+import { type FocusEvent, type ReactNode, type RefObject, useEffect, useLayoutEffect } from "react";
 import { useT } from "@/lib/i18n-context";
 import { usePanelStore } from "@/stores/panel-store";
 import { PanelFooter } from "./panel-footer";
@@ -31,6 +31,17 @@ export function PanelShell({ cardRef, scrollRef, contentRef, sections = {} }: Pr
   const status = usePanelStore((s) => s.status);
   const snapshot = usePanelStore((s) => s.snapshot);
   const viewEpoch = usePanelStore((s) => s.viewEpoch);
+  const setInside = usePanelStore((s) => s.setInside);
+
+  // SPEC-0029 §3.3. "Move" too: after a hide the card is the same node, so a
+  // pointer that is already over it causes no new "enter".
+  const onPointer = () => setInside({ pointerInside: true });
+  // The scroll area holds the focus while nobody uses the keyboard (§3.7).
+  const onFocus = (event: FocusEvent) =>
+    setInside({ focusInside: event.target !== scrollRef.current });
+  const onBlur = (event: FocusEvent) => {
+    if (!event.currentTarget.contains(event.relatedTarget)) setInside({ focusInside: false });
+  };
 
   // Home view: the body is at the top before the window is ordered front.
   useLayoutEffect(() => {
@@ -54,7 +65,15 @@ export function PanelShell({ cardRef, scrollRef, contentRef, sections = {} }: Pr
   };
 
   return (
-    <div ref={cardRef} className="panel-card">
+    <div
+      ref={cardRef}
+      className="panel-card"
+      onPointerOver={onPointer}
+      onPointerMove={onPointer}
+      onPointerLeave={() => setInside({ pointerInside: false })}
+      onFocus={onFocus}
+      onBlur={onBlur}
+    >
       <main ref={scrollRef} tabIndex={-1} className="panel-scroll">
         <div ref={contentRef} className="panel-content">
           <div key={viewEpoch} className="panel-view">

@@ -125,6 +125,38 @@
     "memoryTotalBytes": 17179869184,
     "memoryLevel": "strained",
     "cpuPct": 18.0,
-    "cpuLevel": "ok"
+    "cpuLevel": "ok",
+    "memoryReason": {
+      "kind": "memoryPressure",
+      "severity": "strained",
+      "dimension": "memory",
+      "sinceUnix": 1799999970,
+      "temporary": true,
+      "value": 0,
+      "byRealFree": false,
+      "appKey": null,
+      "culprits": [
+        {
+          "key": "exe:/System/Library/Frameworks/CoreServices.framework/Frameworks/Metadata.framework/Support/mdworker_shared",
+          "name": "mdworker_shared",
+          "memoryBytes": 2254857830,
+          "cpuPct": 20.5,
+          "cause": {
+            "id": "spotlight",
+            "certainty": "measured"
+          }
+        },
+        {
+          "key": "com.example.longname",
+          "name": "Adobe Creative Cloud Helper Service For Background Synchronisation Of LibrariesX",
+          "memoryBytes": 1610612736,
+          "cpuPct": 0.0,
+          "cause": null
+        }
+      ]
+    },
+    "memoryEasing": false,
+    "cpuReason": null,
+    "cpuEasing": false
   }
 }

@@ -47,6 +47,7 @@ pub fn ok() -> HealthReport {
         cpu_hot_apps: Vec::new(),
         forecast: None,
         runaways: Vec::new(),
+        leading: Default::default(),
     }
 }
 

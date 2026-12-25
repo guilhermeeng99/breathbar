@@ -11,6 +11,13 @@
   color: var(--bb-muted);
 }
 
+/* Why the figure is not green (SPEC-0029 §3.3): it wraps, never cut. */
+.apps-reason {
+  margin: -0.25rem 0 0.5rem;
+  color: var(--bb-muted);
+  overflow-wrap: anywhere;
+}
+
 .apps-list {
   display: grid;
   grid-template-columns: 1.3333rem minmax(0, 1fr) 4.5rem auto 0.875rem;

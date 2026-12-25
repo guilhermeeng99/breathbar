@@ -17,6 +17,7 @@ import { useAppIconsStore } from "@/stores/app-icons-store";
 import { usePanelStore } from "@/stores/panel-store";
 import { AggregateRow, AppRow, isExpandable } from "./app-row";
 import { UsageHeader } from "./usage-header";
+import { UsageReason } from "./usage-reason";
 
 /** Rule 8: the rows captured when the freeze began. */
 type Freeze = { rows: AppRowDto[] };
@@ -25,8 +26,8 @@ type Freeze = { rows: AppRowDto[] };
  * The apps that use the most of one dimension (FR-14, FR-15, SPEC-0011). The
  * panel shows two of these cards, Memória and Processador (SPEC-0025 §3.2),
  * in place of one card with a switch, each with its "used / total" in the
- * header. Local state (expansion, freeze) resets
- * with SPEC-0009's home-view remount.
+ * header, and the reason under it when the level is not OK (SPEC-0029).
+ * Local state (expansion, freeze) resets with SPEC-0009's home-view remount.
  */
 export function TopAppsSection({ dim }: { dim: Dimension }) {
   const t = useT();
@@ -132,6 +133,7 @@ export function TopAppsSection({ dim }: { dim: Dimension }) {
       onBlur={onBlur}
     >
       <Section id={titleId} title={t(`apps.title.${dim}`)} actions={<UsageHeader dim={dim} />}>
+        <UsageReason dim={dim} />
         {apps?.status === "pending" && <p className="apps-status text-secondary">{t("apps.pending")}</p>}
         {apps?.status === "unavailable" && (
           <p className="apps-status text-secondary">{t("apps.unavailable")}</p>
