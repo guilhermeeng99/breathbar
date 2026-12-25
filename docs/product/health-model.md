@@ -47,8 +47,14 @@ Swap-outs come in bursts, so rates are computed over the whole window, never per
 sample. The 120 s swap-out window needs **no coverage**: a partial window can only
 under-count, so a hit is always real (SPEC-0007 D4).
 
-Never a trigger: "memory used %" or "compressed memory %". They are shown only in
-the expandable technical details.
+Never a trigger: "memory used %" or "compressed memory %". Memory used is shown,
+but not judged: it is the headline figure of the panel's Memory card ("10,0 GB /
+16,0 GB"; app + wired + compressed, like Activity Monitor). Its **colour is the
+memory level** from the table above, never the used ÷ total ratio
+([SPEC-0025](../specs/SPEC-0025-visual-refresh.md) §3.2). So 10 of 16 GB can be
+amber or red, and it keeps that colour while the level is held on exit (3 min,
+see [smoothing](#smoothing-and-hysteresis)). Compressed memory has no figure of
+its own in the UI.
 
 Reason example: *"Falta memória — o Mac está usando o disco como memória extra
 (8 GB). Quem mais usa: Chrome 6,1 GB, Docker 4,0 GB."*
@@ -71,7 +77,8 @@ thermal dimension.
 pid activated since the previous sample) and checked at each process snapshot. A
 terminal/IDE child row (SPEC-0005 own row) counts as frontmost when any
 terminal/IDE host was frontmost: someone watching `cargo build` is not running it
-"in the background" (SPEC-0007 D10).
+"in the background" (SPEC-0007 D10). It also counts when one of its own processes
+was frontmost, as with the Android emulator's window.
 
 Reason examples: *"O processador está muito ocupado há 3 min. Quem mais usa:
 Xcode."* / *"O Docker está usando o processador em segundo plano há 7 min."*
@@ -210,8 +217,13 @@ throttling" from per-process data; the thermal state covers that.
     clock does not advance during sleep (D11). Levels are kept across a reset.
   - After a reset, an uncovered window counts as **clear** for the rules whose
     window is ≤ 3 min (memory pressure, CPU busy) and as **unknown** (the rule keeps
-    its state) for swap growth (600 s) and runaway (300 s), whose windows cannot be
-    re-covered inside the 3-min hold (D7).
+    its state) for swap growth (600 s), whose window cannot be re-covered inside
+    the 3-min hold (D7).
+  - A runaway (300 s) needs the full window only to **start**. Once active, 60 s
+    over the threshold in the background again are enough to keep it, so one
+    quieter snapshot or a wake does not end it, and isolated spikes do not keep
+    it. When the app comes to the front the episode is over: it leaves 3 min
+    later and needs the full 5 min to start again (SPEC-0007 §3.6).
 - Per-app rules (runaway) are evaluated only on samples that carry a process
   snapshot (`Sample { system, processes: Option<ProcessSnapshot> }`).
 - **Entering** a worse level happens as soon as its condition holds.
@@ -224,11 +236,13 @@ throttling" from per-process data; the thermal state covers that.
 
 ## Reason ranking
 
-Show at most **3 reasons**, ordered by: severity (Critical > Strained > info) →
-dimension priority (memory, storage, thermal, CPU, uptime) → duration (longer
+The report keeps at most **3 reasons**, ordered by: severity (Critical > Strained >
+info) → dimension priority (memory, storage, thermal, CPU, uptime) → duration (longer
 first) → reason kind → first culprit (a total order). **When the verdict is `Ok`
-there are no reasons** (UX "Nada pesando agora"); informational reasons therefore
-show only next to a real problem (SPEC-0007 D8).
+there are no reasons**; informational reasons are therefore in the report only next
+to a real problem (SPEC-0007 D8). The panel has no reason list since SPEC-0025: the
+tooltip, the status item's label and the panel's VoiceOver verdict use the first
+reason only.
 
 ## Notification policy
 

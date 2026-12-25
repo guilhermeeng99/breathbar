@@ -103,6 +103,13 @@ describe("Atualizações page", () => {
     );
   });
 
+  it("failed with automatic checks off: no promise to try again", async () => {
+    reply = { state: "idle", last: "failed" };
+    show("en", { ...DEFAULT_SETTINGS, autoCheckUpdates: false });
+    await act(async () => {});
+    expect(group("Updates").getByRole("status").textContent).toBe("Couldn't check right now.");
+  });
+
   it("ready: the footer's restart button and, after a failed install, the alert", async () => {
     await shown({ state: "ready", version: "1.0.1", installError: true });
     const g = group("Atualizações");

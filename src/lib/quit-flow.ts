@@ -124,13 +124,16 @@ export function display(local: Local, phase: QuitPhase | null, missing = false):
   }
 }
 
-/** The status line's message key for a display (and a notice when idle). */
-export function statusKey(shown: Display, notice: Notice | null): string | null {
+/**
+ * The status line's message key for a display (and a notice when idle).
+ * `asksApp` = the row's `quitAsksApp`: without an app there is no save window.
+ */
+export function statusKey(shown: Display, notice: Notice | null, asksApp: boolean): string | null {
   switch (shown) {
     case "quitting":
       return "quit.status.quitting";
     case "stillRunning":
-      return "quit.status.stillRunning";
+      return asksApp ? "quit.status.stillRunning" : "quit.status.stillRunningProcesses";
     case "forcing":
       return "quit.status.forcing";
     case "failed":

@@ -218,3 +218,17 @@ fn epoch_and_front_pids() {
         "republish keeps the fast sample's pids; current pid stays"
     );
 }
+
+/// SPEC-0004 rule 10: only a paused worker asks about the display.
+#[test]
+fn a_timeout_in_a_dark_wake_is_not_a_resume() {
+    assert_eq!(timeout_event(true, || true), Event::DarkWake);
+    assert_eq!(timeout_event(true, || false), Event::Due);
+    let asked = std::cell::Cell::new(false);
+    let ask = || {
+        asked.set(true);
+        true
+    };
+    assert_eq!(timeout_event(false, ask), Event::Due);
+    assert!(!asked.get(), "no display call on a normal tick");
+}

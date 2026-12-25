@@ -23,9 +23,13 @@ Entry template:
 
 | Date | Entry |
 | --- | --- |
+| 2026-12-24 | [Post-release bug fixes](2026-12-24-post-release-bug-fixes.md) |
+| 2026-12-24 | [Post-release audit: docs and records](2026-12-24-post-release-audit.md) |
 | 2026-12-22 | [SPEC-0028: website and short README](2026-12-22-spec-0028-website.md) |
 | 2026-12-22 | [SPEC-0027: app icon](2026-12-22-spec-0027-app-icon.md) |
 | 2026-12-21 | [SPEC-0026: remove the first-launch onboarding](2026-12-21-spec-0026-remove-onboarding.md) |
+| 2026-12-21 | [The agent pushes release tags](2026-12-21-agent-release-tags.md) |
+| 2026-12-21 | [SPEC-0025: visual refresh](2026-12-21-spec-0025-visual-refresh.md) |
 | 2026-12-21 | [Docs refresh after M6 and the owner checks](2026-12-21-docs-refresh.md) |
 | 2026-12-21 | [SPEC-0011 agent checks (AC-13, AC-15) and SPEC-0003 AC-10 re-check](2026-12-21-spec-0011-agent-checks.md) |
 | 2026-12-21 | [O-7 adjustments: owner decisions, after-publishing rule](2026-12-21-o7-adjustments.md) |

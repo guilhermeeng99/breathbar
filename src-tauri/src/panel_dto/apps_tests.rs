@@ -253,7 +253,8 @@ fn proc_(pid: i32, name: &str, via_host: bool, ppid: i32, main_exe: bool) -> Pro
     }
 }
 
-/// SPEC-0014 AC-6: `canQuit`, `ownRow`, `quit` (camelCase) and `quitExtra`.
+/// SPEC-0014 AC-6: `canQuit`, `ownRow`, `quitAsksApp`, `quit` (camelCase) and
+/// `quitExtra`.
 #[test]
 fn quit_fields() {
     use crate::quit::QuitPhase;
@@ -270,10 +271,20 @@ fn quit_fields() {
     let mut node = app("own:exe:/opt/homebrew/bin/node", "node", 900, 0, 0.0);
     node.processes.push(proc_(901, "node", true, 700, false));
     node.pids.push(901);
+    // Xcode is closed; its toolchain git runs from a terminal (via_host).
+    let mut xcode = app("com.apple.dt.xcode", "Xcode", 700, 0, 0.0);
+    xcode.processes = vec![
+        proc_(700, "git", true, 1, false),
+        proc_(701, "git", true, 700, false),
+    ];
+    xcode.pids = vec![700, 701];
     let finder = app("com.apple.finder", "Finder", 600, 0, 0.0);
     let stuck = app("com.example.stuck", "Stuck", 500, 0, 0.0);
     let done = app("com.example.done", "Done", 400, 0, 0.0);
-    let p = snapshot(Instant::now(), vec![electron, node, finder, stuck, done]);
+    let p = snapshot(
+        Instant::now(),
+        vec![electron, node, xcode, finder, stuck, done],
+    );
     let mut quit = q();
     quit.phases
         .insert("com.example.stuck".into(), QuitPhase::StillRunning);
@@ -294,6 +305,7 @@ fn quit_fields() {
     let e = row("com.github.electron");
     assert_eq!(e["canQuit"], true);
     assert_eq!(e["ownRow"], false);
+    assert_eq!(e["quitAsksApp"], true);
     assert_eq!(e["quit"], Value::Null);
     assert_eq!(e["quitExtraCount"], 1);
     assert_eq!(e["quitExtra"][0]["pid"], 802, "only git");
@@ -302,10 +314,18 @@ fn quit_fields() {
         (n["ownRow"].clone(), n["quitExtraCount"].clone()),
         (json!(true), json!(0))
     );
+    assert_eq!(n["quitAsksApp"], false);
+    let x = row("com.apple.dt.xcode");
+    assert_eq!(
+        (x["ownRow"].clone(), x["quitAsksApp"].clone()),
+        (json!(false), json!(false)),
+        "no main executable: the confirmation lists the processes"
+    );
+    assert_eq!(x["processes"].as_array().unwrap().len(), 2);
     assert_eq!(row("com.apple.finder")["canQuit"], false);
     assert_eq!(row("com.example.stuck")["quit"], "stillRunning");
     assert_eq!(row("com.example.stuck")["canQuit"], true);
     assert_eq!(row("com.example.done")["quit"], "done");
     assert_eq!(row("com.example.done")["canQuit"], false);
-    assert_eq!(v["rows"].as_array().unwrap().len(), 5, "absent key ignored");
+    assert_eq!(v["rows"].as_array().unwrap().len(), 6, "absent key ignored");
 }

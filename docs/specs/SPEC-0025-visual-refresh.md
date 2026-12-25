@@ -2,22 +2,25 @@
 
 | Field | Value |
 | --- | --- |
-| Status | In progress |
+| Status | In progress (owner check pending: AC-6); shipped in v1.0.0 |
 | Milestone | Post-M6 polish |
-| Requirements | FR-12…FR-18 (look only), FR-60…FR-65 (Settings layout), NFR-5 (unchanged), NFR-6 |
+| Requirements | FR-12, FR-13, FR-14, FR-16 (changed by owner decision, §3.2); FR-15, FR-17, FR-18 (look and copy only); FR-60…FR-65 (Settings layout), NFR-5 (unchanged), NFR-6 |
 | Related ADRs | — |
 | Depends on | SPEC-0009 (tokens, primitives), SPEC-0013 (Settings window), SPEC-0016 (onboarding) |
-| Branch / PR | `design/pacebar-refresh` |
-| Created / Done | 2026-12-21 / — |
+| Supersedes | The visible verdict card, reasons list and suggestion button of [SPEC-0010](SPEC-0010-verdict-and-reasons.md) (parts of AC-17, AC-18) and [SPEC-0014](SPEC-0014-quit-and-force-quit.md) (part of AC-19); the switch of [SPEC-0011](SPEC-0011-top-apps.md) (parts of AC-20, AC-21); the bar, headline, chip, forecast line, Detalhes and manage button of [SPEC-0012](SPEC-0012-storage-summary.md) (AC-12, AC-20, parts of AC-15, AC-16, AC-19); the sentences, "Mostrar todas" and Detalhes of [SPEC-0020](SPEC-0020-storage-section-v2.md) (parts of AC-14, AC-15); the one-column Settings of [SPEC-0013](SPEC-0013-settings-window.md) (part of AC-22) |
+| Branch / PR | `design/pacebar-refresh` / #54 |
+| Created / Done | 2026-12-21 / — (merged 2026-12-21; AC-6 with the owner) |
 
 ## 1. Summary
 
 The owner asked for the look of [Pacebar](../research/pacebar-analysis.md):
 clean, calm, little text. Today every section is a block of text separated by
 rules, the footer is two rows of words, and Settings is one long column of
-radio buttons. This spec changes the **look and the layout only**: what each
-section shows, its data, its behaviour and its accessibility stay as their
-specs say, except where §3 removes words.
+radio buttons. This spec changes the **look and the layout**. By owner decision
+it also takes content out of the panel (§3.2): the visible verdict card, the
+"Why" list, the suggestion button, the Memory/CPU switch, the disk bar, the
+forecast and Details. The rest (data, behaviour, accessibility) stays as each
+spec says.
 
 ## 2. Scope
 
@@ -96,7 +99,7 @@ control on the right. The window is 720/820/920 × 520/580/640 pt (by text
 size, clamped to the work area) and no longer needs to fit every group at
 once. Up/Down in the sidebar move focus and select the page.
 
-### 3.4 Shared controls (`src/styles/panel.css`)
+### 3.4 Shared controls (`src/styles/controls.css`)
 
 `bb-switch` (on a native `input[type=checkbox][role=switch]`), `bb-segmented`
 and `bb-segmented-option` (a fieldset of labels around visually hidden native
@@ -108,21 +111,61 @@ variant. Segmented options and switches keep a `--bb-hit` hit area. New tokens: 
 
 ## 4. Acceptance criteria
 
-- **AC-1** Every new token pair passes `tokens.test.ts` in the four modes.
-- **AC-2** The panel shows Memory, Processor and Storage as cards, with no
-  rule between them and no visible verdict; VoiceOver still reads the verdict
-  `h1` and hears its changes.
-- **AC-3** The footer is one row of icon buttons whose accessible names are
-  the previous button texts.
-- **AC-4** Settings opens on **General**; the sidebar reaches every page by
-  click and by keyboard; every control of SPEC-0013/0015/0016/0019/0022 is on
-  exactly one page.
-- **AC-5** All checks in `AGENTS.md` pass.
-- **AC-6** (owner) The panel and Settings look right on the owner's Mac in
-  light and dark.
+- [x] AC-1: Every new token pair passes `tokens.test.ts` in the four modes.
+- [x] AC-2: The panel shows Memory, Processor and Storage as cards, with no
+      rule between them and no visible verdict; VoiceOver still reads the verdict
+      `h1` and hears its changes.
+- [x] AC-3: The footer is one row of icon buttons whose accessible names are
+      the previous button texts.
+- [x] AC-4: Settings opens on **General**; the sidebar reaches every page by
+      click and by keyboard; every control of SPEC-0013/0015/0016/0019/0022 is on
+      exactly one page.
+- [x] AC-5: All checks in `AGENTS.md` pass.
+- [ ] AC-6 (**owner**): The panel and Settings look right on the owner's Mac in
+      light and dark.
 
-## 5. Implementation log
+## 5. Test plan
+
+| AC | How verified | Automated? |
+| --- | --- | --- |
+| AC-1 | `src/styles/tokens.test.ts` | yes |
+| AC-2 | `panel-app.test.tsx`, `verdict-card.test.tsx`, `top-apps-section.test.tsx`, `usage-header.test.tsx`, `category-list.test.tsx`; real VoiceOver is SPEC-0010 AC-17, AC-18 (owner) | yes, except VoiceOver |
+| AC-3 | `footer-update.test.tsx` | yes |
+| AC-4 | `settings-app.test.tsx` | yes |
+| AC-5 | the commands; CI | yes |
+| AC-6 | [owner checklist](../owner-checklist.md), SPEC-0025 section | no |
+
+## 6. Risks and open questions
+
+- The panel no longer says **why** in visible words. The reason stays in the
+  tooltip and in the spoken sentence. This follows the owner's decision of
+  2026-12-21: the menu bar icon already shows the level (§3.2).
+
+## 7. Verification
+
+Recorded as passing by the agent on 2026-12-21. The tests behind each line were
+found by reading them on 2026-12-24, not run again.
+
+| AC | Result |
+| --- | --- |
+| AC-1 | Pass: `tokens.test.ts` checks the pairs on `--bb-surface`, `--bb-sidebar`, `--bb-nav-selected`, `--bb-segment` and the icon tiles in light, dark and both more-contrast modes |
+| AC-2 | Pass: "two cards (SPEC-0025 §3.2)" (`top-apps-section.test.tsx`); hidden `h1`, sentence and polite live region (`verdict-card.test.tsx`). `panel.css` draws each section as a card and has no rule between them. VoiceOver itself: owner, with SPEC-0010 |
+| AC-3 | Pass: "is one row of icon buttons in Tab order, Quit last (SPEC-0025 §3.2)" |
+| AC-4 | Pass: "SettingsApp sidebar and pages (SPEC-0025 AC-4)": six pages in order, opens on General, each control on exactly one page, Up/Down |
+| AC-5 | Pass: Frontend, Rust and App build green on #54 |
+| AC-6 | Owner. The owner reviewed the result in `bun tauri dev` on 2026-12-21 ([devlog](../devlog/2026-12-21-spec-0025-visual-refresh.md)); a look in both light and dark is not recorded |
+
+## 8. Implementation log
 
 - 2026-12-21: tokens and shared controls; sections, Settings and onboarding
   restyled ([devlog](../devlog/2026-12-21-spec-0025-visual-refresh.md)).
   AC-1…AC-5 pass (agent); AC-6 is the owner's.
+- 2026-12-21: shipped in v1.0.0. The onboarding window it restyled was removed
+  the same day ([SPEC-0026](SPEC-0026-remove-onboarding.md)).
+
+## 9. Changes to this spec
+
+| Date | Change | Why |
+| --- | --- | --- |
+| 2026-12-21 | Created and implemented; status In progress (AC-6 owner check pending) | Owner request: the look of Pacebar |
+| 2026-12-24 | ACs got checkboxes; Test plan, Risks, Verification and this section added; Summary and Requirements no longer say "look only"; "Supersedes" lists what the panel lost. No design change. Until 2026-12-21 the number SPEC-0025 was reserved for a conditional notification fallback (SPEC-0015 §6), now a future spec with no number | Post-release audit: the spec had no record of how each AC was checked |

@@ -25,11 +25,11 @@ The milestone column maps to the [roadmap](../roadmap.md).
 | --- | --- | --- | --- |
 | FR-10 | Clicking the icon toggles a panel anchored under it; it closes on click-outside, Esc, or clicking the icon again | P0 | M0 |
 | FR-11 | The panel opens over full-screen apps and on every Space | P0 | M0 |
-| FR-12 | **Verdict card**: big verdict word, one-sentence reason, "since N min" | P0 | M3 |
-| FR-13 | **Why** section: up to 3 ranked reasons, "temporary" tag where applicable, "Nothing heavy right now" when OK | P0 | M3 |
-| FR-14 | **Top apps** with a Memory / CPU switch: top 5 apps grouped per app, with icon, name, heat bar and one human value; the rest folded into "Other apps" and "macOS (system)" rows | P0 | M3 |
+| FR-12 | **Verdict** for VoiceOver: level word, one-sentence reason, "since N min". Not visible in the panel (owner decision 2026-12-21, [SPEC-0025](../specs/SPEC-0025-visual-refresh.md)): the menu bar icon already shows the level (FR-2) | P0 | M3 |
+| FR-13 | ~~**Why** section: up to 3 ranked reasons, "temporary" tag where applicable, "Nothing heavy right now" when OK~~ Removed from the panel (owner decision 2026-12-21, [SPEC-0025](../specs/SPEC-0025-visual-refresh.md)): the top reason is in the tooltip (FR-5) | — | — |
+| FR-14 | **Top apps** in two cards, Memory and Processor, with no switch (owner decision 2026-12-21, [SPEC-0025](../specs/SPEC-0025-visual-refresh.md)). Each header shows "used / total" in the colour of its level. Each card: top 5 apps grouped per app, with icon, name, heat bar and one human value; the rest folded into "Other apps" and "macOS (system)" rows | P0 | M3 |
 | FR-15 | Expanding an app shows its individual processes | P1 | M3 |
-| FR-16 | **Storage** section: stacked bar (used / purgeable / free), "X GB free of Y GB", forecast line when available | P0 | M3 |
+| FR-16 | **Storage** card: "used / total" in the colour of its level, then the largest categories (FR-17) and an "Others" row for the rest. No disk bar, free-space line or forecast (owner decision 2026-12-21, [SPEC-0025](../specs/SPEC-0025-visual-refresh.md)): the free space and the forecast are in the tooltip (FR-5, FR-43) | P0 | M3 |
 | FR-17 | Storage section lists top space consumers by category (see FR-40) | P1 | M5 |
 | FR-18 | Footer: open Activity Monitor, open System Settings › Storage, settings, quit Breathbar | P0 | M3 |
 | FR-19 | Panel height adapts to content, up to 80% of the screen, then scrolls | P0 | M3 |

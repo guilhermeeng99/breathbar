@@ -2,13 +2,13 @@
 
 | Field | Value |
 | --- | --- |
-| Status | In progress (owner checks pending: AC-12 light on the device, AC-15 icon-click path and footer storage link, AC-16 keyboard on the bundle, AC-19, AC-20) |
+| Status | In progress (owner checks pending: AC-15 footer links from the icon, AC-16 keyboard on the bundle, AC-19); the bar, headline, chip, forecast line, Detalhes and manage button superseded by [SPEC-0025](SPEC-0025-visual-refresh.md), so AC-12 and AC-20 are dropped (2026-12-21) |
 | Milestone | M3 |
 | Requirements | FR-16; FR-18 (the two "open" targets, System Settings › Storage and Activity Monitor, and the footer links that call them); supports FR-12 (SPEC-0010's storage suggestion), FR-20 (live refresh), FR-62 (layout at the three text sizes), FR-63, NFR-3 (panel "available" matches Finder), NFR-4, NFR-5, NFR-6, NFR-10 |
 | Related ADRs | [ADR-0003](../architecture/decisions/0003-rust-owns-sampling.md), [ADR-0005](../architecture/decisions/0005-no-telemetry.md), [ADR-0006](../architecture/decisions/0006-storage-thresholds.md) |
 | Depends on | SPEC-0004 (`DiskSample`), SPEC-0006 (catalog, `format_disk` rules, `tray.reason.diskLow/diskFull`, `BREATHBAR_TRAY_MODE` until SPEC-0013), SPEC-0007 (`HealthReport.dims.storage`, `DiskFull.by_real_free`), SPEC-0008 (`HealthReport.forecast`, `BREATHBAR_DISK_HISTORY`, `history_path`), SPEC-0009 (panel shell, `panel-store`, `PanelSnapshot` with `seq` and `storage: Option<StorageDto>`, `get_snapshot`/`health:update`, `tray::shown_report()`, `src/styles/tokens.css` and its contrast test, `Section`/`Button`/`Chip` primitives, `LocaleProvider`/`useT()`, `src/lib/format.ts`, footer layout and keys, home-view reset). **Merge order:** SPEC-0009 first; then SPEC-0010, 0011 and 0012 in any order (each adds only fields to its own sub-DTO and the fixtures; this spec's additions are listed in §3.2); then SPEC-0013 |
 | Branch / PR | `spec/0012-storage-summary` / #25 |
-| Created / Done | 2026-12-20 / — (implemented 2026-12-20; open: AC-12 (light appearance on the device), AC-15 (icon-click path, footer storage link), AC-16 (keyboard on the bundle), AC-19, AC-20, all owner) |
+| Created / Done | 2026-12-20 / — (implemented 2026-12-20; open: AC-15 (footer links from the icon), AC-16 (keyboard on the bundle), AC-19, all owner) |
 
 ## 1. Summary
 
@@ -574,7 +574,8 @@ Agent-checkable unless marked **owner**.
       against `--bb-storage-free` and against `--bb-card`; `storage.css` contains no hex colour and its bar transition
       uses `var(--bb-duration)`; it has a `prefers-contrast: more` rule for the
       segment separators.
-- [ ] AC-12: Debug bundle on screen (agent, computer use): with the panel open,
+- AC-12 (**dropped** 2026-12-21, SPEC-0025: the headline is gone; the light
+      appearance of the card is SPEC-0025 AC-6. The rest passed, §7): Debug bundle on screen (agent, computer use): with the panel open,
       the headline equals `formatDisk` of the `available=` value in the latest
       `sampler: sample` debug log line. NFR-3: the panel value ≤ Finder's
       "disponíveis/available" value for the volume mounted at `/` < panel value +
@@ -608,12 +609,16 @@ Agent-checkable unless marked **owner**.
       footer's **Monitor de Atividade** and **Ajustes de Armazenamento**, from
       both opening paths, leave Activity Monitor / System Settings frontmost.
       (2026-12-20: the parts still open need real clicks on the bundle and are
-      now **owner** steps, §7.)
+      now **owner** steps, §7. 2026-12-21, SPEC-0025: **Gerenciar
+      armazenamento** is gone, so the first step uses the footer's **Ajustes de
+      Armazenamento**.)
 - [ ] AC-16: Keyboard (agent, debug bundle): Tab reaches Gerenciar
       armazenamento, Detalhes and the two footer links in reading order with a
       visible focus ring; Enter activates each; Esc still closes the panel.
       (2026-12-20: passes in the dev preview; the bundle run needs real key
-      presses in the panel and is now an **owner** step, §7.)
+      presses in the panel and is now an **owner** step, §7. 2026-12-21,
+      SPEC-0025: only the footer links are left; the manage button and
+      Detalhes are gone.)
 - [x] AC-17: Size (agent, debug bundle or SPEC-0009's browser preview with
       `?text=large` and `?text=xlarge`, or root font 17.25 px / 19.5 px in the
       Web Inspector): at Large and Muito grande no clipped or overlapping text in
@@ -622,12 +627,13 @@ Agent-checkable unless marked **owner**.
       wrap below the bar.
 - [x] AC-18: Files: none of §3.1's files passes 400 lines; `bun run typecheck`,
       `bun run test`, `cargo clippy -D warnings` and `cargo test` pass.
-- [ ] AC-19 (**owner**): VoiceOver reads the section heading, the headline, the
-      chip, the meter as "Uso do disco" with its value text (units as
-      "gigabytes"), the Detalhes state (expanded/collapsed), the manage button and
-      the footer links, and announces `storage.openFailed` when an open fails
-      (forced, e.g. by a debug build with a broken URL or by revoking automation).
-- [ ] AC-20 (**owner**): light/dark judgement of the bar: the stripes read as
+- [ ] AC-19 (**owner**): VoiceOver reads the section heading with its spoken
+      figure and the footer links, and announces the failure line when an open
+      fails (forced, e.g. by a debug build with a broken URL or by revoking
+      automation). (Dropped 2026-12-21, SPEC-0025: the headline, the chip, the
+      "Uso do disco" meter, Detalhes and the manage button.)
+- AC-20 (**owner**; **dropped** 2026-12-21, SPEC-0025: the bar, the chip and
+      the manage button are gone, so there is nothing left to judge): light/dark judgement of the bar: the stripes read as
       "space macOS frees", the Low/Critical colours and the chip look right next
       to the verdict card; whether the section's manage button next to the
       footer's storage link is wanted (§6).
@@ -840,3 +846,4 @@ Test totals: Vitest 306 (18 files), `cargo test` 239 passed + 11 ignored live te
 | 2026-12-20 | Changed by SPEC-0020 | `StorageDto.scan` (additive) and `storage::build` gains the scan input; the section mounts the category list, SPEC-0019's `AccessRow` and the scan line before Detalhes; the section status line also carries reveal failures (`storage.scan.revealFailed`, last failure wins); `on_main_sync` and `HideReason::Handoff` reused by `reveal_in_finder` | Storage section v2 (SPEC-0020 §3.2, §3.3, §3.4) |
 | 2026-12-20 | O-7 follow-up: AC-15 and AC-16 re-checked in the dev preview (pass there); the bundle parts (icon-click path, footer storage link, keyboard and Esc in the real panel) need real clicks and key presses and move to the owner; AC-15/AC-16 keep their boxes open with a note; Status line now lists every open AC (AC-12, AC-15, AC-16, AC-19, AC-20) | [Requirements sweep](../process/requirements-sweep-v1.0.md) items 3 and 4 |
 | 2026-12-21 | Status line lists the open owner ACs, as the "Created / Done" line does | Bookkeeping ([requirements sweep](../process/requirements-sweep-v1.0.md)) |
+| 2026-12-24 | AC-12 and AC-20 dropped, not passed; AC-15, AC-16 and AC-19 reduced to the heading, the spoken figure and the footer links. AC-3 to AC-7, AC-10, AC-11, AC-13, AC-14 and AC-17 stay ticked as history: they passed on 2026-12-20, partly on UI that SPEC-0025 removed. The forecast and the free space are in the tooltip | SPEC-0025 §3.2 (owner decision, 2026-12-21). Post-release audit: checks must match the UI that ships |

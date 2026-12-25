@@ -14,8 +14,11 @@ type Props = {
   onAutoCheck: (on: boolean) => void;
 };
 
-/** The status line's text; `""` before the first answer and in a fresh `idle`. */
-export function statusText(status: UpdateStatus | null, t: Translate): string {
+/**
+ * The status line's text; `""` before the first answer and in a fresh `idle`.
+ * Only the automatic check tries again later, so `autoCheck` picks the text.
+ */
+export function statusText(status: UpdateStatus | null, autoCheck: boolean, t: Translate): string {
   switch (status?.state) {
     case undefined:
       return "";
@@ -23,7 +26,7 @@ export function statusText(status: UpdateStatus | null, t: Translate): string {
       return t(unavailableKey(status.why));
     case "idle":
       if (status.last === "upToDate") return t("update.status.upToDate");
-      if (status.last === "failed") return t("update.status.failed");
+      if (status.last === "failed") return t(autoCheck ? "update.status.failed" : "update.status.failedManual");
       return "";
     case "checking":
       return t("update.status.checking");
@@ -69,7 +72,7 @@ export function UpdatesGroup({ autoCheck, disabled, onAutoCheck }: Props) {
         />
         <div className="bb-row">
           <p role="status" className="bb-row-sub updates-status">
-            {statusText(status, t)}
+            {statusText(status, autoCheck, t)}
           </p>
           <div className="updates-actions">
             <Button onClick={checkNow} disabled={checkDisabled(status)}>

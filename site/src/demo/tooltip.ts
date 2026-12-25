@@ -26,5 +26,5 @@ export function tooltipLines(s: PanelSnapshot, locale: Locale, t: Translate): st
         : t("tray.tooltip.diskForecast", { free, days: storage.forecastDays }),
     );
   }
-  return [...lines, t("tray.tooltip.click")];
+  return health.verdict === "ok" ? lines : [...lines, t("tray.tooltip.click")];
 }

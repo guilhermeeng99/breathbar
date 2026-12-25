@@ -42,6 +42,12 @@ commands. Release candidates:
 - An rc to another version (`0.1.0-rc.1` → `1.0.0-rc.1` or `1.0.0`): the
   unpublished `## [0.1.0-rc.*]` sections are folded into the new section too.
 
+After a fold, read the whole new section before the PR: an entry that a later
+entry cancels (added in one rc, removed before the release) describes something
+that nobody will get. Delete it, with the entry that removed it, or merge the
+two; keep only what the published version has. The section becomes the public
+release notes. (v1.0.0 skipped this step, see its note in `CHANGELOG.md`.)
+
 CI's *Frontend* job runs `scripts/release/check-version-sync.sh` on every PR,
 so the four version files can't drift apart (the CHANGELOG section is checked
 with `--tag` in the release `verify` job).
@@ -118,7 +124,11 @@ Then:
 - When done, `gh auth switch` back to the agent's account.
 - **v1.0.0 and later**: **Publish** (not prerelease, *Set as the latest
   release*). The updater reads `releases/latest/download/latest.json`, which
-  only resolves to a published, non-prerelease release.
+  only resolves to a published, non-prerelease release. Then update
+  "Where things stand" in the [roadmap](../roadmap.md) and the list at the top of
+  the [owner checklist](../owner-checklist.md). If a step planned
+  before publishing is skipped, record it the same day, as in the
+  [v1.0.0 exception](../roadmap.md#release-exception-v100).
 
 ## 5. When something fails
 

@@ -95,7 +95,7 @@ describe("reduce (SPEC-0014 AC-8)", () => {
   it("gone shows its notice once; errors map to notices", () => {
     const gone = reduce(local({ step: "sending" }), { type: "resolved", outcome: "gone" });
     expect(gone).toMatchObject({ step: "idle", notice: "gone", sent: false });
-    expect(statusKey(display(gone, null), gone.notice)).toBe("quit.error.gone");
+    expect(statusKey(display(gone, null), gone.notice, true)).toBe("quit.error.gone");
     const reopened = reduce(gone, { type: "open" });
     expect(reopened.notice).toBeNull();
     expect(noticeFor("unknownApp")).toBe("gone");
@@ -117,12 +117,13 @@ describe("reduce (SPEC-0014 AC-8)", () => {
   });
 
   it("status keys", () => {
-    expect(statusKey("quitting", null)).toBe("quit.status.quitting");
-    expect(statusKey("stillRunning", null)).toBe("quit.status.stillRunning");
-    expect(statusKey("forcing", null)).toBe("quit.status.forcing");
-    expect(statusKey("failed", null)).toBe("quit.status.failed");
-    expect(statusKey("done", "gone")).toBe("quit.done");
-    expect(statusKey("idle", null)).toBeNull();
-    expect(statusKey("confirm", "failed")).toBeNull();
+    expect(statusKey("quitting", null, true)).toBe("quit.status.quitting");
+    expect(statusKey("stillRunning", null, true)).toBe("quit.status.stillRunning");
+    expect(statusKey("stillRunning", null, false)).toBe("quit.status.stillRunningProcesses");
+    expect(statusKey("forcing", null, true)).toBe("quit.status.forcing");
+    expect(statusKey("failed", null, true)).toBe("quit.status.failed");
+    expect(statusKey("done", "gone", true)).toBe("quit.done");
+    expect(statusKey("idle", null, true)).toBeNull();
+    expect(statusKey("confirm", "failed", true)).toBeNull();
   });
 });

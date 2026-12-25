@@ -7,7 +7,7 @@
 | Requirements | FR-2, NFR-5 (glyphs, unchanged) |
 | Related ADRs | — |
 | Depends on | SPEC-0001 §3.7 (icon files), SPEC-0006 §3.8 (glyph set) |
-| Branch / PR | `spec/0027-app-icon` |
+| Branch / PR | `spec/0027-app-icon` / #60 |
 | Created / Done | 2026-12-22 / 2026-12-22 |
 
 ## 1. Summary
@@ -65,3 +65,10 @@ ships with the next version); the website (SPEC-0028).
 - The owner approved the direction ("start from the circle already used in the menu
   bar") on 2026-12-22 and asked the agent to carry it through.
 - The icon reached users with v1.0.1 (2026-12-22).
+
+## 7. Changes to this spec
+
+| Date | Change | Why |
+| --- | --- | --- |
+| 2026-12-22 | Created and implemented; status Done | Owner decision on Q2 |
+| 2026-12-24 | PR number and this section added. No separate Test plan or Risks section: §5 says how each AC was checked, and no risk was recorded | Post-release audit |

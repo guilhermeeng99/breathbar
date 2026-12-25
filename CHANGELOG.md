@@ -6,6 +6,24 @@ All notable user-facing changes. Format based on
 
 ## [Unreleased]
 
+### Fixed
+- Quitting an app of which only tools are running (for example Xcode's `git`,
+  started from a terminal while Xcode is closed) now lists the processes that will
+  end, instead of saying that the app will ask about unsaved work.
+- An app you are using is no longer reported as busy "in the background" when it
+  was started from a terminal and has its own window, such as the Android emulator.
+- The processor warning about a busy background app no longer goes away and comes
+  back because of a single quieter moment.
+- The notification about a busy background app names known macOS tasks in plain
+  words ("Photos analysing the library") instead of the process name.
+- With the lid closed, Breathbar stays paused while macOS does its own maintenance.
+- When allowing the Downloads folder fails, the message says that the change was
+  not saved, instead of "Couldn't open System Settings".
+- With automatic update checks off, a failed check no longer promises to try again
+  later.
+- Installer: a version that does not exist, or a failed download, is reported as
+  such on macOS 27 instead of ending in an unrelated error.
+
 ## [1.0.1] - 2026-12-22
 
 ### Changed
@@ -13,6 +31,14 @@ All notable user-facing changes. Format based on
   instead of the placeholder "B".
 
 ## [1.0.0] - 2026-12-21
+
+> **Note (2026-12-24):** this section also keeps steps made before the first
+> public release that a later entry of the same version undid. Version 1.0.0
+> does **not** have: the welcome window; the visible verdict word, sentence and
+> "Por que está assim" list, with their buttons; the Memória/Processador
+> switch; the storage bar, forecast line, Detalhes, "Gerenciar armazenamento",
+> "Mostrar todas" and the sentence for each category; the DMG with "Open
+> Anyway" as the way to install. "Removed" and "Changed" say what replaced them.
 
 ### Removed
 - The welcome window on first launch (SPEC-0026, owner decision): Breathbar

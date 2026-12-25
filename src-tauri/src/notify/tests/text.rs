@@ -166,6 +166,26 @@ fn runaway_texts_and_the_name_cut() {
     assert_eq!(r(&long, PT).0, format!("{cut} está pesando"));
 }
 
+/// A macOS background task is named by what it does, as in the tray and panel.
+#[test]
+fn runaway_names_the_known_cause() {
+    let photos = Event::Runaway {
+        key: "exe:/System/Library/PrivateFrameworks/MediaAnalysis.framework/mediaanalysisd".into(),
+        name: "mediaanalysisd".into(),
+        minutes: 6,
+    };
+    assert_eq!(
+        r(&photos, PT).0,
+        "Fotos analisando a biblioteca (temporário) está pesando"
+    );
+    let (title, body) = r(&photos, EN);
+    assert_eq!(
+        title,
+        "Photos analysing the library (temporary) is weighing on your Mac"
+    );
+    assert!(!body.contains("mediaanalysisd"), "{body}");
+}
+
 #[test]
 fn every_key_resolves_in_both_locales() {
     let c = Catalog::embedded();

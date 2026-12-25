@@ -11,7 +11,7 @@ How Breathbar looks, reads and behaves. Requirements IDs refer to
 | Mode | OK | Under strain | Critical | Default |
 | --- | --- | --- | --- | --- |
 | A — icon only | template glyph | amber glyph, half-filled mark | red glyph, exclamation mark | ✅ |
-| B — icon + word | template glyph | glyph + "Pesado" | glyph + "Crítico" / "Disco 6 GB" | |
+| B — icon + word | template glyph | glyph + "Pesado" / "Disco 22 GB" | glyph + "Crítico" / "Disco 6 GB" | |
 | C — icon + number | glyph + "42%" (pressure) or "210 GB" (free disk) | glyph + "78%" | glyph + "96%" / "8 GB" | |
 | D — compact text | "CPU 12% · Mem 40% · 210 GB" (Mem = memory **pressure** %, not RAM used) | same, colored | same, colored | |
 
@@ -82,66 +82,67 @@ the icon with a small arrow. Closes on blur, Esc or icon click. Always reopens o
 the home view.
 
 ```text
-┌──────────────────────────────────────┐
-│  ◐  Pesado                           │  ← verdict card (28–32 px word)
-│  Falta memória: o Mac está usando o  │
-│  disco como memória extra.  há 4 min │
-│  [ Sair do Chrome ]                  │  ← one primary suggestion (optional)
-├──────────────────────────────────────┤
-│  Por que está assim                  │
-│  ◐ Pouca memória: Indexação do       │
-│    Spotlight usa 2,1 GB  temporário  │
-│  ◐ Docker usa o processador em       │
-│    segundo plano há 7 min            │
-├──────────────────────────────────────┤
-│  Quem mais usa   [Memória|Processad.]│
-│  🟦 Google Chrome  ███████  6,1 GB  ›│
-│  🐳 Docker         ████     4,0 GB  ›│
-│  💬 Slack          ██       1,2 GB  ›│
-│  …  Outros apps             2,3 GB   │
-│  ⚙  macOS (sistema)         3,4 GB   │
-├──────────────────────────────────────┤
-│  Armazenamento                       │
-│  ▓▓▓▓▓▓▓▓▓▓▓▓▓▓░░▒  38 GB livres     │
-│  de 494 GB · enche em ~12 dias       │
-│  O que mais ocupa espaço             │  ← M5
-│  Downloads 30 GB · Mostrar no Finder │
-│  Verificado há 3 h · Verificar…      │
-├──────────────────────────────────────┤
-│  Monitor de Atividade · Ajustes de   │
-│  Armazenamento                       │
-│  ⚙ Ajustes        Sair do Breathbar  │
-└──────────────────────────────────────┘
+┌────────────────────────────────────────────┐
+│ ╭────────────────────────────────────────╮ │
+│ │ Memória              13,0 GB / 16,0 GB │ │  ← used / total, used in the level's colour
+│ │ ▢ Google Chrome  ███████      4,1 GB › │ │
+│ │ ▢ Docker         ███          2,0 GB › │ │
+│ │ ▢ Figma          ██           1,3 GB › │ │
+│ │ ▢ Slack          ██           1,2 GB › │ │
+│ │ ▢ Spotify        █            512 MB › │ │
+│ │ … Outros apps                 1,1 GB   │ │
+│ │ ⚙ macOS (sistema)    cerca de 2,8 GB   │ │
+│ ╰────────────────────────────────────────╯ │
+│ ╭────────────────────────────────────────╮ │
+│ │ Processador                 23% / 100% │ │
+│ │ ▢ Docker    ███████      Médio · 12% › │ │  ← same rows, by processor use
+│ │ …                                      │ │
+│ ╰────────────────────────────────────────╯ │
+│ ╭────────────────────────────────────────╮ │
+│ │ Armazenamento          455 GB / 494 GB │ │
+│ │ ▢ Xcode          ███████       62 GB ▱ │ │  ← ▱ = Mostrar no Finder
+│ │ ▢ Docker         █████       ≥ 41 GB ▱ │ │
+│ │ …                                      │ │  ← 5 largest categories
+│ │ … Outros             cerca de 304 GB   │ │
+│ │ Lugares que não consigo ver (3)      › │ │
+│ │ Verificado há 3 h    Verificar de novo │ │
+│ ╰────────────────────────────────────────╯ │
+│  [∿] [▤] [⚙]                          [⏻]  │  ← icon buttons (§3.5)
+└────────────────────────────────────────────┘
 ```
 
-### 3.1 Verdict card (FR-12)
+### 3.1 Verdict (FR-12), for VoiceOver only
 
-- Word in state color + shape icon, one reason sentence, relative time ("há 4 min").
-- When not OK, at most **one** primary suggestion button, chosen by the top reason:
-  memory/CPU → "Quit {app}" (arrives with SPEC-0014); storage → "See what is
-  using the disk" / pt-BR "Ver o que ocupa o disco" (with rows in the storage
-  section's category list it scrolls there and focuses its heading, SPEC-0020;
-  without rows it opens System Settings › Storage); thermal → none (explain
-  instead).
+- No visible verdict card (owner decision, 2026-12-21,
+  [SPEC-0025](../specs/SPEC-0025-visual-refresh.md) §3.2): the menu bar icon
+  already shows the level. On screen the panel shows a level only as the colour
+  of each card's used amount (§3.3, §3.4).
+- Visually hidden, first in the panel: the level word (`h1`), one sentence for
+  the top reason, how long the level has lasted ("há 4 min"), and the live
+  region (§8).
+- No suggestion button: quitting is in the app rows (§3.3), System Settings ›
+  Storage in the footer (§3.5).
 - The sentence and the duration come from catalog keys (SPEC-0010 §3.5); the
   memory sentences say "o disco como memória extra", never "swap" (§6).
 - Optional later: 30-min verdict sparkline (P2).
 
-### 3.2 Why (FR-13)
+### 3.2 Why (FR-13, removed)
 
-Up to 3 reasons from the health model. Each: a severity shape bullet (filled
-"!" critical, half-filled strained, outline info) with a spoken prefix for
-VoiceOver ("Crítico:"), one sentence, optional "temporário" chip. Known passing
-system work (Spotlight, Photos, iCloud…) is a **culprit label** of a reason with
-the chip, not a reason of its own (SPEC-0007 D9, SPEC-0010 D1). The swap figure
-is not shown in the list (technical word, §6). Hidden when OK and replaced by
-"Nada pesando agora".
+Removed by owner decision on 2026-12-21
+([SPEC-0025](../specs/SPEC-0025-visual-refresh.md) §3.2): the panel has no list
+of reasons. The health model still ranks up to 3; the first one is in the tooltip
+(§2), in the status item's label (§1) and in the VoiceOver verdict (§3.1). Known
+passing system work (Spotlight, Photos, iCloud…) is a **culprit label** of a
+reason, marked "(temporário)" in the tooltip, not a reason of its own (SPEC-0007
+D9).
 
 ### 3.3 Top apps (FR-14, FR-15)
 
 - Two cards, **Memória** and **Processador** (SPEC-0025, no switch). Each
   header shows "used / total" top right, the used amount bold and in the
-  level's colour: "8,8 GB / 16,0 GB" (binary units) and "23% / 100%".
+  level's colour: "8,8 GB / 16,0 GB" (binary units) and "23% / 100%". The
+  colour is the engine's held level, not the used ÷ total ratio
+  ([health model](health-model.md#1-memory-the-main-slow-signal)).
   VoiceOver reads the units spoken and the level word (`tray.level.*`).
 - 5 rows: app icon (from the app bundle), name (truncate with tooltip), heat bar
   (relative to the top app), value:
@@ -176,35 +177,36 @@ is not shown in the list (technical word, §6). Hidden when OK and replaced by
   red), the total muted (SPEC-0025, owner 2026-12-21). VoiceOver reads a
   sentence with the units spoken and the tray's level words ("Disco quase
   cheio" / "Disco cheio"), so the level is never colour alone. No chip, no
-  free-space headline, no manage button (the footer's link opens System
+  free-space headline, no manage button (a footer button opens System
   Settings › Storage).
 - Body laid out like Memória and Processador (SPEC-0025, owner 2026-12-21):
   one list in the app rows' grid with the 5 largest categories that have a
   size (SPEC-0020 scan, ≥ 1 MB): a muted glyph, the name, a thin bar relative
-  to the largest row, the size ("pelo menos 12 GB" when part could not be
-  read) and **Mostrar no Finder** as a small icon button where app rows have
-  their chevron (only where Breathbar may look now). Then a muted **Outros**
-  ("cerca de 204 GB"): the header's used amount minus the rows, never below
-  0, so the list adds up to the header; Time Machine copies (a count, no
-  size), macOS, apps and unchecked files are in it. Before the first scan
-  "Outros" is the whole used amount.
+  to the largest row, the size ("≥ 12 GB" when part could not be read;
+  VoiceOver reads "pelo menos 12 GB") and **Mostrar no Finder** as a small icon
+  button where app rows have their chevron (only where Breathbar may look now).
+  Then a muted **Outros** ("cerca de 204 GB"): the header's used amount minus
+  the rows, never below 0, so the list adds up to the header; Time Machine
+  copies (a count, no size), macOS, apps and unchecked files are in it. Before
+  the first scan "Outros" is the whole used amount.
 - No stacked bar, forecast, real-free note, Detalhes, inner heading or
   "Mostrar todas".
 - Under the list, muted: the failed-check note, SPEC-0019's "Lugares que não
   consigo ver (N)" row, then "Verificado há 3 h · **Verificar de novo**"
-  ("Ainda não verifiquei." before the first scan; no spinner: the text says
-  "Verificando as pastas…"). Nothing here deletes or moves a file (FR-34 is
-  P2).
+  ("Ainda não verifiquei." and **Verificar agora** before the first scan; no
+  spinner: the text says "Verificando as pastas…"). Nothing here deletes or
+  moves a file (FR-34 is P2).
 
 ### 3.5 Footer (FR-18)
 
-Links: Monitor de Atividade, Ajustes de Armazenamento. Buttons: Ajustes (gear),
-Sair do Breathbar. The two links call Rust's `open_activity_monitor` and
-`open_system_settings { pane: "storage" }` (SPEC-0012); a failure shows "Não
-consegui abrir {link}." under them.
+One row of icon buttons (SPEC-0025), each with its name as tooltip and accessible
+name: Monitor de Atividade, Ajustes de Armazenamento and Ajustes (gear) on the
+left, Sair do Breathbar on the right. The first two call Rust's
+`open_activity_monitor` and `open_system_settings { pane: "storage" }`
+(SPEC-0012); a failure shows "Não consegui abrir {target}." under the row.
 
 Update row (SPEC-0022, FR-65): only when an update is downloaded and verified,
-a row above the links: "Versão {version} pronta." and a primary **Reiniciar
+a row above the buttons: "Versão {version} pronta." and a primary **Reiniciar
 para atualizar** button (first in Tab order; while installing it is disabled,
 busy and reads "Atualizando…"). If the install fails, "Não consegui instalar a
 atualização. O Breathbar continua na versão atual." under it. No notification
@@ -214,40 +216,42 @@ and no live announcement: calm by design.
 
 A small separate window (gets a Dock icon only while open, like Pacebar). A
 choice applies at once, with no Save button; Cmd-W closes the window and Cmd-Q
-quits. In M3 (SPEC-0013) it had the first three rows; Notificações and Início
-de sessão joined in M4 (SPEC-0015/0016), Armazenamento in M5 (SPEC-0019) and
-Atualizações in M6 (SPEC-0022).
+quits. In M3 (SPEC-0013) it had the first three settings below; Notificações and
+Abrir ao iniciar sessão joined in M4 (SPEC-0015/0016), Armazenamento in M5
+(SPEC-0019) and Atualizações in M6 (SPEC-0022).
 
-- Exibição na barra de menus (modes A–D, SPEC-0013 and SPEC-0017). While C is
-  chosen, a nested "Número mostrado" group picks Memória (pressão) /
-  Processador / Espaço livre no disco (default Memória; kept when switching
-  modes). Under D a muted note: "Em MacBooks com notch, um texto longo pode
-  ficar escondido atrás dele. Se o ícone sumir, abra o Breathbar pelo Finder ou
-  Spotlight."
+Since SPEC-0025 (§3.3) it is a sidebar with six pages: **Geral** (Tamanho do
+texto, Idioma, Abrir ao iniciar sessão), **Barra de menus** (Exibição),
+**Notificações**, **Armazenamento**, **Atualizações** and **Sobre**.
+
+- Exibição (menu bar modes A–D, SPEC-0013 and SPEC-0017). While C is chosen, a
+  nested "Número mostrado" group picks Memória (pressão) / Processador /
+  Espaço livre no disco (default Memória; kept when switching modes). Under D a
+  muted note: "Em MacBooks com notch, um texto longo pode ficar escondido atrás
+  dele. Se o ícone sumir, abra o Breathbar pelo Finder ou Spotlight."
 - Tamanho do texto: Normal / Grande / Muito grande (root `rem` × 1.0 / 1.15 / 1.3)
 - Idioma: Sistema / Português (Brasil) / English
 - Notificações (SPEC-0015): "Avisar quando algo precisar de atenção" (on by
-  default) with the hint "No máximo 3 avisos por dia. O macOS também controla
-  os avisos em Ajustes do Sistema › Notificações."; "Apps silenciados", one row
-  per muted app with **Voltar a avisar** ("Nenhum app silenciado." when empty)
-- Início de sessão: the "Abrir ao iniciar sessão" switch (SPEC-0016), off by
-  default; macOS is the source of truth. When macOS needs the user's approval,
-  a note and an "Abrir Itens de Início de Sessão" button; outside the installed
-  app it is disabled with "Disponível só no app instalado."
+  default) with the hint "Até 3 por dia. O macOS também controla isso em
+  Ajustes do Sistema › Notificações."; "Apps silenciados", one row per muted app
+  with **Voltar a avisar** ("Nenhum app silenciado." when empty)
+- Abrir ao iniciar sessão: a switch (SPEC-0016), off by default; macOS is the
+  source of truth. When macOS needs the user's approval, a note and an "Abrir
+  Itens de Início de Sessão" button; outside the installed app it is disabled
+  with "Disponível só no app instalado."
 - Armazenamento: medir a pasta Downloads; procurar pastas node_modules (both
   off by default, each with a short note; SPEC-0019)
-- Atualizações (SPEC-0022): "Procurar e baixar atualizações automaticamente"
-  (on by default) with the hint "Uma vez por dia, o Breathbar pergunta ao
-  GitHub se há uma versão nova. Nada sobre você ou o seu Mac é enviado.", a
-  **Procurar agora** button (disabled while busy or unavailable), a status line
-  (Procurando… / Você está na versão mais recente. / Baixando a versão {version}… /
-  Não consegui verificar agora… / Versão {version} pronta.), and in that last
-  state the footer's **Reiniciar para atualizar**. Outside an installed release
-  build: "Atualizações desligadas nesta versão de desenvolvimento." (or, when
-  run in place from Downloads, "Mova o Breathbar para a pasta Aplicativos para
-  receber atualizações.")
+- Atualizações (SPEC-0022): "Procurar e baixar automaticamente" (on by default)
+  with the hint "Uma vez por dia, pergunta ao GitHub se há versão nova. Nada
+  sobre você ou seu Mac é enviado.", a **Procurar agora** button (disabled while
+  busy or unavailable), a status line (Procurando… / Você está na versão mais
+  recente. / Baixando a versão {version}… / Não consegui verificar agora… /
+  Versão {version} pronta.), and in that last state the footer's **Reiniciar
+  para atualizar**. Outside an installed release build: "Atualizações desligadas
+  nesta versão de desenvolvimento." (or, when run in place from Downloads, "Mova
+  o Breathbar para a pasta Aplicativos para receber atualizações.")
 - Sobre: "Breathbar", "Versão {version}", "Código aberto, licença MIT." and a
-  "Ver o código no GitHub" link (SPEC-0016)
+  "Código no GitHub" link (SPEC-0016)
 
 ## 5. Onboarding (removed)
 
@@ -256,8 +260,9 @@ Removed by owner decision on 2026-12-21 ([SPEC-0026](../specs/SPEC-0026-remove-o
 ## 6. Writing style
 
 - Address the user as **você**; short sentences; everyday words: *memória,
-  processador, disco*. Technical words (swap, RAM, CPU, purgeable) only inside an
-  expandable "Detalhes".
+  processador, disco*. Technical words (swap, RAM, CPU, purgeable) stay out of
+  the UI. The one exception is the compact text of display mode D ("CPU 12% ·
+  Mem 40%", §1).
 - Every reason names a **cause** and, when possible, a **culprit**.
 - Never alarmist, never blame the user, never promise performance gains.
 - Numbers: pt-BR gives "6,1 GB", "há 4 min" (durations come from catalog keys,
@@ -312,5 +317,5 @@ a notification does nothing in Breathbar (recorded here if it happens).
 
 - pt-BR first, English second. One catalog per locale (`locales/pt-BR.json`,
   `locales/en.json`) loaded by **both** Rust (tray, tooltip, notifications) and React.
-- Keys with placeholders: `"reason.memory.topApp": "{app} está usando {size} de memória"`.
+- Keys with placeholders: `"tray.reason.memoryTopApp": "Pouca memória: {app} usa {size}"`.
 - CI fails if a key is missing in any locale.

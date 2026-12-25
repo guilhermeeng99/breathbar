@@ -2,6 +2,7 @@
 
 use std::time::{SystemTime, UNIX_EPOCH};
 
+use objc2_core_graphics::{CGDisplayIsAsleep, CGMainDisplayID};
 use objc2_foundation::NSProcessInfo;
 
 use super::ThermalState;
@@ -40,6 +41,12 @@ pub fn now_unix() -> u64 {
         .duration_since(UNIX_EPOCH)
         .map(|d| d.as_secs())
         .unwrap_or(0)
+}
+
+/// The main display sleeps in a dark wake and with the lid closed; a Mac with
+/// no display counts as awake.
+pub fn display_asleep() -> bool {
+    CGDisplayIsAsleep(CGMainDisplayID())
 }
 
 /// What the system part of a fast tick reads.

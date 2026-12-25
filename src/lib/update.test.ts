@@ -29,6 +29,7 @@ const KEYS = [
   "update.status.upToDate",
   "update.status.downloading",
   "update.status.failed",
+  "update.status.failedManual",
   "update.unavailable.translocated",
   "update.unavailable.dev",
 ];

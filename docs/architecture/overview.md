@@ -12,14 +12,14 @@ Pacebar, whose polling lives in JavaScript (see
 | --- | --- | --- |
 | Shell | Tauri 2.13 (`tray-icon`, `image-png`; `macos-private-api` comes with tauri-nspanel) | Tauri 3 is alpha; stay on 2.x |
 | Panel window | `tauri-nspanel` 2.1.x from crates.io | Non-activating NSPanel, like Pacebar |
-| Native APIs | `objc2`, `objc2-foundation`, `objc2-app-kit`, `objc2-service-management`, `libc`, `mach2` | No Swift |
-| Metrics | `sysinfo` (process list, CPU) + direct `sysctl` / `host_statistics64` / `proc_pid_rusage` | see [metrics collection](metrics-collection.md) |
+| Native APIs | `objc2`, `objc2-foundation`, `objc2-app-kit`, `objc2-core-graphics`, `objc2-service-management`, `libc`, `mach2` | No Swift |
+| Metrics | `sysinfo` (process list, per-process CPU time) + direct `sysctl` / `host_statistics64` / `proc_pid_rusage` | see [metrics collection](metrics-collection.md) |
 | Storage scan | `getattrlistbulk`, background QoS ([SPEC-0018](../specs/SPEC-0018-category-scanner.md) §3.2) | see [storage scanning](storage-scanning.md) |
 | Plugins | `tauri-plugin-log`, `-notification`, `-updater` | No `-process`: the updater relaunches with `AppHandle::request_restart` (SPEC-0022 §3.1-6). `-updater` is registered only when the build has a minisign pubkey and runs from a bundle (SPEC-0022 §3.3); no WebView has an `updater:*` permission. Autostart via `SMAppService`, not the plugin. No `-opener`: System Settings and Activity Monitor open through `system_links.rs` (`NSWorkspace`, a closed list of targets, SPEC-0012). No `-store`: settings are a typed `settings.json` written atomically with `std::fs` (SPEC-0013 §3.2), like the disk history (SPEC-0008), the scan cache (SPEC-0018) and the notification state (SPEC-0015, notify-state.json); all four use `atomic_file.rs` |
 | Frontend | React 19, TypeScript (strict), Tailwind CSS 4, Zustand 5, Base UI / shadcn-style components, lucide icons | |
 | Tooling | Bun, Vite, Vitest + Testing Library, `cargo fmt` / `clippy` / `test` | `rust-toolchain.toml` pinned (sysinfo MSRV 1.95) |
 
-## Repository layout (target)
+## Repository layout
 
 ```text
 breathbar/
@@ -34,7 +34,7 @@ breathbar/
 │   ├── components/ui/        # small design-system primitives
 │   ├── hooks/                # one hook per domain (use-panel, use-panel-feed, use-login-item, ...)
 │   ├── lib/                  # pure logic: formatting, i18n, ipc types
-│   ├── stores/               # zustand stores (panel-store.ts, settings-store.ts)
+│   ├── stores/               # zustand stores (panel, settings, app icons, quit, update)
 │   ├── styles/               # tokens.css (every colour token), panel.css, section CSS
 │   ├── dev/                  # browser preview (dev server only, never bundled)
 │   └── test/                 # setup.ts, fixtures/*.json (shared with Rust tests)
@@ -44,8 +44,9 @@ breathbar/
 │   │   ├── lib.rs            # setup, plugin registration, command handler
 │   │   ├── panel.rs          # NSPanel creation, show/hide/toggle (adapted from Pacebar)
 │   │   ├── panel_geometry.rs # pure positioning maths (unit-tested)
-│   │   ├── panel_dto.rs      # PanelSnapshot envelope + panel_dto/{health,apps,storage}.rs (pure;
-│   │   │                     #   apps.rs: top-apps rows, orders, processes, SPEC-0011)
+│   │   ├── panel_dto.rs      # PanelSnapshot envelope + panel_dto/{health,apps,storage,storage_scan,usage}.rs
+│   │   │                     #   (pure; apps.rs: top-apps rows, orders, processes, SPEC-0011;
+│   │   │                     #   usage.rs: the cards' "used / total" and their levels, SPEC-0025)
 │   │   ├── icons/            # app icons for the panel: get_app_icons, cache, AppKit render (SPEC-0011);
 │   │   │                     #   names live in processes/
 │   │   ├── panel_feed.rs     # health:update while open, get_snapshot, debug fixture mode
@@ -56,7 +57,7 @@ breathbar/
 │   │   │                     #   palette.rs (glyph and title colours), title_style.rs (AppKit font
 │   │   │                     #   and coloured title), state.rs, glyph.rs, publisher.rs
 │   │   ├── dock.rs           # activation policy switching for the settings window (SPEC-0013; onboarding removed in SPEC-0026)
-│   │   ├── app_windows.rs    # what the two normal windows share: Dock policy, Reopen, ready fallback (SPEC-0016)
+│   │   ├── app_windows.rs    # what a normal window needs (only Settings since SPEC-0026): Dock policy, Reopen, ready fallback (SPEC-0016)
 │   │   ├── login_item/       # launch at login: SMAppService status/register/unregister, debug fake (SPEC-0016)
 │   │   ├── settings/         # Settings model, settings.json file, apply chain (SPEC-0013)
 │   │   ├── settings_window.rs # the `settings` window: open, ready, close, sizes (SPEC-0013)
@@ -64,7 +65,10 @@ breathbar/
 │   │   │                     #   scan cache, notification state)
 │   │   ├── state.rs          # AppState: latest sample, processes, health report, storage scan, access state
 │   │   ├── sampler/          # metric collectors (macOS-specific, thin)
-│   │   │   ├── mod.rs        # scheduler + Sample struct
+│   │   │   ├── mod.rs        # Sample struct, messages, spawn
+│   │   │   ├── schedule.rs   # the scheduler (pure)
+│   │   │   ├── worker.rs     # the sampler thread: loop, jobs, errors
+│   │   │   ├── observers.rs  # sleep/wake, thermal and power notifications
 │   │   │   ├── memory.rs     # pressure, vm stats, swap
 │   │   │   ├── cpu.rs
 │   │   │   ├── disk.rs
@@ -91,12 +95,15 @@ breathbar/
 │   │   ├── updater/          # in-app updater (SPEC-0022, M6): availability (env.rs),
 │   │   │                     #   schedule + state machine (pure), plugin source, thread
 │   │   ├── i18n/             # loads ../locales/*.json; format.rs (bytes, percent), names.rs
-│   │   └── commands.rs       # #[tauri::command] surface
+│   │   └── commands.rs       # most #[tauri::command]s; the rest live in their feature module (see IPC)
 │   ├── capabilities/{main,settings}.json
 │   └── tauri.conf.json
 ├── locales/                  # pt-BR.json, en.json (shared by Rust and React)
+├── site/                     # the website (SPEC-0028): own Vite root, reuses src/ for the live demo
+├── scripts/                  # checks, install.sh, signing, local e2e; release/ = release steps (SPEC-0021)
+├── packaging/                # public signing certificate, release-notes text, Homebrew cask template
 ├── docs/                     # this documentation
-└── .github/workflows/        # ci.yml, release.yml, signing-check.yml (SPEC-0024)
+└── .github/workflows/        # ci.yml, release.yml, signing-check.yml (SPEC-0024), site.yml (SPEC-0028)
 ```
 
 ## Data flow
@@ -158,18 +165,20 @@ Thermal and power state changes are event-driven (`NSProcessInfo` notifications)
 
 ## IPC
 
-- Commands are `#[tauri::command]` in `commands.rs`, registered in one
-  `generate_handler!`. Arguments from JS are **camelCase** (Tauri converts them).
+- Commands are `#[tauri::command]` in `commands.rs` or in the module that owns the
+  feature (`system_links.rs`, `icons/`, `privacy/hooks.rs`, `storage_actions/`,
+  `updater/`), all registered in one `generate_handler!` in `lib.rs`. Arguments
+  from JS are **camelCase** (Tauri converts them).
 - DTOs: `#[derive(Serialize)] #[serde(rename_all = "camelCase")]`, mirrored by
   TypeScript types in `src/lib/ipc.ts`.
-- Events: `health:update`, `panel:will-show`, `panel:shown`, `panel:hidden`, `settings:changed` (payload `SettingsView`, to every WebView; SPEC-0013), `update:changed` (payload `UpdateStatus`, to every WebView; SPEC-0022).
+- Events: `health:update`, `panel:will-show`, `panel:shown`, `panel:hidden`, `settings:changed` (payload `SettingsView`, to every WebView; SPEC-0013), `update:changed` (payload `UpdateStatus`, to every WebView; SPEC-0022), `login-item:changed` (payload the login state, `"on"`/`"off"`/`"needsApproval"`/`"unavailable"`, to every WebView; SPEC-0016).
 - Capabilities: `capabilities/main.json` (window `main`), `capabilities/settings.json` (window `settings`) (the `onboarding` window and capability were removed in SPEC-0026); the panel cannot call `set_settings`. Every WebView capability grants `notification:allow-is-permission-granted` only (the plugin's injected script asks it at load); no WebView can post a notification (SPEC-0015 §3.10). Events are unchanged by SPEC-0015.
 
-Initial command surface:
+Command surface:
 
 | Command | Purpose |
 | --- | --- |
-| `get_snapshot` | `PanelSnapshot \| null`: `{ seq, atUnix, health, apps, storage }` (`storage.scan`: SPEC-0020's category list and scan state, no paths) from the shown (forced or real) report; `null` before the first report. Fetched on `panel:will-show`; `health:update` carries the same type — M3 (SPEC-0009) |
+| `get_snapshot` | `PanelSnapshot \| null`: `{ seq, atUnix, health, apps, storage, usage }` (`storage.scan`: SPEC-0020's category list and scan state, no paths; `usage`: memory used and total, CPU %, and the held memory and CPU levels that colour them in the card headers, SPEC-0025) from the shown (forced or real) report; `null` before the first report. Fetched on `panel:will-show`; `health:update` carries the same type — M3 (SPEC-0009) |
 | `get_app_icons { keys }` | Icons of the panel's app rows as 40 px PNG `data:` URLs, rendered on the main thread from Rust's own snapshot (no path from JS), cached; ≤ 16 keys — M3 (SPEC-0011) |
 | `hide_panel` | Hide the panel (Esc) — M0 |
 | `set_panel_height { height }` | Panel height follows content; Rust clamps and keeps the top edge — M0 |

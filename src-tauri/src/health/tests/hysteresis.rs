@@ -215,6 +215,112 @@ fn ac10_r6_across_a_break() {
     }
 }
 
+/// One quieter snapshot is not the end of a runaway: the exit hold (180 s) is
+/// shorter than `RUNAWAY_FOR` (300 s), so 60 s of being hot again cancel it.
+#[test]
+fn ac11_runaway_survives_short_dips() {
+    let f = RUNAWAY_FOR.as_secs();
+    let mut s = Stream::new();
+    s.apps = Some(vec![docker(9.0)]);
+    s.run_with_snapshots(0, f);
+    assert!(runaway_active(&s));
+    let since = s.last.as_ref().unwrap().dims.cpu.since;
+    // A dip every 240 s: longer than the hold, shorter than a full streak.
+    let mut t = f + 5;
+    while t < f + 4 * 240 {
+        let dip = (t - f) % 240 < 30;
+        s.apps = Some(vec![docker(if dip { 8.0 } else { 9.0 })]);
+        s.run_with_snapshots(t, t);
+        assert!(runaway_active(&s), "t={t}");
+        t += 5;
+    }
+    let cpu = s.last.as_ref().unwrap().dims.cpu;
+    assert_eq!(cpu.since, since, "one episode");
+    // Quiet for good: leaves one hold after the first quiet snapshot.
+    s.apps = Some(vec![docker(8.0)]);
+    let quiet = t.next_multiple_of(30);
+    s.run_with_snapshots(t, quiet + HOLD - 5);
+    assert!(runaway_active(&s));
+    assert!(s.last.as_ref().unwrap().dims.cpu.clearing);
+    s.run_with_snapshots(quiet + HOLD, quiet + HOLD);
+    assert!(!runaway_active(&s));
+}
+
+/// A snapshot every 5 s, as while the CPU is Strained.
+fn run_fast_snaps(s: &mut Stream, from: u64, to: u64) {
+    for t in (from..=to).step_by(5) {
+        s.take_snapshot(t);
+        s.at(t);
+    }
+}
+
+/// Hot again near the end of the hold: a streak below 60 s neither clears nor
+/// holds, so the rule does not leave in the middle of it.
+#[test]
+fn ac11_runaway_waits_for_a_streak_that_has_just_begun() {
+    let f = RUNAWAY_FOR.as_secs();
+    let mut s = Stream::new();
+    s.apps = Some(vec![docker(9.0)]);
+    run_fast_snaps(&mut s, 0, f);
+    s.apps = Some(vec![docker(0.1)]);
+    run_fast_snaps(&mut s, f + 5, f + 135);
+    s.apps = Some(vec![docker(9.0)]);
+    for t in (f + 140..f + 400).step_by(5) {
+        run_fast_snaps(&mut s, t, t);
+        assert!(runaway_active(&s), "t={t}");
+    }
+}
+
+/// Isolated spikes do not keep a finished runaway: it leaves at the first quiet
+/// snapshot after the hold.
+#[test]
+fn ac11_runaway_isolated_spikes_do_not_keep_it() {
+    let f = RUNAWAY_FOR.as_secs();
+    let mut s = Stream::new();
+    s.apps = Some(vec![docker(9.0)]);
+    run_fast_snaps(&mut s, 0, f);
+    assert!(runaway_active(&s));
+    // Quiet from f + 5, with one hot snapshot every 175 s.
+    for t in (f + 5..f + 1000).step_by(5) {
+        let spike = (t - f).is_multiple_of(175);
+        s.apps = Some(vec![docker(if spike { 9.0 } else { 0.1 })]);
+        run_fast_snaps(&mut s, t, t);
+        assert_eq!(runaway_active(&s), t < f + 5 + HOLD, "t={t}");
+    }
+}
+
+/// Being in front ends the episode, even for one snapshot: the rule leaves one
+/// hold later and needs a full `RUNAWAY_FOR` in the background to come back,
+/// with a new start.
+#[test]
+fn ac11_runaway_ends_when_the_app_comes_to_the_front() {
+    let f = RUNAWAY_FOR.as_secs();
+    let front = f + 30;
+    // Hot in front, and in front with a quieter snapshot.
+    for cpu in [9.0, 0.1] {
+        let mut s = Stream::new();
+        s.apps = Some(vec![docker(9.0)]);
+        run_fast_snaps(&mut s, 0, front - 5);
+        let since = s.last.as_ref().unwrap().dims.cpu.since;
+        s.apps = Some(vec![docker(cpu)]);
+        s.sample.front_pids = vec![500];
+        run_fast_snaps(&mut s, front, front);
+        // Back in the background, hot again.
+        s.sample.front_pids = Vec::new();
+        s.apps = Some(vec![docker(9.0)]);
+        run_fast_snaps(&mut s, front + 5, front + HOLD - 5);
+        assert!(runaway_active(&s), "cpu={cpu}");
+        assert!(s.last.as_ref().unwrap().dims.cpu.clearing);
+        run_fast_snaps(&mut s, front + HOLD, front + HOLD);
+        assert!(!runaway_active(&s), "cpu={cpu}");
+        run_fast_snaps(&mut s, front + HOLD + 5, front + f);
+        assert!(!runaway_active(&s), "cpu={cpu}");
+        run_fast_snaps(&mut s, front + f + 5, front + f + 5);
+        assert!(runaway_active(&s), "cpu={cpu}");
+        assert!(s.last.as_ref().unwrap().dims.cpu.since > since);
+    }
+}
+
 #[test]
 fn ac10_rule_state_hold_survives_unknown() {
     let s = Stream::new();

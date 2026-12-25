@@ -18,7 +18,8 @@ pub enum Eval {
         cond_start: Instant,
     },
     Clear,
-    /// The window is not covered yet since a reset (D7): change nothing.
+    /// The window is not covered yet (D7), or an active runaway is hot again
+    /// but not for long enough to count (§3.6): change nothing.
     Unknown,
 }
 

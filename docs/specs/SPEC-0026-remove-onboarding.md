@@ -2,13 +2,13 @@
 
 | Field | Value |
 | --- | --- |
-| Status | Done |
+| Status | In progress (owner check pending: AC-6; reopened 2026-12-24, was Done); shipped in v1.0.0 |
 | Milestone | Post-M6 polish |
 | Requirements | FR-64 (removed), FR-1 (Dock icon only while Settings is open), FR-60, FR-61 (now only in Settings) |
 | Related ADRs | — |
 | Supersedes | The onboarding part of [SPEC-0016](SPEC-0016-launch-at-login-and-onboarding.md) (§3.5, §3.8, §3.9, AC-8, AC-10 onboarding part, AC-12–AC-15, AC-17, AC-18, AC-19 onboarding part, AC-21, AC-23) and [UX spec §5](../product/ux-spec.md#5-onboarding-removed) |
-| Branch / PR | `feat/remove-onboarding` / — |
-| Created / Done | 2026-12-21 / 2026-12-21 |
+| Branch / PR | `feat/remove-onboarding` / #57 |
+| Created / Done | 2026-12-21 / — (merged 2026-12-21; AC-6 with the owner) |
 
 ## 1. Summary
 
@@ -121,3 +121,4 @@ pre-SPEC-0022 file used as test data). AC-6 is an owner check.
 | Date | Change | Why |
 | --- | --- | --- |
 | 2026-12-21 | Created and implemented; status Done (AC-6 owner check pending) | Owner decision: the welcome screen is unnecessary |
+| 2026-12-24 | Status back to In progress until AC-6 is checked; PR number added | The [process](../process/spec-driven-development.md) keeps a spec open while an owner check is open, as SPEC-0001 and SPEC-0003 were reopened for |
