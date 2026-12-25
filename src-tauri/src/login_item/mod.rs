@@ -5,9 +5,18 @@
 //! service lives in `service.rs`, the managed state in `apply.rs`.
 
 pub mod apply;
+#[cfg(any(test, target_os = "linux"))]
+mod autostart;
+#[cfg(any(test, target_os = "windows"))]
+mod run_key;
 pub mod service;
 
+#[cfg(any(test, not(target_os = "macos")))]
+use std::path::PathBuf;
+
 use serde::Serialize;
+#[cfg(any(test, not(target_os = "macos")))]
+use tauri::utils::config::BundleType;
 
 pub const CHANGED_EVENT: &str = "login-item:changed";
 
@@ -109,6 +118,7 @@ pub fn classify(
 /// Only an installed app bundle can be a login item: the running bundle is a
 /// `.app` whose Info.plist id is the configured identifier. `bun tauri dev`
 /// runs from `target/debug/` and is not.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 pub fn is_available(bundle_path: &str, bundle_id: Option<&str>, expected_id: &str) -> bool {
     bundle_path.trim_end_matches('/').ends_with(".app") && bundle_id == Some(expected_id)
 }
@@ -116,6 +126,7 @@ pub fn is_available(bundle_path: &str, bundle_id: Option<&str>, expected_id: &st
 /// What `setup` reads about the running bundle, behind a seam so tests can
 /// fake it. `bundle_identifier` is `-[NSBundle bundleIdentifier]`, which
 /// SPEC-0015's attribution swizzle can change: availability never uses it.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 pub trait BundleInfo {
     fn path(&self) -> String;
     /// `CFBundleIdentifier` from the Info.plist (`objectForInfoDictionaryKey:`).
@@ -124,6 +135,7 @@ pub trait BundleInfo {
 }
 
 /// The availability read of `setup` (§3.2).
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 pub fn availability(info: &dyn BundleInfo, expected_id: &str) -> bool {
     let plist_id = info.info_plist_id();
     let available = is_available(&info.path(), plist_id.as_deref(), expected_id);
@@ -131,6 +143,19 @@ pub fn availability(info: &dyn BundleInfo, expected_id: &str) -> bool {
         log::warn!("login item: bundleIdentifier differs from the Info.plist id");
     }
     available
+}
+
+/// The program that a login entry must start (SPEC-0035 §3.2). `None` for a
+/// build that is not a package: the switch then shows "unavailable".
+// SPEC-0035 fills this. Its caller is `from_system`.
+#[cfg(any(test, not(target_os = "macos")))]
+#[allow(dead_code)]
+pub fn packaged_exe(
+    _kind: Option<BundleType>,
+    _exe: Option<PathBuf>,
+    _appimage: Option<PathBuf>,
+) -> Option<PathBuf> {
+    None
 }
 
 #[cfg(test)]

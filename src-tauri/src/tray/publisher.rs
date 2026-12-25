@@ -110,6 +110,10 @@ impl Publisher for TrayPublisher {
             let active = notify::focus::app_active();
             let prefs = settings::apply::notify_prefs(&self.app);
             let known = state.latest.as_ref().is_some_and(|s| s.disk.is_some());
+            #[cfg(not(target_os = "macos"))]
+            if let Some(s) = &state.latest {
+                self.notifier.note_epoch(s.epoch);
+            }
             self.notifier.observe(
                 &self.app,
                 r,

@@ -55,6 +55,17 @@ impl NotifyPolicy {
         &self.ledger
     }
 
+    /// After a sleep the time so far says nothing: on Windows `Instant` counts
+    /// it (SPEC-0035 §3.1). What was sent, and what is armed, stays.
+    #[cfg(any(test, not(target_os = "macos")))]
+    pub fn restart_streaks(&mut self) {
+        self.live_since = None;
+        self.calm_since = None;
+        for arm in self.runaways.values_mut() {
+            arm.cool_since = None;
+        }
+    }
+
     pub fn step(&mut self, input: &NotifyInput) -> StepResult {
         let r = input.report;
         self.ledger.clamp(input.wall);

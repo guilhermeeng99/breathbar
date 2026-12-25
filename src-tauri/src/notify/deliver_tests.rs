@@ -49,3 +49,18 @@ fn debug_bundles_need_both_variables() {
     let c = delivery_mode(true, false, false, scratch(), real());
     assert_eq!(c, choice(DeliveryMode::DryRun, scratch(), false));
 }
+
+/// SPEC-0035 §3.1: the first epoch only starts the count.
+#[test]
+fn a_new_epoch_is_noted_once() {
+    let mut notifier = Notifier {
+        policy: NotifyPolicy::new(Default::default()),
+        path: None,
+        mode: DeliveryMode::DryRun,
+        epoch: None,
+    };
+    for epoch in [0, 0, 3] {
+        notifier.note_epoch(epoch);
+        assert_eq!(notifier.epoch, Some(epoch));
+    }
+}

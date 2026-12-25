@@ -35,6 +35,7 @@ impl LoginItemState {
     }
 
     /// `setup`'s login-item part: availability and the service, no call.
+    #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
     pub fn launch(
         bundle: &dyn BundleInfo,
         expected_id: &str,
@@ -44,6 +45,16 @@ impl LoginItemState {
         let available = !forced_unavailable && availability(bundle, expected_id);
         if !available {
             log::info!("login item: unavailable (not an installed app bundle)");
+        }
+        LoginItemState::new(svc, available, REREAD_DELAY)
+    }
+
+    /// The same off macOS, where the service knows whether this is a package
+    /// (SPEC-0035 §3.2).
+    #[cfg(not(target_os = "macos"))]
+    pub fn launch_packaged(svc: Box<dyn LoginService>, available: bool) -> Self {
+        if !available {
+            log::info!("login item: unavailable (not an installed package)");
         }
         LoginItemState::new(svc, available, REREAD_DELAY)
     }
