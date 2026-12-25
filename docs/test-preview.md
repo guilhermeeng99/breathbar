@@ -95,6 +95,24 @@ others, or give it something large to open.
       `powershell -ExecutionPolicy Bypass -File scripts\measure-idle.ps1` runs from a copy
       of the project. Send all of what it prints; then once more with `opened` at the end.
       It prints no name of you, your computer or your files. (0033 AC-16)
+- [ ] **Storage rows.** Wait for the first scan (the Storage card stops saying that it is
+      checking). Compare the rows with Settings › System › Storage, or with the Properties
+      of each folder. Compare **bytes**: Windows writes "GB" but counts 1,024 MB in one, so
+      its number is about 7% lower. Write down which rows are there, above all Recycle Bin and
+      System update files, with something in the bin. Try it with a normal user, not an
+      administrator, if you can. (0034 AC-13)
+- [ ] **Show in File Explorer.** Use the button of every row. The right folder opens with the
+      item selected, in front, and the panel closes; Recycle Bin opens as the bin itself.
+      (0034 AC-13)
+- [ ] **The two buttons below.** Task Manager opens, also when Windows asks for permission
+      first, and Storage opens in Settings. Both are in front. (0034 AC-13)
+- [ ] **A quiet scan.** Copy the line of the log `scan: … done in … ms, cpu … ms` of the first
+      scan. Meanwhile the computer stays as fast as before. (0034 AC-14)
+- [ ] **OneDrive downloads nothing.** Only with OneDrive "files on demand". Choose a folder with
+      files that have the cloud symbol, and one more folder named `node_modules` that is only
+      in the cloud. Turn on `node_modules` in Breathbar's settings and check again. After the
+      scan every file and folder still has the cloud symbol, and OneDrive shows no new
+      download. (0034 AC-15)
 
 ### Linux, GNOME
 
@@ -167,6 +185,17 @@ others, or give it something large to open.
       `scripts/measure-idle-linux.sh` runs from a copy of the project. Send all of what it
       prints; then once more with `opened` at the end. It prints no name of you, your
       computer or your files. (0033 AC-16)
+- [ ] **Storage rows.** Wait for the first scan. Compare the rows with Disk Usage Analyzer, or
+      with `du -s --block-size=1 <folder>`. Write down which rows are there, above all system
+      update files, system logs, and Flatpak and Snap apps. With Docker installed, "Places I
+      can't see" lists its folder. (0034 AC-13)
+- [ ] **Show in file manager.** Use the button of every row. The right folder opens with the
+      item selected and the panel closes; Trash opens as the trash itself. On Wayland, tell
+      whether the window comes to the front. (0034 AC-13)
+- [ ] **The two buttons below.** The system monitor and Disk Usage Analyzer open. Without one of
+      them installed, its button is not there after Breathbar starts again. (0034 AC-13)
+- [ ] **A quiet scan.** Copy the line of the log `scan: … done in … ms, cpu … ms` of the first
+      scan. Meanwhile the computer stays as fast as before. (0034 AC-14)
 
 ### Linux, KDE
 
@@ -198,3 +227,7 @@ others, or give it something large to open.
       opens the menu. The icon is readable on a light and on a dark bar. The same test counts
       on Cinnamon (Linux Mint): say which one you used. (0033 AC-13)
 - [ ] **Only once** and **Quiet**: the same two boxes as for GNOME. (0033 AC-15, AC-16)
+- [ ] **Storage rows, Show in file manager, a quiet scan.** The boxes of GNOME, here with
+      Filelight and Dolphin. (0034 AC-13, AC-14)
+- [ ] **The two buttons below.** Plasma's System Monitor and Filelight open, also when the tools
+      of GNOME are installed too. (0034 AC-13)

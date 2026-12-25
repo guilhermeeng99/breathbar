@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Status | Approved (autonomous mode, 2026-12-25) |
+| Status | Implemented (real computers open). Approved in autonomous mode on 2026-12-25 |
 | Milestone | M7 |
 | Requirements | FR-16, FR-17, FR-18, FR-33, FR-40, FR-67, FR-68, NFR-1, NFR-4, NFR-11, NFR-12 |
 | Related ADRs | ADR-0012, ADR-0005 |
@@ -304,10 +304,10 @@ and the names of `xcode`, `mailMessages` and `localSnapshots`; on Windows also
 "Auto" runs in CI, on the systems named ("all" is macOS, Windows and Linux). "Person" is
 a check on a real computer.
 
-- [ ] AC-1 (auto, macOS): catalog, category list and `AccessDto` keys are as before, no
+- [x] AC-1 (auto, macOS): catalog, category list and `AccessDto` keys are as before, no
       new id can come from `CATALOG`, and the constants of `entry.rs` equal the
       system's.
-- [ ] AC-2 (auto, all): the Windows parser follows the table of §3.4; a cut or wrong
+- [x] AC-2 (auto, all): the Windows parser follows the table of §3.4; a cut or wrong
       buffer is an error, never a panic.
 - [ ] AC-3 (auto, Windows and Linux): a normal folder below the home opens and is
       listed, also with a path over 260 characters and an accented name.
@@ -318,7 +318,7 @@ a check on a real computer.
 - [ ] AC-6 (auto, Windows and Linux): a test tree gives the allocated size of its files;
       a hard link in `node_modules` counts once; a sparse file counts what it uses
       (Linux).
-- [ ] AC-7 (auto, all): for both styles the gate opens every place of the catalog and
+- [x] AC-7 (auto, all): for both styles the gate opens every place of the catalog and
       refuses Desktop, Documents, OneDrive, another drive, `C:\`, `C:\Windows`, `/`,
       `/etc`, a relative path and one with `..`.
 - [ ] AC-8 (auto, Windows and Linux): with the switch off, Downloads is never opened and
@@ -326,13 +326,13 @@ a check on a real computer.
       `Granted`; `fullDiskAccess` and `downloadsDenied` are never produced.
 - [ ] AC-9 (auto, Linux): a root without permission gives no row and no blocked place;
       the same error on `/var/lib/docker` gives one `system` place.
-- [ ] AC-10 (auto, all): no scanner, reader, `nofollow` or `links` file has a call that
+- [x] AC-10 (auto, all): no scanner, reader, `nofollow` or `links` file has a call that
       writes, deletes, moves, empties the bin, or downloads a cloud file.
 - [ ] AC-11 (auto, Windows and Linux): the scan thread is in background mode,
       `thread_cpu` grows with work, and a tiny budget ends the scan as `Partial`. On
       Windows, after `forbid_materialisation`, `RtlQueryThreadPlaceholderCompatibilityMode`
       answers 2; when it fails, no scan runs.
-- [ ] AC-12 (auto, all): the texts of §3.8 follow SPEC-0030 §3.5; the footer follows
+- [x] AC-12 (auto, all): the texts of §3.8 follow SPEC-0030 §3.5; the footer follows
       `links` on Linux and shows both buttons elsewhere; tool choice, `clean_env` and
       `wsl_disk` are right for a KDE desktop, an AppImage and a folder the user chose. With
       only GNOME Disks installed there is no storage button. `GTK_DATA_PREFIX=$APPDIR` and
@@ -383,9 +383,79 @@ a check on a real computer.
 
 ## 7. Verification
 
+On 2026-12-25, on the branch `spec/0034-storage`, on a Mac. **Nothing ran on Windows or
+Linux yet**: their code is type-checked and linted for its system. "Pass" means on the Mac;
+the same test runs on the other two with the first CI run. "Open: CI" means that the
+criterion can only be shown there: its tests are written and have not run.
+
+| AC | Result | Evidence |
+| --- | --- | --- |
+| AC-1 | Pass | `ids_serialise_as_spec_0020_names`, `access_tests::json_keys_and_values`, `entry::tests::constants_match_the_system` |
+| AC-2 | Pass | `parse_windows::tests`, 6 tests: listings built byte by byte, every cut of a good one, any wrong value in any field. The offsets are compared with the system's structure when the Windows code is type-checked; a wrong one on purpose stopped it |
+| AC-3, AC-4 | Open: CI | `reader_tests::{normal_folder_opens, long_listings_are_complete, long_and_accented_paths, links_are_never_entered}`; `cloud_tests::folders_marked_offline_are_never_listed` (Windows) |
+| AC-5 | Open: CI | `reader_tests::mounts_are_never_entered` (Linux) |
+| AC-6 | Open: CI | `reader_tests::{tree_matches_allocated_size, hard_link_counts_once, sparse_file}` |
+| AC-7 | Pass | `gate_other::tests::{catalog_places_are_open, no_place_without_a_row, refused_places, names_follow_the_system, refuses_by_default}`, `bases::tests` |
+| AC-8 | Open: CI | `privacy::other_tests::{probe_is_granted, downloads_needs_the_switch}` |
+| AC-9 | Open: CI | the rule `gate_other::tests::only_docker_is_reported`: pass. `reader_tests::refused_root_is_left_out` (Linux) |
+| AC-10 | Pass | `storage_scan::tests::read_only_outside_cache` reads the source of the scan, of `nofollow`, `bases` and the gate, and of `links` |
+| AC-11 | Open: CI | `os::tests`, `reader_tests::tiny_budget_is_partial`, `cloud_tests::a_thread_that_does_not_see_cloud_files_reads_nothing` |
+| AC-12 | Pass | `links_rules::tests`, `bases::tests::wsl_folder_shape`, `footer-links.test.tsx`, `storage-scan.test.ts`; the texts in `locales/` were compared with the tables of §3.8 |
+| AC-13 to AC-15 | Real computers | boxes in [`docs/test-preview.md`](../test-preview.md) |
+
+25 parts of the rules were changed one at a time (gate, bases, parser, `Each`, tool choice,
+environment). At least one test failed for 22. The other three had no test: an offset that
+points into its own entry, the marks of a mount or cloud folder in `Each`, and the gate in
+`Each`. They have one now, and it fails with the same change.
+
+**With a second source, on the CI computers** (`storage_scan::live_ci`, `links::live_ci`): one
+scan of the runner's home with its times; the size of each package cache against one system
+call per file, within 1%; every place of the catalog and what it answers; on Linux a file
+manager that the test plays on the session bus, and which tools are installed. They print no
+path.
+
+**macOS before and after:** the code that the compiler sees on macOS after `cfg`
+(`-Zunpretty=expanded`, 53,645 lines, without tests) is the same byte for byte; two changes on
+purpose showed up in the same comparison. The HTML of the panel is the same for 18 fixtures
+in two languages. No line of `Cargo.toml`, `Cargo.lock` or `locales/` changed.
+`cargo test` 609 and 636 passed, 16 ignored both times. The scan of the debug app of
+SPEC-0030 §3.2 (f) was not run.
+
+**Not proven:** every system call on a real system; the time of a scan; whether a normal user
+sees the bin and the update files; OneDrive; the desktops and their file managers.
+
 ## 8. Implementation log
+
+**2026-12-25.**
+
+- **Two locks against cloud files on Windows.** The worker does not scan when the thread
+  cannot see the cloud marks (§3.7). The reader asks again by itself and then opens nothing,
+  so a later caller on another thread cannot forget it.
+- **Second OneDrive account.** Only the first folders are in the environment. The gate also
+  refuses every folder of the home whose name starts with `OneDrive`.
+- **Paths on other computers.** To resolve a user folder means to ask the disk, and a server
+  may not answer. On Windows only a path that starts with the system's drive is resolved.
+- **`RECALL_ON_OPEN` has two meanings.** Its bit is also "has extended attributes". Such a
+  local folder is left out and counts as unreadable: showing less is the safe side.
+- **End of a listing.** Windows does not say how much it wrote. The first fields of the buffer
+  are cleared before each call, so an old listing can never be read twice.
+- **One log line per run** when the drive or `/var` does not open safely, not one per place.
+- **No second window.** A file manager that answers late may still open. The fallback runs
+  only when nobody offers the service.
+- **Files:** `cloud_tests.rs`, `reader_tests.rs`, `live_ci.rs` and `links_linux_live_ci.rs` are
+  tests; `bases_{windows,linux}.rs` ask the system and `bases.rs` has the rules.
+- **Limits that stay.** On older kernels `NO_XDEV` may mount an automount folder before it
+  refuses it, if a place of the catalog is one. When the budget ends before the WSL row,
+  that row is missing instead of "skipped".
 
 ## 9. Changes to this spec
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-25 | §3.5: for a home that is not the real one, `Bases::of` has no `System` and no `ProgramData`; `layout` still has them | A scan of a fixture tree would read the computer's own system folders |
+| 2026-12-25 | §3.6, rule 1: on Windows a second `:` is refused too. Rule 2: also every folder of the home that starts with `OneDrive` | `name:stream` is another thing than a folder; a second account is not in the environment |
+| 2026-12-25 | §3.3: `links_rules.rs` is compiled on Windows too, and also holds the tool lists, `choose` and `by_parent` | Both systems group the windows by folder; the choice can be tested everywhere |
+| 2026-12-25 | §3.8: without an answer in 4 s, `show` reports a failure and does not open the folder in another way. The 4 s are for both calls together | Two windows; the caller waits 5 s |
+| 2026-12-25 | §3.8: `clean_env` also drops empty `:` parts of the variables that it changes | An empty part means the current folder |
+| 2026-12-25 | §5: the tests of the reveal plan and of `privacy` got sibling files for Windows and Linux, instead of running everywhere | They assert macOS paths |
+| 2026-12-25 | §3.6: the `debug` line of a refused place is written by `run.rs`; `DirReader` has `take_refused()` for it | Only there the category is known |

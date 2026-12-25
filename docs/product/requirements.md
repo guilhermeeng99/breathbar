@@ -31,7 +31,7 @@ The milestone column maps to the [roadmap](../roadmap.md).
 | FR-15 | Expanding an app shows its individual processes | P1 | M3 |
 | FR-16 | **Storage** card: "used / total" in the colour of its level, then the largest categories (FR-17) and an "Others" row for the rest. No disk bar, free-space line or forecast (owner decision 2026-12-21, [SPEC-0025](../specs/SPEC-0025-visual-refresh.md)): the free space and the forecast are in the tooltip (FR-5, FR-43) | P0 | M3 |
 | FR-17 | Storage section lists top space consumers by category (see FR-40) | P1 | M5 |
-| FR-18 | Footer: open Activity Monitor, open System Settings › Storage, settings, quit Breathbar | P0 | M3 |
+| FR-18 | Footer: open Activity Monitor, open System Settings › Storage, settings, quit Breathbar. On Windows and Linux the first two open Task Manager and Settings › Storage, or the installed system monitor and disk usage tool; without such a tool on Linux there is no button ([SPEC-0034](../specs/SPEC-0034-windows-linux-storage.md)) | P0 | M3 |
 | FR-19 | Panel height adapts to content, up to 80% of the screen, then scrolls | P0 | M3 |
 | FR-20 | While open, the panel refreshes live (every 2 s) | P0 | M3 |
 
@@ -42,16 +42,16 @@ The milestone column maps to the [roadmap](../roadmap.md).
 | FR-30 | "Quit" on an app row: graceful quit (`NSRunningApplication.terminate`) after confirmation. On Windows and Linux the windows of the app are asked to close; an app without a window that can be asked is ended, and the confirmation says before that unsaved work is lost or may be lost ([SPEC-0032](../specs/SPEC-0032-windows-linux-processes-and-quit.md)) | P0 | M4 |
 | FR-31 | If the app is still running ~5 s after quit, offer "Force quit" with a second confirmation. On Windows and Linux it is the same, and on Windows it is called "End task" | P1 | M4 |
 | FR-32 | A deny-list prevents quitting Finder, Dock, WindowServer, loginwindow, SystemUIServer and Breathbar itself. On Windows and Linux the list is that of [SPEC-0032](../specs/SPEC-0032-windows-linux-processes-and-quit.md) §3.10 | P0 | M4 |
-| FR-33 | "Show in Finder" for any storage item | P1 | M5 |
+| FR-33 | "Show in Finder" for any storage item. On Windows and Linux it opens File Explorer or the file manager ([SPEC-0034](../specs/SPEC-0034-windows-linux-storage.md)) | P1 | M5 |
 | FR-34 | Destructive cleanups (empty Trash, delete unused simulators, clear DerivedData) — always to Trash or via the official tool, always confirmed | P2 | Later |
 
 ### Storage insights
 
 | ID | Requirement | Priority | Milestone |
 | --- | --- | --- | --- |
-| FR-40 | Category scan of known heavy locations: Trash, Downloads, app caches, iOS backups, Docker, Xcode (DerivedData, Archives, DeviceSupport, simulators), `node_modules` (bounded), package-manager caches, Mail/Messages attachments, local Time Machine snapshots | P1 | M5 |
+| FR-40 | Category scan of known heavy locations: Trash, Downloads, app caches, iOS backups, Docker, Xcode (DerivedData, Archives, DeviceSupport, simulators), `node_modules` (bounded), package-manager caches, Mail/Messages attachments, local Time Machine snapshots. On Windows and Linux the places are those of [SPEC-0034](../specs/SPEC-0034-windows-linux-storage.md) §3.5, with system update files, WSL disks, Flatpak and Snap apps and system logs, and without what only a Mac has | P1 | M5 |
 | FR-41 | Scans run in the background at low priority, are cached, and refresh on demand or daily | P1 | M5 |
-| FR-42 | Locations blocked by macOS privacy (TCC) are reported as "N places I can't see" with a guided Full Disk Access flow; never fail silently | P1 | M5 |
+| FR-42 | Locations blocked by macOS privacy (TCC) are reported as "N places I can't see" with a guided Full Disk Access flow; never fail silently. On Windows and Linux there is no such flow: the list has Downloads while its switch is off and, on Linux, the Docker folder that only the administrator can read ([SPEC-0034](../specs/SPEC-0034-windows-linux-storage.md) §3.6) | P1 | M5 |
 | FR-43 | Disk-full forecast as specified in the [health model](health-model.md#4-storage) | P0 | M2 |
 
 ### Notifications
