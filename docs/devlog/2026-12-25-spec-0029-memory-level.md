@@ -20,7 +20,10 @@ three decisions of [SPEC-0029](../specs/SPEC-0029-memory-level.md) today.
 | "Freeze while the focus is in the panel" would have frozen the lines forever | The panel focuses its scroll area every time it opens | Only the focus of a control counts |
 | After a hide, the freeze could miss a pointer that was already over the panel | The card is the same element, so the browser sends no new "enter" | Listen to pointer moves too; hiding resets the state |
 | `clearing` could not be used to say "it's easing" | It is also true while a cause that goes on fills its window again, up to 2 min after a wake | A separate streak of "the condition is false", where an active swap rule counts as true until its window is covered |
-| The new `clearing` of R4 had no test: removing it broke nothing | The old test looked at the level only | Assert it in the test of the burst |
+| Some parts of the rule had no test: undoing them broke nothing | The tests looked at the level, or at one kind of cause | 23 parts undone in turn; each one now fails a test |
+| Tooltip "Using the disk as memory" while the card said "Not enough memory" (found in review) | The list of reasons put the older one first, also when it was over | One order for both: a cause that goes on comes first. A check runs on every step of every engine test |
+| In the site's demo, after quitting Chrome by mouse, "Not enough memory" stayed under a green number (found in review) | Chromium leaves the focus on a clicked button, and focus holds the line; WebKit, so the app, does not | Focus counts for the keyboard only |
+| `panel.png` came out without the panel's arrow, once (found in review) | The demo placed the arrow with the first height, one animation frame after the first paint; a capture in between has none | Place it when the panel starts to listen |
 
 ## Next
 - Owner check AC-12: a few days of normal use. The log now has the pressure and the

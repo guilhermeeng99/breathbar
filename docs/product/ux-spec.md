@@ -41,7 +41,7 @@ Rules:
 ### Accessibility label (FR-4)
 
 `"Breathbar: Pesado — pouca memória"` / `"Breathbar: Under strain — low memory"`.
-When the only cause is a burst of swap-outs: "usando o disco como memória" /
+When the first reason is swap-outs at "Pesado": "usando o disco como memória" /
 "using the disk as memory" (SPEC-0029).
 
 ## 2. Hover tooltip (FR-5)
@@ -55,8 +55,9 @@ Disco: 38 GB livres — enche em ~12 dias
 Clique para ver detalhes
 ```
 
-When the only memory cause is a burst of swap-outs, line 2 is "Usando o disco como
+When the first reason is swap-outs at "Pesado", line 2 is "Usando o disco como
 memória: Google Chrome usa 6,1 GB" (SPEC-0029): it does not say that memory is short.
+The first reason is also the one in its card's reason line (§3.3).
 No article before the app name: its gender is unknown ("o Chrome", "a Música").
 When storage is critical because the *real* free space is below 5 GB and Finder
 shows more (purgeable space, snapshots), the disk line says so:
@@ -156,7 +157,7 @@ D9).
   card's level is not OK, one muted sentence under the header says why, e.g. "O
   Mac está usando o disco como memória extra." When the problem is over and only
   the 3-minute hold keeps the colour, it adds "Já está melhorando." It wraps, never
-  cut. While the pointer, or the focus of a control, is anywhere in the panel, no
+  cut. While the pointer, or the keyboard focus, is anywhere in the panel, no
   line appears, changes or goes away, so nothing moves under the pointer; colours
   stay live.
 - 5 rows: app icon (from the app bundle), name (truncate with tooltip), heat bar

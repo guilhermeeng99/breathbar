@@ -12,8 +12,8 @@ export type PanelStore = {
   /** `Date.now()` of the last `panel:shown`; null while hidden or before the first open. */
   shownAt: number | null;
   /**
-   * The pointer, or the focus of a control, is in the panel: nothing that
-   * moves the layout may change meanwhile (SPEC-0029 §3.3).
+   * The pointer, or the keyboard focus on a control, is in the panel: no
+   * reason line may move the layout meanwhile (SPEC-0029 §3.3).
    */
   pointerInside: boolean;
   focusInside: boolean;

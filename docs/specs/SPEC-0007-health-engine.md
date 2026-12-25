@@ -548,8 +548,10 @@ The order is a total order, so ties are deterministic:
 1. severity: Critical > Strained > Info;
 2. dimension: Memory, Storage, Thermal, CPU, Uptime (the model's order, which is
    also `Dimension`'s declaration order);
-3. duration: the earlier `since_wall` first;
-4. kind declaration order, then the first culprit's key.
+3. a cause that is still going on before one that only its exit hold keeps
+   (`kept_by_hold`; added by SPEC-0029 §3.4);
+4. duration: the earlier `since_wall` first;
+5. kind declaration order, then the first culprit's key.
 
 `reasons` keeps the first `MAX_REASONS`. **When the verdict is Ok, `reasons` is
 empty** (D8). That matches UX §3.2 ("Nada pesando agora"). Info reasons (Warm,
@@ -948,7 +950,8 @@ snapshots. Boundary inputs are written from `thresholds::*` ± 1 unit (1 byte,
   - Critical before Strained before Info.
   - Equal severity follows Memory, Storage, Thermal, CPU, Uptime: storage Low +
     CPU busy → `DiskLow` first.
-  - Equal dimension → the earlier `since_wall` first.
+  - Equal dimension → a live cause before a held one (SPEC-0029), then the earlier
+    `since_wall` first.
   - A full tie → kind order, then culprit key.
   - At most 3 reasons; none when the verdict is Ok.
 
@@ -1263,4 +1266,4 @@ are numbered D1–D13 and referenced above.
 | 2026-12-20 | Changed by SPEC-0015 | `DimState.clearing` (memory and CPU: the level is kept only by `EXIT_HOLD`, every active rule at that level has `clear_since`; thermal and storage always false; `RuleState::clearing`, `Runaway::all_clearing`) and `HealthReport.runaways: Vec<Runaway { key, name, since_wall }>` (every active R6, untruncated, sorted by key). `forced` copies `runaways` and clears `clearing` on memory, CPU and thermal. Tests in `health/tests/notify_fields.rs` (SPEC-0015 AC-9) |
 | 2026-12-21 | Status header lists AC-23 (optional owner item) | Docs refresh: §4 had AC-23 open but the header left it out |
 | 2026-12-24 | R6: an active runaway holds again after `RUNAWAY_RESUME_FOR` (60 s) hot in the background, unless its app was frontmost (replaces the `snap_reset_at` case); an own row also counts as frontmost by its own pids (§3.2, §3.3, §3.6 "Uncovered windows" and Runaway, AC-6, AC-10, AC-11) | Post-release audit: the 180 s exit hold is shorter than the 300 s streak, so one quieter snapshot ended a runaway that was still going and brought it back 2 min later; the Android emulator, with its window in front, was reported as running "in the background" |
-| 2026-12-25 | Changed by [SPEC-0029](SPEC-0029-memory-level.md): R4 (swap-outs) is Strained; the new R4c is Critical, when macOS has also reported pressure for 30 s. `SWAPOUT_CRITICAL_BYTES` renamed `SWAPOUT_HEAVY_BYTES`; `SWAPOUT_CRITICAL_WARN_FOR` and `EASING_AFTER` added. `HealthReport.leading`; the memory line of the log carries the values; the tooltip words of a Strained `Swapping`. AC-4 and AC-11 follow | Owner decision D1: 45 of 54 entries into Critical came straight from OK, with no pressure reported by macOS for 60 s |
+| 2026-12-25 | Changed by [SPEC-0029](SPEC-0029-memory-level.md): R4 (swap-outs) is Strained; the new R4c is Critical, when macOS has also reported pressure for 30 s. `SWAPOUT_CRITICAL_BYTES` renamed `SWAPOUT_HEAVY_BYTES`; `SWAPOUT_CRITICAL_WARN_FOR` and `EASING_AFTER` added. §3.8: a cause that is still going on comes before one that is only held. `HealthReport.leading`; the memory line of the log carries the values; the tooltip words of a Strained `Swapping`. AC-4, AC-11 and AC-15 follow | Owner decision D1: 45 of 54 entries into Critical came straight from OK, with no pressure reported by macOS for 60 s |

@@ -1,4 +1,12 @@
-import { type FocusEvent, type ReactNode, type RefObject, useEffect, useLayoutEffect } from "react";
+import {
+  type FocusEvent,
+  type KeyboardEvent,
+  type ReactNode,
+  type RefObject,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+} from "react";
 import { useT } from "@/lib/i18n-context";
 import { usePanelStore } from "@/stores/panel-store";
 import { PanelFooter } from "./panel-footer";
@@ -36,9 +44,20 @@ export function PanelShell({ cardRef, scrollRef, contentRef, sections = {} }: Pr
   // SPEC-0029 §3.3. "Move" too: after a hide the card is the same node, so a
   // pointer that is already over it causes no new "enter".
   const onPointer = () => setInside({ pointerInside: true });
+  // Focus counts for the keyboard and VoiceOver, not after a click: the pointer
+  // speaks for the mouse, and a clicked button can keep the focus for good.
+  const clicked = useRef(false);
   // The scroll area holds the focus while nobody uses the keyboard (§3.7).
-  const onFocus = (event: FocusEvent) =>
-    setInside({ focusInside: event.target !== scrollRef.current });
+  const focusOn = (target: EventTarget) =>
+    setInside({ focusInside: !clicked.current && target !== scrollRef.current });
+  const onPointerDown = () => {
+    clicked.current = true;
+    setInside({ pointerInside: true, focusInside: false });
+  };
+  const onKeyDown = (event: KeyboardEvent) => {
+    clicked.current = false;
+    focusOn(event.target);
+  };
   const onBlur = (event: FocusEvent) => {
     if (!event.currentTarget.contains(event.relatedTarget)) setInside({ focusInside: false });
   };
@@ -46,6 +65,7 @@ export function PanelShell({ cardRef, scrollRef, contentRef, sections = {} }: Pr
   // Home view: the body is at the top before the window is ordered front.
   useLayoutEffect(() => {
     if (scrollRef.current) scrollRef.current.scrollTop = 0;
+    clicked.current = false;
   }, [viewEpoch, scrollRef]);
 
   // Focus rescue: an update that removed the focused element leaves focus on body.
@@ -71,7 +91,9 @@ export function PanelShell({ cardRef, scrollRef, contentRef, sections = {} }: Pr
       onPointerOver={onPointer}
       onPointerMove={onPointer}
       onPointerLeave={() => setInside({ pointerInside: false })}
-      onFocus={onFocus}
+      onPointerDownCapture={onPointerDown}
+      onKeyDownCapture={onKeyDown}
+      onFocus={(event) => focusOn(event.target)}
       onBlur={onBlur}
     >
       <main ref={scrollRef} tabIndex={-1} className="panel-scroll">

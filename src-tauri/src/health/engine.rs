@@ -216,7 +216,7 @@ impl HealthEngine {
             reasons.push(r);
         }
         let leading = self.leading(&dims, &reasons);
-        let reasons = rank(reasons, verdict);
+        let reasons = rank(reasons, verdict, |r| self.kept_by_hold(r));
         let since = match self.verdict {
             Some((old, since)) if old == verdict => since,
             old => {

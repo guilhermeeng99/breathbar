@@ -264,7 +264,8 @@ impl HealthEngine {
     }
 
     /// The Memory and Processor cards' reasons (SPEC-0029 §3.4). `reasons`:
-    /// every active rule's, before `rank` cuts the list.
+    /// every active rule's, before `rank` cuts the list. The order is `rank`'s,
+    /// so a card and the tooltip never name different causes.
     pub(super) fn leading(&self, dims: &Dims, reasons: &[Reason]) -> Leading {
         let lead = |dimension: Dimension, level: Level, quiet: &Sustained| {
             let severity = match level {
@@ -275,11 +276,7 @@ impl HealthEngine {
             let reason = reasons
                 .iter()
                 .filter(|r| r.dimension == dimension && r.severity == severity)
-                .min_by(|a, b| {
-                    self.kept_by_hold(a)
-                        .cmp(&self.kept_by_hold(b))
-                        .then_with(|| compare(a, b))
-                })?;
+                .min_by(|a, b| compare(a, b, |r| self.kept_by_hold(r)))?;
             Some(Lead {
                 reason: reason.clone(),
                 easing: quiet.held().is_some_and(|h| h >= EASING_AFTER),
@@ -292,7 +289,7 @@ impl HealthEngine {
     }
 
     /// The rule that gives `r` its severity is active only by its exit hold.
-    fn kept_by_hold(&self, r: &Reason) -> bool {
+    pub(super) fn kept_by_hold(&self, r: &Reason) -> bool {
         let rule = match (&r.kind, r.severity) {
             (ReasonKind::MemoryPressure, Severity::Critical) => &self.r2,
             (ReasonKind::MemoryPressure, _) => &self.r1,

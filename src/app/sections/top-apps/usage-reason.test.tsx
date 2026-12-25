@@ -134,6 +134,27 @@ describe("nothing moves under the pointer (SPEC-0029 AC-8)", () => {
     expect(line("Memory")).toBeNull();
   });
 
+  it("a clicked control's focus holds nothing once the pointer leaves; the next key does", () => {
+    renderPanel();
+    accept(SWAPPING);
+    const quit = screen.getByRole("button", { name: "Quit Breathbar" });
+    // A key put the focus there, then the pointer took over.
+    act(() => quit.focus());
+    fireEvent.pointerOver(quit);
+    fireEvent.pointerDown(quit);
+    accept(OK);
+    expect(line("Memory")).toBe(SWAP_LINE);
+    fireEvent.pointerLeave(panel());
+    expect(line("Memory")).toBeNull();
+    // Focus moved by script after a click, as when a confirmation closes.
+    act(() => screen.getByRole("button", { name: "Settings" }).focus());
+    accept(SWAPPING);
+    expect(line("Memory")).toBe(SWAP_LINE);
+    fireEvent.keyDown(document.activeElement as HTMLElement, { key: "Tab" });
+    accept(OK);
+    expect(line("Memory")).toBe(SWAP_LINE);
+  });
+
   it("a panel hidden under the pointer starts fresh, and a move holds it again", async () => {
     renderPanel();
     accept(OK);

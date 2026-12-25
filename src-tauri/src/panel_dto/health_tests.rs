@@ -246,6 +246,29 @@ fn build_uses_the_shown_report() {
     assert!(!snap.usage.memory_easing && !snap.usage.cpu_easing);
 }
 
+/// SPEC-0029 §3.4: each card gets its own reason and its own "easing".
+#[test]
+fn each_card_gets_its_own_lead() {
+    use crate::health::{Lead, Leading};
+    let lead = |kind, dimension, easing| {
+        let reason = Reason::plain(kind, Severity::Strained, dimension, AT_UNIX);
+        Some(Lead { reason, easing })
+    };
+    let sample = Stream::new().sample;
+    for easing in [true, false] {
+        let mut r = report(Level::Strained, AT_UNIX, Vec::new());
+        r.leading = Leading {
+            memory: lead(ReasonKind::Swapping, Dimension::Memory, easing),
+            cpu: lead(ReasonKind::CpuBusy, Dimension::Cpu, !easing),
+        };
+        let u = super::super::usage::build(&sample, &r);
+        let kind = |r: &Option<ReasonDto>| r.as_ref().map(|r| r.kind);
+        assert_eq!(kind(&u.memory_reason), Some(ReasonKindDto::Swapping));
+        assert_eq!(kind(&u.cpu_reason), Some(ReasonKindDto::CpuBusy));
+        assert_eq!((u.memory_easing, u.cpu_easing), (easing, !easing));
+    }
+}
+
 /// SPEC-0007 §3.7–§3.8's rules for one snapshot.
 fn check_rules(name: &str, snap: &PanelSnapshot) {
     let h = &snap.health;

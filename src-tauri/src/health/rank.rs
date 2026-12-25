@@ -51,12 +51,14 @@ impl Reason {
     }
 }
 
-/// The total order: severity desc, dimension, earlier `since_wall`, kind
+/// The total order: severity desc, dimension, a cause that is still going on
+/// before one that is only `held` (SPEC-0029 §3.4), earlier `since_wall`, kind
 /// declaration order, then the first culprit's key.
-pub fn compare(a: &Reason, b: &Reason) -> Ordering {
+pub fn compare(a: &Reason, b: &Reason, held: impl Fn(&Reason) -> bool) -> Ordering {
     b.severity
         .cmp(&a.severity)
         .then(a.dimension.cmp(&b.dimension))
+        .then_with(|| held(a).cmp(&held(b)))
         .then(a.since_wall.cmp(&b.since_wall))
         .then(a.kind.order().cmp(&b.kind.order()))
         .then_with(|| {
@@ -66,11 +68,15 @@ pub fn compare(a: &Reason, b: &Reason) -> Ordering {
 }
 
 /// Sorts, keeps `MAX_REASONS`; empty when the verdict is Ok (D8).
-pub fn rank(mut reasons: Vec<Reason>, verdict: Level) -> Vec<Reason> {
+pub fn rank(
+    mut reasons: Vec<Reason>,
+    verdict: Level,
+    held: impl Fn(&Reason) -> bool,
+) -> Vec<Reason> {
     if verdict == Level::Ok {
         return Vec::new();
     }
-    reasons.sort_by(compare);
+    reasons.sort_by(|a, b| compare(a, b, &held));
     reasons.truncate(MAX_REASONS);
     reasons
 }

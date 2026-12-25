@@ -19,7 +19,7 @@ function lineOf(usage: UsageDto | undefined, dim: Dimension): Line | null {
 /**
  * Why the card's figure is not green, in one line (SPEC-0029 §3.3); nothing
  * when it is. The line pushes the cards below it, so while the pointer or the
- * focus is in the panel it keeps what it had, and catches up afterwards.
+ * keyboard focus is in the panel it keeps what it had, and catches up afterwards.
  */
 export function UsageReason({ dim }: { dim: Dimension }) {
   const t = useT();

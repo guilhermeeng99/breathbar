@@ -138,8 +138,9 @@ O Mac está usando o disco como memória extra.
   in Memory pushes Processor and Storage down, with their buttons. While the pointer
   or the focus is anywhere **inside the panel**, footer included, no line appears,
   disappears or changes; the lines catch up when it leaves. "Focus" means the focus
-  of a control: the scroll area, where the focus rests while nobody uses the
-  keyboard (SPEC-0009 §3.7), does not count. The figures and their colours stay
+  of a control, put there by the keyboard or VoiceOver. The scroll area, where the
+  focus rests while nobody uses the keyboard (SPEC-0009 §3.7), does not count, and
+  neither does the focus that a click leaves behind. The figures and their colours stay
   live. The order of the rows keeps its own freeze per card (SPEC-0011 rule 8).
 - **VoiceOver:** plain text read after the figure. It is not a live region; the
   verdict's announcement already exists.
@@ -160,7 +161,8 @@ dimensions, its leading reason and whether the problem is easing:
   the dimension its current level and are **not** `clearing()`; if all of them are
   clearing, the first of those. Without this, an app that was quit 1 minute ago
   could be named instead of the one that is still busy, because the older rule sorts
-  first.
+  first. `HealthReport.reasons` uses the same order, so the tooltip, VoiceOver and
+  the card name the same cause.
 - **`easing`:** true when the dimension's condition has been false for 30 s in a row
   (`EASING_AFTER`, new). The condition is any of: pressure ≥ Warn, the swap-out delta
   of R4, R3's rule, `cpu.total_pct` ≥ 85%, or an app hot in the background. A wake
@@ -191,9 +193,10 @@ Numbers only: no app names. The log stays on the Mac, as today.
 | `src-tauri/src/health/thresholds.rs` | rename, two new constants, `values_match_the_health_model` |
 | `src-tauri/src/health/engine.rs`, `engine_parts.rs` | R4c, levels, `clearing`, one `Swapping` reason, `leading` and `easing`, log line |
 | `src-tauri/src/health/mod.rs`, `forced.rs`, `window.rs`, `runaway.rs` | `Leading` and its forced form; what `easing` needs to know |
+| `src-tauri/src/health/rank.rs` | a cause that is still going on sorts before one that is only held |
 | `src-tauri/src/panel_dto/usage.rs`, `src/lib/ipc.ts`, `src/test/fixtures/*.json` | the four new fields |
 | `src/lib/reasons.ts` | `reasonSentence` |
-| `src/app/sections/top-apps/usage-reason.tsx` (new), `top-apps-section.tsx` | the line |
+| `src/app/sections/top-apps/usage-reason.tsx` (new), `top-apps-section.tsx`, `src/styles/top-apps.css` | the line |
 | `src/app/panel-shell.tsx`, `src/stores/panel-store.ts` | the panel-wide freeze of the lines |
 | `src-tauri/src/tray/view.rs` | the tooltip and label words of a Strained `Swapping` |
 | `locales/pt-BR.json`, `locales/en.json` | `apps.usage.easing` and the four keys of §3.3 |
@@ -206,7 +209,9 @@ the easing delay under "Smoothing and hysteresis"), `docs/product/ux-spec.md` (t
 cards, the tooltip); a row in the changes table of SPEC-0006 (tooltip), 0007, 0010
 (its sentences are visible again), 0011, 0015 and 0025, with a note in SPEC-0025
 §3.2, whose decision this reverses in part (that spec gets a changes section if it
-still has none); `CHANGELOG.md`, the roadmap and a devlog entry.
+still has none), 0017 (the colour of its memory number) and 0028 (the pictures);
+`docs/product/requirements.md` (FR-13), `docs/architecture/overview.md`,
+`docs/owner-checklist.md`, `CHANGELOG.md`, the roadmap and a devlog entry.
 
 ### 3.7 Alternatives considered
 
@@ -306,15 +311,15 @@ On 2026-12-25, on the branch `spec/0029-implementation`.
 | AC-5 | Pass | `notify::tests::critical::swap_outs_notify_only_with_kernel_pressure`: 30 min of swap-outs, 0 notifications at Normal and 1 at Warn |
 | AC-6 | Pass | `ac6_*`; `check_leading` also runs on every step of every engine test |
 | AC-7 | Pass | `usage-reason.test.tsx`, `reasons.test.ts`, `tray::view` `swapping_words` |
-| AC-8 | Pass | `usage-reason.test.tsx`; also with a real pointer over the demo |
+| AC-8 | Pass | `usage-reason.test.tsx`; the mouse flow of the demo in `memory-card.test.tsx`; also with a real pointer over the demo |
 | AC-9 | Pass | `ac9_logged_values` |
 | AC-10 | Pass | `site/src/demo/memory-card.test.tsx`; the four pictures looked at |
 | AC-11 | Pass | the commands of `AGENTS.md`; CI on the PR |
 | AC-12 | Owner | [owner checklist](../owner-checklist.md), SPEC-0029 |
-| AC-13 | Pass | `ac13_*`: a burst, one low CPU sample, a wake and a data gap with swap-outs, swap growth and a runaway that go on |
+| AC-13 | Pass | `health::tests::easing::ac13_*`: a burst, one low CPU sample; pressure, swap-outs, swap growth and a runaway that go on, also after a wake; an app that comes to the front; a wake while it is easing |
 
-Each part of the rule was undone in turn (pressure for R4c, both windows after a
-wake, the background app, the order of the reasons, `clearing` of R4 and R4c, the
+Each part of the rule was undone in turn, 23 changes in all (R4c, `clearing`, every
+condition of `easing`, every kind of reason in the order, the four fields, the
 tooltip words): at least one test fails every time. The line was looked at in the
 demo, in light and dark, in both languages, and at the largest text size, where it
 wraps to 2 or 3 lines and is not cut. **Not checked:** the panel of a built app, and
@@ -326,11 +331,20 @@ VoiceOver.
 
 - **Focus.** The spec said that any focus inside the panel holds the lines. The panel
   focuses its scroll area when it opens, so they would never have changed. Only the
-  focus of a control counts (§3.3).
+  focus of a control counts (§3.3). In Chromium, where the site's demo runs, a clicked
+  button also keeps the focus: after a quit by mouse, "Not enough memory" stayed under
+  a green number until the next click. So focus counts only until a click, and again
+  from the next key press.
+- **One order.** With new words for a plain burst, the order of the reasons shows: the
+  tooltip said "using the disk as memory" for a burst that was over, while the card
+  said "Not enough memory" for the pressure that had followed. Both now use the order
+  of §3.4. When swap-outs and swap growth are both going on, the older one is named, as
+  in SPEC-0007 §3.8; that can be the plain-burst sentence, which is still true.
 - **Pointer.** The card listens to "move" as well as "over": it is the same element
   after a hide, so a pointer that is already over it causes no new "over".
-- **`easing` after a gap.** The 30 s start again after a wake or a data gap, so "Já
-  está melhorando." can go away for 30 s there.
+- **`easing` after a gap.** The 30 s start again after a wake or a data gap. With an
+  active swap rule they start only when its window is covered (120 s for R4, 600 s for
+  R3), so after a wake "Já está melhorando." may not come back before the level drops.
 - **Log.** `level` is the kernel's own number: 1, 2 or 4.
 - **Demo.** Quitting Chrome in the demo turns the figure green at once, but the line
   stays until the pointer leaves the panel, like the rows (rule 8 of SPEC-0011). In
@@ -341,4 +355,4 @@ VoiceOver.
 | Date | Change | Why |
 | --- | --- | --- |
 | 2026-12-25 | Status Approved; D1, D2 and D3 as recommended | Owner decision |
-| 2026-12-25 | Implemented; status In progress (owner check AC-12). §3.3: only the focus of a control holds the lines; §3.6: the files really changed | The panel focuses its scroll area when it opens |
+| 2026-12-25 | Implemented; status In progress (owner check AC-12). §3.3: only the keyboard focus of a control holds the lines; §3.4: `reasons` uses the order of the cards; §3.6: the files really changed | §8 |

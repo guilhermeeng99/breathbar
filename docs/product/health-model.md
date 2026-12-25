@@ -59,8 +59,8 @@ but not judged: it is the headline figure of the panel's Memory card ("10,0 GB /
 memory level** from the table above, never the used ÷ total ratio
 ([SPEC-0025](../specs/SPEC-0025-visual-refresh.md) §3.2). So 10 of 16 GB can be
 amber or red, and it keeps that colour while the level is held on exit (3 min,
-see [smoothing](#smoothing-and-hysteresis)); a line in the card then says why. Compressed memory has no figure of
-its own in the UI.
+see [smoothing](#smoothing-and-hysteresis)); a line in the card then says why.
+Compressed memory has no figure of its own in the UI.
 
 Reason example: *"Falta memória — o Mac está usando o disco como memória extra
 (8 GB). Quem mais usa: Chrome 6,1 GB, Docker 4,0 GB."*
@@ -249,14 +249,15 @@ throttling" from per-process data; the thermal state covers that.
 ## Reason ranking
 
 The report keeps at most **3 reasons**, ordered by: severity (Critical > Strained >
-info) → dimension priority (memory, storage, thermal, CPU, uptime) → duration (longer
-first) → reason kind → first culprit (a total order). **When the verdict is `Ok`
+info) → dimension priority (memory, storage, thermal, CPU, uptime) → still going on
+before only held (SPEC-0029 §3.4) → duration (longer first) → reason kind → first
+culprit (a total order). **When the verdict is `Ok`
 there are no reasons**; informational reasons are therefore in the report only next
 to a real problem (SPEC-0007 D8). The panel has no reason list since SPEC-0025: the
 tooltip, the status item's label and the panel's VoiceOver verdict use the first
-reason only. The Memory and Processor cards each show their own dimension's first
-reason, where a cause that is still going on comes before one that is only held
-(SPEC-0029 §3.4).
+reason only. The Memory and Processor cards each show the first reason of their own
+dimension, in the same order, even when it is not among the three. So the tooltip and
+a card never name different causes for the same problem.
 
 ## Notification policy
 

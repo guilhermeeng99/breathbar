@@ -34,7 +34,11 @@ function tell(message: FromDemo) {
   if (window.parent !== window) window.parent.postMessage(message, window.location.origin);
 }
 
-/** The panel's arrow, centred: Rust sends its place when it shows the panel. */
+/**
+ * The panel's arrow, centred: Rust sends its place when it shows the panel.
+ * Sent on the first `get_snapshot`, when the panel is listening; the first
+ * height comes a frame later, and a picture taken in between has no arrow.
+ */
 function placeArrow() {
   if (arrowPlaced) return;
   arrowPlaced = true;
@@ -55,6 +59,7 @@ mockIPC(
     const args = (payload ?? {}) as Record<string, unknown>;
     switch (cmd) {
       case "get_snapshot":
+        placeArrow();
         return player.snapshot();
       case "get_settings":
         return view;
@@ -70,7 +75,6 @@ mockIPC(
         return player.quit(String(args.key));
       case "set_panel_height":
         tell({ source: "breathbar-demo", type: "height", height: Number(args.height) });
-        placeArrow();
         return null;
       case "hide_panel":
         return null;

@@ -1,7 +1,8 @@
 //! The "used / total" figure in each card's header (SPEC-0025 §3.2) and the
 //! reason line under it (SPEC-0029 §3.3). PURE: raw numbers, the engine's held
-//! levels and its leading reasons; the WebView formats, colours and words them. Storage needs no field here: `StorageDto` already has its capacity,
-//! free space and level.
+//! levels and its leading reasons; the WebView formats, colours and words them.
+//! Storage needs no field here: `StorageDto` already has its capacity, free
+//! space and level.
 
 use serde::{Deserialize, Serialize};
 

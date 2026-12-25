@@ -1,27 +1,26 @@
 //! SPEC-0029: swap-outs alone are Strained, Critical needs the kernel too
-//! (AC-1 to AC-4), each card's leading reason (AC-6), the logged values (AC-9)
-//! and "easing" (AC-13).
+//! (AC-1 to AC-4), each card's leading reason (AC-6) and the logged values
+//! (AC-9). "Easing" (AC-13) is in `easing.rs`.
 
 use super::*;
+use crate::health::Lead;
 use crate::health::engine::memory_values;
 use crate::health::thresholds::{
-    CPU_BUSY_FOR, CPU_BUSY_PCT, EASING_AFTER, EXIT_HOLD, MEM_CRITICAL_FOR, RUNAWAY_FOR,
-    SWAP_GROWTH_BYTES, SWAP_GROWTH_MIN_PRESSURE_PCT, SWAP_GROWTH_WINDOW, SWAPOUT_CRITICAL_WARN_FOR,
+    CPU_BUSY_FOR, EXIT_HOLD, MEM_CRITICAL_FOR, MEM_WARN_FOR, RUNAWAY_FOR, SWAP_GROWTH_BYTES,
+    SWAP_GROWTH_MIN_PRESSURE_PCT, SWAP_GROWTH_WINDOW, SWAPOUT_CRITICAL_WARN_FOR,
     SWAPOUT_HEAVY_BYTES, SWAPOUT_WINDOW,
 };
-use crate::health::{Dimension, Lead};
 
-const HOLD: u64 = EXIT_HOLD.as_secs();
-const EASE: u64 = EASING_AFTER.as_secs();
-const WINDOW: u64 = SWAPOUT_WINDOW.as_secs();
+pub const HOLD: u64 = EXIT_HOLD.as_secs();
+pub const WINDOW: u64 = SWAPOUT_WINDOW.as_secs();
 /// 240 MB in 120 s: above the limit for as long as it goes on.
 const STEADY_PER_STEP: u64 = 10_000_000;
 
-fn mem(r: &HealthReport) -> Level {
+pub fn mem(r: &HealthReport) -> Level {
     r.dims.memory.level
 }
 
-fn memory_lead(r: &HealthReport) -> &Lead {
+pub fn memory_lead(r: &HealthReport) -> &Lead {
     r.leading.memory.as_ref().expect("a memory reason")
 }
 
@@ -34,7 +33,7 @@ fn swapping(r: &HealthReport) -> Vec<Severity> {
 }
 
 /// Steps every 5 s with steady swap-outs; `each` sees every report.
-fn swap_on(s: &mut Stream, from: u64, to: u64, mut each: impl FnMut(u64, &HealthReport)) {
+pub fn swap_on(s: &mut Stream, from: u64, to: u64, mut each: impl FnMut(u64, &HealthReport)) {
     for t in (from..=to).step_by(5) {
         s.sample.memory.swapouts_total += STEADY_PER_STEP;
         each(t, s.at(t));
@@ -163,6 +162,95 @@ fn ac6_the_app_that_is_still_busy_comes_first() {
     assert!(!r.leading.cpu.as_ref().unwrap().easing);
 }
 
+/// The memory rules, with the engine's own order of events.
+#[test]
+fn ac6_a_memory_cause_that_goes_on_comes_first() {
+    let critical_with_swap_outs = || {
+        let mut s = Stream::new();
+        s.sample.memory.pressure = PressureLevel::Critical;
+        swap_on(&mut s, 0, 200, |_, _| {});
+        let lead = memory_lead(s.last.as_ref().unwrap());
+        assert_eq!(lead.reason.kind, ReasonKind::MemoryPressure, "older first");
+        s
+    };
+    // Down to Warn: R2 is only held, R4c goes on.
+    let mut s = critical_with_swap_outs();
+    s.sample.memory.pressure = PressureLevel::Warn;
+    swap_on(&mut s, 205, 200 + HOLD, |t, r| {
+        assert_eq!(memory_lead(r).reason.kind, ReasonKind::Swapping, "t={t}");
+        assert!(!r.dims.memory.clearing && !memory_lead(r).easing, "t={t}");
+    });
+    // Down to Normal: both are only held, although R4 (Strained) goes on.
+    let mut s = critical_with_swap_outs();
+    s.sample.memory.pressure = PressureLevel::Normal;
+    swap_on(&mut s, 205, 200 + HOLD, |t, r| {
+        let kind = &memory_lead(r).reason.kind;
+        assert_eq!(kind, &ReasonKind::MemoryPressure, "t={t}");
+    });
+}
+
+/// A burst, and then real pressure: the words that do not claim a shortage
+/// must go, in the tooltip too (`check_leading`).
+#[test]
+fn ac6_pressure_after_a_burst_comes_first() {
+    let mut s = Stream::new();
+    s.run(0, 30);
+    s.sample.memory.swapouts_total = SWAPOUT_HEAVY_BYTES + 1;
+    let over = 35 + WINDOW;
+    s.run(35, over);
+    s.sample.memory.pressure = PressureLevel::Warn;
+    let warned = over + 5 + MEM_WARN_FOR.as_secs();
+    let r = s.run(over + 5, warned - 5);
+    assert_eq!(r.reasons[0].kind, ReasonKind::Swapping);
+    let r = s.at(warned);
+    assert_eq!(kinds(r), ["MemoryPressure", "Swapping"]);
+}
+
+/// The other way round: the older cause is over, and a burst goes on.
+#[test]
+fn ac6_a_burst_comes_before_an_older_cause_that_ended() {
+    let burst = |s: &mut Stream, from: u64, older: ReasonKind| {
+        let r = s.run(from, from + 25);
+        assert_eq!(kinds(&r), [older.name()], "only held");
+        s.sample.memory.swapouts_total = SWAPOUT_HEAVY_BYTES + 1;
+        assert_eq!(kinds(s.at(from + 30)), ["Swapping", older.name()]);
+    };
+    let mut s = Stream::new();
+    s.sample.memory.pressure = PressureLevel::Warn;
+    s.run(0, MEM_WARN_FOR.as_secs());
+    s.sample.memory.pressure = PressureLevel::Normal;
+    burst(
+        &mut s,
+        MEM_WARN_FOR.as_secs() + 5,
+        ReasonKind::MemoryPressure,
+    );
+
+    let win = SWAP_GROWTH_WINDOW.as_secs();
+    let mut s = Stream::new();
+    s.sample.memory.pressure_pct = SWAP_GROWTH_MIN_PRESSURE_PCT;
+    s.run(0, win);
+    s.sample.memory.swap_used = SWAP_GROWTH_BYTES + 1;
+    s.at(win + 5);
+    s.sample.memory.pressure_pct = SWAP_GROWTH_MIN_PRESSURE_PCT - 1;
+    burst(&mut s, win + 10, ReasonKind::SwapGrowth);
+}
+
+#[test]
+fn ac6_a_runaway_that_goes_on_comes_before_a_busy_time_that_ended() {
+    let f = RUNAWAY_FOR.as_secs();
+    let mut s = Stream::new();
+    s.sample.cpu.total_pct = 95.0;
+    s.apps = Some(vec![]);
+    s.run_with_snapshots(0, 55);
+    s.apps = Some(vec![app("com.docker.docker", "Docker", 500, GB, 9.0)]);
+    let r = s.run_with_snapshots(60, f);
+    assert_eq!(kinds(&r), ["CpuBusy"]);
+    s.sample.cpu.total_pct = 20.0;
+    s.run_with_snapshots(f + 5, 55 + f);
+    let r = s.run_with_snapshots(60 + f, 60 + f);
+    assert_eq!(kinds(&r), ["CpuRunaway", "CpuBusy"]);
+}
+
 #[test]
 fn ac6_forced_levels() {
     let mut s = Stream::new();
@@ -187,117 +275,4 @@ fn ac9_logged_values() {
     assert_eq!(line, "level=1 pct=38 swapout=412MB/120s swap=2.1GB");
     s.memory.pressure = PressureLevel::Critical;
     assert!(memory_values(&s, 0).starts_with("level=4 pct=38 swapout=0MB/"));
-}
-
-// --- AC-13 ---
-
-#[test]
-fn ac13_easing_from_30_s_after_the_burst_until_the_level_drops() {
-    let mut s = Stream::new();
-    s.run(0, 30);
-    s.sample.memory.swapouts_total = SWAPOUT_HEAVY_BYTES + 1;
-    // The burst leaves the window at `over`: the first quiet sample.
-    let over = 35 + WINDOW;
-    for t in (35..over + HOLD).step_by(5) {
-        let r = s.at(t);
-        assert_eq!(memory_lead(r).easing, t >= over + EASE, "t={t}");
-        assert_eq!(r.dims.memory.clearing, t >= over, "t={t}");
-    }
-    assert_eq!(s.at(over + HOLD).leading.memory, None);
-}
-
-#[test]
-fn ac13_one_lower_cpu_sample_is_not_easing() {
-    let busy = CPU_BUSY_FOR.as_secs();
-    let mut s = Stream::new();
-    s.sample.cpu.total_pct = 95.0;
-    s.run(0, busy);
-    s.sample.cpu.total_pct = CPU_BUSY_PCT - 1.0;
-    s.at(busy + 5);
-    s.sample.cpu.total_pct = 95.0;
-    for t in (busy + 10..busy + 300).step_by(5) {
-        let r = s.at(t);
-        assert_eq!(r.dims.cpu.level, Level::Strained, "t={t}");
-        assert!(!r.leading.cpu.as_ref().unwrap().easing, "t={t}");
-    }
-}
-
-/// A wake empties the swap window; steady swap-outs need up to 120 s to show
-/// again, and the card must not say that it is getting better meanwhile.
-#[test]
-fn ac13_swap_outs_that_go_on_after_a_wake_are_not_easing() {
-    let mut s = Stream::new();
-    swap_on(&mut s, 0, 300, |_, _| {});
-    s.sample.epoch += 1;
-    swap_on(&mut s, 305, 700, |t, r| {
-        assert_eq!(mem(r), Level::Strained, "t={t}");
-        assert!(!memory_lead(r).easing, "t={t}");
-    });
-    // A data gap does the same.
-    swap_on(&mut s, 760, 1100, |t, r| {
-        assert!(!memory_lead(r).easing, "t={t}")
-    });
-    // They end: the window is covered, so easing starts 30 s after it empties.
-    let over = 1100 + WINDOW;
-    let mut first = None;
-    for t in (1105..over + HOLD).step_by(5) {
-        let r = s.at(t);
-        if r.leading.memory.as_ref().is_some_and(|l| l.easing) {
-            first.get_or_insert(t);
-        }
-    }
-    let first = first.expect("easing before the level drops");
-    assert!((1100 + EASE..=over + EASE).contains(&first), "{first}");
-}
-
-#[test]
-fn ac13_swap_growth_after_a_wake_is_not_easing() {
-    let win = SWAP_GROWTH_WINDOW.as_secs();
-    let mut s = Stream::new();
-    s.sample.memory.pressure_pct = SWAP_GROWTH_MIN_PRESSURE_PCT;
-    s.run(0, win);
-    s.sample.memory.swap_used = SWAP_GROWTH_BYTES + 1;
-    assert_eq!(
-        memory_lead(s.at(win + 5)).reason.kind,
-        ReasonKind::SwapGrowth
-    );
-    s.sample.epoch += 1;
-    for t in (win + 10..2 * win).step_by(5) {
-        assert!(!memory_lead(s.at(t)).easing, "not covered yet, t={t}");
-    }
-    // Pressure falls below the rule's minimum: over, whatever the window says.
-    s.sample.memory.pressure_pct = SWAP_GROWTH_MIN_PRESSURE_PCT - 1;
-    assert!(!memory_lead(&s.run(2 * win, 2 * win + EASE - 5)).easing);
-    assert!(memory_lead(s.at(2 * win + EASE)).easing);
-}
-
-#[test]
-fn ac13_a_runaway_that_goes_on_after_a_wake_is_not_easing() {
-    let f = RUNAWAY_FOR.as_secs();
-    let mut s = Stream::new();
-    s.apps = Some(vec![app("com.docker.docker", "Docker", 500, GB, 9.0)]);
-    s.run_with_snapshots(0, f);
-    s.sample.epoch += 1;
-    let mut t = f + 5;
-    while t < 2 * f {
-        let r = s.run_with_snapshots(t, t);
-        assert!(!r.leading.cpu.unwrap().easing, "t={t}");
-        t += 5;
-    }
-    // Quit: easing 30 s after the first snapshot without it.
-    s.apps = Some(vec![]);
-    assert!(
-        !s.run_with_snapshots(t, t + EASE - 5)
-            .leading
-            .cpu
-            .unwrap()
-            .easing
-    );
-    assert!(
-        s.run_with_snapshots(t + EASE, t + EASE)
-            .leading
-            .cpu
-            .unwrap()
-            .easing
-    );
 }
