@@ -23,15 +23,13 @@ pub enum Root {
     DeviceSupportGlob,
     /// The place below a base (SPEC-0034 §3.5).
     #[cfg(any(test, not(target_os = "macos")))]
-    #[allow(dead_code)] // SPEC-0034 fills the catalogs
     In(Base, &'static str),
     /// Every folder directly below the first place, then the second one in it.
     #[cfg(any(test, not(target_os = "macos")))]
-    #[allow(dead_code)]
     Each(Base, &'static str, &'static str),
     /// The disks of Linux on Windows, where the system says they are.
     #[cfg(any(test, not(target_os = "macos")))]
-    #[allow(dead_code)]
+    #[cfg_attr(target_os = "linux", allow(dead_code))]
     WslDisks,
 }
 

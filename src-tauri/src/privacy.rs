@@ -23,6 +23,8 @@ mod hooks_fakes;
 mod hooks_optin_tests;
 #[cfg(all(test, target_os = "macos"))]
 mod hooks_tests;
+#[cfg(all(test, not(target_os = "macos")))]
+mod other_tests;
 #[cfg(all(test, target_os = "macos"))]
 mod tests;
 
@@ -53,8 +55,6 @@ pub enum FdaState {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Gate {
     Open,
-    // SPEC-0034 answers it in `gate_other`.
-    #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
     Blocked(BlockReason),
     Skip,
 }
