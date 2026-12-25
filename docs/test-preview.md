@@ -13,6 +13,49 @@ is the criterion in its spec. Each port pull request writes its own boxes here.
 
 ### Windows
 
+Breathbar's GB for disks is 1,000,000,000 bytes, as on a Mac. Windows also writes "GB"
+but counts 1,073,741,824, so 100 GB here is 93 GB there. That is not an error.
+
+- [ ] **Numbers.** Open Task Manager › Performance beside Breathbar's panel. Memory: "In
+      use" agrees within 5%. Processor: start something heavy that lasts (a video
+      conversion), wait 20 seconds: both agree within 10 points. Disk: File Explorer ›
+      This PC › right-click the drive › Properties: the free **bytes** divided by
+      1,000,000,000 agree within 1%. (0031 AC-11)
+- [ ] **Sleep.** Let the computer sleep for 10 minutes and wake it. The log has one line
+      with "resumed" for it. No colour change and no notification comes from the sleep.
+      (0031 AC-12)
+- [ ] **Too little memory.** Open browser tabs until the computer feels slow: the icon turns
+      amber or red. In a day of normal use it stays calm. Send the log lines with
+      "calibration": they hold only numbers. (0031 AC-13)
+- [ ] **Names of system tasks.** While Windows installs an update, scans for viruses or
+      makes a backup, look in Task Manager › Details for `TiWorker.exe`,
+      `TrustedInstaller.exe`, `MoUsoCoreWorker.exe`, `SetupHost.exe`, `CompatTelRunner.exe`,
+      `defrag.exe`, `wbengine.exe` and `OneDrive.exe`. Tell which ones you saw.
+      (0031 §3.9)
+
 ### Linux, GNOME
 
+- [ ] **Numbers.** Open the system monitor beside Breathbar's panel. Memory agrees within
+      5%, and the processor within 10 points after 20 seconds of something heavy. Disk:
+      the "Avail" of `df -B1 ~` divided by 1,000,000,000 agrees within 1%. (0031 AC-11)
+- [ ] **Sleep.** Suspend for 10 minutes and wake it. The log has one line with "resumed" for
+      it. No colour change and no notification comes from the sleep. (0031 AC-12)
+- [ ] **Too little memory.** Open browser tabs until the computer feels slow: the icon turns
+      amber or red. In a day of normal use it stays calm. Send the log lines with
+      "calibration": they hold only numbers. (0031 AC-13)
+- [ ] **App in front, Wayland.** Let an app keep one processor core busy for 10 minutes,
+      first in front, then minimised. Breathbar never says that it uses the processor "in
+      the background". The log says once that the app in front is not known. (0031 AC-14)
+- [ ] **Names of system tasks.** During an update, `ps -e -o comm` shows some of: `apt`,
+      `apt-get`, `dpkg`, `unattended-upgr`, `dnf`, `dnf5`, `rpm-ostree`, `pacman`, `zypper`.
+      At other times: `updatedb.plocat`, `updatedb.mlocat`, `mandb`, `fstrim`, `dkms`,
+      `restic`, `borg`, `duplicity`, `timeshift`. Tell which ones you saw. (0031 §3.9)
+
 ### Linux, KDE
+
+- [ ] **Numbers, sleep, memory.** The first three boxes of GNOME, here too.
+      (0031 AC-11, AC-12, AC-13)
+- [ ] **App in front, X11.** Choose the X11 session when you log in (without one, use another
+      desktop that has it, such as Cinnamon or Xfce). Let an app keep one processor core
+      busy in front for 10 minutes: Breathbar does not say "in the background". Minimise
+      it and work in another app: about 6 minutes later it does. (0031 AC-14)

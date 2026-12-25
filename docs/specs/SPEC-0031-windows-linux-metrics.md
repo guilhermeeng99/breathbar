@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Status | Approved (autonomous mode, 2026-12-25) |
+| Status | Implemented (real computers open). Approved in autonomous mode on 2026-12-25 |
 | Milestone | M7 |
 | Requirements | FR-2, FR-67, FR-68, NFR-4, NFR-7, NFR-8, NFR-12 |
 | Related ADRs | ADR-0012, ADR-0005, ADR-0006, ADR-0008 |
@@ -47,6 +47,7 @@ the Mac app.
 | `sampler/maths.rs` | **moved** from `cpu.rs`, `memory.rs`: `Ticks`, `total_pct`, `long_enough`, `MIN_TICKS_PER_CORE`, `swapout_rate` |
 | `sampler/system_types.rs`, `front_tracker.rs` | **moved** from `system.rs`: `SystemRead`, `now_unix`; from `frontmost.rs`: `FrontTracker`, `FrontSource`, `lock`, `drain` |
 | `sampler/meters.rs` (pure) | `SwapoutMeter`, `CpuMeter`, `SleepWatch` |
+| `sampler/calibration.rs` (pure), `pdh_windows.rs` | when the calibration line of §3.2 is due; the counter of §3.3 |
 | `sampler/rules_windows.rs`, `rules_linux.rs` (pure) | levels and parsers |
 | `sampler/{memory,cpu,system,frontmost,qos}_{windows,linux}.rs` | the thin calls |
 | `sampler/volume_{windows,linux}.rs` | `read() -> Result<(u64, u64), CollectError>`: capacity, available |
@@ -308,18 +309,18 @@ On the list "never shown there" of SPEC-0030 §3.5: `tray.reason.hot`, `tray.sho
 
 - [ ] AC-1 (macOS, CI): SPEC-0030 §3.2 holds; `front_known` is true in every sample; the
       Mac tables have no new cause.
-- [ ] AC-2 (all): the Windows level is right on both sides of each limit of §3.3, for 4,
+- [x] AC-2 (all): the Windows level is right on both sides of each limit of §3.3, for 4,
       8, 16 and 64 GB; so is the Linux level (§3.4), with and without PSI, and with and
       without swap. Windows: 16 GiB with 1.7 GiB of commit left (limit 17.8) and 4.5 GiB
       available is Normal; 8 GiB with 0.3 GiB of commit left (limit 7.8) is Warn. Linux:
       64 GB with 40 GB available, `some` 60 and `full` 25 is Normal; 8 GB with 0.9 GB
       available, 45 and 20 is Critical; without swap and with quiet PSI, 64 GB is Normal at
       3.1 GiB, Warn at 1.4 and Critical at 0.7, and 32 GB is Normal at 3.1 GiB.
-- [ ] AC-3 (all): the parsers read files with disk swap, zram, both, zswap, no swap, and
+- [x] AC-3 (all): the parsers read files with disk swap, zram, both, zswap, no swap, and
       a file name with a space; without `MemAvailable` the answer is `None`. `arcstats` is
       read from a real sample, and gives `None` without `c_min`.
       `is_wayland` is right for set, empty and missing inputs.
-- [ ] AC-4 (all): swap-outs that must not count (such as growth at 79% in use) never appear
+- [x] AC-4 (all): swap-outs that must not count (such as growth at 79% in use) never appear
       later as a jump; a first,
       missing or backward read adds nothing. CPU rows give the known percentage, also
       with a backward `iowait`, a changed number of cores or a delta below 0.5 s.
@@ -328,15 +329,15 @@ On the list "never shown there" of SPEC-0030 §3.5: `tray.reason.hot`, `tray.sho
 - [ ] AC-6: (all) `SleepWatch` is false on the first call, below 5 s and at 60 s late,
       true at 5 s and above 60 s late; (Windows, Linux, CI) a wake raises the epoch by
       one before the next sample.
-- [ ] AC-7 (all): with `front_known = false` a hot app starts no R6, an active R6 ends
+- [x] AC-7 (all): with `front_known = false` a hot app starts no R6, an active R6 ends
       after its hold, and R5 still appears with its culprit.
 - [ ] AC-8 (Windows, Linux, CI): the real collectors run on the runner: total > 0,
       `used ≤ total`, CPU 0 to 100, `available ≤ capacity`, uptime > 0, heat `Nominal`;
       no PSI is accepted. On Windows `local_day(now)` equals the date of `GetLocalTime`.
-- [ ] AC-9 (all): no table has a name twice; every "seen" cause has a place in the
+- [x] AC-9 (all): no table has a name twice; every "seen" cause has a place in the
       order; Windows names are lower case; each Linux name above 15 bytes has its short
       form.
-- [ ] AC-10 (all): the texts of §3.10 pass the rules of SPEC-0030 §3.5, and every cause
+- [x] AC-10 (all): the texts of §3.10 pass the rules of SPEC-0030 §3.5, and every cause
       has a text in both languages in Rust and in React.
 - [ ] AC-11 (real computers): memory in use agrees with Task Manager or the system monitor
       within 5%, and CPU within 10 points under a steady load. Free disk agrees within 1%:
@@ -397,9 +398,77 @@ source, not tried.
 
 ## 7. Verification
 
+On 2026-12-25, on the branch `spec/0031-metrics`, on a Mac. **Nothing ran on Windows or
+Linux yet**: their code is type-checked and linted for its system. "Pass" means on the
+Mac; the same test runs on the other two with the first CI run. "Open: CI" means that a
+part of the criterion can only be shown there.
+
+| AC | Result | Evidence |
+| --- | --- | --- |
+| AC-1 | Open: CI | on the Mac: `front_is_always_known_on_macos`, `mac_has_no_new_cause`, `columns_match_libc`; (b) to (f) of SPEC-0030 §3.2. The checks of the pull request and the app build did not run yet |
+| AC-2 | Pass | `rules_windows::tests::{available_limits, commit_limits}`, `rules_linux::tests::levels`: both sides of every limit, and every computer of the criterion |
+| AC-3 | Pass | `rules_linux::tests::{parsers, swap_files, arcstats, wayland}`. `arcstats` is a [real sample](https://forum.proxmox.com/threads/arcstat-py-confusing-output.42584/); the other files are made up in the documented format |
+| AC-4 | Pass | `meters::tests::{swapouts, cpu}`, `rules_windows::tests::cpu_row`, `rules_linux::tests::stat_rows` |
+| AC-5 | Open: CI | constants: pass. `linux_bands` runs only on Linux; it passed on the Mac with the six constants changed for a moment |
+| AC-6 | Open: CI | `meters::tests::sleep`: pass. `a_wake_raises_the_epoch` passed on the Mac with its `cfg` removed for a moment |
+| AC-7 | Pass | `health::tests::cpu::{unknown_front_keeps_r6_quiet, front_becoming_unknown_ends_r6}` |
+| AC-8 | Open: CI | `sampler::live_other_tests`, `forecast_io::tests::windows_local_day` |
+| AC-9 | Pass | `causes_{windows,linux}::tests::tables_are_consistent` |
+| AC-10 | Pass | `i18n::tests::every_cause_has_a_text_in_both_locales`, `reasons.test.ts`, `locales.test.ts` |
+| AC-11 to AC-14 | Real computers | boxes in [`docs/test-preview.md`](../test-preview.md) |
+
+16 parts of the rules were changed one at a time (limits, caps, columns, baselines, the
+flag of the unknown app in front): at least one test failed every time.
+
+**With a second source, on the CI computers** (`sampler::live_ci`): memory, commit and page
+files against `GetPerformanceInfo` and Windows' management data; the swap-out counter
+between two reads of ours; `free`, `df`; the processor under a load that the test makes;
+the clocks, which must not drift apart; the priority of one thread only. For X11 a test
+plays the window manager and shows a window with our pid, with none, with a foreign one,
+no window, and a window that is gone. Two of these tests only print: the app in front of
+Windows, and which names of §3.9 exist there as files.
+
+**macOS before and after:** `cargo test` 609 and 634 passed, 16 ignored both times;
+`quit::live` 3 of 3; `scripts/check-sampler.sh` gives the same 13 PASS and 2 FAIL ("app"
+memory, which moves between the two reads on a busy Mac, and "thermal", which expects a
+cool one).
+
+**Not proven:** every call on a real system, the cost of a PDH read each tick, X11 with a
+real window manager, sleep, the levels themselves, and the names marked \*.
+
 ## 8. Implementation log
+
+**2026-12-25.**
+
+- **Two files more than §3.1 had.** `calibration.rs` keeps the extremes between two lines
+  of the log, so that a short peak is not lost; `pdh_windows.rs` holds the only handle
+  that has to be closed.
+- **The counter wraps.** `Pages Output/sec` counts in 32 bits. After 2^32 pages it starts
+  again, which `SwapoutMeter` sees as a backward read: nothing is added.
+- **The pid of an X11 window** is checked against `/proc/<pid>/status` on the sampler
+  thread, not on the GTK thread: that one only asks GDK.
+- **Performance counters** need a special group only outside a desktop session
+  ([Microsoft](https://learn.microsoft.com/en-us/dotnet/api/system.diagnostics.performancecounter.-ctor)).
+  If a computer refuses, the log says "no swap-out numbers in this run", and the other
+  rules work.
+- **`steal`.** On a busy virtual machine the processor figure is the share of the time that
+  the machine got, so it can read 100% while the host gives it little.
+- **A name can be in two places.** The extractors of the Linux search index are listed as
+  "yours" and "seen", as §3.9 says; `check_tables` allows that inside one cause only.
+
+- **Python programs.** `borg` and `duplicity` are often scripts, so their row can carry the
+  name of Python instead. Then the label is lost, nothing else.
+
+**Files that macOS compiles, outside tests:** `runaway.rs` (the flag `front_unknown`, never
+set there), `engine.rs` (passes `front_known`), `thresholds.rs` (`cfg` on six constants,
+modules that it does not compile), `sampler/mod.rs` and `maths.rs` (`cfg_attr` lines that
+only spoke to the other systems are gone; new `mod` lines with `cfg`), `front_tracker.rs`
+and `worker.rs` (`cfg` for the other systems; the log line of a failed priority keeps its
+words on macOS).
 
 ## 9. Changes to this spec
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-25 | §3.1: `sampler/calibration.rs` and `pdh_windows.rs` | See §8 |
+| 2026-12-25 | §3.11: 14 of the 15 tests get `cfg_attr(target_os = "linux", ignore = …)` instead of `cfg(not(target_os = "linux"))`; `values_match_the_health_model` keeps a `cfg` on its storage lines | With `cfg` seven test files also need one on their imports and helpers. This is one line per test, and Linux lists them as ignored |

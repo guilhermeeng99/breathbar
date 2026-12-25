@@ -65,6 +65,36 @@ Compressed memory has no figure of its own in the UI.
 Reason example: *"Falta memória — o Mac está usando o disco como memória extra
 (8 GB). Quem mais usa: Chrome 6,1 GB, Docker 4,0 GB."*
 
+#### On Windows and Linux
+
+The rules above are the same, with "macOS" and "Mac" replaced in the texts. macOS gives
+its own `pressure_level`; the other two give only numbers, so Breathbar makes the level
+itself ([SPEC-0031](../specs/SPEC-0031-windows-linux-metrics.md) §3.3, §3.4). Swap-outs
+count only while memory in use is **≥ 80%**, because both systems also write old pages to
+the disk while there is room. **These limits are not calibrated yet**: they come from the
+systems' documents, from other programs and from judgement.
+
+**Windows.** Critical is checked first. "Commit left" is what programs can still reserve
+in memory and page file together.
+
+| `pressure_level` | Condition |
+| --- | --- |
+| 2, warn | available memory < 10% of the total, but never below 600 MB nor above 1,000 MB, **or** commit left < 5% of its limit, at most 1,000 MB |
+| 4, critical | available memory < 400 MB **or** commit left < 200 MB |
+
+**Linux.** `some` and `full` are the kernel's memory pressure (PSI): the share of the last
+10 s in which some program, or every one, waited for memory. Warn line: 10% of the
+memory, at most 1,600 MB. Critical line: 5%, at most 800 MB.
+
+| `pressure_level` | Condition |
+| --- | --- |
+| 2, warn | `some ≥ 10%` with ≤ 25% of the memory available, **or** available memory ≤ the warn line with no swap or ≤ 10% of it free |
+| 4, critical | `full ≥ 10%` with ≤ 25% of the memory available, **or** available memory ≤ the critical line with no swap or ≤ 5% of it free |
+
+Without PSI only the two lines decide, whatever the swap. Swap in memory (zram, zswap) is
+not "the disk as extra memory": it counts neither as swap used nor as swap-outs. With
+ZFS, the cache that it gives back counts as available.
+
 ### 2. CPU
 
 - `cpu_total` — total CPU normalized to **0–100% of the whole Mac** (all cores).
@@ -86,6 +116,11 @@ terminal/IDE host was frontmost: someone watching `cargo build` is not running i
 "in the background" (SPEC-0007 D10). It also counts when one of its own processes
 was frontmost, as with the Android emulator's window.
 
+On Windows and Linux Breathbar asks which app is in front at each fast sample, because
+nothing tells it. When the system cannot say (always on Wayland), every app counts as in
+front until it can: no app is then called a background app, and only "the processor is
+busy" can appear (SPEC-0031 §3.8).
+
 Reason examples: *"O processador está muito ocupado há 3 min. Quem mais usa:
 Xcode."* / *"O Docker está usando o processador em segundo plano há 7 min."*
 
@@ -102,6 +137,9 @@ Xcode."* / *"O Docker está usando o processador em segundo plano há 7 min."*
 
 Thermal levels apply immediately in both directions — entering and leaving — with
 no 3-min hold (the OS already smooths them).
+
+On Windows and Linux heat is not measured: always nominal, so this dimension has only the
+power-saver reason.
 
 ### 4. Storage
 
@@ -123,6 +161,16 @@ Leaving: `Low` → `Ok` when `available ≥ 30 GB`; `Critical` exits when
 `available ≥ 15 GB` **and** `real_free ≥ 7 GB`, to `Ok` if `available ≥ 30 GB`, else
 to `Low`. The bands are the only hysteresis (no time hold). While storage is
 `Critical` and `available ≥ 10 GB`, the tray shows `real_free` with its own wording.
+
+On Windows and Linux `real_free` is always equal to `available`, so that wording never
+appears. Windows has the bands of the Mac, for the drive that Windows is on. **Linux** has
+lower ones, for the volume of the home folder, because its updates need little room and
+small system disks are common; its forecast aims at 3 GB:
+
+| Linux | Enter | Leave |
+| --- | --- | --- |
+| `Low` | `available < 10 GB` | `available ≥ 12 GB` |
+| `Critical` | `available < 3 GB` (or `real_free < 1 GB`) | `available ≥ 5 GB` (and `real_free ≥ 2 GB`) |
 
 **Forecast** (SPEC-0008). Once a day — the first sample of each local calendar day — store
 `available` (keep 30 days; missed days are skipped, never interpolated). With at least 7 samples,
@@ -206,6 +254,23 @@ are folded into one **"macOS (sistema)"** bucket computed as
 and `max(0, cpu_total − Σ readable CPU)` for CPU, labelled "about". We do **not** claim things like "kernel_task is
 throttling" from per-process data; the thermal state covers that.
 
+### On Windows and Linux
+
+The same two kinds: a program of the user's own rows is certain, one of the system row
+that started after Breathbar's first snapshot is "Provavelmente". Services that always
+run are left out. The names are in `health/causes_windows.rs` and `causes_linux.rs`; those
+marked \* in [SPEC-0031](../specs/SPEC-0031-windows-linux-metrics.md) §3.9 wait for
+somebody to see them. When several qualify, the order is that of the table.
+
+| Friendly label (pt-BR) | Windows | Linux |
+| --- | --- | --- |
+| Atualização do sistema | `tiworker`, `trustedinstaller`, `mousocoreworker`, `setuphost` | `packagekitd`, `dnf5daemon-server`, `flatpak-system-helper`, `apt`, `dpkg`, `dnf`, `pacman`, `zypper` and others |
+| Verificação do antivírus | `mpcmdrun` | – |
+| Indexação da busca | `searchprotocolhost`, `searchfilterhost` | `localsearch-3`, `tracker-miner-fs-3`, `baloo_file` and their extractors |
+| Manutenção do sistema | `mscorsvw`, `compattelrunner`, `defrag` | `updatedb`, `mandb`, `fstrim`, `dkms` |
+| Sincronização com a nuvem | `onedrive` | – |
+| Backup em andamento | `wbengine` | `restic`, `borg`, `duplicity`, `timeshift` |
+
 ## Smoothing and hysteresis
 
 - System signals are sampled every **5 s** (2 s while the panel is open); the
@@ -221,6 +286,8 @@ throttling" from per-process data; the thermal state covers that.
     (SPEC-0007 D2, D3).
   - Wake is signalled by `Sample.epoch` (+1 on every wake), because the monotonic
     clock does not advance during sleep (D11). Levels are kept across a reset.
+    Windows and Linux send no wake message: the sampler sees that the clock which
+    counts sleep ran 5 s or more ahead, or that it woke over 60 s late (SPEC-0031 §3.7).
   - After a reset, an uncovered window counts as **clear** for the rules whose
     window is ≤ 3 min (memory pressure, CPU busy) and as **unknown** (the rule keeps
     its state) for swap growth (600 s), whose window cannot be re-covered inside

@@ -4,7 +4,8 @@ Where every number comes from, on macOS 14+ / Apple Silicon, without root and
 outside the App Sandbox ([ADR-0002](decisions/0002-distribution-outside-app-store.md)).
 Verified against crate sources and a live Mac on 2026-12-19 (see
 [research](../research/macos-apis.md)). Items marked *unverified* must be confirmed
-in the spec that implements them.
+in the spec that implements them. Windows and Linux have
+[a section of their own](#windows-and-linux).
 
 ## Crates
 
@@ -218,6 +219,41 @@ SPEC-0014 (`src-tauri/src/quit/`).
   `/sbin/` except apps in `System/Applications/` or
   `System/Library/CoreServices/Applications/` (also inside a cryptex, so
   Safari stays quittable), and own rows of shared `.xpc` services.
+
+## Windows and Linux
+
+System values ([SPEC-0031](../specs/SPEC-0031-windows-linux-metrics.md)); processes and
+quitting are in [SPEC-0032](../specs/SPEC-0032-windows-linux-processes-and-quit.md). The
+files are `sampler/*_windows.rs` and `*_linux.rs`; what the numbers mean is in the pure
+`rules_*.rs` and `meters.rs`. No call needs administrator rights (a normal desktop session
+may read the performance counters of Windows). **No value was compared on a real desktop
+yet**; `sampler/live_ci.rs` compares them with the systems' own tools on the CI computers.
+
+| Value | Windows | Linux |
+| --- | --- | --- |
+| Total, used | `GlobalMemoryStatusEx`: total, total − available | `/proc/meminfo`: `MemTotal`, `MemTotal − MemAvailable`, plus what ZFS can give back (`arcstats`) |
+| Level | from available memory and commit left | from `/proc/pressure/memory` and free memory and swap |
+| Swap used, total | `EnumPageFilesW` × page size | `/proc/swaps` without zram, less `Zswapped` |
+| Swap-outs | PDH `\Memory\Pages Output/sec`, the raw count of pages | `pswpout` of `/proc/vmstat`; none with a zram device |
+| CPU | `GetSystemTimes`; kernel time includes idle time | `cpuN` rows of `/proc/stat`; `iowait` is idle, `steal` is left out |
+| Disk | `GetDiskFreeSpaceExW` on the drive of Windows | `statvfs` on the home folder |
+| Power saver | `GetSystemPowerStatus` | `/sys/firmware/acpi/platform_profile` = `low-power` |
+| Uptime, with sleep | `GetTickCount64` | `/proc/uptime` |
+| Sleep noticed by | `GetTickCount64` − `QueryUnbiasedInterruptTime` | `CLOCK_BOOTTIME` − `CLOCK_MONOTONIC` |
+| App in front | `GetForegroundWindow`; for store apps the program inside the frame | X11 only, through GDK on the GTK thread; the answer is that of the tick before |
+| Low priority | efficiency mode of the thread | nice 5 for the thread |
+| Local day | `SystemTimeToTzSpecificLocalTime` | `tzset`, `localtime_r` |
+
+- **A failed read is never a number.** Memory, CPU and uptime skip the tick; page files,
+  swap-outs and power saver count as none, with one log line per run.
+- **Swap-outs that do not count never come back as a jump**: `SwapoutMeter` keeps its own
+  total and only moves its baseline while less than 80% of the memory is in use, after a
+  failed read and after a sleep.
+- **Calibration line**: while the level is not normal, or when pages were swapped out, one
+  info line at most every 10 minutes tells the extremes since the last one. It holds only
+  numbers, and the limits of the health model are corrected with it.
+- **Wayland** tells no program which app is in front, and through XWayland only some
+  windows are seen. So the session decides (`XDG_SESSION_TYPE`, `WAYLAND_DISPLAY`), once.
 
 ## Out of scope for v1
 
