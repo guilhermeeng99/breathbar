@@ -569,7 +569,7 @@
       "system": "Linux (system)"
     },
     "apps": {
-      "systemNote": "The system itself and programs of other users. The value is approximate.",
+      "systemNote": "The system itself, programs of other users, and containers. The value is approximate.",
       "mute": {
         "errorFull": "You can mute up to 100 apps. Unmute one in Settings."
       }

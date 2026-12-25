@@ -319,7 +319,7 @@ the base text.
 | `quit.error.noApp` | {app} has no open window to close. Use Close again to see the processes that will end. | {app} não tem uma janela aberta para fechar. Use Fechar de novo para ver os processos que vão encerrar. |
 | `quit.error.failed` | Couldn't close {app}. If it is asking something, answer in its window. If it runs as administrator, close it there. | Não consegui fechar {app}. Se ele está perguntando algo, responda na janela dele. Se foi aberto como administrador, feche por lá. |
 | **Linux** `app.system` | Linux (system) | Linux (sistema) |
-| `apps.systemNote` | The system itself and programs of other users. The value is approximate. | O próprio sistema e programas de outros usuários. O valor é aproximado. |
+| `apps.systemNote` | The system itself, programs of other users, and containers. The value is approximate. | O próprio sistema, programas de outros usuários e contêineres. O valor é aproximado. |
 | `quit.status.failed` | Couldn't end {app}. Try your system monitor. | Não consegui encerrar {app}. Tente pelo monitor do sistema. |
 | `quit.error.notOwned` | The system doesn't let Breathbar close this app. It may belong to another user. | O sistema não deixa o Breathbar encerrar este app. Ele pode ser de outro usuário. |
 | `quit.error.noApp` | {app} has no window that Breathbar can close. Use Quit again to see the processes that will end. | {app} não tem uma janela que o Breathbar possa fechar. Use Sair de novo para ver os processos que vão encerrar. |
@@ -628,7 +628,7 @@ Problems found while building:
 | 2026-12-25 | §3.2: programs in one shared runtime have a row each, by the name of the script or by tree. The list shows the script's name. `deno`, `bun`, `wscript`, `cscript` and `autohotkey*` are runtimes too | "python3.12" four times told nobody what would end |
 | 2026-12-25 | §3.5, install folder: `libexec` below `lib/<arch>-linux-gnu`, and `kf5` and `kf6`, are shared. A folder with the programs of several entries belongs to none of them (§3.7) | On Debian and Kubuntu all services of KDE were in one row, "Portal" |
 | 2026-12-25 | §3.5, rule 4: apps started by `xdg-desktop-portal*.service` are not system, nor is what they started | What a Flatpak or Snap opens stays in the unit of the portal |
-| 2026-12-25 | §3.4: `ours` also needs the person's own slice, and no container | Many images run as uid 1000, and two containers with `node` were one row |
+| 2026-12-25 | §3.4: `ours` also needs the person's own slice, and no container. §3.11: the note of the system row names containers | Many images run as uid 1000, and two containers with `node` were one row |
 | 2026-12-25 | §3.5: five more terminals, and every entry with the category `TerminalEmulator` or `IDE` | In a terminal that was not in the list, all that ran there was one row with it |
 | 2026-12-25 | §3.5, rule 5 (both systems): the first copy of a program that starts itself again counts as having the window of the second | The copy without a window joined the starter's row, and the one with a window followed it |
 | 2026-12-25 | §3.5, install folder (Windows): `~\.cargo\bin`, `~\scoop\shims`, `ProgramData\chocolatey` and its `bin` are shared | They hold a small starter for each program |
