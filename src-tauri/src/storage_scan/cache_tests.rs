@@ -139,6 +139,7 @@ fn save_then_load() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+#[cfg(target_os = "macos")]
 #[test]
 fn rebuild_paths_for_catalog_categories() {
     let home = temp_dir("rebuild");

@@ -5,20 +5,36 @@
 //! Iterative DFS, no recursion; regular files are never opened.
 //! Budget checks after each directory (§3.7).
 
+#[cfg(unix)]
 use std::ffi::OsStr;
+#[cfg(unix)]
 use std::mem::MaybeUninit;
+#[cfg(target_os = "macos")]
 use std::os::fd::{AsRawFd, OwnedFd};
+#[cfg(unix)]
 use std::os::unix::ffi::OsStrExt;
 use std::path::{Path, PathBuf};
+use std::time::Duration;
 // The clock of `Budget`: it must not count sleep.
-use std::time::{Duration, Instant as Awake};
+#[cfg(unix)]
+pub use std::time::Instant as Awake;
 
 use super::catalog::{self, Root};
-use super::entry::{Entry, Kind};
+use super::entry::Entry;
+#[cfg(target_os = "macos")]
+use super::entry::Kind;
+#[cfg(target_os = "windows")]
+pub use super::os::{Awake, thread_cpu};
+#[cfg(target_os = "macos")]
 use super::parse;
+#[cfg(not(target_os = "macos"))]
+pub use super::reader::DirReader;
 use super::tally::{Descend, LINK_CAP, Sums, Tally};
-use crate::privacy::{self, AccessContext, BlockReason, Gate, nofollow};
+#[cfg(target_os = "macos")]
+use crate::privacy::nofollow;
+use crate::privacy::{self, AccessContext, BlockReason, Gate};
 
+#[cfg(target_os = "macos")]
 const BUF_SIZE: usize = 256 * 1024;
 
 /// The cost caps of §3.7 (injectable for tests).
@@ -44,6 +60,7 @@ impl Default for Limits {
 }
 
 /// The calling thread's CPU time.
+#[cfg(unix)]
 pub fn thread_cpu() -> Duration {
     let mut ts = MaybeUninit::<libc::timespec>::zeroed();
     // SAFETY: `ts` is a valid out-pointer; the clock id is a constant.
@@ -112,6 +129,7 @@ pub enum DirError {
 
 /// The syscalls, all below one home. Records every attempted path in test
 /// builds (AC-4/AC-5).
+#[cfg(target_os = "macos")]
 pub struct DirReader {
     buf: Vec<u8>,
     home: PathBuf,
@@ -122,6 +140,7 @@ pub struct DirReader {
     pub attempted: Vec<PathBuf>,
 }
 
+#[cfg(target_os = "macos")]
 impl DirReader {
     pub fn new(home: &Path) -> Self {
         Self {
@@ -212,8 +231,15 @@ impl DirReader {
 }
 
 /// `dir` joined with an entry name.
+#[cfg(unix)]
 pub fn child(dir: &Path, e: &Entry) -> PathBuf {
     dir.join(OsStr::from_bytes(e.name.to_bytes()))
+}
+
+/// The same on Windows, where the reader gives names as UTF-8 (SPEC-0034 §3.4).
+#[cfg(target_os = "windows")]
+pub fn child(dir: &Path, e: &Entry) -> PathBuf {
+    dir.join(e.name.to_string_lossy().as_ref())
 }
 
 pub struct Walker<'a> {
@@ -323,15 +349,24 @@ impl<'a> Walker<'a> {
 
 /// The directories of a catalog root (shared with the cache's path rebuild): a
 /// static root as it is, the glob as the folders that are there now.
+// SPEC-0034 uses `io` off macOS.
+#[cfg_attr(not(target_os = "macos"), allow(unused_variables))]
 pub fn expand(io: &mut DirReader, ctx: &AccessContext, root: &Root) -> Vec<PathBuf> {
     match root {
         Root::Fixed(_) => catalog::path_of(root, &ctx.home).into_iter().collect(),
+        #[cfg(target_os = "macos")]
         Root::DeviceSupportGlob => device_support_dirs(io, ctx),
+        #[cfg(any(test, not(target_os = "macos")))]
+        Root::In(..) => catalog::path_of(root, &ctx.home).into_iter().collect(),
+        // SPEC-0034 fills this: one level of folders, and the disks of WSL.
+        #[cfg(any(test, not(target_os = "macos")))]
+        Root::Each(..) | Root::WslDisks => Vec::new(),
     }
 }
 
 /// Every `Library/Developer/Xcode/*DeviceSupport` directory, behind `gate`
 /// and the no-follow open.
+#[cfg(target_os = "macos")]
 pub fn device_support_dirs(io: &mut DirReader, ctx: &AccessContext) -> Vec<PathBuf> {
     let xcode = ctx.home.join(catalog::XCODE_DIR);
     if privacy::gate(&xcode, ctx) != Gate::Open {

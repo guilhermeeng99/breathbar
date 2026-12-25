@@ -4,18 +4,26 @@
 //! launch/panel/scan triggers, publish on change, `awaiting_grant`, the
 //! Downloads opt-in and the commands (SPEC-0019 §3.4–§3.7).
 
+#[cfg(any(test, not(target_os = "macos")))]
+pub mod bases;
+#[cfg_attr(not(target_os = "macos"), path = "privacy/fda_other.rs")]
 pub mod fda;
+#[cfg_attr(not(target_os = "macos"), path = "privacy/gate_other.rs")]
 pub mod gate;
+#[cfg(all(test, target_os = "macos"))]
+mod gate_other;
 pub mod hooks;
+#[cfg_attr(target_os = "windows", path = "privacy/nofollow_windows.rs")]
+#[cfg_attr(target_os = "linux", path = "privacy/nofollow_linux.rs")]
 pub mod nofollow;
 
-#[cfg(test)]
+#[cfg(all(test, target_os = "macos"))]
 mod hooks_fakes;
-#[cfg(test)]
+#[cfg(all(test, target_os = "macos"))]
 mod hooks_optin_tests;
-#[cfg(test)]
+#[cfg(all(test, target_os = "macos"))]
 mod hooks_tests;
-#[cfg(test)]
+#[cfg(all(test, target_os = "macos"))]
 mod tests;
 
 use std::path::{Path, PathBuf};
@@ -23,9 +31,12 @@ use std::time::Instant;
 
 use serde::{Deserialize, Serialize};
 
+#[cfg(not(target_os = "macos"))]
+pub use bases::real_home;
 pub use gate::{classify_root_errno, gate, inside, root_is_absent, search_gate};
 pub use hooks::{note_settings_opened, refresh};
 
+use crate::panel_dto::storage::LinksDto;
 use crate::storage_scan::{CategoryId, PartId};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -42,6 +53,8 @@ pub enum FdaState {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Gate {
     Open,
+    // SPEC-0034 answers it in `gate_other`.
+    #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
     Blocked(BlockReason),
     Skip,
 }
@@ -94,6 +107,9 @@ pub struct AccessState {
     /// The debug-only `BREATHBAR_FAKE_FDA` (always `None` in release builds):
     /// the UI follows it, scan contexts only narrow with it.
     pub fake: Option<FakeFda>,
+    /// Which system tools are installed (SPEC-0034 §3.8). `None` on macOS and
+    /// Windows, which always have them.
+    pub links: Option<LinksDto>,
 }
 
 impl AccessState {
@@ -174,6 +190,7 @@ pub fn access_context(
 }
 
 /// The real home (`NSHomeDirectory`), `None` when empty.
+#[cfg(target_os = "macos")]
 pub fn real_home() -> Option<PathBuf> {
     let home = objc2_foundation::NSHomeDirectory().to_string();
     (!home.is_empty()).then(|| PathBuf::from(home))

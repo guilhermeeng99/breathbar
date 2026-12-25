@@ -29,6 +29,7 @@ pub struct ScanOutput {
     pub mounts_skipped: u32,
     /// Every path the walker passed to `root_dev`/`read` (AC-4, AC-5).
     #[cfg(test)]
+    #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
     pub attempted: Vec<PathBuf>,
 }
 

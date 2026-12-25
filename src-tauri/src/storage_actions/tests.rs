@@ -6,7 +6,9 @@ use std::path::Path;
 use serde_json::json;
 
 use super::*;
-use crate::panel_dto::storage_scan::tests::{HOME, cat, ctx, report};
+#[cfg(target_os = "macos")]
+use crate::panel_dto::storage_scan::tests::HOME;
+use crate::panel_dto::storage_scan::tests::{cat, ctx, report};
 use crate::privacy::FdaState;
 use crate::storage_scan::{CategoryId, CategoryStatus};
 
@@ -104,6 +106,7 @@ fn not_scanned_cases_touch_nothing() {
     );
 }
 
+#[cfg(target_os = "macos")]
 #[test]
 fn measured_category_gets_a_plan() {
     let c = ctx(FdaState::Denied, false);

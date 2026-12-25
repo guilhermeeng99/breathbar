@@ -7,12 +7,17 @@
 use std::sync::mpsc;
 use std::time::Duration;
 
+#[cfg(target_os = "macos")]
 use objc2::MainThreadMarker;
+#[cfg(target_os = "macos")]
 use objc2_app_kit::NSWorkspace;
+#[cfg(target_os = "macos")]
 use objc2_foundation::{NSString, NSURL};
 use serde::{Deserialize, Serialize};
 use tauri::AppHandle;
 
+#[cfg(not(target_os = "macos"))]
+use crate::links::{open_system_monitor as open_activity_monitor_app, open_url};
 use crate::panel::{self, HideReason};
 
 /// The panes the panel may open (SPEC-0012; SPEC-0019 §3.5 adds the two
@@ -40,6 +45,7 @@ impl SettingsPane {
 /// The privacy panes use the legacy id, which resolves on macOS 13–27; the
 /// Files and Folders anchor may fall back to Privacy & Security's top
 /// (SPEC-0019 §3.1-3), so the UI names that path in words too.
+#[cfg(target_os = "macos")]
 pub fn settings_url(pane: SettingsPane) -> &'static str {
     match pane {
         SettingsPane::Storage => "x-apple.systempreferences:com.apple.settings.Storage",
@@ -52,6 +58,7 @@ pub fn settings_url(pane: SettingsPane) -> &'static str {
     }
 }
 
+#[cfg(target_os = "macos")]
 const ACTIVITY_MONITOR_ID: &str = "com.apple.ActivityMonitor";
 
 /// The source code page (`Cargo.toml` `repository`). Opened in the user's
@@ -71,6 +78,7 @@ pub enum OpenError {
 /// Runs `f` on the main thread and waits for its result: inline when already
 /// there, else queued with a 2 s timeout. The caller is then not the main
 /// thread, so waiting cannot deadlock.
+#[cfg(target_os = "macos")]
 pub fn on_main_sync<T: Send + 'static>(
     app: &AppHandle,
     f: impl FnOnce() -> T + Send + 'static,
@@ -90,7 +98,33 @@ pub fn on_main_sync<T: Send + 'static>(
         .map_err(|_| OpenError::MainThreadUnavailable)
 }
 
+/// The same name and answer off macOS (SPEC-0034 §3.8), where a thread of its
+/// own waits: a program that is closed has to start first.
+#[cfg(not(target_os = "macos"))]
+pub fn on_main_sync<T: Send + 'static>(
+    _app: &AppHandle,
+    f: impl FnOnce() -> T + Send + 'static,
+) -> Result<T, OpenError> {
+    let (tx, rx) = mpsc::channel();
+    std::thread::Builder::new()
+        .name("breathbar-links".into())
+        .spawn(move || {
+            // The receiver may have timed out; nothing to do then.
+            let _ = tx.send(f());
+        })
+        .map_err(|_| OpenError::MainThreadUnavailable)?;
+    rx.recv_timeout(Duration::from_secs(5))
+        .map_err(|_| OpenError::MainThreadUnavailable)
+}
+
+/// The page or tool for `pane`. The two privacy panes exist only on macOS.
+#[cfg(not(target_os = "macos"))]
+fn open_pane(pane: SettingsPane) -> bool {
+    pane == SettingsPane::Storage && crate::links::open_storage()
+}
+
 /// `NSWorkspace.openURL` on a URL string. Main thread only.
+#[cfg(target_os = "macos")]
 fn open_url(url: &str) -> bool {
     match NSURL::URLWithString(&NSString::from_str(url)) {
         Some(url) => NSWorkspace::sharedWorkspace().openURL(&url),
@@ -99,6 +133,7 @@ fn open_url(url: &str) -> bool {
 }
 
 /// Launches or brings forward Activity Monitor. Main thread only.
+#[cfg(target_os = "macos")]
 fn open_activity_monitor_app() -> bool {
     let workspace = NSWorkspace::sharedWorkspace();
     match workspace.URLForApplicationWithBundleIdentifier(&NSString::from_str(ACTIVITY_MONITOR_ID))
@@ -123,10 +158,16 @@ fn finish(app: &AppHandle, target: &str, result: Result<bool, OpenError>) -> Res
 
 /// Opens System Settings on `pane` (the manage button, the footer link and
 /// SPEC-0010's storage suggestion).
-#[tauri::command]
+#[cfg_attr(target_os = "macos", tauri::command)]
+#[cfg_attr(not(target_os = "macos"), tauri::command(async))]
 pub fn open_system_settings(app: AppHandle, pane: SettingsPane) -> Result<(), OpenError> {
-    let url = settings_url(pane);
-    let result = on_main_sync(&app, move || open_url(url));
+    #[cfg(target_os = "macos")]
+    let result = {
+        let url = settings_url(pane);
+        on_main_sync(&app, move || open_url(url))
+    };
+    #[cfg(not(target_os = "macos"))]
+    let result = on_main_sync(&app, move || open_pane(pane));
     let result = finish(&app, pane.name(), result);
     if result.is_ok() {
         crate::privacy::note_settings_opened(&app, pane);
@@ -135,7 +176,8 @@ pub fn open_system_settings(app: AppHandle, pane: SettingsPane) -> Result<(), Op
 }
 
 /// Opens Activity Monitor (the footer link).
-#[tauri::command]
+#[cfg_attr(target_os = "macos", tauri::command)]
+#[cfg_attr(not(target_os = "macos"), tauri::command(async))]
 pub fn open_activity_monitor(app: AppHandle) -> Result<(), OpenError> {
     let result = on_main_sync(&app, open_activity_monitor_app);
     finish(&app, "activityMonitor", result)
@@ -172,6 +214,7 @@ mod tests {
     }
 
     /// SPEC-0019 AC-5.
+    #[cfg(target_os = "macos")]
     #[test]
     fn privacy_panes_and_urls() {
         for (json, pane, url) in [
@@ -194,6 +237,7 @@ mod tests {
         }
     }
 
+    #[cfg(target_os = "macos")]
     #[test]
     fn storage_url() {
         assert_eq!(

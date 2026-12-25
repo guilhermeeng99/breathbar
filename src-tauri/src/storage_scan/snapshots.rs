@@ -1,11 +1,15 @@
 //! Local Time Machine snapshots (SPEC-0018 §3.5): a count only (no size API).
 
+#[cfg(target_os = "macos")]
 use std::process::{Command, Stdio};
+#[cfg(target_os = "macos")]
 use std::time::{Duration, Instant};
 
+#[cfg(target_os = "macos")]
 const TIMEOUT: Duration = Duration::from_secs(10);
 
 /// Lines of `tmutil listlocalsnapshots /` that name a snapshot.
+#[cfg(any(test, target_os = "macos"))]
 pub fn count_snapshots(stdout: &str) -> u32 {
     let n = stdout
         .lines()
@@ -16,6 +20,7 @@ pub fn count_snapshots(stdout: &str) -> u32 {
 
 /// Runs tmutil (stdin null, 10 s timeout, killed on expiry). `None` and one
 /// `warn!` on a spawn error, a non-zero exit or the timeout.
+#[cfg(target_os = "macos")]
 pub fn local_snapshots() -> Option<u32> {
     let mut proc = match Command::new("/usr/bin/tmutil")
         .args(["listlocalsnapshots", "/"])
@@ -56,6 +61,12 @@ pub fn local_snapshots() -> Option<u32> {
             None
         }
     }
+}
+
+/// Only macOS keeps Time Machine snapshots.
+#[cfg(not(target_os = "macos"))]
+pub fn local_snapshots() -> Option<u32> {
+    None
 }
 
 #[cfg(test)]

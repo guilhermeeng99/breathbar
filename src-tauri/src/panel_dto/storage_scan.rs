@@ -27,6 +27,11 @@ pub enum CategoryIdDto {
     PackageCaches,
     MailMessages,
     LocalSnapshots,
+    // Only Windows and Linux have the last four (SPEC-0034 §3.5).
+    SystemUpdates,
+    Wsl,
+    SandboxedApps,
+    SystemLogs,
 }
 
 impl From<CategoryId> for CategoryIdDto {
@@ -41,6 +46,10 @@ impl From<CategoryId> for CategoryIdDto {
             CategoryId::DeviceBackups => Self::DeviceBackups,
             CategoryId::MailMessages => Self::MailMessages,
             CategoryId::NodeModules => Self::NodeModules,
+            CategoryId::SystemUpdates => Self::SystemUpdates,
+            CategoryId::Wsl => Self::Wsl,
+            CategoryId::SandboxedApps => Self::SandboxedApps,
+            CategoryId::SystemLogs => Self::SystemLogs,
         }
     }
 }
@@ -59,6 +68,10 @@ impl CategoryIdDto {
             Self::PackageCaches => CategoryId::PackageCaches,
             Self::MailMessages => CategoryId::MailMessages,
             Self::LocalSnapshots => return None,
+            Self::SystemUpdates => CategoryId::SystemUpdates,
+            Self::Wsl => CategoryId::Wsl,
+            Self::SandboxedApps => CategoryId::SandboxedApps,
+            Self::SystemLogs => CategoryId::SystemLogs,
         })
     }
 }

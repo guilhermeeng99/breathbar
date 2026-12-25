@@ -7,18 +7,33 @@
 pub mod cache;
 pub mod cadence;
 pub mod catalog;
+#[cfg(any(test, target_os = "linux"))]
+mod catalog_linux;
+#[cfg(any(test, target_os = "windows"))]
+mod catalog_windows;
 pub mod entry;
 pub mod node_modules;
+#[cfg(not(target_os = "macos"))]
+#[cfg_attr(target_os = "windows", path = "os_windows.rs")]
+#[cfg_attr(target_os = "linux", path = "os_linux.rs")]
+pub mod os;
+#[cfg(target_os = "macos")]
 pub mod parse;
+#[cfg(any(test, target_os = "windows"))]
+mod parse_windows;
+#[cfg(not(target_os = "macos"))]
+#[cfg_attr(target_os = "windows", path = "reader_windows.rs")]
+#[cfg_attr(target_os = "linux", path = "reader_linux.rs")]
+mod reader;
 pub mod run;
 pub mod snapshots;
 pub mod tally;
 pub mod walk;
 pub mod worker;
 
-#[cfg(test)]
+#[cfg(all(test, target_os = "macos"))]
 mod live_tests;
-#[cfg(test)]
+#[cfg(all(test, target_os = "macos"))]
 mod nofollow_tests;
 #[cfg(test)]
 mod tests;
@@ -46,6 +61,11 @@ pub enum CategoryId {
     DeviceBackups,
     MailMessages,
     NodeModules,
+    // Only Windows and Linux have the last four (SPEC-0034 §3.5).
+    SystemUpdates,
+    Wsl,
+    SandboxedApps,
+    SystemLogs,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -68,6 +88,10 @@ pub enum PartId {
     CocoaPods,
     MailData,
     MessagesAttachments,
+    // Only Windows and Linux have the last three (SPEC-0034 §3.5).
+    Nuget,
+    Uv,
+    VisualStudio,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]

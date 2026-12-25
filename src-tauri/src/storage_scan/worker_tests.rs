@@ -1,6 +1,7 @@
 //! AC-9 (worker), AC-10 (cache at thread start), AC-11 (failed attempt), the
 //! `hot` rule of AC-8.
 
+#[cfg(target_os = "macos")]
 use std::path::Path;
 use std::sync::mpsc;
 
@@ -158,6 +159,7 @@ fn failed_attempt_keeps_the_previous_report() {
     assert_eq!(env.saves, 0);
 }
 
+#[cfg(target_os = "macos")]
 #[test]
 fn cached_report_reaches_state_with_rebuilt_paths() {
     let dir = std::env::temp_dir().join(format!("breathbar-scan-worker-{}", std::process::id()));
@@ -194,6 +196,7 @@ fn cached_report_reaches_state_with_rebuilt_paths() {
 /// SPEC-0019 code review fix: a scan saves the ids of its blocked places and a
 /// relaunch loads them back, so `AccessDto.scanned` is true (the FDA row
 /// shows) without waiting for the next daily scan.
+#[cfg(target_os = "macos")]
 #[test]
 fn blocked_places_survive_a_relaunch_through_the_cache() {
     let s = shared();

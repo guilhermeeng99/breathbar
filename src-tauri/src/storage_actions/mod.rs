@@ -13,13 +13,20 @@ mod tests;
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
+#[cfg(target_os = "macos")]
 use objc2::rc::Retained;
+#[cfg(target_os = "macos")]
 use objc2_app_kit::NSWorkspace;
+#[cfg(target_os = "macos")]
 use objc2_foundation::{NSArray, NSString, NSURL};
 use serde::Serialize;
 use tauri::{AppHandle, Manager, State};
 
-use self::reveal_plan::{PathKind, PlanOutcome, RevealPlan, lstat_kind, reveal_plan};
+#[cfg(target_os = "macos")]
+use self::reveal_plan::RevealPlan;
+use self::reveal_plan::{PathKind, PlanOutcome, lstat_kind, reveal_plan};
+#[cfg(not(target_os = "macos"))]
+use crate::links::show as show_in_finder;
 use crate::panel::{self, HideReason};
 use crate::panel_dto::storage_scan::CategoryIdDto;
 use crate::panel_feed::PanelFixture;
@@ -99,6 +106,7 @@ pub fn rescan_outcome(fixture: bool, request: impl FnOnce() -> RescanOutcome) ->
 /// Main thread only: selects `plan.select` in their parents' windows, then
 /// opens each dot-named folder. `false` when a path is not UTF-8 or Finder
 /// refused a folder.
+#[cfg(target_os = "macos")]
 fn show_in_finder(plan: &RevealPlan) -> bool {
     let workspace = NSWorkspace::sharedWorkspace();
     let mut ok = true;
@@ -179,7 +187,8 @@ fn reveal(
 
 /// "Mostrar no Finder" on one row. The argument is an enum: no path, URL or
 /// pattern ever comes from the WebView.
-#[tauri::command]
+#[cfg_attr(target_os = "macos", tauri::command)]
+#[cfg_attr(not(target_os = "macos"), tauri::command(async))]
 pub fn reveal_in_finder(
     app: AppHandle,
     state: State<'_, SharedAppState>,

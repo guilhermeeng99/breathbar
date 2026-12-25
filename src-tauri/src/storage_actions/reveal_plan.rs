@@ -125,6 +125,7 @@ pub fn lstat_kind(path: &Path) -> PathKind {
     }
 }
 
-#[cfg(test)]
+// The places in them, and what `gate` says about each, are those of macOS.
+#[cfg(all(test, target_os = "macos"))]
 #[path = "reveal_plan_tests.rs"]
 mod tests;
