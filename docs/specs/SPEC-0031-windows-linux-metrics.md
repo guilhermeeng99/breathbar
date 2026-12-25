@@ -333,15 +333,15 @@ On the list "never shown there" of SPEC-0030 §3.5: `tray.reason.hot`, `tray.sho
       as a jump; a first, missing or backward read adds nothing. CPU rows give the known
       percentage, also with a backward `iowait`, a changed number of cores or a delta below
       0.5 s.
-- [ ] AC-5: (all) the constants of both systems equal the health model; (Linux, CI) the
+- [x] AC-5: (all) the constants of both systems equal the health model; (Linux, CI) the
       storage bands enter and leave at 10/12, 3/5 and 1/2 GB.
-- [ ] AC-6: (all) `SleepWatch` is false on the first call, below 5 s and at 60 s late,
+- [x] AC-6: (all) `SleepWatch` is false on the first call, below 5 s and at 60 s late,
       true at 5 s and above 60 s late; (Windows, Linux, CI) a wake raises the epoch by
       one before the next sample.
 - [x] AC-7 (all): with `front_known = false` a hot app starts no R6, an active R6 ends
       after its hold, and R5 still appears with its culprit. A window in front of a locked
       Windows session, or of one whose state is not known, gives `front_known = false`.
-- [ ] AC-8 (Windows, Linux, CI): the real collectors run on the runner: total > 0,
+- [x] AC-8 (Windows, Linux, CI): the real collectors run on the runner: total > 0,
       `used ≤ total`, CPU 0 to 100, `available ≤ capacity`, uptime > 0, heat `Nominal`;
       no PSI is accepted. On Windows `local_day(now)` equals the date of `GetLocalTime`.
 - [x] AC-9 (all): no table has a name twice; every "seen" cause has a place in the
@@ -383,7 +383,7 @@ On the list "never shown there" of SPEC-0030 §3.5: `tray.reason.hot`, `tray.sho
 for its system with these crates and features, clippy included. The levels, parsers,
 meters, `maths.rs`, the six causes in Rust and the change in `runaway.rs` were written
 as a trial: their tests passed, no existing test of those areas broke, and clippy found
-no dead code. **Nothing ran on Windows or Linux.** GDK's active window was read in its
+no dead code. **No real desktop was used**, only the computers of CI. GDK's active window was read in its
 source, not tried.
 
 - **The levels are not calibrated.** The numbers come from other programs and from
@@ -415,10 +415,9 @@ source, not tried.
 
 ## 7. Verification
 
-On 2026-12-25, on the branch `spec/0031-metrics`, on a Mac. **Nothing ran on Windows or
-Linux yet**: their code is type-checked and linted for its system. "Pass" means on the
-Mac; the same test runs on the other two with the first CI run. "Open: CI" means that a
-part of the criterion can only be shown there.
+On 2026-12-25, on a Mac and on the Windows and Linux computers of CI (Windows Server 2025,
+Ubuntu 24.04 with Xvfb). These are real systems, but servers without a person, a desktop or
+other apps: what needs those is open.
 
 | AC | Result | Evidence |
 | --- | --- | --- |
@@ -426,10 +425,10 @@ part of the criterion can only be shown there.
 | AC-2 | Pass | `rules_windows::tests::{available_limits, commit_limits}`, `rules_linux::tests::levels`: both sides of every limit, and every computer of the criterion. `memory::swap_growth_with_memory_to_spare` expects "no reason" only off macOS; it and all other tests passed on the Mac with that `cfg` removed for a moment |
 | AC-3 | Pass | `rules_linux::tests::{parsers, swap_files, arcstats, wayland}`. `arcstats` is a [real sample](https://forum.proxmox.com/threads/arcstat-py-confusing-output.42584/); the other files are made up in the documented format |
 | AC-4 | Pass | `meters::tests::{when_swapouts_count, swapouts, cpu}`, `rules_windows::tests::cpu_row`, `rules_linux::tests::{swap_on_a_disk, stat_rows}` |
-| AC-5 | Open: CI | constants: pass. `linux_bands` runs only on Linux; it passed on the Mac with the six constants changed for a moment |
-| AC-6 | Open: CI | `meters::tests::sleep`: pass. `a_wake_raises_the_epoch` passed on the Mac with its `cfg` removed for a moment |
+| AC-5 | Pass | the constants on all systems; `linux_bands` on Linux in CI |
+| AC-6 | Pass | `meters::tests::sleep`; `a_wake_raises_the_epoch` on both systems in CI |
 | AC-7 | Pass | `health::tests::cpu::{unknown_front_keeps_r6_quiet, front_becoming_unknown_ends_r6}`, `rules_windows::tests::locked_session`. A real lock screen: box in [`docs/test-preview.md`](../test-preview.md) |
-| AC-8 | Open: CI | `sampler::live_other_tests`, `forecast_io::tests::windows_local_day` |
+| AC-8 | Pass | in CI: `sampler::live_other_tests` on both, `forecast_io::tests::windows_local_day` |
 | AC-9 | Pass | `causes_{windows,linux}::tests::tables_are_consistent` |
 | AC-10 | Pass | `i18n::tests::every_cause_has_a_text_in_both_locales`, `reasons.test.ts`, `locales.test.ts` |
 | AC-11 to AC-14 | Real computers | boxes in [`docs/test-preview.md`](../test-preview.md) |
@@ -450,8 +449,13 @@ that the question about the lock takes, and which names of §3.9 exist there as 
 memory, which moves between the two reads on a busy Mac, and "thermal", which expects a
 cool one).
 
-**Not proven:** every call on a real system, the cost of a PDH read each tick, X11 with a
-real window manager, sleep, the levels themselves, and the names marked \*.
+What they gave: total memory, commit, page files, swap and the size of the drive were equal to
+the byte. Available memory and free space differed by at most 64 KB, because two reads are
+moments apart. A load on all cores read 99.9 % and 100 %. One read of the swap-out counter
+took 0.1 ms, the question about the lock 1.7 ms.
+
+**Not proven:** X11 with a real window manager, a real lock screen, sleep, the levels
+themselves, and the names marked \*.
 
 ## 8. Implementation log
 
