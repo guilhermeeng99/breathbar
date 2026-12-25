@@ -129,6 +129,9 @@ jobs:
           cache-save-if: ${{ github.ref == 'refs/heads/main' }}
           cache-on-failure: false
           build-warnings: warn
+      # The owner's scripts for a preview, with a fake gh (SPEC-0035 AC-9).
+      - if: runner.os == 'Linux'
+        run: bash scripts/test-preview.sh
       - run: bun install --frozen-lockfile
       - run: mkdir -p dist
       - run: cargo clippy --all-targets --locked -- -D warnings
