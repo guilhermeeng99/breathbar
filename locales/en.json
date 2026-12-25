@@ -87,12 +87,17 @@
       "noApp": "{app} has no open app to answer. Use Quit again to see the processes that will end.",
       "failed": "Couldn't ask {app} to quit."
     },
-    "processLine": "{name} (process {pid})"
+    "processLine": "{name} (process {pid})",
+    "note": {
+      "mayLose": "Anything unsaved may be lost. Save it first.",
+      "endsNow": "This happens at once, and anything unsaved is lost."
+    }
   },
   "panel": {
     "loading": "Reading your Mac's data…",
     "error": "I couldn't read the data right now. I'll try again in a moment.",
-    "quit": "Quit Breathbar"
+    "quit": "Quit Breathbar",
+    "noTray": "No tray icon here. On GNOME, the AppIndicator extension shows it."
   },
   "footer": {
     "activityMonitor": "Activity Monitor",
@@ -289,6 +294,18 @@
       },
       "localSnapshots": {
         "name": "Local Time Machine copies"
+      },
+      "systemUpdates": {
+        "name": "System update files"
+      },
+      "wsl": {
+        "name": "Linux on Windows (WSL)"
+      },
+      "sandboxedApps": {
+        "name": "Flatpak and Snap apps"
+      },
+      "systemLogs": {
+        "name": "System logs"
       }
     },
     "figureLabel": "{used} of {total} used, {level}",
@@ -341,6 +358,9 @@
     "compact": {
       "cpu": "CPU {value}",
       "memory": "Mem {value}"
+    },
+    "menu": {
+      "open": "Open Breathbar"
     }
   },
   "cause": {
@@ -350,7 +370,13 @@
     "timeMachine": "Time Machine backup",
     "macosUpdate": "macOS update",
     "temporary": "{label} (temporary)",
-    "probable": "Probably: {label}"
+    "probable": "Probably: {label}",
+    "searchIndex": "Search indexing",
+    "antivirus": "Antivirus scan",
+    "systemUpdate": "System update",
+    "maintenance": "System maintenance",
+    "cloudSync": "Cloud sync",
+    "backup": "Backup running"
   },
   "units": {
     "mb": "megabytes",
@@ -413,5 +439,238 @@
     "hours": "{n} h",
     "dayOne": "1 day",
     "days": "{n} days"
+  },
+  "windows": {
+    "app": {
+      "system": "Windows (system)"
+    },
+    "apps": {
+      "systemNote": "Windows itself, programs of other users or run as administrator, and virtual machines such as WSL and Docker. The value is approximate.",
+      "mute": {
+        "errorFull": "You can mute up to 100 apps. Unmute one in Settings."
+      }
+    },
+    "quit": {
+      "hover": "Close",
+      "action": "Close {app}",
+      "confirm": {
+        "title": "Close {app}?",
+        "app": "Its windows will close, just like when you click the X. If the app asks about unsaved work, it will ask now.",
+        "processes": {
+          "one": "Breathbar will end this process:",
+          "other": "Breathbar will end these {count} processes:"
+        },
+        "ok": "Close"
+      },
+      "status": {
+        "quitting": "Closing…",
+        "stillRunningProcesses": "{app} is still running. Some apps stay near the clock after their window closes.",
+        "failed": "Couldn't end {app}. Try Task Manager."
+      },
+      "force": {
+        "open": "End task…",
+        "title": "End {app}?",
+        "ok": "End task"
+      },
+      "error": {
+        "notOwned": "Windows doesn't let Breathbar close this app. It may belong to another user or run as administrator.",
+        "noApp": "{app} has no open window to close. Use Close again to see the processes that will end.",
+        "failed": "Couldn't close {app}. If it is asking something, answer in its window. If it runs as administrator, close it there."
+      }
+    },
+    "panel": {
+      "loading": "Reading your PC's data…"
+    },
+    "footer": {
+      "activityMonitor": "Task Manager",
+      "storageSettings": "Storage settings",
+      "settings": "Settings"
+    },
+    "notify": {
+      "storageCritical": {
+        "body": "Only {available} left. Your PC may freeze and cannot update.",
+        "bodyNoValue": "Your PC may freeze and cannot update."
+      },
+      "critical": {
+        "title": "Your PC is overloaded",
+        "generic": "Your PC has no room to spare, so everything may slow down."
+      },
+      "runaway": {
+        "title": "{app} is weighing on your PC"
+      }
+    },
+    "settings": {
+      "window": {
+        "title": "Breathbar Settings"
+      },
+      "display": {
+        "dNote": "Windows shows only the icon near the clock. Point at it to read the details."
+      },
+      "notifications": {
+        "hint": "Up to 3 a day. Windows also controls this in Settings › System › Notifications."
+      },
+      "error": {
+        "load": "Couldn't read your settings. Close this window and open it again."
+      },
+      "storage": {
+        "downloadsNote": "I only read sizes, never contents.",
+        "nodeModulesNote": "Skips Desktop, Documents and Downloads; takes longer."
+      },
+      "page": {
+        "menuBar": "Icon"
+      }
+    },
+    "access": {
+      "downloadsNote": "I only read sizes, never contents."
+    },
+    "loginItem": {
+      "label": "Start with Windows",
+      "hint": "Breathbar opens by itself when you sign in.",
+      "needsApproval": "Windows is keeping Breathbar from opening by itself. Turn it on in Settings › Apps › Startup.",
+      "openSettings": "Open Startup settings",
+      "error": "Couldn't change that. Try again, or turn it on in Settings › Apps › Startup."
+    },
+    "update": {
+      "unavailable": {
+        "dev": "This is a preview and it doesn't update itself. Download the new version from the releases page on GitHub."
+      }
+    },
+    "storage": {
+      "scan": {
+        "reveal": "Show in File Explorer",
+        "revealFailed": "Couldn't show {category} in File Explorer. Check again."
+      },
+      "category": {
+        "trash": {
+          "name": "Recycle Bin"
+        }
+      },
+      "othersNote": "Includes Windows, apps and files I didn't check. The value is approximate."
+    },
+    "verdict": {
+      "sentence": {
+        "memory": "Not enough memory: open apps need more than your PC has free.",
+        "swap": "Not enough memory: your PC is using the disk as extra memory.",
+        "swapping": "Your PC is using the disk as extra memory.",
+        "diskFull": "The disk is full: only {free} left. Your PC may freeze and cannot update."
+      }
+    },
+    "reason": {
+      "thermal": {
+        "lowPower": "Power saving is on: your PC runs slower on purpose"
+      },
+      "uptime": {
+        "long": "Your PC hasn't been restarted for {days} days. Restarting usually helps"
+      }
+    }
+  },
+  "linux": {
+    "app": {
+      "system": "Linux (system)"
+    },
+    "apps": {
+      "systemNote": "The system itself and programs of other users. The value is approximate.",
+      "mute": {
+        "errorFull": "You can mute up to 100 apps. Unmute one in Settings."
+      }
+    },
+    "quit": {
+      "confirm": {
+        "app": "Its windows will close, just like when you click the X. If the app asks about unsaved work, it will ask now."
+      },
+      "status": {
+        "failed": "Couldn't end {app}. Try your system monitor."
+      },
+      "error": {
+        "notOwned": "The system doesn't let Breathbar close this app. It may belong to another user.",
+        "noApp": "{app} has no window that Breathbar can close. Use Quit again to see the processes that will end."
+      }
+    },
+    "panel": {
+      "loading": "Reading your computer's data…"
+    },
+    "footer": {
+      "activityMonitor": "System monitor",
+      "storageSettings": "Disk usage",
+      "settings": "Settings"
+    },
+    "notify": {
+      "storageCritical": {
+        "body": "Only {available} left. Programs may stop working or fail to save.",
+        "bodyNoValue": "Programs may stop working or fail to save."
+      },
+      "critical": {
+        "title": "Your computer is overloaded",
+        "generic": "Your computer has no room to spare, so everything may slow down."
+      },
+      "runaway": {
+        "title": "{app} is weighing on your computer"
+      }
+    },
+    "settings": {
+      "window": {
+        "title": "Breathbar Settings"
+      },
+      "display": {
+        "dNote": "Here Breathbar shows only its icon. The details are in the panel."
+      },
+      "notifications": {
+        "hint": "Up to 3 a day. Your system's settings also control this."
+      },
+      "error": {
+        "load": "Couldn't read your settings. Close this window and open it again."
+      },
+      "storage": {
+        "downloadsNote": "I only read sizes, never contents.",
+        "nodeModulesNote": "Skips Desktop, Documents and Downloads; takes longer."
+      },
+      "page": {
+        "menuBar": "Icon"
+      }
+    },
+    "access": {
+      "whySystem": "Only the administrator can read these places, and I never ask for that.",
+      "reason": {
+        "system": "needs administrator rights"
+      },
+      "downloadsNote": "I only read sizes, never contents."
+    },
+    "loginItem": {
+      "hint": "Breathbar opens by itself when you log in.",
+      "error": "Couldn't change that. Try again."
+    },
+    "update": {
+      "unavailable": {
+        "dev": "This is a preview and it doesn't update itself. Download the new version from the releases page on GitHub."
+      }
+    },
+    "storage": {
+      "scan": {
+        "reveal": "Show in file manager",
+        "revealFailed": "Couldn't show {category} in the file manager. Check again."
+      },
+      "category": {
+        "docker": {
+          "name": "Docker and Podman"
+        }
+      },
+      "othersNote": "Includes the system, apps and files I didn't check. The value is approximate."
+    },
+    "verdict": {
+      "sentence": {
+        "memory": "Not enough memory: open apps need more than your computer has free.",
+        "swap": "Not enough memory: your computer is using the disk as extra memory.",
+        "swapping": "Your computer is using the disk as extra memory.",
+        "diskFull": "The disk is full: only {free} left. Programs may stop working or fail to save."
+      }
+    },
+    "reason": {
+      "thermal": {
+        "lowPower": "Power saving is on: your computer runs slower on purpose"
+      },
+      "uptime": {
+        "long": "Your computer has been on for {days} days. Restarting usually helps"
+      }
+    }
   }
 }

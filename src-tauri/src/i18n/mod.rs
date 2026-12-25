@@ -3,6 +3,10 @@
 //! and `{name}` placeholders.
 
 pub mod format;
+#[cfg(any(test, target_os = "linux"))]
+mod languages_linux;
+#[cfg(target_os = "windows")]
+mod languages_windows;
 pub mod names;
 
 use std::collections::{HashMap, HashSet};
@@ -57,8 +61,18 @@ pub fn pick_locale(languages: &[impl AsRef<str>]) -> Locale {
     }
 }
 
+#[cfg(target_os = "windows")]
+pub use languages_windows::system_languages;
+
+/// The locale variables of the session, most preferred first.
+#[cfg(target_os = "linux")]
+pub fn system_languages() -> Vec<String> {
+    languages_linux::languages_from_env(|name| std::env::var(name).ok())
+}
+
 /// `NSLocale.preferredLanguages`, most preferred first. Follows the
 /// per-process `-AppleLanguages` argument.
+#[cfg(target_os = "macos")]
 pub fn system_languages() -> Vec<String> {
     objc2_foundation::NSLocale::preferredLanguages()
         .iter()
@@ -125,6 +139,16 @@ pub struct Catalog {
     missing: Mutex<HashSet<(Locale, String)>>,
 }
 
+/// The top-level object with this system's own texts (SPEC-0030 §3.5). macOS has
+/// none: the base texts are its texts.
+pub const OS_TEXTS: Option<&str> = if cfg!(target_os = "windows") {
+    Some("windows")
+} else if cfg!(target_os = "linux") {
+    Some("linux")
+} else {
+    None
+};
+
 static EMBEDDED: LazyLock<Catalog> = LazyLock::new(|| {
     Catalog::from_json(
         include_str!("../../../locales/pt-BR.json"),
@@ -150,11 +174,7 @@ impl Catalog {
     /// The text for `key`, with `vars` interpolated. A missing key (or one that
     /// points at a group) returns the key itself and logs an error once.
     pub fn t(&self, locale: Locale, key: &str, vars: &[(&str, &str)]) -> String {
-        let map = match locale {
-            Locale::PtBr => &self.pt_br,
-            Locale::En => &self.en,
-        };
-        match map.get(key) {
+        match self.text(OS_TEXTS, locale, key) {
             Some(text) => interpolate(text, vars),
             None => {
                 if self.note_missing(locale, key) {
@@ -163,6 +183,16 @@ impl Catalog {
                 key.to_owned()
             }
         }
+    }
+
+    /// The text of `key` on the system `os`: its own, else the base one.
+    pub fn text(&self, os: Option<&str>, locale: Locale, key: &str) -> Option<&String> {
+        let map = match locale {
+            Locale::PtBr => &self.pt_br,
+            Locale::En => &self.en,
+        };
+        os.and_then(|os| map.get(&format!("{os}.{key}")))
+            .or_else(|| map.get(key))
     }
 
     /// True the first time a (locale, key) pair is reported.

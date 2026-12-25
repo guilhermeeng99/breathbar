@@ -87,12 +87,17 @@
       "noApp": "{app} não tem um app aberto para responder. Use Sair de novo para ver os processos que vão encerrar.",
       "failed": "Não consegui pedir para {app} sair."
     },
-    "processLine": "{name} (processo {pid})"
+    "processLine": "{name} (processo {pid})",
+    "note": {
+      "mayLose": "O que não foi salvo pode se perder. Salve antes.",
+      "endsNow": "Isso acontece na hora, e o que não foi salvo se perde."
+    }
   },
   "panel": {
     "loading": "Lendo os dados do seu Mac…",
     "error": "Não consegui ler os dados agora. Vou tentar de novo em instantes.",
-    "quit": "Sair do Breathbar"
+    "quit": "Sair do Breathbar",
+    "noTray": "Sem ícone na bandeja. No GNOME, a extensão AppIndicator mostra o ícone."
   },
   "footer": {
     "activityMonitor": "Monitor de Atividade",
@@ -289,6 +294,18 @@
       },
       "localSnapshots": {
         "name": "Cópias locais do Time Machine"
+      },
+      "systemUpdates": {
+        "name": "Arquivos de atualização do sistema"
+      },
+      "wsl": {
+        "name": "Linux no Windows (WSL)"
+      },
+      "sandboxedApps": {
+        "name": "Apps Flatpak e Snap"
+      },
+      "systemLogs": {
+        "name": "Registros do sistema"
       }
     },
     "figureLabel": "{used} de {total} em uso, {level}",
@@ -341,6 +358,9 @@
     "compact": {
       "cpu": "CPU {value}",
       "memory": "Mem {value}"
+    },
+    "menu": {
+      "open": "Abrir o Breathbar"
     }
   },
   "cause": {
@@ -350,7 +370,13 @@
     "timeMachine": "Backup do Time Machine",
     "macosUpdate": "Atualização do macOS",
     "temporary": "{label} (temporário)",
-    "probable": "Provavelmente: {label}"
+    "probable": "Provavelmente: {label}",
+    "searchIndex": "Indexação da busca",
+    "antivirus": "Verificação do antivírus",
+    "systemUpdate": "Atualização do sistema",
+    "maintenance": "Manutenção do sistema",
+    "cloudSync": "Sincronização com a nuvem",
+    "backup": "Backup em andamento"
   },
   "units": {
     "mb": "megabytes",
@@ -413,5 +439,238 @@
     "hours": "{n} h",
     "dayOne": "1 dia",
     "days": "{n} dias"
+  },
+  "windows": {
+    "app": {
+      "system": "Windows (sistema)"
+    },
+    "apps": {
+      "systemNote": "O próprio Windows, programas de outros usuários ou abertos como administrador, e máquinas virtuais como WSL e Docker. O valor é aproximado.",
+      "mute": {
+        "errorFull": "Limite de 100 apps silenciados. Libere algum em Configurações."
+      }
+    },
+    "quit": {
+      "hover": "Fechar",
+      "action": "Fechar {app}",
+      "confirm": {
+        "title": "Fechar {app}?",
+        "app": "As janelas dele vão fechar, como quando você clica no X. Se o app costuma perguntar sobre o que não foi salvo, vai perguntar agora.",
+        "processes": {
+          "one": "O Breathbar vai finalizar este processo:",
+          "other": "O Breathbar vai finalizar estes {count} processos:"
+        },
+        "ok": "Fechar"
+      },
+      "status": {
+        "quitting": "Fechando…",
+        "stillRunningProcesses": "{app} ainda está em execução. Alguns apps ficam perto do relógio depois que a janela fecha.",
+        "failed": "Não consegui finalizar {app}. Tente pelo Gerenciador de Tarefas."
+      },
+      "force": {
+        "open": "Finalizar tarefa…",
+        "title": "Finalizar {app}?",
+        "ok": "Finalizar tarefa"
+      },
+      "error": {
+        "notOwned": "O Windows não deixa o Breathbar fechar este app. Ele pode ser de outro usuário ou ter sido aberto como administrador.",
+        "noApp": "{app} não tem uma janela aberta para fechar. Use Fechar de novo para ver os processos que vão encerrar.",
+        "failed": "Não consegui fechar {app}. Se ele está perguntando algo, responda na janela dele. Se foi aberto como administrador, feche por lá."
+      }
+    },
+    "panel": {
+      "loading": "Lendo os dados do seu PC…"
+    },
+    "footer": {
+      "activityMonitor": "Gerenciador de Tarefas",
+      "storageSettings": "Configurações de armazenamento",
+      "settings": "Configurações"
+    },
+    "notify": {
+      "storageCritical": {
+        "body": "Restam só {available}. O PC pode travar e não consegue se atualizar.",
+        "bodyNoValue": "O PC pode travar e não consegue se atualizar."
+      },
+      "critical": {
+        "title": "Seu PC está sobrecarregado",
+        "generic": "O PC está sem folga e tudo pode ficar lento."
+      },
+      "runaway": {
+        "title": "{app} está pesando"
+      }
+    },
+    "settings": {
+      "window": {
+        "title": "Configurações do Breathbar"
+      },
+      "display": {
+        "dNote": "O Windows mostra só o ícone perto do relógio. Passe o mouse nele para ler os detalhes."
+      },
+      "notifications": {
+        "hint": "Até 3 por dia. O Windows também controla isso em Configurações › Sistema › Notificações."
+      },
+      "error": {
+        "load": "Não consegui ler suas configurações. Feche esta janela e abra de novo."
+      },
+      "storage": {
+        "downloadsNote": "Eu só leio tamanhos, nunca o conteúdo.",
+        "nodeModulesNote": "Exceto em Área de Trabalho, Documentos e Downloads; demora mais."
+      },
+      "page": {
+        "menuBar": "Ícone"
+      }
+    },
+    "access": {
+      "downloadsNote": "Eu só leio tamanhos, nunca o conteúdo."
+    },
+    "loginItem": {
+      "label": "Iniciar com o Windows",
+      "hint": "O Breathbar abre sozinho quando você entra no Windows.",
+      "needsApproval": "O Windows está impedindo que o Breathbar abra sozinho. Ative-o em Configurações › Aplicativos › Inicialização.",
+      "openSettings": "Abrir Inicialização",
+      "error": "Não consegui mudar isso. Tente de novo ou ative em Configurações › Aplicativos › Inicialização."
+    },
+    "update": {
+      "unavailable": {
+        "dev": "Esta é uma prévia e não se atualiza sozinha. Baixe a versão nova na página de versões do projeto no GitHub."
+      }
+    },
+    "storage": {
+      "scan": {
+        "reveal": "Mostrar no Explorador de Arquivos",
+        "revealFailed": "Não consegui mostrar {category} no Explorador de Arquivos. Verifique de novo."
+      },
+      "category": {
+        "trash": {
+          "name": "Lixeira"
+        }
+      },
+      "othersNote": "Inclui o Windows, os apps e os arquivos que não verifiquei. O valor é aproximado."
+    },
+    "verdict": {
+      "sentence": {
+        "memory": "Falta memória: os apps abertos precisam de mais do que o PC tem livre.",
+        "swap": "Falta memória: o PC está usando o disco como memória extra.",
+        "swapping": "O PC está usando o disco como memória extra.",
+        "diskFull": "O disco está cheio: restam só {free}. O PC pode travar e não consegue se atualizar."
+      }
+    },
+    "reason": {
+      "thermal": {
+        "lowPower": "Economia de energia ativa: o PC fica mais lento de propósito"
+      },
+      "uptime": {
+        "long": "O PC não é reiniciado há {days} dias. Reiniciar costuma ajudar"
+      }
+    }
+  },
+  "linux": {
+    "app": {
+      "system": "Linux (sistema)"
+    },
+    "apps": {
+      "systemNote": "O próprio sistema e programas de outros usuários. O valor é aproximado.",
+      "mute": {
+        "errorFull": "Limite de 100 apps silenciados. Libere algum em Configurações."
+      }
+    },
+    "quit": {
+      "confirm": {
+        "app": "As janelas dele vão fechar, como quando você clica no X. Se o app costuma perguntar sobre o que não foi salvo, vai perguntar agora."
+      },
+      "status": {
+        "failed": "Não consegui encerrar {app}. Tente pelo monitor do sistema."
+      },
+      "error": {
+        "notOwned": "O sistema não deixa o Breathbar encerrar este app. Ele pode ser de outro usuário.",
+        "noApp": "{app} não tem uma janela que o Breathbar possa fechar. Use Sair de novo para ver os processos que vão encerrar."
+      }
+    },
+    "panel": {
+      "loading": "Lendo os dados do seu computador…"
+    },
+    "footer": {
+      "activityMonitor": "Monitor do sistema",
+      "storageSettings": "Uso do disco",
+      "settings": "Configurações"
+    },
+    "notify": {
+      "storageCritical": {
+        "body": "Restam só {available}. Programas podem parar de funcionar ou não conseguir salvar.",
+        "bodyNoValue": "Programas podem parar de funcionar ou não conseguir salvar."
+      },
+      "critical": {
+        "title": "Seu computador está sobrecarregado",
+        "generic": "O computador está sem folga e tudo pode ficar lento."
+      },
+      "runaway": {
+        "title": "{app} está pesando"
+      }
+    },
+    "settings": {
+      "window": {
+        "title": "Configurações do Breathbar"
+      },
+      "display": {
+        "dNote": "Aqui o Breathbar mostra só o ícone. Os detalhes ficam no painel."
+      },
+      "notifications": {
+        "hint": "Até 3 por dia. As configurações do sistema também controlam isso."
+      },
+      "error": {
+        "load": "Não consegui ler suas configurações. Feche esta janela e abra de novo."
+      },
+      "storage": {
+        "downloadsNote": "Eu só leio tamanhos, nunca o conteúdo.",
+        "nodeModulesNote": "Exceto em Área de Trabalho, Documentos e Downloads; demora mais."
+      },
+      "page": {
+        "menuBar": "Ícone"
+      }
+    },
+    "access": {
+      "whySystem": "Só o administrador pode ler estes lugares, e eu nunca peço essa permissão.",
+      "reason": {
+        "system": "precisa de permissão de administrador"
+      },
+      "downloadsNote": "Eu só leio tamanhos, nunca o conteúdo."
+    },
+    "loginItem": {
+      "hint": "O Breathbar abre sozinho quando você inicia a sessão.",
+      "error": "Não consegui mudar isso. Tente de novo."
+    },
+    "update": {
+      "unavailable": {
+        "dev": "Esta é uma prévia e não se atualiza sozinha. Baixe a versão nova na página de versões do projeto no GitHub."
+      }
+    },
+    "storage": {
+      "scan": {
+        "reveal": "Mostrar no gerenciador de arquivos",
+        "revealFailed": "Não consegui mostrar {category} no gerenciador de arquivos. Verifique de novo."
+      },
+      "category": {
+        "docker": {
+          "name": "Docker e Podman"
+        }
+      },
+      "othersNote": "Inclui o sistema, os apps e os arquivos que não verifiquei. O valor é aproximado."
+    },
+    "verdict": {
+      "sentence": {
+        "memory": "Falta memória: os apps abertos precisam de mais do que o computador tem livre.",
+        "swap": "Falta memória: o computador está usando o disco como memória extra.",
+        "swapping": "O computador está usando o disco como memória extra.",
+        "diskFull": "O disco está cheio: restam só {free}. Programas podem parar de funcionar ou não conseguir salvar."
+      }
+    },
+    "reason": {
+      "thermal": {
+        "lowPower": "Economia de energia ativa: o computador fica mais lento de propósito"
+      },
+      "uptime": {
+        "long": "O computador está ligado há {days} dias. Reiniciar costuma ajudar"
+      }
+    }
   }
 }

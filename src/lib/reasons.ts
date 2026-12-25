@@ -56,6 +56,12 @@ export const VERDICT_KEYS: readonly string[] = [
   "cause.icloud",
   "cause.timeMachine",
   "cause.macosUpdate",
+  "cause.searchIndex",
+  "cause.antivirus",
+  "cause.systemUpdate",
+  "cause.maintenance",
+  "cause.cloudSync",
+  "cause.backup",
   "app.system",
   "storage.openFailed",
 ];

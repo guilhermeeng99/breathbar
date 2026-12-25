@@ -1,15 +1,18 @@
 import type { ComponentType } from "react";
 import { Button } from "@/components/ui/button";
 import {
+  AppWindow,
   Archive,
   Container,
   Download,
   FolderCode,
   FolderOpen,
   Hammer,
+  HardDrive,
   History,
   Mail,
   Package,
+  RefreshCw,
   Smartphone,
   Trash2,
 } from "@/components/ui/icons";
@@ -37,6 +40,10 @@ const GLYPHS: Record<CategoryId, Glyph> = {
   packageCaches: Archive,
   mailMessages: Mail,
   localSnapshots: History,
+  systemUpdates: RefreshCw,
+  wsl: HardDrive,
+  sandboxedApps: AppWindow,
+  systemLogs: History,
 };
 
 type RowProps = {
