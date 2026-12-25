@@ -201,6 +201,7 @@ fn the_101st_mute_is_full() {
     ));
 }
 
+#[cfg(unix)]
 #[test]
 fn a_failing_save_is_save_and_changes_nothing() {
     let dir = read_only_dir("mute-ro");
