@@ -202,6 +202,11 @@ stable id and the file its icon comes from (SPEC-0032).
   log and fails. The Linux job installs `xvfb` and runs the tests and the start under
   `xvfb-run -a`, because GTK does not start without a display. The three existing jobs do
   not change. The ruleset does not change, so the new jobs report and do not block.
+- **Live tests on those computers:** a test that needs the real system (its process list, its
+  memory, ending a program it started) is `#[ignore]`d and lives in a module named `live_ci`.
+  Both jobs run them after the other tests, one at a time, and print what they read. The
+  start check also saves a picture of the screen as a workflow artifact, so that the look can
+  be seen without such a computer. Neither is a desktop that a person uses.
 - **From a Mac:** `scripts/check-other-systems.sh` runs clippy for both systems with the
   real crates and stand-ins for the C compiler, `pkg-config` and the resource compiler. It
   checks types and lints; it builds and runs nothing. It needs the two Rust targets
@@ -315,3 +320,4 @@ What moved, so that a test or a search finds it again. No function changed what 
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-25 | §3.7: tests named `live_ci`, and a picture of the screen | The CI computers are the only real Windows and Linux computers the project has |

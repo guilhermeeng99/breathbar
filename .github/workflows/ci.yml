@@ -136,6 +136,11 @@ jobs:
       # GTK does not start without a display.
       - run: ${{ runner.os == 'Linux' && 'xvfb-run -a' || '' }} cargo test --locked
         working-directory: src-tauri
+      # What needs a real computer of this system: this one is real, and thrown away.
+      - run: >-
+          ${{ runner.os == 'Linux' && 'xvfb-run -a dbus-run-session --' || '' }}
+          cargo test --locked -- --ignored live_ci --nocapture --test-threads=1
+        working-directory: src-tauri
       - run: bun tauri build --debug --no-bundle -- --locked
       # A panic at start passes everything above. The picture shows the look to
       # whoever has no such computer.
