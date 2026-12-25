@@ -215,8 +215,15 @@ mod linux_only {
         let mem = line("Mem:");
         near("total", m.total, mem[0], 0);
         near("used", m.used, m.total - mem.last().unwrap(), SLACK);
-        // No zram on the runner: then both lists are the same.
-        near("swap", m.swap_total, line("Swap:")[0], 0);
+        // Some runners have their swap in zram. That is memory, so we leave it out.
+        let columns = ["--show=NAME,SIZE", "--bytes", "--noheadings", "--raw"];
+        let zram: u64 = run("swapon", &columns)
+            .lines()
+            .filter(|l| l.starts_with("/dev/zram"))
+            .map(|l| *numbers(l).last().unwrap())
+            .sum();
+        println!("live_ci zram: {zram}");
+        near("swap", m.swap_total + zram, line("Swap:")[0], 0);
         for file in ["/proc/pressure/memory", "/proc/spl/kstat/zfs/arcstats"] {
             println!("live_ci {file}: {}", std::fs::read_to_string(file).is_ok());
         }

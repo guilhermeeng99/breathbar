@@ -453,6 +453,7 @@ What they gave: total memory, commit, page files, swap and the size of the drive
 the byte. Available memory and free space differed by at most 64 KB, because two reads are
 moments apart. A load on all cores read 99.9 % and 100 %. One read of the swap-out counter
 took 0.1 ms, the question about the lock 1.7 ms.
+Some of these Linux computers have their swap in zram, others in a file: both are read right.
 
 **Not proven:** X11 with a real window manager, a real lock screen, sleep, the levels
 themselves, and the names marked \*.
