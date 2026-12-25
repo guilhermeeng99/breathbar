@@ -17,7 +17,7 @@ export function PanelApp({ sections }: Props) {
   const cardRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
-  const arrowX = usePanel({ card: cardRef, scroll: scrollRef, content: contentRef });
+  const { arrowX, noTray } = usePanel({ card: cardRef, scroll: scrollRef, content: contentRef });
   usePanelFeed();
 
   return (
@@ -35,6 +35,7 @@ export function PanelApp({ sections }: Props) {
         cardRef={cardRef}
         scrollRef={scrollRef}
         contentRef={contentRef}
+        noTray={noTray}
         sections={sections}
       />
     </div>

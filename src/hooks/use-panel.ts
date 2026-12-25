@@ -2,9 +2,19 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { type RefObject, useEffect, useState } from "react";
 import { openSettings } from "@/app/settings-button";
+import { isCommand } from "@/lib/shortcut";
 
-/** Payload of `panel:will-show` (SPEC-0002 §3.7). */
-export type WillShow = { arrowX: number | null };
+/**
+ * Payload of `panel:will-show` (SPEC-0002 §3.7). `noTray`: a Linux desktop
+ * without tray icons shows the panel as a normal window (SPEC-0033 §3.6).
+ */
+export type WillShow = { arrowX: number | null; noTray?: boolean };
+
+export type PanelLook = {
+  /** The arrow's x (tip, from the card's left border edge), or null. */
+  arrowX: number | null;
+  noTray: boolean;
+};
 
 export type PanelRefs = {
   /** `div.panel-card`. */
@@ -24,15 +34,22 @@ export function naturalHeight(card: number, scrollClient: number, content: numbe
   return card - scrollClient + content;
 }
 
+/** `<html data-panel="window">` for CSS, only without a tray. */
+function markPanel(noTray: boolean) {
+  const root = document.documentElement;
+  if (noTray) root.dataset.panel = "window";
+  else delete root.dataset.panel;
+}
+
 /**
  * Wires the panel to Rust (SPEC-0002 §3.8, SPEC-0009 §3.5/§3.7):
  * - `panel:will-show` → arrow position; `panel:shown` → focus the scroll area;
- * - Esc hides the panel, Cmd-Q quits, Cmd-, opens Settings;
+ * - Esc hides the panel, Cmd-Q quits, Cmd-, opens Settings (Ctrl off macOS);
  * - the card's natural height is reported to Rust, at most once per frame.
- * Returns the arrow's x (tip, from the card's left border edge), or null.
  */
-export function usePanel({ card, scroll, content }: PanelRefs): number | null {
+export function usePanel({ card, scroll, content }: PanelRefs): PanelLook {
   const [arrowX, setArrowX] = useState<number | null>(null);
+  const [noTray, setNoTray] = useState(false);
 
   // Rust events. StrictMode-safe: a cancelled effect unlistens as soon as it can.
   useEffect(() => {
@@ -43,7 +60,14 @@ export function usePanel({ card, scroll, content }: PanelRefs): number | null {
         (unlisten) => (cancelled ? unlisten() : unlisteners.push(unlisten)),
         (error: unknown) => console.error("panel: listen failed", error),
       );
-    add(listen<WillShow>("panel:will-show", (event) => setArrowX(event.payload.arrowX)));
+    add(
+      listen<WillShow>("panel:will-show", ({ payload }) => {
+        const without = payload.noTray === true;
+        setArrowX(payload.arrowX);
+        setNoTray(without);
+        markPanel(without);
+      }),
+    );
     add(
       listen("panel:shown", () => {
         // Page Down and the arrows scroll the body; Esc still reaches document.
@@ -63,10 +87,10 @@ export function usePanel({ card, scroll, content }: PanelRefs): number | null {
       if (event.key === "Escape") {
         event.preventDefault();
         invoke("hide_panel").catch((error: unknown) => console.error("hide_panel failed", error));
-      } else if (event.metaKey && event.key === ",") {
+      } else if (isCommand(event) && event.key === ",") {
         event.preventDefault();
         openSettings();
-      } else if (event.metaKey && event.key.toLowerCase() === "q") {
+      } else if (isCommand(event) && event.key.toLowerCase() === "q") {
         event.preventDefault();
         invoke("quit_breathbar").catch((error: unknown) =>
           console.error("quit_breathbar failed", error),
@@ -115,5 +139,5 @@ export function usePanel({ card, scroll, content }: PanelRefs): number | null {
     };
   }, [card, scroll, content]);
 
-  return arrowX;
+  return { arrowX, noTray };
 }
