@@ -6,7 +6,7 @@
 | Milestone | M7 |
 | Requirements | FR-1, FR-2, FR-3, FR-4, FR-5, FR-66, FR-67, FR-68, NFR-1, NFR-5, NFR-12 |
 | Related ADRs | ADR-0012, ADR-0003, ADR-0005 |
-| Branch / PR | PR 6 of [SPEC-0030](SPEC-0030-windows-and-linux-foundation.md) §3.8 |
+| Branch / PR | [75](https://github.com/guilhermeeng99/breathbar/pull/75), step 6 of [SPEC-0030](SPEC-0030-windows-and-linux-foundation.md) §3.8 |
 | Created / Done | 2026-12-25 / 2026-12-25, except AC-11 to AC-17 |
 
 ## 1. Summary

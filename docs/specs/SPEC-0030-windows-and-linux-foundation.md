@@ -2,12 +2,12 @@
 
 | Field | Value |
 | --- | --- |
-| Status | Implemented (the merge of the eight steps open) |
+| Status | Done |
 | Milestone | M7 |
 | Requirements | FR-67, FR-68, NFR-7, NFR-8, NFR-12 |
 | Related ADRs | ADR-0012, ADR-0008, ADR-0005, ADR-0011 |
-| Branch / PR | `docs/windows-linux-specs` (this text), then §3.8 |
-| Created / Done | 2026-12-25 / |
+| Branch / PR | steps 1 to 8 of §3.8: [69](https://github.com/guilhermeeng99/breathbar/pull/69), [70](https://github.com/guilhermeeng99/breathbar/pull/70), [71](https://github.com/guilhermeeng99/breathbar/pull/71), [73](https://github.com/guilhermeeng99/breathbar/pull/73), [74](https://github.com/guilhermeeng99/breathbar/pull/74), [75](https://github.com/guilhermeeng99/breathbar/pull/75), [76](https://github.com/guilhermeeng99/breathbar/pull/76), [72](https://github.com/guilhermeeng99/breathbar/pull/72) |
+| Created / Done | 2026-12-25 / 2026-12-25 |
 
 ## 1. Summary
 

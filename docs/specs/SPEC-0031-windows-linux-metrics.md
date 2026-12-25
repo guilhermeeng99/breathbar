@@ -6,7 +6,7 @@
 | Milestone | M7 |
 | Requirements | FR-2, FR-67, FR-68, NFR-4, NFR-7, NFR-8, NFR-12 |
 | Related ADRs | ADR-0012, ADR-0005, ADR-0006, ADR-0008 |
-| Branch / PR | step 4 of [SPEC-0030](SPEC-0030-windows-and-linux-foundation.md) §3.8 |
+| Branch / PR | [73](https://github.com/guilhermeeng99/breathbar/pull/73), step 4 of [SPEC-0030](SPEC-0030-windows-and-linux-foundation.md) §3.8 |
 | Created / Done | 2026-12-25 / |
 | Depends on | SPEC-0030 (frame); SPEC-0004, 0007, 0008, 0029 (sampler, engine, forecast, memory level) |
 

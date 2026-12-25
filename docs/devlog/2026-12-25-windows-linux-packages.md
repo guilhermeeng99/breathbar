@@ -21,7 +21,7 @@
 | A preview workflow cannot run from a branch | GitHub starts it only when the file is on `main` | It ran on a throwaway branch with another trigger; the first real run comes after the merge |
 
 ## Next
-- The owner merges the steps in order, starts "Preview" and publishes the pre-release: see the
-  [owner checklist](../owner-checklist.md). Then friends test with
-  [Testing a preview](../test-preview.md).
+- The owner approved the merge of the eight steps. Next the owner starts "Preview" and publishes
+  the pre-release ([releasing.md §9](../process/releasing.md#9-previews-for-windows-and-linux-owner)).
+  Then friends test with [Testing a preview](../test-preview.md).
 - A later spec: updates and a joint release on the three systems.

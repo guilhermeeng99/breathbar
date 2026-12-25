@@ -7,7 +7,7 @@
 | Requirements | FR-14, FR-15, FR-30, FR-31, FR-32, FR-67, FR-68, NFR-1, NFR-3, NFR-11, NFR-12 |
 | Related ADRs | ADR-0012, ADR-0005 |
 | Depends on | SPEC-0030 (frame), SPEC-0005, SPEC-0011, SPEC-0014 with PR 67 merged |
-| Branch / PR | step 5 of [SPEC-0030](SPEC-0030-windows-and-linux-foundation.md) §3.8 |
+| Branch / PR | [74](https://github.com/guilhermeeng99/breathbar/pull/74), step 5 of [SPEC-0030](SPEC-0030-windows-and-linux-foundation.md) §3.8 |
 | Created / Done | 2026-12-25 / |
 
 ## 1. Summary

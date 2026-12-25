@@ -7,7 +7,7 @@
 | Requirements | FR-67, FR-68, FR-50, FR-51, FR-60, FR-65 (not yet off macOS), NFR-6, NFR-12 |
 | Related ADRs | ADR-0012, ADR-0005, ADR-0009, ADR-0011 |
 | Depends on | SPEC-0030 (rules, files, texts, CI jobs), SPEC-0031 (`Sample.epoch` off macOS), SPEC-0033 (start, single instance), SPEC-0034 (`open_url`) |
-| Branch / PR | step 8 of [SPEC-0030](SPEC-0030-windows-and-linux-foundation.md) §3.8 / — |
+| Branch / PR | [72](https://github.com/guilhermeeng99/breathbar/pull/72), step 8 of [SPEC-0030](SPEC-0030-windows-and-linux-foundation.md) §3.8 |
 | Created / Done | 2026-12-25 / — |
 
 ## 1. Summary

@@ -324,7 +324,7 @@ Specs:
 Covers: FR-67, FR-68, NFR-8, NFR-12.
 
 Exit criteria:
-- [ ] CI builds and tests Breathbar on the three systems, and every port pull request shows
+- [x] CI builds and tests Breathbar on the three systems, and every port pull request shows
       the macOS proof (SPEC-0030 §3.2)
 - [ ] A friend installs a preview on Windows and one on Linux by following only the guide —
       **owner step**
