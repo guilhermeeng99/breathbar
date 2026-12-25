@@ -398,7 +398,7 @@ test of SPEC-0035 AC-8 reads this file too.
       normal panel.
 - [ ] AC-15: A second start opens the first copy's panel or Settings; one process remains.
 - [ ] AC-16: Both scripts ran on a real computer; §7 has the numbers, or a decision.
-- [ ] AC-17: Linux: a tray that hangs costs the start at most 1 s for each question; an icon
+- [x] AC-17: Linux: a tray that hangs costs the start at most 1 s for each question; an icon
       that could not be made never counts as one; the app never stays without a way to
       reach it. The window has the same width at every display scale.
 
@@ -436,7 +436,7 @@ test of SPEC-0035 AC-8 reads this file too.
   helps: WebKit's cache model needs `webkit2gtk` as a direct dependency, and this page
   loads next to nothing; making the web view only when the panel is first asked for
   makes that opening slower, and the memory comes back with it; no GPU use may change the
-  look. First the numbers for each kind of process, then runs of the script with
+  look. Not tried yet: runs of the script with
   `WEBKIT_DISABLE_COMPOSITING_MODE=1` and `WEBKIT_DISABLE_DMABUF_RENDERER=1`, also on a
   computer with a graphics card: CI has none, and drawing in software may take a part.
 - XWayland can blur at fractional scaling and give a wrong pointer position; the 96 px
@@ -454,10 +454,8 @@ test of SPEC-0035 AC-8 reads this file too.
 
 ## 7. Verification
 
-2026-12-25, on a Mac, where the code for Windows and Linux is type-checked and linted
-(`scripts/check-other-systems.sh`, no warning). CI ran the first version of this step on both
-systems, tests and `check-start.sh`. The changes of §9 from "Linux without a session bus"
-on, and their `live_ci` tests and script steps, have not run there yet.
+2026-12-25, on a Mac and on the Windows and Linux computers of CI (Windows Server 2025; Ubuntu
+24.04 with Xvfb, a small window manager and no tray).
 
 | AC | Result | Evidence |
 | --- | --- | --- |
@@ -469,20 +467,31 @@ on, and their `live_ci` tests and script steps, have not run there yet.
 | AC-8 | Pass | `x11_first`, `when_the_panel_opens`, `a_second_start_waits_for_the_end_of_the_first`, `the_first_run_is_reported_once`, `a_folder_that_cannot_be_written_is_no_first_run`, `login_argument_is_exact` |
 | AC-9 | Pass | `updater::config_tests::repeated_window_differs_only_where_listed` |
 | AC-10 | Pass | `shortcut.test.ts`, `menu-bar-page.test.tsx`, `panel-app.test.tsx`; 1015 frontend tests pass |
-| AC-11 to AC-16 | Open | boxes in `docs/test-preview.md`; CI shows a part (§5) |
-| AC-17 | Partly | the rules: `tray::host::tests` and `gtk_gets_the_same_width_at_every_scale`, each fails when its rule is taken out. Open: a real bus, in the next run of CI |
+| AC-11 to AC-16 | Open | boxes in `docs/test-preview.md`. `check-start.sh` passed on both CI computers: the first run opens the panel, a close request hides it, a later start opens nothing, a second start (also after 0.4 s and 1 s) opens the panel of the first copy and ends. On Linux also: no tray gives the window, a click from the desktop hides and shows the panel, without a session bus the close button ends the app |
+| AC-17 | Pass | the rules: `tray::host::tests` and `gtk_gets_the_same_width_at_every_scale`, each fails when its rule is taken out. In CI on a real bus: a tray that hangs is given up after 1.001 s, one that starts or ends is noticed within 11 ms. The width at a real scale of 200 % is not seen |
 
-**Idle numbers** of 2026-12-25 on the CI computers: release build, `--login`, panel never
-opened, 121 of 121 samples in 10 minutes. No graphics card, so not AC-16 yet.
+**Idle numbers** of 2026-12-25 on the [CI computers](https://github.com/guilhermeeng99/breathbar/actions/runs/51801917130): release build, `--login`, panel
+never opened, 121 of 121 samples in 10 minutes. No graphics card, so not AC-16 yet.
 
 | | CPU, of one core | Memory | Processes |
 | --- | --- | --- | --- |
 | Limit (NFR-1) | 1 % | 150 MB | |
-| Windows Server 2025, WebView2 158 | 0.226 % | 41.2 MB, private working sets | 7 |
-| Ubuntu 24.04 with Xvfb, WebKitGTK 2.52 | 0.060 % | **256.1 MB**, sum of `Pss`: **above the limit** | 3 |
+| Windows Server 2025, WebView2 158 | 0.202 % | 43.4 MB, private working sets | 7 |
+| Ubuntu 24.04 with Xvfb, WebKitGTK 2.52 | 0.040 % | **255.6 MB**, sum of `Pss`: **above the limit** | 3 |
 
-The two memory numbers are not the same measure (§3.10). Where the memory on Linux is, is not
-known yet; the script now gives the average of each kind of process.
+A run some hours before gave 0.226 % and 41.2 MB, 0.060 % and 256.1 MB. Where the memory on
+Linux is:
+
+| Process | `Pss` | of it anonymous |
+| --- | --- | --- |
+| `WebKitWebProcess` | 129.7 MB | 52.8 MB |
+| `breathbar` | 103.2 MB | 37.8 MB |
+| `WebKitNetworkProcess` | 22.7 MB | 7.3 MB |
+
+So 97.9 MB are memory of its own. The other 157.7 MB come from files, such as libraries and
+the program itself, or are shared memory; how much of each was not measured. The Mac and the
+Windows number do not count pages of files, `Pss` does (§3.10). Which one NFR-1 means on Linux
+is a decision of the owner; until then the limit counts as missed.
 
 The window look of §3.6, the Icon page and the contrast theme were also looked at in
 headless Chromium with the pages built for Linux and Windows: readable, nothing cut at the
@@ -514,9 +523,9 @@ Found on the way:
 
 From a review and the first runs on CI:
 - On CI with Windows the panel of the first run was hidden 65 ms after it was shown, by a
-  loss of focus, and the check of the close request then passed on a closed panel. That
-  the focus only moved inside the window is read from the source of `tauri-runtime-wry` and
-  `wry`, not measured. The check now fails if the panel does not stay open.
+  loss of focus, and the check of the close request then passed on a closed panel. The focus
+  had only moved inside the window, to the page: the next run says so in its log, and the
+  panel stays open. The check now fails if it does not.
 
 For whoever tests by hand, only in debug builds: `BREATHBAR_OPEN=panel|settings` opens that
 window at the start and keeps the panel open without the focus; `BREATHBAR_TRAY=yes|no`
