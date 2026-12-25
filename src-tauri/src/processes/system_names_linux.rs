@@ -1,10 +1,13 @@
-//! PURE: the programs that are part of a Linux desktop (SPEC-0032 §3.10). Rule 4
-//! of §3.5 puts them in the system row and the deny-list never quits them. The
-//! names are from memory: none was seen running.
+//! PURE: the programs that are part of a Linux desktop (SPEC-0032 §3.10), for two
+//! questions. "Is it the system?" (`is_system`, rule 4 of §3.5): it goes to the
+//! system row, so no row can quit it. "Is it never quit?" (`never_quit_*`, the
+//! deny-list): the same names, compared more widely because they are the last
+//! guard, and `IDS`. The names are from memory: none was seen running.
 
-/// The programs that hold a session. Whatever started one of them started the
-/// session, so its ancestors are part of the system too. `*` ends a prefix.
-pub const SESSION: &[&str] = &[
+/// The programs that hold a session: it ends with them, and every open app too.
+/// Whatever started one of them started the session, so its ancestors are part of
+/// the system as well. `*` ends a prefix.
+const SESSION: &[&str] = &[
     "gnome-shell*",
     "gnome-session*",
     "startplasma*",
@@ -30,10 +33,31 @@ pub const SESSION: &[&str] = &[
     "qtile",
     "river",
     "wayfire",
+    "plasma_session",
+    "fluxbox",
+    "icewm*",
+    "jwm",
+    "enlightenment",
+    "enlightenment_start",
+    "herbstluftwm",
+    "xmonad*",
+    "dwm",
+    "fvwm*",
+    "spectrwm",
+    "wmaker",
+    "compiz",
+    "metacity",
+    "weston",
+    "startdde",
+    "dde-session*",
+    "deepin-kwin*",
+    "ukui-session*",
+    "ukui-kwin*",
+    "ukwm",
 ];
 
 /// The other parts of a desktop.
-pub const SERVICES: &[&str] = &[
+const SERVICES: &[&str] = &[
     "systemd*",
     "(sd-pam)",
     "dbus-daemon",
@@ -88,47 +112,149 @@ pub const SERVICES: &[&str] = &[
     "gpg-agent",
 ];
 
+/// Desktop entries of parts of the desktop whose id does not end in the name of
+/// the program (`org.kde.plasmashell` does). Only for the deny-list: a program is
+/// found by its name, and these are the keys of rows.
+const IDS: &[&str] = &["org.gnome.shell*", "org.freedesktop.impl.portal.*"];
+
 /// The kernel cuts the name of a process to this many bytes.
 const CUT: usize = 15;
 
-/// `name` is a file name or the name of a process.
-pub fn is_session(name: &str) -> bool {
-    SESSION.iter().any(|p| matches(p, name))
+/// How a process is called.
+#[derive(Clone, Copy, Debug)]
+pub struct Called<'a> {
+    /// The name of its file, if the path is known.
+    pub file: Option<&'a str>,
+    /// The name in `stat`, which may be cut.
+    pub process: &'a str,
 }
 
-pub fn is_system(name: &str) -> bool {
-    is_session(name) || SERVICES.iter().any(|p| matches(p, name))
-}
-
-/// `name` is what `pattern` names, or its first 15 bytes.
-fn matches(pattern: &str, name: &str) -> bool {
-    match pattern.strip_suffix('*') {
-        Some(prefix) => name.starts_with(prefix) || is_cut(prefix, name),
-        None => name == pattern || is_cut(pattern, name),
+impl Called<'_> {
+    fn is_one_of(&self, names: &[&str]) -> bool {
+        let Some(file) = self.file else {
+            return any(names, self.process, true);
+        };
+        // A Python program is only known by the name of its process. But
+        // `cosmic-settings`, an app, is no cut `cosmic-settings-daemon`: the name
+        // of its process is the start of its file's.
+        let may_be_cut = !file.starts_with(self.process);
+        any(names, file, false) || any(names, self.process, may_be_cut)
     }
 }
 
-fn is_cut(full: &str, name: &str) -> bool {
-    name.len() == CUT && full.len() > CUT && full.starts_with(name)
+pub fn is_session(called: &Called) -> bool {
+    called.is_one_of(SESSION)
+}
+
+pub fn is_system(called: &Called) -> bool {
+    is_session(called) || called.is_one_of(SERVICES)
+}
+
+/// `name` is a file name.
+pub fn never_quit_file(name: &str) -> bool {
+    listed(name, false)
+}
+
+/// `name` is what `stat` says, so it may be cut.
+pub fn never_quit_process(name: &str) -> bool {
+    listed(name, true)
+}
+
+/// `id` is the id of a desktop entry: `org.kde.plasmashell`, `gnome-shell`.
+pub fn never_quit_id(id: &str) -> bool {
+    let last = id.rsplit('.').next().unwrap_or(id);
+    listed(id, false) || listed(last, false) || any(IDS, &id.to_lowercase(), false)
+}
+
+/// Without case, because the key of a desktop entry is in lower case.
+fn listed(name: &str, cut: bool) -> bool {
+    let name = name.to_lowercase();
+    let mut names = SESSION.iter().chain(SERVICES);
+    names.any(|pattern| matches(&pattern.to_lowercase(), &name, cut))
+}
+
+fn any(patterns: &[&str], name: &str, cut: bool) -> bool {
+    patterns.iter().any(|pattern| matches(pattern, name, cut))
+}
+
+/// `name` is what `pattern` names, or with `cut` its first 15 bytes.
+fn matches(pattern: &str, name: &str, cut: bool) -> bool {
+    let (want, prefix) = match pattern.strip_suffix('*') {
+        Some(start) => (start, true),
+        None => (pattern, false),
+    };
+    let whole = name == want || (prefix && name.starts_with(want));
+    whole || (cut && name.len() == CUT && want.len() > CUT && want.starts_with(name))
 }
 
 #[cfg(test)]
-mod tests {
+pub mod tests {
     use super::*;
+
+    /// Every name: with something behind it where the list allows that.
+    pub fn all_names() -> impl Iterator<Item = String> {
+        let names = SESSION.iter().chain(SERVICES);
+        names.flat_map(|pattern| match pattern.strip_suffix('*') {
+            Some(start) => vec![start.to_owned(), format!("{start}-and-more")],
+            None => vec![(*pattern).to_owned()],
+        })
+    }
+
+    pub fn cut(name: &str) -> &str {
+        &name[..name.len().min(CUT)]
+    }
+
+    fn file(name: &str) -> Called<'_> {
+        Called {
+            file: Some(name),
+            process: cut(name),
+        }
+    }
+
+    fn process(name: &str) -> Called<'_> {
+        Called {
+            file: None,
+            process: name,
+        }
+    }
+
+    /// AC-8: the table of §3.10 and the lists are the same, so a name can neither
+    /// be lost here nor be missing there.
+    #[test]
+    fn the_spec_has_the_same_names() {
+        let spec =
+            include_str!("../../../docs/specs/SPEC-0032-windows-linux-processes-and-quit.md");
+        let row = spec
+            .lines()
+            .find_map(|line| line.strip_prefix("| Linux names | "));
+        let row = row.expect("the row").trim_end_matches([' ', '|']);
+        let row = row.replace('\\', "");
+        let names = |part: &str| -> Vec<String> {
+            let names = part.split(',').map(|name| name.trim().to_owned());
+            names.collect()
+        };
+        let (session, services) = row.split_once(';').expect("two parts");
+        assert_eq!(names(session), SESSION);
+        assert_eq!(names(services), SERVICES);
+    }
 
     #[test]
     fn every_name_whole_and_cut() {
-        for pattern in SESSION.iter().chain(SERVICES) {
-            let name = pattern.replace('*', "-x");
-            assert!(is_system(&name), "{name}");
-            let cut = &name[..name.len().min(CUT)];
-            assert!(is_system(cut), "{cut}");
+        for name in all_names() {
+            assert!(is_system(&file(&name)), "{name}");
+            assert!(is_system(&process(cut(&name))), "{name}, cut");
+            // A Python program: the file is Python's.
+            let script = Called {
+                file: Some("python3.12"),
+                process: cut(&name),
+            };
+            assert!(is_system(&script), "{name}, a script");
         }
         for name in ["gnome-session-b", "xdg-desktop-por", "cosmic-app-libr"] {
-            assert!(is_system(name), "{name}");
+            assert!(is_system(&process(name)), "{name}");
         }
-        assert!(is_session("gnome-session-b"));
-        assert!(!is_session("plasmashell"));
+        assert!(is_session(&process("gnome-session-b")));
+        assert!(!is_session(&file("plasmashell")));
     }
 
     #[test]
@@ -142,11 +268,17 @@ mod tests {
             "gnome-calculator",
             "gnome-terminal-server",
             "cosmic-term",
+            // 15 letters, and the start of `cosmic-settings-daemon`.
+            "cosmic-settings",
             "cosmic-app",
             "swaybg",
+            "weston-terminal",
+            "dde-file-manager",
             "",
         ] {
-            assert!(!is_system(name), "{name}");
+            assert!(!is_system(&file(name)), "{name}");
         }
+        // Without a file nobody can tell, and hiding an app is the smaller mistake.
+        assert!(is_system(&process("cosmic-settings")));
     }
 }

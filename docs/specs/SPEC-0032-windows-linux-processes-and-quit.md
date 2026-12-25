@@ -290,13 +290,19 @@ their window closes; after 5 s the row says so and offers "End task…".
 else the 15-character process name, on Linux. Pids ≤ 4 (Windows) or ≤ 1 (Linux), our key
 and our pid are always denied. System owners never have a row (rule 1), and `state()`
 refuses them again. The names are from memory. In the Linux names, those before the first
-semicolon are the session programs of rule 4.
+semicolon are the session programs of rule 4: desktops and window managers, with which the
+session ends.
+
+One list per system answers two questions. **Part of the system** (rule 4): every name but
+`explorer`; no row, so nothing to quit. **Never quit**: every name; on Linux compared without
+case, and also with the ids of desktop entries. A name of 15 characters is a cut longer name
+only when the file of the process does not say its whole name: `cosmic-settings` is an app.
 
 | | Denied (`*` = prefix) |
 | --- | --- |
 | Windows names | explorer, csrss, wininit, winlogon, services, lsass, smss, svchost, dwm, sihost, taskhostw, fontdrvhost, ctfmon, audiodg, conhost, dllhost, runtimebroker, applicationframehost, shellexperiencehost, startmenuexperiencehost, searchhost, searchapp, textinputhost, logonui, lockapp, securityhealthsystray, msmpeng, system, registry, memory compression |
 | Windows folder | every normal row below `%systemroot%\`, except cmd, powershell, powershell_ise, notepad, mspaint, mstsc, snippingtool, charmap. An own row there (`ping` in a terminal) can be ended |
-| Linux names | gnome-shell\*, gnome-session\*, startplasma\*, kwin\*, cinnamon\*, mate-session, xfce4-session, lxqt-session, lxsession, cosmic-session, cosmic-comp, budgie-\*, gala, Xorg, sway, Hyprland, labwc, niri, i3, openbox, bspwm, awesome, qtile, river, wayfire; systemd\*, (sd-pam), dbus-daemon, dbus-broker\*, gdm-\*, xinit, startx, mutter\*, gsd-\*, cosmic-panel, cosmic-applet\*, cosmic-bg, cosmic-osd, cosmic-launcher, cosmic-app-library, cosmic-workspaces, cosmic-notifications, cosmic-settings-daemon, cosmic-idle, cosmic-greeter\*, Xwayland, plasmashell, ksmserver, kded5, kded6, csd-\*, mate-panel, mate-settings-daemon, marco, xfce4-panel, xfwm4, xfdesktop, xfsettingsd, lxqt-panel, lxpanel, wingpanel, ksecretd, pipewire\*, wireplumber, pulseaudio, xdg-desktop-portal\*, xdg-document-portal, xdg-permission-store, at-spi\*, ibus-\*, fcitx5, gvfsd\*, polkit\*, gnome-keyring-daemon, kwalletd\*, ssh-agent, gpg-agent |
+| Linux names | gnome-shell\*, gnome-session\*, startplasma\*, kwin\*, cinnamon\*, mate-session, xfce4-session, lxqt-session, lxsession, cosmic-session, cosmic-comp, budgie-\*, gala, Xorg, sway, Hyprland, labwc, niri, i3, openbox, bspwm, awesome, qtile, river, wayfire, plasma_session, fluxbox, icewm\*, jwm, enlightenment, enlightenment_start, herbstluftwm, xmonad\*, dwm, fvwm\*, spectrwm, wmaker, compiz, metacity, weston, startdde, dde-session\*, deepin-kwin\*, ukui-session\*, ukui-kwin\*, ukwm; systemd\*, (sd-pam), dbus-daemon, dbus-broker\*, gdm-\*, xinit, startx, mutter\*, gsd-\*, cosmic-panel, cosmic-applet\*, cosmic-bg, cosmic-osd, cosmic-launcher, cosmic-app-library, cosmic-workspaces, cosmic-notifications, cosmic-settings-daemon, cosmic-idle, cosmic-greeter\*, Xwayland, plasmashell, ksmserver, kded5, kded6, csd-\*, mate-panel, mate-settings-daemon, marco, xfce4-panel, xfwm4, xfdesktop, xfsettingsd, lxqt-panel, lxpanel, wingpanel, ksecretd, pipewire\*, wireplumber, pulseaudio, xdg-desktop-portal\*, xdg-document-portal, xdg-permission-store, at-spi\*, ibus-\*, fcitx5, gvfsd\*, polkit\*, gnome-keyring-daemon, kwalletd\*, ssh-agent, gpg-agent |
 
 ### 3.11 Texts
 
@@ -415,7 +421,7 @@ only; [real] = a person on a real desktop.
 | AC-2, AC-3 | `nt_windows::tests::{two_processes, rejects_broken_buffers}`; `live_windows::{self_entry_matches_documented_calls, fallback_finds_self}` | yes |
 | AC-4, AC-5 | `procfs_linux::tests::{stat_with_parentheses, units}`; `live_linux::self_process` | yes |
 | AC-6, AC-7 | `classify_windows::tests` (with `split`, `stable_path_table`), `classify_linux::tests` (with `units`, and the trees of real desktops in `trees`: rows, and whom "Quit" asks or ends, with and without known windows), `runtime::tests`; `desktop_linux::tests::{exec_program, bare_entry_wins, localized_name}` | yes |
-| AC-8 | `deny_windows::tests::{names, windows_folder}`, `deny_linux::tests::{names, cut_names}` | yes |
+| AC-8 | `system_names_{windows,linux}::tests` (the lists against the table of §3.10), `deny_windows::tests::{names, windows_folder}`, `deny_linux::tests::{names, cut_names}` | yes |
 | AC-9, AC-10 | `quit::live_ci`: `{ends_own_child, other_start_is_gone, unopened_pid_is_refused, system_processes_are_not_ours}` and real windows (`--ignored live_ci`); `quit::tests_other_systems`; `quit::state_rules`, `close_rules`, `x11::live_ci` | yes |
 | AC-12, AC-13 | override tests of SPEC-0030; `icons::{rgba, desktop_icon, render}::tests`, `icons::render::live_ci` (in `xvfb-run`) | yes |
 | AC-14 to AC-18 | steps in [`docs/test-preview.md`](../test-preview.md) | no |
@@ -535,7 +541,7 @@ other two systems repeat it.
 | AC | Result | Evidence |
 | --- | --- | --- |
 | AC-1 (`quitNote`) | Pass | `macos_has_no_quit_note`; SPEC-0030 §3.2: no text, bundle or release file changed |
-| AC-8 (what is denied) | Pass | `deny_windows::tests::{names, windows_folder}`, `deny_linux::tests::{names, cut_names}`: the tables of §3.10 written a second time, each name in up to six forms of a key. The grouping parts are in the other half |
+| AC-8 (what is denied) | Pass | `deny_windows::tests::{names, windows_folder}`, `deny_linux::tests::{names, cut_names}`: each name in up to six forms of a key; `system_names_{windows,linux}::tests::the_spec_has_the_same_names` reads the table of §3.10 itself. The grouping parts are in the other half |
 | AC-9 | Open: CI | rules: `state_rules::tests` pass. `quit::live_ci` ends children of the test, and asks about every service of the computer without touching it |
 | AC-10 | Open: CI | `quit::tests_other_systems`, 9 tests with fake windows, pass on the Mac. `quit::live_ci` repeats the main ones with real windows (Windows) and real signals (Linux), `x11::live_ci` with a test that plays the window manager |
 | AC-11 | Pass | `apps_tests::{quit_note_per_system, a_row_that_cannot_be_asked_has_the_note_of_its_system}`; Vitest `quit-other-systems.test.tsx`, 13 tests; `quit-confirm.test.tsx` unchanged |
@@ -565,7 +571,7 @@ form of alpha; the error handler beside GTK's in the real app; every name of §3
 | --- | --- |
 | `assemble.rs` (pure) | places and figures → `ProcessSnapshot`; `main_exe`; the line of §3.12 |
 | `install_{windows,linux}.rs` (pure) | install folder, the path in a key |
-| `system_names_{windows,linux}.rs` (pure) | the names of §3.10, for rule 4. `quit/deny_*.rs` can use the same tables |
+| `system_names_{windows,linux}.rs` (pure) | the names of §3.10, for rule 4 and for `quit/deny_*.rs` |
 | `units_linux.rs` (pure), `apps_linux.rs` | units → ids; the index of desktop entries and its folders |
 | `owner_windows.rs`, `names_windows.rs` | the token of a process; the name of a program |
 | `known_linux.rs` (pure) | what one process says about itself: name, entry, unit, sandbox, Wine, Java |
@@ -665,6 +671,8 @@ Problems found while building:
 | 2026-12-25 | §3.9: a known `seq` whose snapshot has no such row gives `Failed`, not `NoApp` | The contract of SPEC-0014 §3.5 for a row that left the panel |
 | 2026-12-25 | §3.9, Windows: the pid of the opened handle is compared too | `OpenProcess` ignores the two lowest bits of a pid |
 | 2026-12-25 | §3.10, Linux: also denied are the desktop ids `org.gnome.shell*` and `org.freedesktop.impl.portal.*`, and an id whose last part is a name of the table. A cut name counts only for a row that has just a process name | A row with a desktop entry has the id as its key, so the table alone would not match it. Otherwise `cosmic-settings` would be denied as a cut `cosmic-settings-daemon` |
+| 2026-12-25 | §3.10, Linux: also `plasma_session` and the session programs of Fluxbox, IceWM, JWM, Enlightenment, herbstluftwm, xmonad, dwm, FVWM, spectrwm, Window Maker, Compiz, Metacity, Weston, Deepin and UKUI | The session ends with its window manager, and every open app with it. Without a name such a program had a row like an app |
+| 2026-12-25 | §3.5, rule 4, and §3.10: one list per system instead of two copies. Rule 4 also takes a name of 15 characters for a cut one only when the file does not say more | COSMIC Settings was always in the system row, as a cut `cosmic-settings-daemon`. The lists were compared before and after: no name is gone |
 | 2026-12-25 | §3.10, Windows: a `bundle_path` below `Windows` at the top of a drive is denied like `%systemroot%\` in the key | A second way to notice a program of Windows |
 | 2026-12-25 | §3.8: `to_rgba` is in `icons/rgba.rs`; an image of only zeros is no icon; no icon is read from a network share (`\\server`) or for a bare name; the `icons` thread answers window messages | Tests on every system; no black square; no network use; the rule for a COM apartment |
 | 2026-12-25 | §5: the tests for real computers are in modules named `live_ci`, not `live_windows` and `live_linux`, and run with `--ignored live_ci`. The check of the icon theme starts a process of its own | SPEC-0030 §3.7. GTK works only on the thread that started it |

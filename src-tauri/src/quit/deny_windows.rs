@@ -1,45 +1,13 @@
-//! PURE: what Breathbar never quits on Windows (SPEC-0032 §3.10).
+//! PURE: which rows Breathbar never quits on Windows (SPEC-0032 §3.10). The names
+//! are in `processes::system_names_windows`.
 
 use std::path::Path;
 
 use super::deny::{DenyContext, DenyReason};
+use crate::processes::system_names_windows::never_quit;
 
 /// Pids up to this one are the idle process and the kernel (`System` is pid 4).
 pub const SYSTEM_PIDS: i32 = 4;
-
-/// Programs of Windows, without `.exe`: the desktop, the session, services.
-const NAMES: [&str; 30] = [
-    "explorer",
-    "csrss",
-    "wininit",
-    "winlogon",
-    "services",
-    "lsass",
-    "smss",
-    "svchost",
-    "dwm",
-    "sihost",
-    "taskhostw",
-    "fontdrvhost",
-    "ctfmon",
-    "audiodg",
-    "conhost",
-    "dllhost",
-    "runtimebroker",
-    "applicationframehost",
-    "shellexperiencehost",
-    "startmenuexperiencehost",
-    "searchhost",
-    "searchapp",
-    "textinputhost",
-    "logonui",
-    "lockapp",
-    "securityhealthsystray",
-    "msmpeng",
-    "system",
-    "registry",
-    "memory compression",
-];
 
 /// Programs below the Windows folder that a person opens and closes.
 const TOOLS: [&str; 8] = [
@@ -52,11 +20,6 @@ const TOOLS: [&str; 8] = [
     "snippingtool",
     "charmap",
 ];
-
-/// `name` is a program of Windows itself. Without case, with or without `.exe`.
-fn listed(name: &str) -> bool {
-    NAMES.contains(&stem(name).as_str())
-}
 
 /// `Some(reason)` when the row must never be quit.
 #[cfg_attr(not(target_os = "windows"), allow(dead_code))]
@@ -80,14 +43,14 @@ pub fn check(
         .strip_prefix("exe:")
         .or_else(|| rest.strip_prefix("name:"))
         .unwrap_or(rest);
-    let name = file_name(program);
-    if listed(name) {
+    let name = stem(file_name(program));
+    if never_quit(&name) {
         return Some(DenyReason::Listed);
     }
     // A tool that someone started in a terminal (`ping`) is theirs to end.
     let bundle = bundle_path.map(|p| p.to_string_lossy());
     let in_windows = in_windows_folder(program) || bundle.as_deref().is_some_and(in_windows_folder);
-    if !own && in_windows && !TOOLS.contains(&stem(name).as_str()) {
+    if !own && in_windows && !TOOLS.contains(&name.as_str()) {
         return Some(DenyReason::SystemPath);
     }
     None
@@ -99,6 +62,7 @@ fn file_name(path: &str) -> &str {
     path.rsplit(['\\', '/']).next().unwrap_or(path)
 }
 
+/// In lower case, without `.exe`.
 fn stem(name: &str) -> String {
     let lower = name.to_lowercase();
     lower.strip_suffix(".exe").unwrap_or(&lower).to_owned()
@@ -122,6 +86,7 @@ fn in_windows_folder(path: &str) -> bool {
 mod tests {
     use super::super::tests::{SELF_KEY, SELF_PID, ctx};
     use super::*;
+    use crate::processes::system_names_windows::tests::all_names;
 
     fn denied(key: &str, bundle: Option<&str>) -> Option<DenyReason> {
         check(key, bundle.map(Path::new), &[500], &ctx())
@@ -141,15 +106,8 @@ mod tests {
     /// AC-8.
     #[test]
     fn names() {
-        // The table of §3.10, written again: a name that is lost shows here.
-        let table = "explorer, csrss, wininit, winlogon, services, lsass, smss, svchost, dwm, \
-            sihost, taskhostw, fontdrvhost, ctfmon, audiodg, conhost, dllhost, runtimebroker, \
-            applicationframehost, shellexperiencehost, startmenuexperiencehost, searchhost, \
-            searchapp, textinputhost, logonui, lockapp, securityhealthsystray, msmpeng, system, \
-            registry, memory compression";
         let listed = Some(DenyReason::Listed);
-        assert_eq!(table.split(", ").count(), NAMES.len());
-        for name in table.split(", ").map(str::trim) {
+        for name in all_names() {
             for key in [
                 format!("exe:%systemroot%\\system32\\{name}.exe"),
                 format!("exe:d:\\elsewhere\\{name}.exe"),

@@ -246,3 +246,14 @@ fn steam() {
     assert_eq!(desk.key(3), format!("exe:{game}/hades"));
     assert_eq!(desk.row(4), desk.row(3));
 }
+
+/// Its 15 letters are also the start of `cosmic-settings-daemon`.
+#[test]
+fn a_whole_name_is_no_cut_name() {
+    let mut desk = Desk::new();
+    let unit = app_unit("app-cosmic-x-1.scope");
+    desk.add(1, USER, "/usr/bin/cosmic-settings", &unit);
+    desk.add(2, USER, "/usr/bin/cosmic-settings-daemon", &unit);
+    assert_eq!(desk.key(1), "exe:/usr/bin/cosmic-settings");
+    assert!(desk.is_system(2));
+}

@@ -10,6 +10,7 @@ use super::install_linux::{
 };
 use super::place::{Facts, file_name, is_inside, stem};
 use super::runtime::{is_shared_runtime, is_shell};
+use super::system_names_linux::Called;
 use super::units_linux::{Scope, in_terminal_tab, is_in, is_snap};
 
 /// Programs that work for the one that started them (rule 3).
@@ -131,8 +132,11 @@ impl<'a> Known<'a> {
     }
 
     /// Its file, or its process: a Python program has only its own process name.
-    pub fn is_named(&self, matches: fn(&str) -> bool) -> bool {
-        matches(self.program) || matches(&self.proc.facts.name)
+    pub fn is_named(&self, matches: fn(&Called) -> bool) -> bool {
+        matches(&Called {
+            file: self.path.map(|path| file_name(path, '/')),
+            process: &self.proc.facts.name,
+        })
     }
 
     pub fn is_named_helper(&self) -> bool {
