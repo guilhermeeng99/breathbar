@@ -20,7 +20,7 @@ pub mod os;
 #[cfg(target_os = "macos")]
 pub mod parse;
 #[cfg(any(test, target_os = "windows"))]
-mod parse_windows;
+pub mod parse_windows;
 #[cfg(not(target_os = "macos"))]
 #[cfg_attr(target_os = "windows", path = "reader_windows.rs")]
 #[cfg_attr(target_os = "linux", path = "reader_linux.rs")]

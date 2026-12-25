@@ -9,6 +9,8 @@ use std::path::Path;
 
 use super::catalog::{self, CATALOG};
 use super::reader::DirReader;
+#[cfg(target_os = "windows")]
+use super::reader_tests::{Fixture, allocated_of};
 use super::reader_tests::{allocated, options};
 use super::tally::Sums;
 use super::walk::{Awake, Limits, RootOutcome, Walker, thread_cpu};
@@ -192,6 +194,38 @@ fn sizes_agree_with_a_second_source() {
         }
         assert!(compared > 0, "no package cache on this computer");
     });
+}
+
+/// A listing has the size of a file from the last time that it was closed, and the
+/// disk of a virtual machine is open for days, by a program that shares it with
+/// nobody.
+#[cfg(target_os = "windows")]
+#[test]
+#[ignore = "real computer: CI"]
+fn a_disk_file_in_use_has_the_size_of_now() {
+    use std::io::Write;
+
+    let home = Fixture::new("disk");
+    let sizes = ["ext4.vhdx", "other.bin"].map(|name| {
+        let mut open = home.hold(&format!("AppData/Local/Docker/wsl/disk/{name}"));
+        let mut listed = Vec::new();
+        for _ in 0..2 {
+            open.write_all(&vec![7; 30_000_000]).unwrap();
+            DirReader::new(&home.0)
+                .read(&home.at("AppData/Local/Docker/wsl/disk"), |e| {
+                    if e.name.to_bytes() == name.as_bytes() {
+                        listed.push(e.alloc);
+                    }
+                })
+                .unwrap();
+        }
+        (listed, allocated_of(&open))
+    });
+    let [(disk, disk_now), (other, other_now)] = sizes;
+    println!("live_ci: a disk in use: {disk:?} B, at last {disk_now} B");
+    println!("live_ci: another file in use: {other:?} B, at last {other_now} B");
+    assert_eq!(disk.last(), Some(&disk_now));
+    assert!(disk[0] >= 30_000_000 && disk_now >= 60_000_000);
 }
 
 /// The registry of WSL can be read, and only the usual folders pass.

@@ -84,9 +84,9 @@ also compiled for tests on macOS.
 | `open_home(home)`, once per scan | The root of the home's drive (`C:\`), with `std::fs::OpenOptions`: access `FILE_READ_ATTRIBUTES \| SYNCHRONIZE`, all share modes, `FILE_FLAG_BACKUP_SEMANTICS` | `openat2(CWD, home, …)`, flags `RDONLY \| DIRECTORY \| NONBLOCK \| CLOEXEC`, resolve `NO_SYMLINKS \| NO_MAGICLINKS`. `/var` is opened the same way, as a second base |
 | Refuse a remote base | `GetDriveTypeW` must say `DRIVE_FIXED` | `fstatfs` must not say NFS, SMB, CIFS, 9P, FUSE, AFS, Ceph or autofs |
 | `open_dir_below(base_fd, base, path)` | `NtCreateFile` with that handle as `RootDirectory`, the path after `C:\` as a counted UTF-16 name, and `OBJ_CASE_INSENSITIVE \| OBJ_DONT_REPARSE`. Access `FILE_LIST_DIRECTORY \| FILE_READ_ATTRIBUTES \| SYNCHRONIZE`; options `FILE_DIRECTORY_FILE \| FILE_SYNCHRONOUS_IO_NONALERT \| FILE_OPEN_FOR_BACKUP_INTENT \| FILE_OPEN_REPARSE_POINT` | `openat2` relative to that fd, same flags, resolve `BENEATH \| NO_XDEV \| NO_SYMLINKS \| NO_MAGICLINKS`. The kernel refuses links (`ELOOP`) and mounts (`EXDEV`) in every part of the path. A place of the catalog is first checked one name after the other (below) |
-| After the open | `GetFileInformationByHandleEx(FileAttributeTagInfo)`. A folder with `REPARSE_POINT`, `RECALL_ON_OPEN`, `RECALL_ON_DATA_ACCESS` or `OFFLINE` is closed unread, with error 4395: listing a cloud folder can already contact its server | – |
+| After the open | `GetFileInformationByHandleEx(FileAttributeTagInfo)`. A folder with `REPARSE_POINT`, `RECALL_ON_DATA_ACCESS` or `OFFLINE` is closed unread, with error 4395: listing a cloud folder can already contact its server. `RECALL_ON_OPEN` is not asked here: of an open folder, that bit means "has extended attributes" | – |
 | Error code | `RtlNtStatusToDosError` | errno |
-| `read` | `GetFileInformationByHandleEx(FileIdExtdDirectoryInfo)` until `ERROR_NO_MORE_FILES`, into one reused `Vec<u64>` of 256 KiB (the macOS size; `u64` for the 8-byte alignment). No file is ever opened | `RawDir` with one reused 64 KiB buffer, then for files and folders `statx(fd, name, SYMLINK_NOFOLLOW \| NO_AUTOMOUNT \| STATX_DONT_SYNC, TYPE \| NLINK \| INO \| BLOCKS)`. `ENOENT` (just deleted) is skipped; another error goes to `Entry.error` |
+| `read` | `GetFileInformationByHandleEx(FileIdExtdDirectoryInfo)` until `ERROR_NO_MORE_FILES`, into one reused `Vec<u64>` of 256 KiB (the macOS size; `u64` for the 8-byte alignment). No file is ever opened. For a file named `*.vhdx`, `NtQueryInformationByName(FileStatInformation)` gives the size of now (below) | `RawDir` with one reused 64 KiB buffer, then for files and folders `statx(fd, name, SYMLINK_NOFOLLOW \| NO_AUTOMOUNT \| STATX_DONT_SYNC, TYPE \| NLINK \| INO \| BLOCKS)`. `ENOENT` (just deleted) is skipped; another error goes to `Entry.error` |
 
 - **There is no fallback.** If the system refuses `OBJ_DONT_REPARSE`, or has no
   `openat2` (Linux before 5.6, older than our targets), the place is not measured and
@@ -99,10 +99,16 @@ also compiled for tests on macOS.
   mounts it, and only then `NO_XDEV` refuses it. So `root_dev` asks for each name of the path
   with `O_PATH | NOFOLLOW`, which mounts nothing, before it opens the place. Folders found in
   a listing need no such check: the listing says what is a mount.
+- **Windows, disks of virtual machines** (WSL, Docker). A listing has the size of a file from
+  the last time that it was closed, and these are open for days. `NtQueryInformationByName`
+  (Windows 10 1709 and later) answers for a name, relative to the drive and with
+  `OBJ_DONT_REPARSE`, and gives no handle. If it fails, the size of the listing counts. Other
+  files that are in use can show an older size.
 - The Windows parser is pure and checks every offset:
   `parse(buf: &[u8], linked: bool, f: impl FnMut(&Entry)) -> Result<(), ParseError>`. A
   `const` assertion compares its offsets with `offset_of!(FILE_ID_EXTD_DIR_INFO, …)`:
-  allocation size 48, attributes 56, name length 60, tag 68, id 72, name 88.
+  allocation size 48, attributes 56, name length 60, size of the extended attributes 64,
+  tag 68, id 72, name 88.
 
 | `Entry` | Windows | Linux |
 | --- | --- | --- |
@@ -110,13 +116,14 @@ also compiled for tests on macOS.
 | `alloc` | `AllocationSize`. It can be 0 or too low for compressed files; we accept showing less | `stx_blocks × 512` |
 | `ino`, `dev` | low half XOR high half of the 128-bit id; 0 | from `statx`; `(major << 20) \| minor`, which fits the `u32` |
 | `mount_status` | 0 (mounted volumes are reparse points) | `MOUNT_POINT` with `STATX_ATTR_MOUNT_ROOT`, `TRIGGER` with `STATX_ATTR_AUTOMOUNT` |
-| `flags` | `DATALESS` with any of the three cloud attributes above | 0 |
-| `links` | 2 ("maybe linked") below a folder named `node_modules`, `pnpm` or `.bun`, else 1 | from `statx` |
+| `flags` | `DATALESS` with `OFFLINE`, `RECALL_ON_DATA_ACCESS` or `RECALL_ON_OPEN`; the last one not if the entry has extended attributes and is no reparse point | 0 |
+| `links` | 2 ("maybe linked") below a folder named `node_modules`, `pnpm`, `.bun`, `Windows.old` or `$WINDOWS.~BT`, else 1 | from `statx` |
 | `name` | UTF-8. If it is not valid UTF-16 or has a NUL: a folder gets `error = 1` and is not entered, a file still counts | the bytes |
 
 - Windows: the listing has no link count, and asking for it would mean opening every
-  file. Hard links are normal in those three folders, so there the existing `(dev, ino)`
-  set removes the doubles. Elsewhere a file with two names counts twice.
+  file. Hard links are normal in those five folders (in a whole Windows, most of `System32`
+  is a second name of a file in `WinSxS`), so there the existing `(dev, ino)` set removes
+  the doubles. Elsewhere a file with two names counts twice.
 - btrfs: a subvolume below a root has another device and is not entered, so snapshots
   are not counted. Sizes are before compression and shared blocks count twice, so totals
   can be too high.
@@ -410,7 +417,7 @@ CI** with the state before the review of §9 passed on Windows; on Linux one tes
 | AC | Result | Evidence |
 | --- | --- | --- |
 | AC-1 | Pass | `ids_serialise_as_spec_0020_names`, `access_tests::json_keys_and_values`, `entry::tests::constants_match_the_system` |
-| AC-2 | Pass | `parse_windows::tests`, 6 tests: listings built byte by byte, every cut of a good one, any wrong value in any field. The offsets are compared with the system's structure when the Windows code is type-checked; a wrong one on purpose stopped it |
+| AC-2 | Pass | `parse_windows::tests`, 8 tests: listings built byte by byte, every cut of a good one, any wrong value in any field. The offsets are compared with the system's structure when the Windows code is type-checked; a wrong one on purpose stopped it |
 | AC-3, AC-4 | Open: CI | `reader_tests::{normal_folder_opens, long_listings_are_complete, long_and_accented_paths, links_are_never_entered}`; `cloud_tests::{folders_marked_offline_are_never_listed, folders_with_extended_attributes_are_listed}` (Windows) |
 | AC-5 | Open: CI | `reader_tests::mounts_are_never_entered` (Linux) |
 | AC-6 | Open: CI | `reader_tests::{tree_matches_allocated_size, hard_link_counts_once, sparse_file}` |
@@ -457,8 +464,13 @@ folders of other computers, which CI does not have.
 - **Paths on other computers.** To resolve a user folder means to ask the disk, and a server
   may not answer. A check of the text before `canonicalize` is not enough: `~/Documents` can
   be a link to an automount folder. Links are followed by hand now (§3.5).
+- **`RECALL_ON_OPEN` has two meanings.** Of an open folder its bit is "has extended
+  attributes", like the folders that Linux on Windows makes with the option `metadata`. Such a
+  local folder was refused. The bit counts only in a listing now, and there not for an entry
+  with extended attributes.
 - **The first run on real Linux** failed one test: a link as the last name answered `ENOTDIR`,
   because of `NOFOLLOW` (§3.4). It was not entered, but counted as "not there".
+- **`Windows.old` counted twice** what `System32` and `WinSxS` share (§3.4, `links`).
 - **End of a listing.** Windows does not say how much it wrote. The first fields of the buffer
   are cleared before each call, so an old listing can never be read twice.
 - **One log line per run** when the drive or `/var` does not open safely, not one per place.

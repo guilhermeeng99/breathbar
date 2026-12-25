@@ -94,7 +94,9 @@ Rules:
   touched, not even to resolve it. Do not use `canonicalize` there.
 - **A fixture home has no system places**, so a test never reads the computer's own.
 - **No file is ever opened**, only folders. On Windows the listing does not say which files
-  are hard links; only in `node_modules`, `pnpm` and `.bun` are doubles removed.
+  are hard links; doubles are removed only in `node_modules`, `pnpm`, `.bun` and an old or
+  waiting Windows. It also has the size of a file from the last time that it was closed; for
+  the disks of virtual machines (`*.vhdx`) the system is asked by name for the size of now.
 - **A place that does not open gives no row**, and one `debug` line with the category and the
   code. The Docker folder of Linux is the one exception: it is listed as "needs
   administrator rights".

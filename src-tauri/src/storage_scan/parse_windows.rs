@@ -12,6 +12,7 @@ const NEXT: usize = 0;
 const ALLOCATION: usize = 48;
 const ATTRIBUTES: usize = 56;
 const NAME_LENGTH: usize = 60;
+const EA_SIZE: usize = 64;
 const TAG: usize = 68;
 const ID: usize = 72;
 const NAME: usize = 88;
@@ -30,27 +31,41 @@ const _: () = {
     assert!(offset_of!(Info, AllocationSize) == ALLOCATION);
     assert!(offset_of!(Info, FileAttributes) == ATTRIBUTES);
     assert!(offset_of!(Info, FileNameLength) == NAME_LENGTH);
+    assert!(offset_of!(Info, EaSize) == EA_SIZE);
     assert!(offset_of!(Info, ReparsePointTag) == TAG);
     assert!(offset_of!(Info, FileId) == ID);
     assert!(offset_of!(Info, FileName) == NAME);
     assert!(FILE_ATTRIBUTE_DIRECTORY.0 == DIRECTORY);
     assert!(FILE_ATTRIBUTE_REPARSE_POINT.0 == REPARSE_POINT);
-    let recall = FILE_ATTRIBUTE_RECALL_ON_OPEN.0 | FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS.0;
-    assert!(FILE_ATTRIBUTE_OFFLINE.0 | recall == CLOUD);
+    assert!(FILE_ATTRIBUTE_OFFLINE.0 == OFFLINE);
+    assert!(FILE_ATTRIBUTE_RECALL_ON_OPEN.0 == VIRTUAL);
+    assert!(FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS.0 == RECALL);
 };
 
 const DIRECTORY: u32 = 0x10;
 const REPARSE_POINT: u32 = 0x400;
-/// `OFFLINE`, `RECALL_ON_OPEN`, `RECALL_ON_DATA_ACCESS`: the content is in the
-/// cloud or on a tape, and opening or listing it may fetch it.
-const CLOUD: u32 = 0x1000 | 0x4_0000 | 0x40_0000;
+/// `OFFLINE` and `RECALL_ON_DATA_ACCESS`: the content is on a tape or in the
+/// cloud, and listing or reading it may fetch it.
+const OFFLINE: u32 = 0x1000;
+const RECALL: u32 = 0x40_0000;
+/// `RECALL_ON_OPEN`: nothing of it is here, not even the entry. Only a listing
+/// can say so. Of something that is open, the same bit says that it has extended
+/// attributes (`FILE_ATTRIBUTE_EA`). Linux on Windows can give them to its folders.
+const VIRTUAL: u32 = 0x4_0000;
 /// Of a tag: the entry stands for another file or folder. Junctions have it,
 /// cloud and compressed files do not.
 const NAME_SURROGATE: u32 = 0x2000_0000;
 
-/// Folders of package managers where the same file is in many places: hard
-/// links are normal there, and the listing does not say so.
-const LINKED: [&str; 3] = ["node_modules", "pnpm", ".bun"];
+/// Folders where the same file is in many places: hard links are normal there,
+/// and the listing does not say so.
+const LINKED: [&str; 5] = [
+    "node_modules",
+    "pnpm",
+    ".bun",
+    // A whole Windows: most of System32 is a second name of a file in WinSxS.
+    "Windows.old",
+    "$WINDOWS.~BT",
+];
 
 /// The buffer is not the listing this code knows.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -64,6 +79,25 @@ pub fn is_linked(dir: &Path) -> bool {
             .iter()
             .any(|name| part.eq_ignore_ascii_case(name.as_bytes()))
     })
+}
+
+/// Whether what is open with these attributes has its content elsewhere, or is a
+/// link.
+#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
+pub fn is_elsewhere(attributes: u32) -> bool {
+    attributes & (REPARSE_POINT | OFFLINE | RECALL) != 0
+}
+
+/// The disk of a virtual machine (WSL, Docker). It is open for days, and the
+/// listing has the size of a file from the last time that it was closed.
+#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
+pub fn is_disk_file(e: &Entry) -> bool {
+    const END: &[u8] = b".vhdx";
+    let name = e.name.to_bytes();
+    let end = name.len().checked_sub(END.len()).map(|at| &name[at..]);
+    e.kind == Kind::File
+        && e.flags & DATALESS == 0
+        && end.is_some_and(|end| end.eq_ignore_ascii_case(END))
 }
 
 fn bytes<const N: usize>(entry: &[u8], at: usize) -> Result<[u8; N], ParseError> {
@@ -122,6 +156,9 @@ pub fn parse(buf: &[u8], linked: bool, mut f: impl FnMut(&Entry)) -> Result<(), 
 
         let is_dir = attributes & DIRECTORY != 0;
         let is_reparse = attributes & REPARSE_POINT != 0;
+        // What is not here has no attributes here either.
+        let is_virtual = attributes & VIRTUAL != 0 && (is_reparse || u32_at(rest, EA_SIZE)? == 0);
+        let is_away = is_virtual || attributes & (OFFLINE | RECALL) != 0;
         let kind = if is_reparse && (is_dir || tag & NAME_SURROGATE != 0) {
             Kind::Symlink
         } else if is_dir {
@@ -135,7 +172,7 @@ pub fn parse(buf: &[u8], linked: bool, mut f: impl FnMut(&Entry)) -> Result<(), 
                 kind,
                 dev: 0,
                 ino: id,
-                flags: if attributes & CLOUD != 0 { DATALESS } else { 0 },
+                flags: if is_away { DATALESS } else { 0 },
                 mount_status: 0,
                 links: if linked { 2 } else { 1 },
                 alloc,

@@ -100,7 +100,9 @@ others, or give it something large to open.
       of each folder. Compare **bytes**: Windows writes "GB" but counts 1,024 MB in one, so
       its number is about 7% lower. Write down which rows are there, above all Recycle Bin and
       System update files, with something in the bin. Try it with a normal user, not an
-      administrator, if you can. (0034 AC-13)
+      administrator, if you can. With Docker Desktop or WSL running, download something large
+      in it and check again: its row grows, and agrees with the Properties of its `.vhdx`
+      file. (0034 AC-13)
 - [ ] **Show in File Explorer.** Use the button of every row. The right folder opens with the
       item selected, in front, and the panel closes; Recycle Bin opens as the bin itself.
       (0034 AC-13)

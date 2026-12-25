@@ -14,6 +14,8 @@ const WOF_TAG: u32 = 0x8000_0017;
 struct Item {
     name: Vec<u16>,
     attributes: u32,
+    /// The size of the extended attributes.
+    ea: u32,
     tag: u32,
     alloc: i64,
     id: u128,
@@ -23,6 +25,7 @@ fn item(name: &str, attributes: u32) -> Item {
     Item {
         name: name.encode_utf16().collect(),
         attributes,
+        ea: 0,
         tag: 0,
         alloc: 4096,
         id: 7,
@@ -42,6 +45,7 @@ fn listing(items: &[Item]) -> Vec<u8> {
         put(ALLOCATION, &it.alloc.to_le_bytes());
         put(ATTRIBUTES, &it.attributes.to_le_bytes());
         put(NAME_LENGTH, &(it.name.len() as u32 * 2).to_le_bytes());
+        put(EA_SIZE, &it.ea.to_le_bytes());
         put(TAG, &it.tag.to_le_bytes());
         put(ID, &it.id.to_le_bytes());
         buf.extend(it.name.iter().flat_map(|u| u.to_le_bytes()));
@@ -102,9 +106,53 @@ fn kinds_and_flags() {
         assert_eq!(one(DIRECTORY | cloud, 0), (Kind::Dir, DATALESS));
         assert_eq!(one(FILE | cloud, 0), (Kind::File, DATALESS));
     }
-    // Without the reparse attribute the tag field is the size of the extended
-    // attributes, and means nothing.
+    // Without the reparse attribute the tag means nothing.
     assert_eq!(one(DIRECTORY, SYMLINK_TAG), (Kind::Dir, 0));
+}
+
+/// With its option `metadata`, Linux on Windows gives extended attributes to the
+/// folders that it makes. They share a bit with "nothing of it is here".
+#[test]
+fn folders_with_extended_attributes_are_here() {
+    // Open, the bit has only the first meaning.
+    assert!(!is_elsewhere(DIRECTORY | VIRTUAL));
+    assert!(!is_elsewhere(DIRECTORY));
+    for away in [REPARSE_POINT, 0x1000, 0x40_0000] {
+        assert!(is_elsewhere(DIRECTORY | away), "{away:#x}");
+        assert!(is_elsewhere(DIRECTORY | VIRTUAL | away), "{away:#x}");
+    }
+    // In a listing it has the second one, unless the attributes are there.
+    let flags = |attributes, ea| {
+        let folder = item("code", attributes);
+        seen(&listing(&[Item { ea, ..folder }])).unwrap()[0].flags
+    };
+    assert_eq!(flags(DIRECTORY | VIRTUAL, 0), DATALESS);
+    assert_eq!(flags(DIRECTORY | VIRTUAL, 48), 0);
+    assert_eq!(flags(DIRECTORY | VIRTUAL | REPARSE_POINT, 48), DATALESS);
+    for away in [0x1000, 0x40_0000] {
+        assert_eq!(flags(DIRECTORY | away, 48), DATALESS, "{away:#x}");
+    }
+}
+
+/// Only for these the system is asked a second time, by name.
+#[test]
+fn disks_of_virtual_machines() {
+    let is_disk = |name: &str, attributes: u32| {
+        let mut disk = None;
+        parse(&listing(&[item(name, attributes)]), false, |e| {
+            disk = Some(is_disk_file(e));
+        })
+        .unwrap();
+        disk.unwrap()
+    };
+    for name in ["ext4.vhdx", "docker_data.VHDX", ".vhdx"] {
+        assert!(is_disk(name, FILE), "{name}");
+        assert!(!is_disk(name, DIRECTORY), "{name}");
+        assert!(!is_disk(name, FILE | 0x40_0000), "{name} in the cloud");
+    }
+    for name in ["ext4.vhdx.zip", "vhdx", "é", "x"] {
+        assert!(!is_disk(name, FILE), "{name}");
+    }
 }
 
 #[test]
@@ -225,10 +273,17 @@ fn folders_with_hard_links() {
         r"C:\code\app\NODE_MODULES\react",
         r"C:\Users\ana\AppData\Local\pnpm\store\v3",
         r"C:\Users\ana\.bun\install\cache",
+        r"C:\Windows.old\Windows\System32",
+        r"C:\$WINDOWS.~BT\NewOS",
     ] {
         assert!(is_linked(Path::new(dir)), "{dir}");
     }
-    for dir in [r"C:\code\app", r"C:\code\my-node_modules-copy", r"C:\pnpm2"] {
+    for dir in [
+        r"C:\code\app",
+        r"C:\code\my-node_modules-copy",
+        r"C:\pnpm2",
+        r"C:\Windows\SoftwareDistribution\Download",
+    ] {
         assert!(!is_linked(Path::new(dir)), "{dir}");
     }
 }

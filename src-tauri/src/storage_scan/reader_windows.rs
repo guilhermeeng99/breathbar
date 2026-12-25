@@ -1,5 +1,6 @@
 //! Reads folders on Windows (SPEC-0034 §3.4): `NtCreateFile` that refuses
-//! reparse points, then one listing with sizes. No file is ever opened.
+//! reparse points, then one listing with sizes. No file is ever opened; the size
+//! of a virtual machine's disk is asked by its name.
 
 use std::os::windows::io::{AsRawHandle, OwnedHandle};
 use std::path::{Path, PathBuf};
@@ -13,7 +14,7 @@ use windows::Win32::Storage::FileSystem::{FileIdExtdDirectoryInfo, GetFileInform
 use super::entry::Entry;
 use super::os;
 use super::parse_windows::{self, HEADER};
-use super::walk::DirError;
+use super::walk::{DirError, child};
 use crate::privacy::nofollow;
 
 /// 256 KiB, in `u64` because the entries need its alignment.
@@ -93,6 +94,15 @@ impl DirReader {
     pub fn read(&mut self, dir: &Path, mut f: impl FnMut(&Entry)) -> Result<(), DirError> {
         self.record(dir);
         let handle = self.open(dir).map_err(DirError::Open)?;
+        let base = self.base.as_ref().map_err(|e| DirError::Open(*e))?;
+        let home = &self.home;
+        let mut now = |e: &Entry| {
+            let is_disk = parse_windows::is_disk_file(e);
+            let asked = is_disk.then(|| nofollow::allocated(base, home, &child(dir, e)));
+            // Without an answer, the size of the listing.
+            let alloc = asked.flatten().unwrap_or(e.alloc);
+            f(&Entry { alloc, ..*e });
+        };
         let linked = parse_windows::is_linked(dir);
         let mut first = true;
         loop {
@@ -121,7 +131,7 @@ impl DirReader {
             // SAFETY: any `u64` is eight valid bytes, and the borrow of `buf`
             // lasts as long as the slice.
             let (_, bytes, _) = unsafe { self.buf.align_to::<u8>() };
-            parse_windows::parse(bytes, linked, &mut f).map_err(|_| DirError::Read)?;
+            parse_windows::parse(bytes, linked, &mut now).map_err(|_| DirError::Read)?;
         }
     }
 }

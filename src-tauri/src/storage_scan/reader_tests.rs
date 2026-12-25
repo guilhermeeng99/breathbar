@@ -48,6 +48,15 @@ impl Fixture {
         path
     }
 
+    /// A new file that is open until the value is dropped, and shared with nobody.
+    #[cfg(target_os = "windows")]
+    pub fn hold(&self, rel: &str) -> fs::File {
+        use std::os::windows::fs::OpenOptionsExt;
+        let path = self.file(rel, 0);
+        let mut options = fs::OpenOptions::new();
+        options.write(true).share_mode(0).open(path).unwrap()
+    }
+
     pub fn scan(&self, options: &ScanOptions, downloads: bool) -> ScanOutput {
         let ctx = privacy::access_context(&self.0, FdaState::Granted, downloads, false, None);
         run::scan(&ctx, options)
@@ -91,12 +100,16 @@ pub fn allocated(file: &Path) -> u64 {
 
 #[cfg(target_os = "windows")]
 pub fn allocated(file: &Path) -> u64 {
+    allocated_of(&fs::File::open(file).unwrap())
+}
+
+#[cfg(target_os = "windows")]
+pub fn allocated_of(open: &fs::File) -> u64 {
     use std::os::windows::io::AsRawHandle;
     use windows::Win32::Foundation::HANDLE;
     use windows::Win32::Storage::FileSystem::{
         FILE_STANDARD_INFO, FileStandardInfo, GetFileInformationByHandleEx,
     };
-    let open = fs::File::open(file).unwrap();
     let mut info = FILE_STANDARD_INFO::default();
     // SAFETY: `open` lives for the call; `info` has the size of its class.
     unsafe {
@@ -295,9 +308,15 @@ fn tree_matches_allocated_size() {
     assert_eq!(parts, [PartId::Cargo, PartId::Maven]);
 }
 
+/// The second folder is one of the places with a whole Windows, which only the
+/// reader of Windows must know by name.
 #[test]
 fn hard_link_counts_once() {
     let home = Fixture::new("hard");
+    let system = home.file(".cargo/registry/Windows.old/WinSxS/file", 100_000);
+    let system32 = home.at(".cargo/registry/Windows.old/System32");
+    fs::create_dir_all(&system32).unwrap();
+    fs::hard_link(&system, system32.join("file")).unwrap();
     let file = home.file("code/app/node_modules/a/file", 100_000);
     let second = home.at("code/app/node_modules/b");
     fs::create_dir_all(&second).unwrap();
@@ -308,6 +327,8 @@ fn hard_link_counts_once() {
     let modules = category(&out, CategoryId::NodeModules).unwrap();
     assert_eq!(modules.bytes, allocated(&file) + allocated(&other));
     assert_eq!(modules.node_modules_dirs, 1);
+    let packages = category(&out, CategoryId::PackageCaches).unwrap();
+    assert_eq!(packages.bytes, allocated(&system));
 }
 
 #[cfg(target_os = "linux")]
