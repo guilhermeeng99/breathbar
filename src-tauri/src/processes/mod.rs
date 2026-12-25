@@ -50,6 +50,10 @@ pub mod system_names_windows;
 #[cfg(any(test, target_os = "linux"))]
 mod units_linux;
 
+#[cfg(all(test, not(target_os = "macos")))]
+#[cfg_attr(target_os = "windows", path = "live_ci_windows.rs")]
+#[cfg_attr(target_os = "linux", path = "live_ci_linux.rs")]
+mod live_ci;
 #[cfg(all(test, target_os = "macos"))]
 mod live_tests;
 #[cfg(all(test, target_os = "macos"))]
