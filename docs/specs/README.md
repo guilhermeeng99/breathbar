@@ -44,5 +44,5 @@ Done when they are ticked.
 | [SPEC-0031](SPEC-0031-windows-linux-metrics.md) | Windows and Linux, metrics and levels | M7 | In progress (real computers open) |
 | [SPEC-0032](SPEC-0032-windows-linux-processes-and-quit.md) | Windows and Linux, processes, app icons and quit | M7 | In progress (real computers open) |
 | [SPEC-0033](SPEC-0033-windows-linux-tray-and-panel.md) | Windows and Linux, tray, panel and windows | M7 | In progress (real computers open) |
-| [SPEC-0034](SPEC-0034-windows-linux-storage.md) | Windows and Linux, storage scan and system links | M7 | Approved |
+| [SPEC-0034](SPEC-0034-windows-linux-storage.md) | Windows and Linux, storage scan and system links | M7 | In progress (real computers open) |
 | [SPEC-0035](SPEC-0035-windows-linux-packages.md) | Windows and Linux, notifications, launch at login, preview packages | M7 | Approved |

@@ -341,26 +341,26 @@ a check on a real computer.
       system's.
 - [x] AC-2 (auto, all): the Windows parser follows the table of §3.4; a cut or wrong
       buffer is an error, never a panic.
-- [ ] AC-3 (auto, Windows and Linux): a normal folder below the home opens and is
+- [x] AC-3 (auto, Windows and Linux): a normal folder below the home opens and is
       listed, also with a path over 260 characters and an accented name.
-- [ ] AC-4 (auto, Windows and Linux): a junction or symbolic link is never entered: as
+- [x] AC-4 (auto, Windows and Linux): a junction or symbolic link is never entered: as
       the root, in the middle of its path, or inside a folder.
-- [ ] AC-5 (auto, Linux): `/proc` opened from `/` answers `EXDEV`; in the listing of `/`
+- [x] AC-5 (auto, Linux): `/proc` opened from `/` answers `EXDEV`; in the listing of `/`
       it is a mount point that is not entered.
-- [ ] AC-6 (auto, Windows and Linux): a test tree gives the allocated size of its files;
+- [x] AC-6 (auto, Windows and Linux): a test tree gives the allocated size of its files;
       a hard link in `node_modules` counts once; a sparse file counts what it uses
       (Linux).
 - [x] AC-7 (auto, all): for both styles the gate opens every place of the catalog and
       refuses Desktop, Documents, OneDrive, another drive, `C:\`, `C:\Windows`, `/`,
       `/etc`, a relative path and one with `..`.
-- [ ] AC-8 (auto, Windows and Linux): with the switch off, Downloads is never opened and
+- [x] AC-8 (auto, Windows and Linux): with the switch off, Downloads is never opened and
       is listed as `downloadsNotAllowed`; turning it on asks for one scan. The probe is
       `Granted`; `fullDiskAccess` and `downloadsDenied` are never produced.
-- [ ] AC-9 (auto, Linux): a root without permission gives no row and no blocked place;
+- [x] AC-9 (auto, Linux): a root without permission gives no row and no blocked place;
       the same error on `/var/lib/docker` gives one `system` place.
 - [x] AC-10 (auto, all): no scanner, reader, `nofollow`, `storage_actions` or `links` file
       has a call that writes, deletes, moves, empties the bin, or downloads a cloud file.
-- [ ] AC-11 (auto, Windows and Linux): the scan thread is in background mode,
+- [x] AC-11 (auto, Windows and Linux): the scan thread is in background mode,
       `thread_cpu` grows with work, and a tiny budget ends the scan as `Partial`. On
       Windows, after `forbid_materialisation`, `RtlQueryThreadPlaceholderCompatibilityMode`
       answers 2; when it fails, no scan runs.
@@ -415,24 +415,22 @@ a check on a real computer.
 
 ## 7. Verification
 
-On 2026-12-25, on the branch `spec/0034-storage`, on a Mac, where the code of the other two
-systems is only type-checked and linted. "Pass" means on the Mac; the same test runs on the
-other two in CI. "Open: CI" means that the criterion can only be shown there. **A first run of
-CI** with the state before the review of §9 passed on Windows; on Linux one test failed,
-`links_are_never_entered` (§8). What changed after it has not run there yet.
+On 2026-12-25, on a Mac and on the Windows and Linux computers of CI. Their home folders are
+those of a server: CI adds a cache folder, a trash and a Downloads folder on Linux. A first
+run failed one test on Linux, `links_are_never_entered` (§8).
 
 | AC | Result | Evidence |
 | --- | --- | --- |
 | AC-1 | Pass | `ids_serialise_as_spec_0020_names`, `access_tests::json_keys_and_values`, `entry::tests::constants_match_the_system` |
 | AC-2 | Pass | `parse_windows::tests`, 8 tests: listings built byte by byte, every cut of a good one, any wrong value in any field. The offsets are compared with the system's structure when the Windows code is type-checked; a wrong one on purpose stopped it |
-| AC-3, AC-4 | Open: CI | `reader_tests::{normal_folder_opens, long_listings_are_complete, long_and_accented_paths, links_are_never_entered}`; `cloud_tests::{folders_marked_offline_are_never_listed, folders_with_extended_attributes_are_listed}` (Windows) |
-| AC-5 | Open: CI | `reader_tests::mounts_are_never_entered` (Linux) |
-| AC-6 | Open: CI | `reader_tests::{tree_matches_allocated_size, hard_link_counts_once, sparse_file}` |
+| AC-3, AC-4 | Pass | `reader_tests::{normal_folder_opens, long_listings_are_complete, long_and_accented_paths, links_are_never_entered}`; `cloud_tests::{folders_marked_offline_are_never_listed, folders_with_extended_attributes_are_listed}` (Windows) |
+| AC-5 | Pass | in CI, `reader_tests::mounts_are_never_entered` (Linux) |
+| AC-6 | Pass | `reader_tests::{tree_matches_allocated_size, hard_link_counts_once, sparse_file}` |
 | AC-7 | Pass | `gate_other::tests::{catalog_places_are_open, no_place_without_a_row, refused_places, names_follow_the_system, refuses_by_default}`, `bases::tests` |
-| AC-8 | Open: CI | `privacy::other_tests::{probe_is_granted, downloads_needs_the_switch}` |
-| AC-9 | Open: CI | the rule `gate_other::tests::only_docker_is_reported`: pass. `reader_tests::refused_root_is_left_out` (Linux) |
+| AC-8 | Pass | `privacy::other_tests::{probe_is_granted, downloads_needs_the_switch}` |
+| AC-9 | Pass | the rule `gate_other::tests::only_docker_is_reported`; in CI `reader_tests::refused_root_is_left_out` (Linux) |
 | AC-10 | Pass | `storage_scan::tests::read_only_outside_cache` reads the source of the scan, of `nofollow`, `bases`, `resolve` and the gate, of `storage_actions`, `system_links` and `links`. A `rename`, a `write` and a `remove_file` put into three of these files each made it fail |
-| AC-11 | Open: CI | `os::tests`, `reader_tests::tiny_budget_is_partial`, `cloud_tests::a_thread_that_does_not_see_cloud_files_reads_nothing` |
+| AC-11 | Pass | `os::tests`, `reader_tests::tiny_budget_is_partial`, `cloud_tests::a_thread_that_does_not_see_cloud_files_reads_nothing` |
 | AC-12 | Pass | `links_rules::tests`, `bases::tests::wsl_folder_shape`, `footer-links.test.tsx`, `storage-scan.test.ts`; the texts in `locales/` were compared with the tables of §3.8 |
 | AC-13 to AC-15 | Real computers | boxes in [`docs/test-preview.md`](../test-preview.md) |
 
@@ -449,12 +447,19 @@ manager that the test plays on the session bus, which tools are installed, and t
 which a started program runs; on Windows the size of a disk file that is open and grows. They
 print no path.
 
+What they gave: every package cache had the same size as the second source, to the byte (up to
+1.04 GB in 3,555 files). A scan took 0.7 s on Windows (6,185 folders) and
+0.1 s on Linux (4,143). A disk file that was open and growing: 87.7 MB by name, where the
+listing of another open file still said 0. `/var/lib/docker` was reported as a place without
+access. No place was refused by mistake.
+
 **macOS before and after:** the code that the compiler sees on macOS after `cfg`
 (`-Zunpretty=expanded`, 53,645 lines, without tests) is the same byte for byte; two changes on
 purpose showed up in the same comparison. The HTML of the panel is the same for 18 fixtures
 in two languages. No line of `Cargo.toml`, `Cargo.lock` or `locales/` changed.
-`cargo test` 609 and 636 passed, 16 ignored both times. The scan of the debug app of
-SPEC-0030 §3.2 (f) was not run.
+`cargo test` 609 and 636 passed, 16 ignored both times. The debug apps of `main` and of
+the whole stack scanned the same made-up home: same places, same sizes. Whether a permission
+prompt would show was not looked at.
 
 **Not proven:** the time of a scan with much in the home; whether a normal user sees the bin
 and the update files; OneDrive; the desktops and their file managers; automount folders and
