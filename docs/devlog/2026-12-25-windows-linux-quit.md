@@ -25,9 +25,11 @@ can cost somebody their work.
 | The snapshot in the page is newer than the one on the screen for some milliseconds | React has the new data before the browser draws it | The page notes the `seq` after the next frame |
 | GNOME's own desktop entry was not on the list of what is never quit | The list has names of programs, and the key of such a row is the id of the entry | Ids are compared too |
 | The step "Notepad asks first" would have failed on Windows 11 | Its Notepad keeps unsaved text and closes without a question | The step uses Paint |
+| Ending a launcher could also end the game that had got a window and a row of its own since the first question (found in review) | A force ended every process of the first request | It ends only what was in the request **and** is still in that row |
+| "Steam has closed" while Steam was running (found in review) | Only the process with the window was watched | The whole row is watched. Then the second review found three more ways to say "closed" too early; each has a test |
 
 ## Next
-- Nothing of this ran on Windows or Linux. The live tests need the other half of the spec
-  (whose process it is), so they can only pass once both are together.
+- The live tests passed on both CI computers once the two halves were together. No real app
+  was asked to close yet.
 - A Wayland window cannot be asked to close: its app gets `SIGTERM`, and the text says so.
 - The steps for real computers are in [Testing a preview](../test-preview.md).

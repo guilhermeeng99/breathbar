@@ -367,12 +367,12 @@ only; [real] = a person on a real desktop.
 - [ ] AC-1 [macOS]: The tests of `group()` pass unchanged; no row's JSON has `quitNote`.
 - [x] AC-2 [all]: The Windows parser reads a made-up two-process buffer; a cut buffer, a
       bad next offset or a name pointer outside it gives `Err`, never a panic.
-- [ ] AC-3 [Windows]: For the test process, start and parent equal the documented calls
+- [x] AC-3 [Windows]: For the test process, start and parent equal the documented calls
       and private memory is within 20% (two reads, moments apart); the fallback finds it
       too.
 - [x] AC-4 [all]: `stat` with spaces and `)` in the name, `statm`, `status` and each unit
       form of §3.7 parse as written; broken text gives `None`.
-- [ ] AC-5 [Linux]: The test process has its path, start and memory; pid 1 is not ours.
+- [x] AC-5 [Linux]: The test process has its path, start and memory; pid 1 is not ours.
 - [x] AC-6 [all]: Each rule of §3.5 has a test per system. Also: Chrome with children is one
       row; `node` under an editor or terminal is an own row; a windowed program from a
       terminal is not; a Steam game is not Steam; a WebView2 helper is in its app's row; a
@@ -391,15 +391,15 @@ only; [real] = a person on a real desktop.
 - [x] AC-7 [all]: Every row but own rows has a `bundle_path`. A process with a window there
       has `main_exe`, except in a row that rule 9 made from a shared runtime (§3.2). A new
       version of Discord or of a store app keeps its key.
-- [ ] AC-8 [all]: Every name of §3.10 is denied, on Linux also cut to 15 characters; so
+- [x] AC-8 [all]: Every name of §3.10 is denied, on Linux also cut to 15 characters; so
       are Breathbar and an unlisted program below `%systemroot%`. `notepad`, `chrome`,
       `own:` `ping`, `nautilus` are not. `gdm-wayland-session` above `gnome-session-binary`
       and a `bash` above `sway` are in the system row. A process whose program is our
       `$APPIMAGE` is in Breathbar's row and is denied.
-- [ ] AC-9 [Windows] [Linux]: A child of the test is `Alive` with its start, `Gone` with
+- [x] AC-9 [Windows] [Linux]: A child of the test is `Alive` with its start, `Gone` with
       another; `kill` ends it, but gives `NotOwned` for a pid that was not opened. A
       system process is `NotOwned`.
-- [ ] AC-10 [Windows] [Linux]: With fake windows: a row with a window gets close requests
+- [x] AC-10 [Windows] [Linux]: With fake windows: a row with a window gets close requests
       and no signal; a vanished window gives `NoApp` and no signal; a row without one
       signals exactly the listed pids; force signals only pids of the first request. A
       request with the `seq` of an older snapshot never signals a pid that only a newer one
@@ -414,7 +414,7 @@ only; [real] = a person on a real desktop.
       changes title and button, a change closes the confirmation; without the field the
       markup equals today's. A `python3` row with a window lists its processes.
 - [x] AC-12 [all]: The texts of §3.11 pass the override rules of SPEC-0030 §3.5.
-- [ ] AC-13 [all]: `to_rgba` handles straight, premultiplied and missing alpha. [Windows]
+- [x] AC-13 [all]: `to_rgba` handles straight, premultiplied and missing alpha. [Windows]
       `notepad.exe` and [Linux] a PNG named in a test desktop file give a 40 × 40 PNG.
 - [ ] AC-14 [real]: Windows 10 and 11: a browser, an editor, a chat app and a store app
       have one row each, right name and icon; three processes are within 10% of Task
@@ -455,11 +455,9 @@ change rows in SPEC-0005, 0011 and 0014, `requirements.md` (FR-30 to FR-32),
 
 ## 6. Risks and open questions
 
-- **Nothing here ran on Windows or Linux.** The calls were type-checked for both systems
-  from a Mac on 2026-12-25. Not verified: the offsets inside `Reserved1`, the name lists,
-  the unit names of KDE, Snap and Konsole tabs, the `shell:AppsFolder` form, the alpha
-  format of `GetImage`, our X11 error handler beside GTK's, whether Xlib needs
-  `XInitThreads` first, the cost per refresh.
+- **No real desktop was used**, only the computers of CI (§7). Not verified: the name lists,
+  the unit names of KDE, Snap and Konsole tabs, the `shell:AppsFolder` form, the cost of a
+  refresh on a slow computer with many programs.
 - A native Wayland window always gets `SIGTERM`; the text says it. D-Bus is the next step.
 - **Flatpak windows on X11** may report a pid from inside the sandbox. It is normally in
   no row, so the row gets `mayLose`. If it matched another app's process, the wrong window
@@ -500,18 +498,16 @@ change rows in SPEC-0005, 0011 and 0014, `requirements.md` (FR-30 to FR-32),
 
 ### Processes and rows (§3.2 to §3.5, §3.7)
 
-On 2026-12-25, on the branch `spec/0032-processes`, on a Mac. **Nothing ran on Windows or
-Linux yet**: their code is type-checked and linted for its system. "Pass" means on the Mac;
-the same test runs on the other two with the first CI run. "Open: CI" means that only a real
-system can show it.
+On 2026-12-25, on a Mac and on the Windows and Linux computers of CI. Those are servers with
+about 150 processes and no desktop of a person, so the rows of real apps are open.
 
 | AC | Result | Evidence |
 | --- | --- | --- |
 | AC-1, first part | Pass | the tests of `group()` have no diff. All 609 tests of the foundation are still there; 793 pass with the half of quit and the two reviews below |
 | AC-2 | Pass | `nt_windows::tests::{two_processes, rejects_broken_buffers, pids_that_are_left_out, our_own_entry_must_agree}`: the buffer cut at every length, wrong next offsets, pointers, times and base address |
-| AC-3 | Open: CI | `processes::live_ci` on Windows: `own_entry_matches_the_documented_calls` (also after taking 64 MB), `the_whole_list_matches_the_documented_calls` (parent, session, name, memory of every readable process), `a_small_buffer_grows`, `whose_processes` |
+| AC-3 | Pass | in CI, `processes::live_ci` on Windows: `own_entry_matches_the_documented_calls` (also after taking 64 MB), `the_whole_list_matches_the_documented_calls` (parent, session, name, memory of every readable process), `a_small_buffer_grows`, `whose_processes` |
 | AC-4 | Pass | `procfs_linux::tests`, `units_linux::tests` (every form of §3.7, escapes, paths) |
-| AC-5 | Open: CI | `processes::live_ci` on Linux: `self_process` (memory against `RssAnon`, before and after taking 64 MB), `constants_match_getconf`, `the_system_is_not_ours` |
+| AC-5 | Pass | in CI, `processes::live_ci` on Linux: `self_process` (memory against `RssAnon`, before and after taking 64 MB), `constants_match_getconf`, `the_system_is_not_ours` |
 | AC-6 | Pass | `classify_windows::tests`, `classify_linux::tests` (one test per rule, and every case of the criterion), `classify_linux::tests::trees` (whole process trees, below), `known_linux::tests`, `runtime::tests`, `apps_linux::tests`, `desktop_linux::tests`, `install_{windows,linux}::tests`, `place::tests`, `hosts_{windows,linux}::tests` |
 | AC-7 | Pass | `every_row_but_own_rows_has_a_bundle_path` (both), `assemble::tests::windows_that_can_be_asked`, `an_update_keeps_the_key`, `stable_path_table` |
 | AC-8, its rows | Pass | `classify_linux::tests::{rule_4_the_system, rule_2_breathbar_and_its_appimage}`. The names and "denied" are in the other half |
@@ -550,6 +546,11 @@ do, two scripts and two Python programs (each has a row of its own), the desktop
 the computer. Both: one busy second is about one core, the number of rows, the cost of a
 refresh.
 
+What they gave: on Windows the list of the kernel and the documented calls had the same 142
+processes, and 140 of them the same memory to the byte. On Linux our memory was equal to
+`RssAnon`. A refresh took 2.9 ms (Windows) and 3.8 ms (Linux) in a debug build, one busy
+second was 0.99 and 1.00 cores.
+
 **Not proven:** everything on a real desktop. Above all: the lists of terminals, editors and
 system programs; the unit names of KDE, Snap, Konsole and Ptyxis tabs (taken from the
 documentation and source of systemd, GLib, KDE, Flatpak and snapd); that a Flatpak program
@@ -560,20 +561,18 @@ Windows start themselves again before they show a window.
 
 ### Windows, icons and quit (§3.6, §3.8 to §3.10)
 
-On 2026-12-25, on the branch `spec/0032-quit`, on a Mac. **Nothing of this ran on Windows
-or Linux yet**: the code for them, tests included, is type-checked and linted
-(`scripts/check-other-systems.sh`, no warning). "Pass" means on the Mac; the CI jobs of the
-other two systems repeat it.
+On 2026-12-25, on a Mac and on the Windows and Linux computers of CI, where the tests start
+and end only programs of their own.
 
 | AC | Result | Evidence |
 | --- | --- | --- |
 | AC-1 (`quitNote`) | Pass | `macos_has_no_quit_note`; SPEC-0030 §3.2: no text, bundle or release file changed |
 | AC-8 (what is denied) | Pass | `deny_windows::tests::{names, windows_folder}`, `deny_linux::tests::{names, cut_names}`: each name in up to six forms of a key; `system_names_{windows,linux}::tests::the_spec_has_the_same_names` reads the table of §3.10 itself. The grouping parts are in the other half |
-| AC-9 | Open: CI | rules: `state_rules::tests` pass. `quit::live_ci` ends children of the test, and asks about every service of the computer without touching it |
-| AC-10 | Open: CI | `quit::tests_other_systems`, 9 tests, and `quit::tests_whole_row`, 13 tests with a second row, with fake windows, pass on the Mac; also `only_a_row_out_of_sight_is_named_as_running` and Vitest `quit-flow.test.ts`, `quit-other-systems.test.tsx`. `quit::live_ci` repeats the main ones with real windows (Windows) and real signals (Linux), `x11::live_ci` with a test that plays the window manager |
+| AC-9 | Pass | `state_rules::tests`; in CI `quit::live_ci` ends children of the test, and asks about every service of the computer without touching it: 85 on Windows and 148 on Linux, none can be ended |
+| AC-10 | Pass | `quit::tests_other_systems`, 9 tests, and `quit::tests_whole_row`, 13 tests with a second row, with fake windows, on all systems; also `only_a_row_out_of_sight_is_named_as_running` and Vitest `quit-flow.test.ts`, `quit-other-systems.test.tsx`. In CI `quit::live_ci` repeats the main ones with real windows (Windows) and real signals (Linux), `x11::live_ci` with a test that plays the window manager |
 | AC-11 | Pass | `apps_tests::{quit_note_per_system, a_row_that_cannot_be_asked_has_the_note_of_its_system}`; Vitest `quit-other-systems.test.tsx`; `quit-confirm.test.tsx` unchanged |
 | AC-12 | Pass | the override tests of SPEC-0030; each text of §3.11 compared with the locale files by a script |
-| AC-13 | Open: CI | `rgba::tests`, `desktop_icon::tests` pass. `icons::render::tests` draws Notepad's icon on Windows and a PNG on Linux; `icons::render::live_ci` a name of the icon theme |
+| AC-13 | Pass | `rgba::tests`, `desktop_icon::tests`; in CI `icons::render::tests` draws Notepad's icon on Windows and a PNG on Linux; `icons::render::live_ci` a name of the icon theme |
 | AC-15, AC-17; icons in AC-14, AC-16 | Real computers | boxes in [`docs/test-preview.md`](../test-preview.md) |
 
 13 changes were made to the rules, one at a time (which snapshot a click names, how many are
@@ -589,8 +588,8 @@ After the two reviews of the same day (§9: whole row, one list of names) the Ru
 755 and the Frontend tests 1,042. In both reviews the rules of the whole row were taken out one
 at a time, 14 and 15 changes. Each made a test fail, two of them only after a test was added.
 
-**Not proven:** that apps react to the request as they do to their X button; the shell's
-form of alpha; the error handler beside GTK's in the real app; every name of §3.10.
+**Not proven:** that apps react to the request as they do to their X button; icons of many
+apps; every name of §3.10.
 
 ## 8. Implementation log
 
