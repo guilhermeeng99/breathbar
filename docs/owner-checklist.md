@@ -583,9 +583,11 @@ open -n "$APP"; open "$APP"             # second `open` shows the panel
       command below. Processador card → row "Python" → **Sair** → **Sair**: the row
       reads "Python não tem um app aberto para responder…" and Python keeps
       running. **Sair do Python** again: the confirmation lists "Python (processo
-      N)" → **Sair**: the process is gone and Terminal is still open. Repeat with
-      the second command, which ignores the quit: after 5 s **Forçar saída…**
-      appears and ends it.
+      N)" → **Sair**: the process is gone and Terminal is still open. Wait 10 s (the
+      row says that Python has closed) and run the second command, which ignores
+      the quit. This time the first confirmation already lists the process,
+      because Breathbar remembers that Python has no app: **Sair**, and after 5 s
+      **Forçar saída…** appears and ends it.
 
       ```bash
       python3 -c 'while True: pass'

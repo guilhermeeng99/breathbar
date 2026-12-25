@@ -49,6 +49,8 @@ export const usePanelStore = create<PanelStore>()((set, get) => ({
     // An equal seq is the same data; a lower one is an older reply.
     if (current !== null && snapshot.seq <= current.seq) return;
     set({ snapshot, status: "ready" });
+    const rows = snapshot.apps.status === "ready" ? snapshot.apps.rows : [];
+    useQuitStore.getState().closeMissing(new Set(rows.map((r) => r.key)));
   },
   fail: (error) => {
     if (get().snapshot === null) {

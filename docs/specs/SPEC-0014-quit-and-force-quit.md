@@ -94,8 +94,15 @@ same confirmation.
    **[Cancelar]** and **[Sair]**. **Focus goes to Cancelar**; Enter right after
    opening therefore cancels. Esc cancels (the handler stops propagation, so the
    panel stays open, SPEC-0009 §3.7) and returns focus to the trigger. Nothing is
-   sent until **Sair** is activated. Both buttons are disabled while the call is
-   in flight (no double send).
+   sent until **Sair** is activated. While the call is in flight both buttons are
+   `aria-disabled` and do nothing (no double send); not `disabled`, which would
+   drop the keyboard focus in WebKit, so it could not go back to the trigger.
+   **Sair** and the trigger ignore the second and later clicks of a multiple
+   click (`event.detail > 1`; keyboard clicks have 0): a status line moves the
+   buttons, so a fast click could confirm a list nobody has read. The quit
+   confirmation **closes** when its row leaves the snapshot (a frozen row,
+   SPEC-0011 rule 8): its list no longer follows the processes. The force
+   confirmation stays: it acts only on the pids of the first request (§3.5).
 4. **Status** under the row name, in a `role="status"` element (polite; one
    message per phase change, not per snapshot): `quitting` "Saindo…";
    `stillRunning` the text above plus **[Forçar saída…]** and **[Deixar
@@ -121,9 +128,8 @@ same confirmation.
    (local only). The Rust entry expires on its own (§3.5).
 7. **Errors** from the command show one line in the same status element
    (`quit.error.*`); the row returns to idle. `noApp` (§3.5) says that quitting
-   again shows the processes. The confirmation does **not** reopen by itself: the
-   second click of a double click on **Sair** would land on the new **Sair**,
-   under a list nobody has read.
+   again shows the processes. The confirmation does **not** reopen by itself, so
+   the list is always opened, and confirmed, on purpose.
 8. **Verdict suggestion** (SPEC-0010 §3.6 slot): `suggestionFor(report, apps)`
    returns `{ kind: "quit", key, name }` when `reasons[0].dimension` is `memory`
    or `cpu`, the culprit key is `reasons[0].appKey ?? reasons[0].culprits[0]?.key`
@@ -173,11 +179,15 @@ pub enum QuitPhaseDto { Quitting, StillRunning, Forcing, Failed, Done }
   a predicted GUI pid is a target with `main_exe` (ProcUsage holds no path,
   so `group` sets the flag while it still has `RawProc.path`). The planner still uses the real `gui` set;
   if its `via_extra` holds a pid not in the shown list, the command signals
-  only the intersection with the row's predicted list and logs `quit: extra
+  only the intersection with the row's shown list and logs `quit: extra
   mismatch=<n>` (counts only), so nothing gets `SIGTERM` that the user was not
   shown. Own rows and app rows with no `main_exe` pid (`quit_asks_app` false)
-  list every pid instead (§3.1 item 3), and the command's shown set
-  (`plan::shown`) is then every pid of the row.
+  list every pid instead (§3.1 item 3).
+- `quit_shown: Vec<(i32, u64)>` (`#[serde(skip)]`, never sent): pid and start time
+  of every process that the row's confirmation names (`plan::shown`: `quit_extra`
+  without the cut at 5, or every process). `build` fills it next to the fields the
+  user sees, and the tracker keeps it for the command (§3.5 "What the panel
+  shows").
 - `apps::build` gains `quit: &QuitInputs` (`phases: HashMap<String, QuitPhase>`,
   `no_app: HashSet<String>` (§3.5), `deny: DenyContext`); SPEC-0009's `build` gains the same argument and passes it
   through (SPEC-0009 §3.1 allows a builder parameter). `build` stays pure.
@@ -281,10 +291,11 @@ recorded `start_secs` (not a zombie, `pbi_start_tvsec == start_secs`,
 `pbi_uid == getuid()`) and skips any pid that fails it, so a pid recycled during
 the 3 s is never signalled.
 
-### 3.5 State machine and tracker (`quit/machine.rs` pure, `quit/mod.rs`)
+### 3.5 State machine and tracker (`quit/machine.rs` pure, `quit/tracker.rs`)
 
-`QuitTracker(Mutex<HashMap<String, Entry>>)`, managed state, never locked while
-`AppState` is locked. `Entry { targets: Vec<Target>, watched: Vec<i32>,
+`QuitTracker`, managed state: one mutex over the entry per row key, `no_app` and the
+record of what the panel shows (both below). Never locked while `AppState` is
+locked. `Entry { targets: Vec<Target>, watched: Vec<i32>,
 sent_at: Instant, forced_at: Option<Instant>, done_at: Option<Instant> }`.
 `targets` are all live targets of the row at graceful time (with `start_secs`
 and `ppid`); `watched` is the subset that decides "still running" and bounds the
@@ -323,33 +334,43 @@ when all `watched` pids are gone; `Done` → removed after `DONE_HOLD`;
   `Done` returns `Ok(gone)` without acting.
 - A graceful request for a key in `Quitting`/`Forcing` returns `Ok(sent)` without
   acting (idempotent); in `StillRunning`/`Failed` it re-sends and resets `sent_at`.
+- **What the panel shows bounds what a request may signal.** For each row of the
+  last snapshot that went to the panel, the tracker keeps `Shown { asks_app,
+  procs }`: which text its confirmation has, and the `(pid, start_secs)` pairs it
+  names. It is replaced as a whole **after** a snapshot was sent (or returned by
+  `get_snapshot`), and only by a higher `seq`, the rule by which the panel accepts
+  snapshots. The process data in `AppState` can be newer than the panel, so a
+  graceful request uses it only through that record:
+  - a row whose confirmation listed its processes (own row, tools of a closed app,
+    row with no app): the targets are the listed processes that are still in the
+    row. One that joined later is not a target, not in the tracker entry, and so
+    not a force target either;
+  - a row with the app text: unchanged, except that the `via_extra` pids must have
+    been listed;
+  - a row that the last snapshot does not have: `Err(failed)`, no OS call.
+
+  A force does not use the record: its targets come from the entry.
 - **Rows with no app.** An executable in `Contents/MacOS` predicts an app, but
   only AppKit knows: a command-line program in a bundle (Homebrew's Python,
   `Python.app/Contents/MacOS/Python`) or an agent that launchd starts from there has
-  no `NSRunningApplication`. The tracker keeps two sets of row keys:
-  - `no_app`: what AppKit answered last. A graceful request on a row that
-    predicted an app adds the key when the GUI job ran and found none, and any
-    request that finds one removes it. A main-thread timeout is no answer and
-    changes nothing.
-  - `listed`: `no_app` as of the last snapshot built for the shown panel
-    (`QuitTracker::publish_no_app`, called next to `quit::view`). That snapshot
-    has `quitAsksApp` false for these rows, so their confirmation lists every
-    process.
-
-  The command reads `listed`, never `no_app`: `plan::shown` and
-  `plan::predicts_gui` treat the row like one with no app only after a snapshot
-  said so. A second request sent before that (the panel still shows the app
-  copy) is answered `noApp` again and signals nothing, so no pid gets a signal
-  that the user was not shown. After a `noApp` answer the command publishes the
-  current data again (`panel_feed::republish`), so the list is there at once
-  instead of at the next sample. AppKit is still asked on every request: if the
-  row has an app by then (a script that opened a window), the app gets
-  `terminate()` and can ask about unsaved work. Both sets live in memory only.
-- **Refresh, only while the panel is shown** (NFR-1): `quit::view(&tracker, now)`
-  checks each entry's targets (§3.6, a few `proc_pidinfo` calls), drops finished
-  and expired entries and returns the phases. `get_snapshot` and the visible
-  `health:update` path (SPEC-0009 §3.2) call it outside the `AppState` lock and
-  pass the result to `build`. While hidden nothing runs; a reopen refreshes.
+  no `NSRunningApplication`. The tracker keeps `no_app`, the row keys for which
+  AppKit found no app last time. A graceful request on a row that showed the app
+  text adds the key when the GUI job ran and found none, and any request that
+  finds one removes it. A main-thread timeout is no answer and changes nothing.
+  The next snapshot has `quitAsksApp` false for these rows, so their
+  confirmation lists every process. A second request sent before that snapshot
+  is answered `noApp` again and signals nothing, because the record above still
+  has the app text. After a `noApp` answer the command publishes the current
+  data again (`panel_feed::republish`), so the list is there at once instead of
+  at the next sample. AppKit is still asked on every request: if the row has an
+  app by then (a script that opened a window), the app gets `terminate()` and can
+  ask about unsaved work. All of this lives in memory only.
+- **Refresh, only while the panel is shown** (NFR-1): `QuitSource::inputs`,
+  through `quit::view_with`, checks each entry's targets (§3.6, a few
+  `proc_pidinfo` calls), drops finished and expired entries and returns the
+  phases. `get_snapshot` and the visible `health:update` path (SPEC-0009 §3.2)
+  call it outside the `AppState` lock and pass the result to `build`. While hidden
+  nothing runs; a reopen refreshes.
 
 ### 3.6 OS layer (`quit/os.rs`) and the command
 
@@ -372,12 +393,14 @@ pub async fn quit_app(app: AppHandle, state: State<'_, SharedAppState>,
 pub enum QuitError { Denied, UnknownApp, NotOwned, TooEarly, NoApp, Failed }
 ```
 
-1. Brief `AppState` lock: find the `AppUsage` with `key` in `processes`; copy
-   `own_row`, `bundle_path`, pids with `start_secs`/`via_host`/`ppid`. None →
+1. Read the row's `Shown` record (§3.5). Brief `AppState` lock: find the
+   `AppUsage` with `key` in `processes`; copy `own_row`, `bundle_path`, and the
+   pids that the record allows, with `start_secs`/`via_host`/`ppid`. None →
    `Err(unknownApp)`. Unlock.
 2. `deny::check` → `Err(denied)` (logged at `warn!`: the UI never offers it).
-3. Force guard (§3.5). Filter targets (§3.6): none alive → `Ok(gone)`; all
-   alive ones not owned → `Err(notOwned)`.
+3. Force guard (§3.5). A graceful request with no record → `Err(failed)`. Filter
+   targets (§3.6): none alive → `Ok(gone)`; all alive ones not owned →
+   `Err(notOwned)`.
 4. If the row can have GUI members (not own row, has `bundle_path`), one
    `app.run_on_main_thread` job (tauri 2.13.1 `app.rs:586`) classifies and calls
    `terminate()`/`forceTerminate()` (objc2-app-kit 0.3.2
@@ -405,7 +428,7 @@ Registered in `generate_handler!`; `QuitTracker` managed in `setup`.
 | File | Lines | Content |
 | --- | --- | --- |
 | `src/lib/quit-flow.ts` + test | < 150 | pure: `display(local, phase, dismissed)` and `reduce(local, event)` (§3.8) |
-| `src/stores/quit-store.ts` + test | < 100 | per key `{ step, origin: "row" \| "verdict", error, dismissed }`; `reset()` called by `panel-store.resetView()` |
+| `src/stores/quit-store.ts` + test | < 100 | per key `{ step, origin: "row" \| "verdict", error, dismissed }`; `closeMissing(rows)` called by `panel-store.accept()` (§3.1 item 3); `reset()` called by `panel-store.resetView()` |
 | `src/app/sections/top-apps/quit-controls.tsx` + test | < 200 | hover button, action bar, confirmations, status line |
 | `src/app/sections/verdict/quit-suggestion.tsx` + test | < 80 | the `"quit"` arm of the suggestion slot |
 | `src/lib/ipc.ts` | +25 | `quitApp(key, force)` → `invoke("quit_app", { key, force })`, `QuitOutcome`, `QuitError`, DTO fields |
@@ -614,7 +637,7 @@ check** items go to the [owner checklist](../owner-checklist.md).
       with a screenshot, adds an owner-checklist item, and leaves §6's fallback
       decision to the owner before Done.
 - [ ] AC-15: NFR-1: with the panel closed 5 min after a quit, the log has no
-      `quit:` line and `quit::view` has no caller outside `get_snapshot` and the
+      `quit:` line and `QuitSource::inputs` has no caller outside `get_snapshot` and the
       visible emit path (`rg`).
 - [ ] AC-16: Debug bundle launched with `-AppleLanguages '(en)'`: confirmation,
       status and force texts are English.
@@ -636,9 +659,23 @@ check** items go to the [owner checklist](../owner-checklist.md).
       the force ends them. A request that finds an app clears the mark; a
       main-thread timeout does not set it; a row with some shown pids signals
       only those and is marked too. `"noApp"` is the wire name.
+- [x] AC-23: only what the panel listed (§3.5): for an own row, a row of tools and
+      a row with no app, a process that joins the row between the snapshot and
+      the request gets no signal, neither from the quit nor from the force after
+      it, and one with a listed pid but another start time does not either; a new
+      terminal tool next to an app is not signalled; a row that has left the
+      snapshot cannot be quit with an older list (`failed`, no OS call), while its
+      force still works. `panel_feed` records a snapshot only once it was sent, and
+      never replaces a record with an equal or lower `seq`.
 - [x] AC-21: `noApp` in the UI: the status line says to quit again, the
       confirmation is closed and stays closed when the snapshot with
       `quitAsksApp` false arrives, and the next confirmation lists the processes.
+- [x] AC-24: the confirmation in the UI: it closes, with the focus on the row's
+      button and nothing sent, when the row leaves the snapshot, and the force
+      confirmation does not; while the call is in flight its buttons are
+      `aria-disabled`, not `disabled`, and the focus returns to the trigger after
+      `noApp` even if a snapshot arrived first; the second and third click of a
+      multiple click neither confirm nor open anything.
 - [ ] AC-22: **Owner check**: Homebrew's `python3` running a script in Terminal,
       through the two confirmations to the end of the process.
 
@@ -654,7 +691,8 @@ check** items go to the [owner checklist](../owner-checklist.md).
 | AC-11 … AC-14, AC-16 | bundles on screen, screenshots, `ps` | agent |
 | AC-17 … AC-19, AC-22 | owner checklist | owner |
 | AC-20 | `cargo test` in `quit/tests_no_app.rs` | yes |
-| AC-21 | Vitest | yes |
+| AC-23 | `cargo test` in `quit/tests_shown.rs` and `panel_feed_tests.rs` | yes |
+| AC-21, AC-24 | Vitest | yes |
 
 ## 6. Risks and open questions
 
@@ -686,7 +724,10 @@ check** items go to the [owner checklist](../owner-checklist.md).
 - **Start-time granularity** is 1 s (`pbi_start_tvsec`); a pid reused within the
   same second as the original start is not detected. Negligible on macOS, which
   does not reuse pids quickly.
-- **Processes started after the confirmation** are not targeted.
+- **Processes started after the confirmation** are not targeted. Until 2026-12-25
+  this held only for processes newer than Rust's own data, which is newer than the
+  panel (§9). What is left is the time between a snapshot reaching the WebView and
+  React drawing it, a few milliseconds.
 - **Which pids decide "still running" (rule, §3.5).** For an app row with GUI
   instances, only the GUI pids and the signalled `via_extra` pids are watched,
   and a force reaches only those plus their ppid descendants. Bundle helpers
@@ -766,12 +807,14 @@ owner check (exact steps in the [owner checklist](../owner-checklist.md)).
 | AC-11 | Part (agent): `scripts/manual/quit-fixture.swift` built in the scratchpad, launched with 3 GB (`ps` RSS 3.08 GB): the real panel lists **QuitFixture first in Memória**, with a chevron (screenshot, not committed: it shows the owner's app names). The quit itself needs a click: owner check. Fixture ended by the agent with `kill -9` |
 | AC-12, AC-13 | Owner checks (clicks, key presses) |
 | AC-14 | Owner check: no project identity on this Mac (`security find-identity -v -p codesigning`: 0), and release builds were out of scope for this run; no Automation prompt was triggered by the agent |
-| AC-15 | Part: `rg "quit::view"` → only `panel_feed::quit_inputs`, called from `get_snapshot` and `emit_for` (the visible emit path) and never when hidden (`hidden_builds_and_emits_nothing` panics if it were); a bundle run with the panel opened and closed had no `quit:` line. The 5 min after a real quit is the owner's (AC-11) |
+| AC-15 | Part: `rg "quit::view"` → only `panel_feed::quit_inputs` (since 2026-12-25 `QuitSource::inputs`), called from `get_snapshot` and `emit_for` (the visible emit path) and never when hidden (`hidden_builds_and_emits_nothing` panics if it were); a bundle run with the panel opened and closed had no `quit:` line. The 5 min after a real quit is the owner's (AC-11) |
 | AC-16 | Part: `snapshot-quit.json` fixture, `-AppleLanguages '(en)'`: "Quitting…", "Stuck is still open. If it's asking to save, answer in its window.", "Ending…", "Couldn't end Failed App. Try Activity Monitor." (red), "Done App has closed."; pt-BR run shows the pt-BR texts. Confirmation and force texts in English are covered by Vitest (en); on screen: owner |
 | AC-17…AC-19 | Owner checks |
-| AC-20 | Pass (2026-12-25): `quit::tests_no_app` (5 tests); without the mark three of them fail, with the command reading `no_app` instead of `listed` the safety test fails, and without the clearing the last-answer test fails. Premise checked on this Mac: a `python3` (Homebrew 3.15) started for the check runs from `Python.app/Contents/MacOS/Python`, and `runningApplicationWithProcessIdentifier` returns nil for it |
+| AC-20 | Pass (2026-12-25): `quit::tests_no_app` (5 tests); without the mark three of them fail, and without the clearing the last-answer test fails. Premise checked on this Mac: a `python3` (Homebrew 3.15) started for the check runs from `Python.app/Contents/MacOS/Python`, and `runningApplicationWithProcessIdentifier` returns nil for it |
 | AC-21 | Pass (2026-12-25): `quit-controls.test.tsx`, `quit-flow.test.ts` |
 | AC-22 | Owner check |
+| AC-23 | Pass (2026-12-25): `quit::tests_shown`, `panel_feed::tests::the_record_follows_what_was_sent`; without the filter, the start time, the check of an absent row, or the replacement as a whole, a `tests_shown` test fails; recording before the send, an older `seq`, or no record from `get_snapshot` fails the `panel_feed` one |
+| AC-24 | Pass (2026-12-25): `quit-confirm.test.tsx` (3 tests), one failing without each part. jsdom keeps the focus on a disabled button, so the test drops it as WebKit does; the click count (`detail`) of a real multiple click was not checked in the real panel |
 
 ## 8. Implementation log
 
@@ -837,12 +880,16 @@ owner check (exact steps in the [owner checklist](../owner-checklist.md)).
      the shown list). Deviation 3 still covers rows with no predicted GUI pid.
      Tests: `graceful_plan_predicted_gui_missing`,
      `predicted_gui_missing_signals_only_shown`.
-- **Rows with no app (2026-12-25, §3.5):** `QuitTracker` holds `Tracked { entries,
-  no_app, listed }` behind its one mutex. `quit::row_info` reads `listed` before
-  it locks `AppState` (never both). `plan::predicts_gui`, `predicted_extra` and
-  `shown` take `no_app` where they took `own_row`: an own row, or a marked one.
-  Replaces the `failed` answer of code review fix 3. Tests:
-  `quit/tests_no_app.rs`.
+- **Rows with no app, and the record of what was shown (2026-12-25, §3.5):**
+  `quit/tracker.rs` holds `QuitTracker` (`entries`, `no_app`, `shown`, behind one
+  mutex). `panel_feed::emit_live` and `snapshot_for` take a `QuitSource` (tracker
+  and deny context), build the snapshot from its `inputs` and record it after it
+  went out, so the tests cover that wiring without Tauri. `quit::row_info` reads
+  the record before it locks `AppState` (never both). `plan::predicts_gui`,
+  `predicted_extra` and `shown` take `no_app` where they took `own_row`: an own
+  row, or a marked one. Replaces deviation 2's "recomputed from Rust's current
+  snapshot" and the `failed` answer of code review fix 3. Tests:
+  `quit/tests_no_app.rs`, `quit/tests_shown.rs`.
 - **Fixture app:** `scripts/manual/quit-fixture.swift` (58 lines): 3 GB touched
   with varied data, a "documento sem salvar" window, and
   `applicationShouldTerminate` running a "Salvar alterações?" alert that
@@ -860,4 +907,5 @@ owner check (exact steps in the [owner checklist](../owner-checklist.md)).
 | 2026-12-20 | Changed by SPEC-0015 (merged after this spec) | `isExpandable` is true for every app row (rule 9, §3.1 item 2); the mute toggle closes every expanded region, outside the actions group. `quit-controls.test.tsx` updated: a one-process row without `canQuit` now expands to the toggle only; the region order is `group`, `UL`, toggle. The four region combinations live in `app-row.test.tsx` |
 | 2026-12-24 | App rows with no app process to ask list every process that gets `SIGTERM` instead of "O app vai fechar normalmente" (`AppRowDto.quitAsksApp`, `plan::shown`), and their "still running" line does not mention a save window (§3.1 item 3, §3.2, §3.4, §3.9, §6, AC-6, deviations 2 and 3) | Post-release audit: quitting "Xcode" while only its toolchain `git` ran from a terminal ended those processes with a text that said the app would ask about unsaved work (NFR-11) |
 | 2026-12-24 | AC-19 loses the question on the verdict "Sair do {app}" button (dropped, not passed) and AC-11 its fallback path through that button; §3.1 item 8 is history | SPEC-0025 §3.2 removed the suggestion (owner decision, 2026-12-21). Post-release audit: checks must match the UI that ships |
-| 2026-12-25 | Rows whose predicted app AppKit does not find can be quit: the request answers `noApp`, the tracker remembers the row, and the next confirmation lists every process, with force quit after it as usual (§3.1 items 3 and 7, §3.2, §3.4, §3.5 "Rows with no app", §3.6, §3.9, §6, AC-20…AC-22). The command uses the list only once a snapshot has shown it | Known gap of 2026-12-24: Homebrew's Python run from a terminal got the app copy, every quit failed, and force quit was never offered (FR-30, FR-31, NFR-11) |
+| 2026-12-25 | Rows whose predicted app AppKit does not find can be quit: the request answers `noApp`, the tracker remembers the row, and the next confirmation lists every process, with force quit after it as usual (§3.1 items 3 and 7, §3.2, §3.4, §3.5 "Rows with no app", §3.6, §3.9, §6, AC-20…AC-22) | Known gap of 2026-12-24: Homebrew's Python run from a terminal got the app copy, every quit failed, and force quit was never offered (FR-30, FR-31, NFR-11) |
+| 2026-12-25 | A graceful request signals only processes that the last snapshot sent to the panel named (`quit_shown`, `Shown`, §3.2, §3.5, §3.6, §6, AC-23); the quit confirmation closes when its row leaves the snapshot; `aria-disabled` instead of `disabled` while sending; multiple clicks ignored (§3.1 items 3 and 7, AC-24) | Independent review of PR 67: the shown set came from Rust's newest process data, so a process that joined an open confirmation's row was signalled without having been listed (own rows and tool rows had this since the first version, NFR-11); after `noApp` the keyboard focus was lost (NFR-5); a fast third click could confirm an unread list |

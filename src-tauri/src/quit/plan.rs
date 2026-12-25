@@ -91,18 +91,17 @@ pub fn predicted_extra(no_app: bool, procs: &[ProcUsage]) -> Vec<&ProcUsage> {
     procs.iter().filter(|p| extra.contains(&p.pid)).collect()
 }
 
-/// The pids the confirmation told the user about (§3.1 item 3): `via_extra`
-/// next to the app copy, else every process of the row.
-pub fn shown(no_app: bool, procs: &[ProcUsage]) -> HashSet<i32> {
+/// The processes the confirmation tells the user about (§3.1 item 3):
+/// `via_extra` next to the app copy, else every process of the row.
+pub fn shown(no_app: bool, procs: &[ProcUsage]) -> Vec<&ProcUsage> {
     if predicts_gui(no_app, procs) {
-        let extra = predicted_extra(no_app, procs);
-        extra.iter().map(|p| p.pid).collect()
+        predicted_extra(no_app, procs)
     } else {
-        procs.iter().map(|p| p.pid).collect()
+        procs.iter().collect()
     }
 }
 
-/// §3.4 table, `force = false`. `shown` is the confirmation's prediction;
+/// §3.4 table, `force = false`. `shown` is what the confirmation named;
 /// `gui_predicted` says it predicted a GUI set (`predicts_gui`).
 pub fn graceful(
     targets: &[Target],

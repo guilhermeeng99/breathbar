@@ -23,6 +23,10 @@ All notable user-facing changes. Format based on
   run from a terminal, can now be quit. The first try says that there is no app to
   answer; quitting again lists the processes that will end, and force quit is
   offered if they keep running.
+- Quitting ends only the processes that the confirmation listed. One that started
+  while the confirmation was open could be ended too.
+- The quit confirmation closes when the app leaves the list, and the second click of
+  a double click no longer confirms it.
 - An app you are using is no longer reported as busy "in the background" when it
   was started from a terminal and has its own window, such as the Android emulator.
 - The processor warning about a busy background app no longer goes away and comes

@@ -13,7 +13,7 @@ use crate::panel_dto::storage_scan::ScanInput;
 use crate::panel_dto::{self, PanelSnapshot};
 use crate::privacy::{self, AccessContext};
 use crate::processes::ProcessSnapshot;
-use crate::quit::{self, QuitInputs};
+use crate::quit::{self, QuitSource};
 use crate::sampler::Sample;
 use crate::settings::apply::SettingsState;
 use crate::state::{self, AppState, PanelSource, SharedAppState};
@@ -52,13 +52,11 @@ pub fn record(
     state.panel_seq
 }
 
-/// The quit inputs for one snapshot: refreshes the tracker (SPEC-0014 §3.5).
-/// Only for a shown panel: `get_snapshot` and the visible emit path.
-fn quit_inputs(app: &AppHandle) -> QuitInputs {
-    let tracker = quit::tracker(app).unwrap_or_default();
-    QuitInputs {
-        phases: quit::view(&tracker, Instant::now()),
-        no_app: tracker.publish_no_app(),
+/// Where a snapshot's quit fields come from (SPEC-0014 §3.5). Only for a
+/// shown panel: `get_snapshot` and the visible emit path.
+fn quit_source(app: &AppHandle) -> QuitSource {
+    QuitSource {
+        tracker: quit::tracker(app).unwrap_or_default(),
         deny: quit::deny_context(app),
     }
 }
@@ -85,7 +83,7 @@ fn scan_downloads(app: &AppHandle) -> bool {
 
 /// Builds and sends one snapshot when the panel is `visible` and no fixture
 /// is set. Otherwise nothing is built (NFR-1), and `quit` is never called.
-/// Returns whether it sent.
+/// Once sent, the tracker records what it shows. Returns whether it sent.
 #[allow(clippy::too_many_arguments)]
 pub fn emit_live(
     visible: bool,
@@ -95,7 +93,7 @@ pub fn emit_live(
     report: &HealthReport,
     seq: u64,
     scan_downloads: bool,
-    quit: impl FnOnce() -> QuitInputs,
+    quit: impl FnOnce() -> QuitSource,
     sink: &impl SnapshotSink,
 ) -> bool {
     if !visible || fixture_mode {
@@ -114,7 +112,7 @@ pub fn emit_live(
         state.processes_unavailable,
         &shown,
         seq,
-        &quit,
+        &quit.inputs(Instant::now()),
         &state.access,
         ScanInput {
             scan: &state.storage_scan,
@@ -123,6 +121,7 @@ pub fn emit_live(
     );
     match sink.send(&snap) {
         Ok(()) => {
+            quit.tracker.record_shown(&snap);
             log::debug!("panel: health:update seq={seq} apps={}", snap.app_rows());
             true
         }
@@ -134,13 +133,14 @@ pub fn emit_live(
 }
 
 /// `get_snapshot`'s answer from an unlocked clone: the fixture (with
-/// `seq = 1`) when set, else `None` until the first report exists.
+/// `seq = 1`) when set, else `None` until the first report exists. The answer
+/// goes to the panel, so the tracker records what it shows.
 pub fn snapshot_for(
     fixture: Option<&PanelSnapshot>,
     forced: Option<Level>,
     state: &AppState,
     scan_downloads: bool,
-    quit: impl FnOnce() -> QuitInputs,
+    quit: impl FnOnce() -> QuitSource,
 ) -> Option<PanelSnapshot> {
     if let Some(f) = fixture {
         return Some(PanelSnapshot {
@@ -154,19 +154,22 @@ pub fn snapshot_for(
     let procs = source.processes.as_ref();
     let shown = shown_report(forced, report, procs);
     let ctx = scan_context(state, scan_downloads);
-    Some(panel_dto::build(
+    let quit = quit();
+    let snap = panel_dto::build(
         &source.sample,
         procs,
         state.processes_unavailable,
         &shown,
         state.panel_seq,
-        &quit(),
+        &quit.inputs(Instant::now()),
         &state.access,
         ScanInput {
             scan: &state.storage_scan,
             ctx: ctx.as_ref(),
         },
-    ))
+    );
+    quit.tracker.record_shown(&snap);
+    Some(snap)
 }
 
 /// The command's body: one brief lock to clone, then build unlocked.
@@ -176,7 +179,7 @@ pub fn get_snapshot(app: &AppHandle, shared: &SharedAppState) -> Option<PanelSna
     let fixture = fixture.as_ref().and_then(|f| f.0.as_ref());
     if fixture.is_some() {
         return snapshot_for(fixture, forced, &AppState::default(), false, || {
-            quit_inputs(app)
+            quit_source(app)
         });
     }
     let state = {
@@ -194,7 +197,7 @@ pub fn get_snapshot(app: &AppHandle, shared: &SharedAppState) -> Option<PanelSna
     };
     // Outside the AppState lock (SPEC-0014 §3.5).
     let downloads = scan_downloads(app);
-    snapshot_for(None, forced, &state, downloads, || quit_inputs(app))
+    snapshot_for(None, forced, &state, downloads, || quit_source(app))
 }
 
 /// The visible `health:update` path (publisher): same inputs as `get_snapshot`.
@@ -215,7 +218,7 @@ pub fn emit_for(
         report,
         seq,
         scan_downloads(app),
-        || quit_inputs(app),
+        || quit_source(app),
         app,
     )
 }

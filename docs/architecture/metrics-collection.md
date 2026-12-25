@@ -186,7 +186,9 @@ SPEC-0014 (`src-tauri/src/quit/`).
 
 - **Key-based command.** The WebView sends `quit_app { key, force }`, never a pid
   or a path. Rust takes the row's pids (with start time, `via_host`, ppid) from
-  its own process snapshot and re-checks each one at the moment of acting with
+  its own process snapshot, which can be newer than the panel: a row whose
+  confirmation lists its processes is limited to those that the last snapshot
+  sent to the panel named (SPEC-0014 §3.5). It then re-checks each one at the moment of acting with
   `proc_pidinfo(PROC_PIDTBSDINFO)`: not a zombie, `pbi_start_tvsec` equal to the
   recorded start (pid reuse guard), `pbi_uid == getuid()` (same user only).
 - **Graceful:** `NSRunningApplication::terminate()` (on the main thread) for the

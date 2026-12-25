@@ -1,4 +1,4 @@
-import { type KeyboardEvent, type ReactNode, useEffect, useId, useLayoutEffect, useRef } from "react";
+import { type KeyboardEvent, type MouseEvent, type ReactNode, useEffect, useId, useLayoutEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import type { Translate } from "@/lib/i18n";
 import { useT } from "@/lib/i18n-context";
@@ -10,6 +10,13 @@ import { entryOf, type Origin, useQuitStore } from "@/stores/quit-store";
 
 /** Lines listed in a confirmation before "e mais N processos" (§3.1 item 3). */
 export const LISTED = 5;
+
+/**
+ * Not the second or third click of a multiple click: a status line moves the
+ * buttons, so it could confirm a list nobody has read (§3.1 item 3). Keyboard
+ * and VoiceOver clicks have `detail` 0.
+ */
+const single = (event: MouseEvent) => event.detail <= 1;
 
 const CONFIRMING: ReadonlySet<Display> = new Set(["confirm", "confirmForce", "sending"]);
 
@@ -156,7 +163,9 @@ export function QuitActions({ row, missing, origin, triggerClass }: ActionsProps
   let body: ReactNode = null;
   if (confirming) {
     const force = entry.force;
-    const sending = shown === "sending";
+    // Not `disabled`: WebKit takes the focus from a disabled button, and the
+    // panel then moves it to the scroll area. The store ignores both clicks.
+    const busy = shown === "sending" || undefined;
     body = (
       <div
         role="group"
@@ -172,13 +181,13 @@ export function QuitActions({ row, missing, origin, triggerClass }: ActionsProps
           <ConfirmBody row={row} force={force} t={t} />
         </div>
         <div className="quit-buttons">
-          <Button ref={cancelRef} disabled={sending} onClick={() => dispatch(row.key, { type: "cancel" })}>
+          <Button ref={cancelRef} aria-disabled={busy} onClick={() => dispatch(row.key, { type: "cancel" })}>
             {t("quit.confirm.cancel")}
           </Button>
           <Button
             variant={force ? "danger" : "secondary"}
-            disabled={sending}
-            onClick={() => send(row.key, row.quit)}
+            aria-disabled={busy}
+            onClick={(event) => single(event) && send(row.key, row.quit)}
           >
             {t(force ? "quit.force.ok" : "quit.confirm.ok")}
           </Button>
@@ -190,7 +199,7 @@ export function QuitActions({ row, missing, origin, triggerClass }: ActionsProps
       <Button
         ref={triggerRef}
         className={triggerClass}
-        onClick={() => dispatch(row.key, { type: "open" }, origin)}
+        onClick={(event) => single(event) && dispatch(row.key, { type: "open" }, origin)}
       >
         {t("quit.action", { app: row.name })}
       </Button>

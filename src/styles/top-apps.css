@@ -252,6 +252,10 @@
   gap: 0.5rem;
   margin-top: 0.25rem;
 }
+/* While the call is in flight: `aria-disabled` keeps the focus (§3.1 item 3). */
+.quit-buttons .bb-button[aria-disabled="true"] {
+  opacity: 0.6;
+}
 
 /* SPEC-0015 §3.8: "Não avisar sobre este app", last in the expanded region:
    text on the left, a switch on the right (SPEC-0025 §3.4). */

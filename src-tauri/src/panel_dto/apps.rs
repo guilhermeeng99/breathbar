@@ -80,6 +80,10 @@ pub struct AppRowDto {
     /// App rows only: the predicted `via_extra` pids, ≤ `QUIT_EXTRA_SHOWN`.
     pub quit_extra: Vec<ProcessRowDto>,
     pub quit_extra_count: u32,
+    /// `plan::shown`, for the quit tracker only: `(pid, start_secs)` of every
+    /// process the confirmation names (SPEC-0014 §3.5).
+    #[serde(skip)]
+    pub quit_shown: Vec<(i32, u64)>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -191,6 +195,10 @@ fn row(a: &AppUsage, quit: &QuitInputs) -> AppRowDto {
             .map(|p| process_dto(p))
             .collect(),
         quit_extra_count: u32::try_from(extra.len()).unwrap_or(u32::MAX),
+        quit_shown: plan::shown(no_app, &a.processes)
+            .iter()
+            .map(|p| (p.pid, p.start_secs))
+            .collect(),
     }
 }
 
