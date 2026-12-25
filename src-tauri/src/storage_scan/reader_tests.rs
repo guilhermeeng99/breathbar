@@ -49,12 +49,15 @@ impl Fixture {
     }
 
     /// A new file that is open until the value is dropped, and shared with nobody.
+    /// Never closed before: a virus scanner opens what was just closed.
     #[cfg(target_os = "windows")]
     pub fn hold(&self, rel: &str) -> fs::File {
         use std::os::windows::fs::OpenOptionsExt;
-        let path = self.file(rel, 0);
+        let path = self.at(rel);
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
         let mut options = fs::OpenOptions::new();
-        options.write(true).share_mode(0).open(path).unwrap()
+        options.write(true).create_new(true).share_mode(0);
+        options.open(path).unwrap()
     }
 
     pub fn scan(&self, options: &ScanOptions, downloads: bool) -> ScanOutput {

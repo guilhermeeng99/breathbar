@@ -443,7 +443,8 @@ points into its own entry, the marks of a mount or cloud folder in `Each`, and t
 
 **With a second source, on the CI computers** (`storage_scan::live_ci`, `links::live_ci`): one
 scan of the runner's home with its times; the size of each package cache against one system
-call per file, within 1%; every place of the catalog and what it answers; on Linux a file
+call per file, within 1%; every place of the catalog and what it answers; where the user's
+folders are, against the system's own way through links; on Linux a file
 manager that the test plays on the session bus, which tools are installed, and the folder in
 which a started program runs; on Windows the size of a disk file that is open and grows. They
 print no path.

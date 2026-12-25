@@ -1,5 +1,6 @@
 //! What only a session bus shows (SPEC-0034 §3.8): CI has one, without a file
-//! manager, so the test is one itself. No window and no program is started.
+//! manager, so the test is one itself. No window opens. The only program that is
+//! started is `touch`, in a folder of the test.
 
 use std::path::PathBuf;
 use std::sync::mpsc::{self, Receiver};

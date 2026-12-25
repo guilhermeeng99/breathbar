@@ -5,7 +5,7 @@
 
 use std::collections::HashSet;
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use super::catalog::{self, CATALOG};
 use super::reader::DirReader;
@@ -37,6 +37,15 @@ fn on_scan_thread(job: impl FnOnce(&AccessContext) + Send + 'static) {
     .unwrap();
 }
 
+/// Where the system itself says that `path` leads. Only for a test: on the
+/// computers of CI no folder of the user leads to a server.
+fn followed(path: &Path) -> Option<PathBuf> {
+    let real = path.canonicalize().ok()?;
+    #[cfg(target_os = "windows")]
+    let real = privacy::bases::without_verbatim(real.to_str()?)?.into();
+    Some(real)
+}
+
 #[test]
 #[ignore = "real computer: CI"]
 fn real_folders_are_found() {
@@ -62,6 +71,22 @@ fn real_folders_are_found() {
         #[cfg(target_os = "windows")]
         for base in [Base::Local, Base::Roaming, Base::ProgramData, Base::System] {
             assert!(bases.join(base, "").is_some(), "{base:?}");
+        }
+        // The system finds them at the same place.
+        #[cfg(target_os = "windows")]
+        let theirs = [
+            (Base::Local, dirs::data_local_dir()),
+            (Base::Roaming, dirs::data_dir()),
+            (Base::Downloads, dirs::download_dir()),
+        ];
+        #[cfg(target_os = "linux")]
+        let theirs = [
+            (Base::Cache, dirs::cache_dir()),
+            (Base::Data, dirs::data_dir()),
+        ];
+        for (base, path) in theirs {
+            let same = bases.join(base, "") == path.and_then(|p| followed(&p));
+            assert!(same, "{base:?} is elsewhere");
         }
     });
 }
