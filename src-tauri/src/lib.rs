@@ -321,6 +321,7 @@ pub fn run() {
 /// The last step of the start off macOS (SPEC-0033 §3.7).
 #[cfg(not(target_os = "macos"))]
 fn open_at_start(app: &tauri::AppHandle) {
+    let asked = panel::end_of_start();
     #[cfg(target_os = "linux")]
     let bus = tray::host_linux::session_bus();
     #[cfg(target_os = "windows")]
@@ -340,7 +341,7 @@ fn open_at_start(app: &tauri::AppHandle) {
     let login = start::is_login_start(args);
     // A login start does not use up the first run.
     let first_run = !login && local_state_dir(app).is_ok_and(|dir| start::take_first_run(&dir));
-    if start::opens_panel(login, first_run, tray::present(), panel::asked_early()) {
+    if start::opens_panel(login, first_run, tray::present(), asked) {
         panel::show(app);
     } else if tray::alone() {
         // A login start that nobody could ever open or quit.

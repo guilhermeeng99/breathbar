@@ -274,7 +274,7 @@ for after in 0.4 1.0; do
     fail "a second start stays open too"
   else
     more "panel: shown" 0 "a second start after $after s opens the panel"
-    grep -F "asked for before it was made" "$log" || true
+    grep -F "asked for before the start was over" "$log" || true
   fi
   wait "$second" 2>/dev/null || true
   second=

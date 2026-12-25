@@ -19,6 +19,37 @@ pub fn opens_panel(login: bool, first_run: bool, tray: bool, asked: bool) -> boo
     asked || (!login && (first_run || !tray))
 }
 
+/// Second starts of the program, as the first copy sees them. On Windows one can
+/// come while the first still starts: calls of `setup` that wait for another
+/// program (WebView2, the taskbar) let its message in. What the panel needs,
+/// such as the sampler, may not exist yet, so the last step of the start opens it.
+#[cfg_attr(target_os = "macos", allow(dead_code))]
+#[derive(Clone, Copy, Debug)]
+pub struct SecondStarts {
+    start_is_over: bool,
+    came_early: bool,
+}
+
+#[cfg_attr(target_os = "macos", allow(dead_code))]
+impl SecondStarts {
+    pub const NEW: SecondStarts = SecondStarts {
+        start_is_over: false,
+        came_early: false,
+    };
+
+    /// One came. Returns whether the panel can open now.
+    pub fn came(&mut self) -> bool {
+        self.came_early |= !self.start_is_over;
+        self.start_is_over
+    }
+
+    /// The last step of the start. Returns whether one came before it.
+    pub fn end_of_start(&mut self) -> bool {
+        self.start_is_over = true;
+        self.came_early
+    }
+}
+
 /// What a debug build opens at the start.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[cfg_attr(target_os = "macos", allow(dead_code))]
@@ -123,6 +154,21 @@ mod tests {
             // A second start that came too early is not lost.
             assert!(opens_panel(login, first_run, tray, true));
         }
+    }
+
+    /// Opened in the middle of the start, the panel would show numbers that the
+    /// sampler does not refresh: nobody would have told it.
+    #[test]
+    fn a_second_start_waits_for_the_end_of_the_first() {
+        let mut starts = SecondStarts::NEW;
+        assert!(!starts.came());
+        assert!(!starts.came());
+        assert!(starts.end_of_start(), "the start opens the panel");
+        assert!(starts.came(), "from now on it opens at once");
+
+        let mut starts = SecondStarts::NEW;
+        assert!(!starts.end_of_start(), "nobody asked");
+        assert!(starts.came());
     }
 
     #[test]

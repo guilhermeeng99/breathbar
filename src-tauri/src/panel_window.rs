@@ -7,7 +7,6 @@
 mod screen;
 
 use std::sync::Mutex;
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Instant;
 
 use serde::Serialize;
@@ -21,7 +20,7 @@ use crate::panel_geometry_desktop::{Place, PxRect, frame, place};
 pub use crate::panel_state::HideReason;
 use crate::panel_state::PanelState;
 use crate::sampler::{self, Msg};
-use crate::start;
+use crate::start::{self, SecondStarts};
 
 /// Label of the window that is the panel (tauri.conf.json).
 pub const WINDOW_LABEL: &str = "main";
@@ -340,23 +339,26 @@ pub fn on_left(app: &AppHandle, press: Press, icon: Option<PxRect>) {
     }
 }
 
-/// The app was started again while it was open (FR-66). On Windows that can
-/// come while the app still makes the panel's web view, which handles messages:
-/// the start then opens the panel as its last step.
+static SECOND_STARTS: Mutex<SecondStarts> = Mutex::new(SecondStarts::NEW);
+
+fn second_starts<T>(f: impl FnOnce(&mut SecondStarts) -> T) -> T {
+    f(&mut SECOND_STARTS
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner()))
+}
+
+/// The app was started again while it was open (FR-66), or while it starts.
 pub fn reopen(app: &AppHandle) {
-    if with_state(app, |_| ()).is_some() {
+    if second_starts(SecondStarts::came) {
         show(app);
     } else {
-        log::debug!("panel: asked for before it was made");
-        ASKED_EARLY.store(true, Ordering::Relaxed);
+        log::debug!("panel: asked for before the start was over");
     }
 }
 
-static ASKED_EARLY: AtomicBool = AtomicBool::new(false);
-
-/// Whether a second start asked for the panel before it was made.
-pub fn asked_early() -> bool {
-    ASKED_EARLY.load(Ordering::Relaxed)
+/// See `SecondStarts::end_of_start`.
+pub fn end_of_start() -> bool {
+    second_starts(SecondStarts::end_of_start)
 }
 
 /// Stores the card's height, reported by the page, and resizes an open panel.

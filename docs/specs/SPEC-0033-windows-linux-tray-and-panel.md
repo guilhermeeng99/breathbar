@@ -40,7 +40,7 @@ one line that says why. Two scripts measure idle CPU and memory.
 | `tray/native_windows.rs`, `tray/native_linux.rs` | one each | its siblings (§3.2) |
 | `tray/tooltip.rs`, `tray/pixels.rs` | pure | tooltip text; glyph colour and size |
 | `tray/host.rs`, `tray/host_linux.rs` | pure; Linux | what follows from the answers about the tray; the questions (§3.6) |
-| `session_linux.rs`, `start.rs` | pure + one call | `GDK_BACKEND`; login start and first run (§3.7) |
+| `session_linux.rs`, `start.rs` | pure + one call | `GDK_BACKEND`; login start, first run, early second start (§3.7) |
 | `tray/menu.rs`, `dock_none.rs` | Windows, Linux | the menu; `show` and `release` that do nothing |
 
 The two moves and the stubs belong to PR 2 and 3 of SPEC-0030; this pull request fills the
@@ -278,9 +278,10 @@ Order in `run()`:
    `fn reopened(&AppHandle)`: Settings forward if it is open, else the panel.
 
 The plugin's callback ignores a start with `--login` and otherwise posts `reopened` to the
-main thread. On Windows it can run while `setup` still makes the web view of the panel,
-which handles messages: `panel::reopen` then only notes the wish, and the last step of the
-start opens the panel, also after a login start.
+main thread. On Windows it can run in the middle of `setup`, inside a call that waits for
+another program (WebView2, the taskbar). So `panel::reopen` only notes the wish until the
+last step of the start (`start::SecondStarts`), which then opens the panel, also after a login
+start. Opened earlier, the panel would have no sampler that knows about it.
 
 Without a session bus on Linux there is no lock, so two copies can run, and no icon. A
 hidden panel would leave a process that nobody can open or quit. `tray::alone()` is true
@@ -412,7 +413,7 @@ test of SPEC-0035 AC-8 reads this file too.
 | AC-4 | `panel_click::tests`: `one_click_is_one_change`, `a_long_press_does_not_reopen`, `a_double_click_ends_open`, `up_alone_follows_the_guard`, `focus_must_come_first` | yes, CI |
 | AC-5 | `tray::tooltip::tests`: `every_verdict_fits`, `a_surrogate_pair_is_not_cut`, `markup_is_removed` | yes, CI |
 | AC-6, AC-7 | `settings::tests::the_mode_is_a_where_no_text_is_possible`; `tray::pixels::tests`: `a_flat_colour_stays`, `glyphs_have_contrast_on_known_bars` | yes, CI |
-| AC-8, AC-9 | `session_linux::tests::x11_first`; `start::tests`: `when_the_panel_opens`, `the_first_run_is_reported_once`, `login_argument_is_exact`; `config_tests` | yes, CI |
+| AC-8, AC-9 | `session_linux::tests::x11_first`; `start::tests`: `when_the_panel_opens`, `a_second_start_waits_for_the_end_of_the_first`, `the_first_run_is_reported_once`, `login_argument_is_exact`; `config_tests` | yes, CI |
 | AC-10 | Vitest: `shortcut.test.ts`, `menu-bar-page.test.tsx`, `panel-app.test.tsx` | yes, Frontend job |
 | AC-11 to AC-16 | steps for a friend; the two scripts for AC-16 | no, real computer |
 | AC-17 | `tray::host::tests`, 4 tests; `panel_geometry_desktop::tests::gtk_gets_the_same_width_at_every_scale` | yes, CI |
@@ -428,7 +429,8 @@ test of SPEC-0035 AC-8 reads this file too.
 - GNOME's extension answers a new icon only when the shell has finished its own start. A
   Breathbar that starts with the login waits for that, before its first measurement.
 - A tray that hangs exactly between its answer and the registration of the icon still holds
-  the start, without a limit: `ksni` offers none.
+  the start, without a limit: `ksni` offers none. For the same reason a tray that restarts
+  and then hangs holds the main thread at the next change of the icon.
 - **Memory on Linux** is above NFR-1 (§7). Not changed, because nothing was measured that
   helps: WebKit's cache model needs `webkit2gtk` as a direct dependency, and this page
   loads next to nothing; making the web view only when the panel is first asked for
@@ -463,7 +465,7 @@ on, and their `live_ci` tests and script steps, have not run there yet.
 | AC-4 | Pass | `panel_click::tests`, 6 tests |
 | AC-5 | Pass | `tray::tooltip::tests`, 6 tests, with the longest lines of each kind in both languages, and app names of up to 300 characters |
 | AC-6, AC-7 | Pass | `the_mode_is_a_where_no_text_is_possible`; `tray::pixels::tests`, 7 tests |
-| AC-8 | Pass | `x11_first`, `when_the_panel_opens`, `the_first_run_is_reported_once`, `a_folder_that_cannot_be_written_is_no_first_run`, `login_argument_is_exact` |
+| AC-8 | Pass | `x11_first`, `when_the_panel_opens`, `a_second_start_waits_for_the_end_of_the_first`, `the_first_run_is_reported_once`, `a_folder_that_cannot_be_written_is_no_first_run`, `login_argument_is_exact` |
 | AC-9 | Pass | `updater::config_tests::repeated_window_differs_only_where_listed` |
 | AC-10 | Pass | `shortcut.test.ts`, `menu-bar-page.test.tsx`, `panel-app.test.tsx`; 1015 frontend tests pass |
 | AC-11 to AC-16 | Open | boxes in `docs/test-preview.md`; CI shows a part (§5) |
@@ -534,7 +536,7 @@ replaces the question to the desktop (Linux).
 | 2026-12-25 | §3.6: `present()` needs an icon that exists; a failed one is tried again | a restart of the tray counted as an icon |
 | 2026-12-25 | §3.5, §3.6: logical pixels on Linux | half the width after a change of the display scale |
 | 2026-12-25 | §3.6: title bar on native Wayland | the window had no close button |
-| 2026-12-25 | §3.7: a second start during `setup` is noted and opens the panel at its end | on Windows it was lost |
+| 2026-12-25 | §3.7: a second start during `setup` is noted, until its last step, and opens the panel there | on Windows it was lost, or opened the panel before the sampler could know |
 | 2026-12-25 | §3.4: on Windows a loss of focus counts only with another window in front | the first panel closed by itself on CI |
 | 2026-12-25 | §5: `check-start.sh` looks at the result, not at the request | three of its checks could not fail |
 | 2026-12-25 | §3.10: averages for each kind of process on Linux | 256.1 MB, above NFR-1, and nobody knows where |
