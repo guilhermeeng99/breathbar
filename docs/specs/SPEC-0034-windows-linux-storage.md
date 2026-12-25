@@ -160,7 +160,7 @@ off. It asks for one name after the other and never looks at a place outside:
 
 | | Windows | Linux |
 | --- | --- | --- |
-| At the start | the known folders with `KF_FLAG_DONT_VERIFY`: without it the system looks whether each one is there, also on a server | the home itself is made canonical: the session already uses it |
+| At the start | the known folders with `KF_FLAG_DONT_VERIFY`: without it the system looks whether each one is there, also on a server. The process list (SPEC-0032 §3.5) uses the same call | the home itself is made canonical: the session already uses it |
 | Inside means | on the drive of Windows, and not in a OneDrive folder of the three variables | in the home (with `$HOME` as a second name of it) and on its mount |
 | What is at a place | the link itself (`symlink_metadata`, `read_link`), junctions too | `openat2` with `PATH \| NOFOLLOW` and `BENEATH \| NO_XDEV`, then `readlinkat` |
 | At the end | `GetFinalPathNameByHandleW` for the spelling of the disk, on a handle without access | – |

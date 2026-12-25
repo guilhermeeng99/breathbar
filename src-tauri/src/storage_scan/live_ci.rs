@@ -152,6 +152,12 @@ fn whole_scan() {
             out.mounts_skipped
         );
         assert!(!out.categories.is_empty());
+        // ci.yml puts 3 MB in each: they are below the folders of the user.
+        #[cfg(target_os = "linux")]
+        for id in [CategoryId::Trash, CategoryId::AppCaches] {
+            let bytes = out.categories.iter().find(|c| c.id == id).map(|c| c.bytes);
+            assert!(bytes.is_some_and(|b| b >= 3_000_000), "{id:?}: {bytes:?}");
+        }
         assert!(cpu <= Limits::default().cpu * 2);
         let reasons: Vec<_> = out.blocked.iter().map(|b| (b.category, b.reason)).collect();
         println!("live_ci: blocked {reasons:?}");

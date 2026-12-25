@@ -13,6 +13,11 @@ use std::sync::OnceLock;
 #[cfg_attr(target_os = "linux", path = "bases_linux.rs")]
 mod system;
 
+/// For everybody who needs a folder of the user on Windows: it never waits for a
+/// server.
+#[cfg(target_os = "windows")]
+pub use system::known;
+
 /// Separators, case rule and folder layout.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Style {

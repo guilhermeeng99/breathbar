@@ -29,7 +29,7 @@ const LONGEST: usize = 32 * 1024;
 
 /// Where the settings of the user say that the folder `id` is. Not whether it is
 /// there: to answer that, the system would look, also on a server.
-fn known(id: &GUID) -> Option<PathBuf> {
+pub fn known(id: &GUID) -> Option<PathBuf> {
     // SAFETY: `id` lives for the call; no token means the user of this process.
     let text = unsafe { SHGetKnownFolderPath(id, KF_FLAG_DONT_VERIFY, None) }.ok()?;
     // SAFETY: the call succeeded, so `text` ends with a NUL.
