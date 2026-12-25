@@ -36,6 +36,29 @@ pub fn choose<'a>(
     order.into_iter().find(|id| installed(id))
 }
 
+/// What the file manager of the desktop did with a call.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg_attr(target_os = "windows", allow(dead_code))]
+pub enum Answer {
+    Shown,
+    /// Nobody offers the service, or it cannot start.
+    NoService,
+    /// It may still open its window, so nothing else is tried.
+    TooLate,
+}
+
+impl Answer {
+    /// Whether something is shown, by it or by one of `others`, in their order.
+    #[cfg_attr(target_os = "windows", allow(dead_code))]
+    pub fn or_else(self, others: &[&dyn Fn() -> bool]) -> bool {
+        match self {
+            Self::Shown => true,
+            Self::TooLate => false,
+            Self::NoService => others.iter().any(|open| open()),
+        }
+    }
+}
+
 /// One window per folder: the items to select in each, in the given order.
 pub fn by_parent(paths: &[PathBuf]) -> Vec<(&Path, Vec<&Path>)> {
     let mut windows: Vec<(&Path, Vec<&Path>)> = Vec::new();
@@ -133,6 +156,27 @@ mod tests {
             choose(DISK_TOOLS, "GNOME", both),
             Some("org.gnome.baobab.desktop")
         );
+    }
+
+    /// Two windows for one click are worse than a message.
+    #[test]
+    fn another_way_only_when_nobody_answers() {
+        let tried = std::cell::RefCell::new(Vec::new());
+        let way = |name: &'static str, works: bool| {
+            let tried = &tried;
+            move || {
+                tried.borrow_mut().push(name);
+                works
+            }
+        };
+        let (no, yes, last) = (way("no", false), way("yes", true), way("last", true));
+        assert!(Answer::Shown.or_else(&[&yes]));
+        assert!(!Answer::TooLate.or_else(&[&yes]));
+        assert!(tried.borrow().is_empty());
+        assert!(Answer::NoService.or_else(&[&no, &yes, &last]));
+        assert_eq!(tried.take(), ["no", "yes"]);
+        assert!(!Answer::NoService.or_else(&[&no]));
+        assert!(!Answer::NoService.or_else(&[]));
     }
 
     #[test]

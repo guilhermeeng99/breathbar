@@ -279,7 +279,7 @@ The command names, `build.rs` and `capabilities/` do not change. Off macOS:
 | System monitor | `%SystemRoot%\System32\Taskmgr.exe`. Not `std::process::Command`, which cannot start a program that asks to be elevated | `org.gnome.SystemMonitor`, `gnome-system-monitor`, `org.kde.plasma-systemmonitor`, `xfce4-taskmanager`, `mate-system-monitor`, `net.nokyan.Resources`, `org.kde.ksysguard` (each with `.desktop`) |
 | Storage | `ms-settings:storagesense` | `org.gnome.baobab`, `org.kde.filelight`. We found no storage settings page to open on GNOME or KDE. GNOME Disks is not used: it formats drives and does not show usage. With neither tool the button is not shown |
 | `show` | one `SHOpenFolderAndSelectItems` per parent folder | `org.freedesktop.FileManager1` on the session bus with `gio`: `ShowItems` for `select`, `ShowFolders` for `open_folders`, 4 s timeout. Without that service, `launch_default_for_uri` on the folder |
-| `show`, trash | `shell:RecycleBinFolder` | `trash:///` |
+| `show`, trash | `shell:RecycleBinFolder` | `ShowFolders` with `trash:///`: the file manager knows that address, while `gio` needs a module of GNOME for it, which can be missing on KDE and seldom loads in our AppImage. Without the service, `launch_default_for_uri`, and at last `D/Trash/files` as a folder |
 | Project page | the address, same call | `gio::AppInfo::launch_default_for_uri` |
 
 - Linux: `links::detect() -> LinksDto { system_monitor: bool, disk_tool: bool }` runs
@@ -290,6 +290,11 @@ The command names, `build.rs` and `capabilities/` do not change. Off macOS:
   `GDK_BACKEND`. With `$APPDIR` it also removes from every variable the `:` parts equal to
   or below it, unsets those left empty, and unsets `GTK_THEME`, `APPDIR`, `APPIMAGE`,
   `ARGV0` and `OWD`, which the start script of an AppImage sets. Each launch gets the result in its `gio::AppLaunchContext`.
+- Linux: a program starts in the folder of the thread that starts it, and the start script of
+  the AppImage puts Breathbar inside its mount, which goes away with Breathbar. So each launch
+  runs on a short thread with a folder of its own (`unshare(CLONE_FS)`, which needs no
+  rights): the home, or `/`. The rest of Breathbar stays, because the WebView needs that
+  folder.
 
 **React.** On Linux `FooterLinks` shows a button only when `storage.access.links` says
 the tool exists; elsewhere always. `display_path` gives the full path on Windows and
@@ -437,8 +442,9 @@ points into its own entry, the marks of a mount or cloud folder in `Each`, and t
 **With a second source, on the CI computers** (`storage_scan::live_ci`, `links::live_ci`): one
 scan of the runner's home with its times; the size of each package cache against one system
 call per file, within 1%; every place of the catalog and what it answers; on Linux a file
-manager that the test plays on the session bus, and which tools are installed. They print no
-path.
+manager that the test plays on the session bus, which tools are installed, and the folder in
+which a started program runs; on Windows the size of a disk file that is open and grows. They
+print no path.
 
 **macOS before and after:** the code that the compiler sees on macOS after `cfg`
 (`-Zunpretty=expanded`, 53,645 lines, without tests) is the same byte for byte; two changes on
@@ -471,6 +477,7 @@ folders of other computers, which CI does not have.
 - **The first run on real Linux** failed one test: a link as the last name answered `ENOTDIR`,
   because of `NOFOLLOW` (§3.4). It was not entered, but counted as "not there".
 - **`Windows.old` counted twice** what `System32` and `WinSxS` share (§3.4, `links`).
+- **Trash without a window on KDE and from the AppImage:** §3.8, `show`.
 - **End of a listing.** Windows does not say how much it wrote. The first fields of the buffer
   are cleared before each call, so an old listing can never be read twice.
 - **One log line per run** when the drive or `/var` does not open safely, not one per place.
@@ -495,3 +502,4 @@ folders of other computers, which CI does not have.
 | 2026-12-25 | §3.6: the `debug` line of a refused place is written by `run.rs`; `DirReader` has `take_refused()` for it | Only there the category is known |
 | 2026-12-25 | §3.4: no `NOFOLLOW` on Linux; `root_dev` checks each name first; `RECALL_ON_OPEN` only in the listing; the size of `*.vhdx` by name; `Windows.old` and `$WINDOWS.~BT` may have hard links | A review before the merge, and the first run on real Linux |
 | 2026-12-25 | §3.5: `resolve.rs` follows links by hand instead of `canonicalize`; known folders of Windows without `dirs` | A start must not mount or ask another computer |
+| 2026-12-25 | §3.8: the trash of Linux is asked of the file manager first; programs start in the home | The address needs a module that is often missing; the folder of an AppImage goes away |

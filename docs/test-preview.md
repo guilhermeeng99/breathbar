@@ -192,10 +192,12 @@ others, or give it something large to open.
       update files, system logs, and Flatpak and Snap apps. With Docker installed, "Places I
       can't see" lists its folder. (0034 AC-13)
 - [ ] **Show in file manager.** Use the button of every row. The right folder opens with the
-      item selected and the panel closes; Trash opens as the trash itself. On Wayland, tell
-      whether the window comes to the front. (0034 AC-13)
+      item selected and the panel closes; Trash opens as the trash itself, from the package
+      and from the AppImage. On Wayland, tell whether the window comes to the front.
+      (0034 AC-13)
 - [ ] **The two buttons below.** The system monitor and Disk Usage Analyzer open. Without one of
-      them installed, its button is not there after Breathbar starts again. (0034 AC-13)
+      them installed, its button is not there after Breathbar starts again. From the AppImage,
+      quit Breathbar while they are open: they go on working. (0034 AC-13)
 - [ ] **A quiet scan.** Copy the line of the log `scan: … done in … ms, cpu … ms` of the first
       scan. Meanwhile the computer stays as fast as before. (0034 AC-14)
 

@@ -7,6 +7,7 @@ use std::sync::mpsc::{self, Receiver};
 use gio::glib;
 
 use super::*;
+use crate::storage_scan::reader_tests::Fixture;
 
 const INTERFACE: &str = r#"<node><interface name="org.freedesktop.FileManager1">
   <method name="ShowItems">
@@ -63,7 +64,7 @@ fn the_file_manager_gets_the_folders() {
     // Before there is one: an answer at once, not after the timeout.
     let start = Instant::now();
     let paths = [PathBuf::from("/tmp/uma pasta/ção")];
-    let nobody = ask_file_manager("ShowItems", &paths, start + TIMEOUT);
+    let nobody = ask_file_manager("ShowItems", uris(&paths), start + TIMEOUT);
     assert_eq!(nobody, Answer::NoService);
     println!("live_ci: no file manager, known in {:?}", start.elapsed());
 
@@ -81,9 +82,36 @@ fn the_file_manager_gets_the_folders() {
     assert_eq!(heard.try_recv(), Ok(call("ShowItems", &items)));
     let folders = ["file:///home/x/.cache"];
     assert_eq!(heard.try_recv(), Ok(call("ShowFolders", &folders)));
+    // The trash goes there by its address, not as a folder.
+    let trash = Path::new("/home/x/.local/share/Trash");
+    let plan = RevealPlan {
+        open_folders: vec![],
+        select: vec![trash.into()],
+    };
+    assert!(show_with(&plan, Some(trash)));
+    assert_eq!(heard.try_recv(), Ok(call("ShowFolders", &["trash:///"])));
+    assert!(heard.try_recv().is_err());
     // Too late is not "nobody there": no second window.
-    let late = ask_file_manager("ShowItems", &paths, Instant::now());
+    let late = ask_file_manager("ShowItems", uris(&paths), Instant::now());
     assert_eq!(late, Answer::TooLate);
+}
+
+/// The way of the real launches, with a program that writes a file where it runs.
+#[test]
+#[ignore = "real computer: CI"]
+fn a_program_starts_in_the_given_folder() {
+    let home = Fixture::new("start");
+    let started = launch_in(&home.0, || {
+        let flags = gio::AppInfoCreateFlags::NONE;
+        let app = gio::AppInfo::create_from_commandline("touch here", None, flags).unwrap();
+        start(&app)
+    });
+    assert!(started);
+    let there = (0..100).any(|_| {
+        std::thread::sleep(Duration::from_millis(50));
+        home.at("here").exists()
+    });
+    assert!(there);
 }
 
 #[test]

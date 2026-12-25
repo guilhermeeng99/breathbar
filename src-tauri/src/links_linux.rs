@@ -6,7 +6,7 @@ use std::time::{Duration, Instant};
 
 use gio::prelude::*;
 
-use crate::links_rules::{DISK_TOOLS, MONITORS, by_parent, choose, clean_env};
+use crate::links_rules::{Answer, DISK_TOOLS, MONITORS, by_parent, choose, clean_env};
 use crate::panel_dto::storage::LinksDto;
 use crate::privacy::bases::{Base, Bases};
 use crate::privacy::real_home;
@@ -17,6 +17,8 @@ const SERVICE: &str = "org.freedesktop.FileManager1";
 const OBJECT: &str = "/org/freedesktop/FileManager1";
 /// For all its calls together: the caller waits 5 s.
 const TIMEOUT: Duration = Duration::from_secs(4);
+/// The trash of all drives. On the disk it is two folders that say little.
+const TRASH: &str = "trash:///";
 
 /// Our environment without what belongs to us or to our AppImage.
 fn context() -> gio::AppLaunchContext {
@@ -34,16 +36,45 @@ fn context() -> gio::AppLaunchContext {
     context
 }
 
+/// Runs `launch` on a thread that is in `folder`: a program starts in the folder
+/// of the thread that starts it. The start script of the AppImage put us inside
+/// its mount, which goes away with us, and the others would stay in a dead folder.
+/// Only this thread moves, because the WebView needs the folder in the mount.
+fn launch_in(folder: &Path, launch: impl FnOnce() -> bool + Send) -> bool {
+    let run = move || {
+        // SAFETY: no memory is involved; from here on this thread, which ends
+        // below, has a current folder of its own.
+        if unsafe { libc::unshare(libc::CLONE_FS) } == 0 {
+            let moved = std::env::set_current_dir(folder);
+            if moved.or_else(|_| std::env::set_current_dir("/")).is_err() {
+                log::debug!("links: the program starts in our folder");
+            }
+        } else {
+            log::debug!("links: no folder of its own for this thread");
+        }
+        launch()
+    };
+    std::thread::scope(|scope| scope.spawn(run).join().unwrap_or(false))
+}
+
+/// In the home, where the desktop starts its programs too.
+fn launch_at_home(launch: impl FnOnce() -> bool + Send) -> bool {
+    let home = real_home().unwrap_or_else(|| "/".into());
+    launch_in(&home, launch)
+}
+
 /// With the program that the user chose for such an address.
 fn launch_uri(uri: &str) -> bool {
-    match gio::AppInfo::launch_default_for_uri(uri, Some(&context())) {
-        Ok(()) => true,
-        Err(e) => {
-            // The message may have a path.
-            log::debug!("links: address not opened ({e})");
-            false
+    launch_at_home(|| {
+        match gio::AppInfo::launch_default_for_uri(uri, Some(&context())) {
+            Ok(()) => true,
+            Err(e) => {
+                // The message may have a path.
+                log::debug!("links: address not opened ({e})");
+                false
+            }
         }
-    }
+    })
 }
 
 /// `url` is always a constant of ours: the project page. `false`: nothing was
@@ -60,10 +91,7 @@ fn find(apps: &[gio::AppInfo], list: &[&str]) -> Option<gio::AppInfo> {
     with_id(id).cloned()
 }
 
-fn launch(list: &[&str]) -> bool {
-    let Some(app) = find(&gio::AppInfo::all(), list) else {
-        return false;
-    };
+fn start(app: &gio::AppInfo) -> bool {
     match app.launch(&[], Some(&context())) {
         Ok(()) => true,
         Err(e) => {
@@ -71,6 +99,10 @@ fn launch(list: &[&str]) -> bool {
             false
         }
     }
+}
+
+fn launch(list: &[&str]) -> bool {
+    launch_at_home(|| find(&gio::AppInfo::all(), list).is_some_and(|app| start(&app)))
 }
 
 /// The first system monitor of our list that is installed.
@@ -92,17 +124,16 @@ pub fn detect() -> LinksDto {
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Answer {
-    Shown,
-    /// No file manager offers the service, or it cannot start.
-    NoService,
-    /// It may still open its window, so nothing else is tried.
-    TooLate,
+fn uri(path: &Path) -> String {
+    gio::File::for_path(path).uri().into()
 }
 
-/// `method` of the file manager with the addresses of `paths`.
-fn ask_file_manager(method: &str, paths: &[PathBuf], deadline: Instant) -> Answer {
+fn uris(paths: &[PathBuf]) -> Vec<String> {
+    paths.iter().map(|path| uri(path)).collect()
+}
+
+/// `method` of the file manager with these addresses.
+fn ask_file_manager(method: &str, uris: Vec<String>, deadline: Instant) -> Answer {
     let left = deadline.saturating_duration_since(Instant::now());
     let Ok(left) = i32::try_from(left.as_millis()) else {
         return Answer::TooLate;
@@ -118,10 +149,6 @@ fn ask_file_manager(method: &str, paths: &[PathBuf], deadline: Instant) -> Answe
             return Answer::NoService;
         }
     };
-    let uris: Vec<String> = paths
-        .iter()
-        .map(|path| gio::File::for_path(path).uri().into())
-        .collect();
     // The second one is a token of the desktop, which we do not have.
     let parameters = (uris, "").to_variant();
     let called = bus.call_sync(
@@ -153,37 +180,39 @@ fn ask_file_manager(method: &str, paths: &[PathBuf], deadline: Instant) -> Answe
 fn open_folders<'a>(folders: impl Iterator<Item = &'a Path>) -> bool {
     let mut ok = true;
     for folder in folders {
-        ok &= launch_uri(&gio::File::for_path(folder).uri());
+        ok &= launch_uri(&uri(folder));
     }
     ok
 }
 
-/// Shows the folders of `plan` in the file manager. The trash opens as itself:
-/// on the disk it is two folders that say little.
+/// Shows the folders of `plan` in the file manager.
 pub fn show(plan: &RevealPlan) -> bool {
     let trash = real_home().and_then(|home| Bases::of(&home).join(Base::Data, "Trash"));
-    let mut paths = plan.select.iter().chain(&plan.open_folders);
-    if trash.is_some_and(|trash| paths.any(|path| *path == trash)) {
-        return launch_uri("trash:///");
-    }
+    show_with(plan, trash.as_deref())
+}
+
+/// `trash`: the folder that opens as the trash of the desktop.
+fn show_with(plan: &RevealPlan, trash: Option<&Path>) -> bool {
     let deadline = Instant::now() + TIMEOUT;
+    let mut paths = plan.select.iter().chain(&plan.open_folders);
+    if let Some(trash) = trash.filter(|trash| paths.any(|path| path == trash)) {
+        // The file manager knows the address. We know it only with a module of
+        // GNOME, which can be missing on KDE and seldom loads in our AppImage.
+        let shown = ask_file_manager("ShowFolders", vec![TRASH.into()], deadline);
+        return shown.or_else(&[&|| launch_uri(TRASH), &|| {
+            launch_uri(&uri(&trash.join("files")))
+        }]);
+    }
     let mut ok = plan.paths() > 0;
     if !plan.select.is_empty() {
-        ok &= match ask_file_manager("ShowItems", &plan.select, deadline) {
-            Answer::Shown => true,
-            Answer::TooLate => false,
-            Answer::NoService => {
-                let windows = by_parent(&plan.select);
-                open_folders(windows.iter().map(|(folder, _)| *folder))
-            }
-        };
+        let windows = by_parent(&plan.select);
+        ok &= ask_file_manager("ShowItems", uris(&plan.select), deadline)
+            .or_else(&[&|| open_folders(windows.iter().map(|(folder, _)| *folder))]);
     }
     if !plan.open_folders.is_empty() {
-        ok &= match ask_file_manager("ShowFolders", &plan.open_folders, deadline) {
-            Answer::Shown => true,
-            Answer::TooLate => false,
-            Answer::NoService => open_folders(plan.open_folders.iter().map(PathBuf::as_path)),
-        };
+        let folders = &plan.open_folders;
+        ok &= ask_file_manager("ShowFolders", uris(folders), deadline)
+            .or_else(&[&|| open_folders(folders.iter().map(PathBuf::as_path))]);
     }
     ok
 }
@@ -191,3 +220,30 @@ pub fn show(plan: &RevealPlan) -> bool {
 #[cfg(test)]
 #[path = "links_linux_live_ci.rs"]
 mod live_ci;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The rest of the program stays where the start script put it.
+    #[test]
+    fn only_the_program_that_starts_is_elsewhere() {
+        let ours = std::env::current_dir().unwrap();
+        let folder = std::env::temp_dir().canonicalize().unwrap();
+        assert_ne!(ours, folder);
+        assert!(launch_in(&folder, || {
+            // A program gets the folder of the thread that starts it.
+            let mut pwd = std::process::Command::new("pwd");
+            let child = pwd.env_remove("PWD").output().unwrap();
+            let child = String::from_utf8(child.stdout).unwrap();
+            std::env::current_dir().unwrap() == folder && Path::new(child.trim_end()) == folder
+        }));
+        assert_eq!(std::env::current_dir().unwrap(), ours);
+        // A home that is not there.
+        assert!(launch_in(&folder.join("missing"), || {
+            std::env::current_dir().unwrap() == Path::new("/")
+        }));
+        assert_eq!(std::env::current_dir().unwrap(), ours);
+        assert!(!launch_in(&folder, || false));
+    }
+}
