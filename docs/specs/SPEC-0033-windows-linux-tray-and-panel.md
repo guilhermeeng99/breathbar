@@ -287,8 +287,9 @@ Without a session bus on Linux there is no lock, so two copies can run, and no i
 hidden panel would leave a process that nobody can open or quit. `tray::alone()` is true
 when there is no icon and the bus, or its absence, tells that no second start finds this
 copy (nobody owns `<identifier>.SingleInstance`); "could not ask" is false. Then the close
-button ends the app, nothing else hides the panel (Esc does nothing), and a login start
-ends at once. The plugin's own warning goes to `tracing`, which our log does not collect.
+button ends the app, with its Settings window if that is open; nothing else hides the panel
+(Esc does nothing), and a login start ends at once. The plugin's own warning goes to
+`tracing`, which our log does not collect.
 
 `start.rs` has `LOGIN_ARG = "--login"`, which SPEC-0035 writes in the login entry;
 `is_login_start(args) -> bool`, true when an argument after the program name is exactly
