@@ -84,6 +84,13 @@ pub enum CauseIdDto {
     ICloud,
     TimeMachine,
     MacosUpdate,
+    // Windows and Linux only (SPEC-0031 §3.9).
+    SearchIndex,
+    Antivirus,
+    SystemUpdate,
+    Maintenance,
+    CloudSync,
+    Backup,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -132,7 +139,7 @@ pub struct CauseDto {
 
 /// `From` for a plain enum whose DTO has the same variant names.
 macro_rules! same_variants {
-    ($from:ident => $to:ident { $($v:ident),+ }) => {
+    ($from:ident => $to:ident { $($v:ident),+ $(,)? }) => {
         impl From<$from> for $to {
             fn from(value: $from) -> Self {
                 match value {
@@ -145,7 +152,10 @@ macro_rules! same_variants {
 
 same_variants!(Severity => SeverityDto { Info, Strained, Critical });
 same_variants!(Dimension => DimensionDto { Memory, Storage, Thermal, Cpu, Uptime });
-same_variants!(CauseId => CauseIdDto { Spotlight, Photos, ICloud, TimeMachine, MacosUpdate });
+same_variants!(CauseId => CauseIdDto {
+    Spotlight, Photos, ICloud, TimeMachine, MacosUpdate,
+    SearchIndex, Antivirus, SystemUpdate, Maintenance, CloudSync, Backup,
+});
 same_variants!(Certainty => CertaintyDto { Measured, Probable });
 
 impl From<&ReasonKind> for ReasonKindDto {

@@ -141,11 +141,14 @@ fn system_culprit_with_probable_cause() {
             .nth(1),
         Some("Low memory: Probably: Spotlight indexing (temporary) uses 3.4 GB")
     );
+    #[cfg(target_os = "macos")]
     let plain = Culprit {
         cause: None,
         ..system.clone()
     };
+    #[cfg(target_os = "macos")]
     assert_eq!(culprit_name(&plain, PT, catalog()), "macOS (sistema)");
+    #[cfg(target_os = "macos")]
     assert_eq!(culprit_name(&plain, EN, catalog()), "macOS (system)");
     let measured = Culprit {
         cause: Some(Cause {

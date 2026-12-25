@@ -1,11 +1,13 @@
 //! SPEC-0008 AC-2 (local date) and AC-10 (file).
 
+#[cfg(unix)]
 use std::process::Command;
 
 use super::*;
-use crate::health::forecast::WallTime;
+use crate::health::forecast::{LocalDay, WallTime};
 
 /// AC-2: runs `dst_child` in a fresh process with `TZ=America/New_York`.
+#[cfg(unix)]
 #[test]
 fn dst_new_york() {
     let exe = std::env::current_exe().unwrap();
@@ -23,6 +25,7 @@ fn dst_new_york() {
     assert!(stdout.contains("1 passed"), "the child test ran: {stdout}");
 }
 
+#[cfg(unix)]
 #[test]
 #[ignore = "child of dst_new_york (needs TZ=America/New_York)"]
 fn dst_child() {
@@ -39,6 +42,7 @@ fn dst_child() {
 }
 
 /// AC-2: `local_day(now)` agrees with `/bin/date` (retried once at midnight).
+#[cfg(unix)]
 #[test]
 fn matches_date_command() {
     for _ in 0..2 {

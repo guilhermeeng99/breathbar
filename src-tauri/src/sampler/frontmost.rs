@@ -28,6 +28,11 @@ pub fn seed(src: &FrontSource) {
     log::debug!("sampler: frontmost seeded ({})", pid.is_some());
 }
 
+/// Whether the system can say which app is in front (SPEC-0031 §3.8): macOS can.
+pub fn known(_: &FrontSource) -> bool {
+    true
+}
+
 /// Registers the activation observer on the workspace notification centre.
 pub fn register(src: &Arc<FrontSource>) {
     let center = NSWorkspace::sharedWorkspace().notificationCenter();

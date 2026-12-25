@@ -7,6 +7,11 @@ use std::collections::HashSet;
 use super::thresholds::{CPU_CULPRITS, MEMORY_CULPRITS};
 use crate::processes::{AppUsage, ProcessSnapshot};
 
+#[cfg(target_os = "linux")]
+pub use super::causes_linux::{DICTIONARY, PRESENCE_NAMES, PRESENCE_ORDER};
+#[cfg(target_os = "windows")]
+pub use super::causes_windows::{DICTIONARY, PRESENCE_NAMES, PRESENCE_ORDER};
+
 /// Ordered so that apps sort before System on a full tie.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum CulpritKey {
@@ -32,12 +37,20 @@ pub struct Cause {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[allow(dead_code)] // Each system makes only its own part.
 pub enum CauseId {
     Spotlight,
     Photos,
     ICloud,
     TimeMachine,
     MacosUpdate,
+    // Windows and Linux (SPEC-0031 §3.9); macOS never makes one of these.
+    SearchIndex,
+    Antivirus,
+    SystemUpdate,
+    Maintenance,
+    CloudSync,
+    Backup,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -54,6 +67,7 @@ pub struct Entry {
     pub presence: &'static [&'static str],
 }
 
+#[cfg(target_os = "macos")]
 pub const DICTIONARY: &[Entry] = &[
     Entry {
         id: CauseId::Spotlight,
@@ -83,9 +97,11 @@ pub const DICTIONARY: &[Entry] = &[
 ];
 
 /// The unreadable process names `ProcessSnapshot.present_system` keeps.
+#[cfg(target_os = "macos")]
 pub const PRESENCE_NAMES: &[&str] = &["mds", "mds_stores", "cloudd", "backupd", "softwareupdated"];
 
 /// D1 rule 3: the order when several presence causes qualify.
+#[cfg(target_os = "macos")]
 const PRESENCE_ORDER: [CauseId; 4] = [
     CauseId::Spotlight,
     CauseId::TimeMachine,
@@ -98,7 +114,7 @@ const PRESENCE_ORDER: [CauseId; 4] = [
 fn exe_name(key: &str) -> Option<&str> {
     let key = key.strip_prefix("own:").unwrap_or(key);
     if let Some(path) = key.strip_prefix("exe:") {
-        return path.rsplit('/').next();
+        return path.rsplit(std::path::MAIN_SEPARATOR).next();
     }
     key.strip_prefix("name:")
 }

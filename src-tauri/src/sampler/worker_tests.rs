@@ -75,6 +75,7 @@ fn plan(jobs: &[Job]) -> Plan {
 }
 
 #[test]
+#[cfg_attr(not(target_os = "macos"), ignore = "SPEC-0031 fills the collectors")]
 fn start_publishes_nothing_and_first_tick_stores_before_publishing() {
     let (mut w, state, seen) = worker(false);
     let start = w.sched.handle(Event::Start, Instant::now());
@@ -93,6 +94,7 @@ fn start_publishes_nothing_and_first_tick_stores_before_publishing() {
 }
 
 #[test]
+#[cfg_attr(not(target_os = "macos"), ignore = "SPEC-0031 fills the collectors")]
 fn elevate_is_fed_back_to_the_scheduler() {
     let (mut w, state, _) = worker(true);
     assert!(!w.sched.elevated());
@@ -101,6 +103,7 @@ fn elevate_is_fed_back_to_the_scheduler() {
 }
 
 #[test]
+#[cfg_attr(not(target_os = "macos"), ignore = "SPEC-0031 fills the collectors")]
 fn processes_without_fast_uses_the_latest_sample() {
     let (mut w, state, seen) = worker(false);
     w.execute(Event::Due, plan(&[Job::Fast]), Duration::ZERO, &state);
@@ -122,6 +125,7 @@ fn marked_snapshot(readable_count: usize) -> ProcessSnapshot {
 }
 
 #[test]
+#[cfg_attr(not(target_os = "macos"), ignore = "SPEC-0031 fills the collectors")]
 fn a_refused_refresh_keeps_the_previous_snapshot() {
     let (mut w, state, seen) = worker(false);
     seen.lock().unwrap().queued = VecDeque::from([Some(marked_snapshot(7)), None]);
@@ -149,6 +153,7 @@ fn processes_before_any_memory_sample_is_skipped() {
 }
 
 #[test]
+#[cfg_attr(not(target_os = "macos"), ignore = "SPEC-0031 fills the collectors")]
 fn disk_only_wake_keeps_the_fast_time() {
     let (mut w, state, seen) = worker(false);
     w.execute(Event::Due, plan(&[Job::Fast]), Duration::ZERO, &state);
@@ -158,10 +163,13 @@ fn disk_only_wake_keeps_the_fast_time() {
     let a = seen.published[0].latest.as_ref().unwrap();
     let b = seen.published[1].latest.as_ref().unwrap();
     assert_eq!(a.at, b.at);
+    // Elsewhere one read fills the whole disk sample (SPEC-0031 §3.6).
+    #[cfg(target_os = "macos")]
     assert_eq!(b.disk, None, "None until both disk reads succeeded");
 }
 
 #[test]
+#[cfg_attr(not(target_os = "macos"), ignore = "SPEC-0031 fills the collectors")]
 fn sample_line_has_the_documented_fields() {
     let (mut w, state, _) = worker(false);
     w.execute(Event::Due, plan(&Job::ALL), Duration::ZERO, &state);
@@ -189,6 +197,7 @@ fn sample_line_has_the_documented_fields() {
 /// SPEC-0007 §3.9: epoch 0 from start, +1 per later rebaseline, carried in
 /// disk-only republishes; front pids drained into the fast sample.
 #[test]
+#[cfg_attr(not(target_os = "macos"), ignore = "SPEC-0031 fills the collectors")]
 fn epoch_and_front_pids() {
     let (w, state, seen) = worker(false);
     let front = Arc::new(super::frontmost::FrontSource::default());
@@ -217,6 +226,23 @@ fn epoch_and_front_pids() {
         vec![(0, vec![42]), (1, vec![42]), (1, vec![42])],
         "republish keeps the fast sample's pids; current pid stays"
     );
+}
+
+/// SPEC-0030 §3.4: macOS always knows which app is in front.
+#[cfg(target_os = "macos")]
+#[test]
+fn front_is_always_known_on_macos() {
+    let (w, state, seen) = worker(false);
+    let front = Arc::new(super::frontmost::FrontSource::default());
+    let mut w = w.with_front(Arc::clone(&front));
+    w.execute(Event::Due, plan(&[Job::Fast]), Duration::ZERO, &state);
+    front.lock().unwrap().push(42);
+    w.execute(Event::Due, plan(&[Job::Fast]), Duration::ZERO, &state);
+    let seen = seen.lock().unwrap();
+    assert_eq!(seen.published.len(), 2);
+    for s in &seen.published {
+        assert!(s.latest.as_ref().unwrap().front_known);
+    }
 }
 
 /// SPEC-0004 rule 10: only a paused worker asks about the display.
