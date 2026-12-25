@@ -21,7 +21,7 @@ As implemented (`storage_scan/catalog.rs`); the authoritative catalog is
 | iPhone/iPad backups | `~/Library/Application Support/MobileSync/Backup` | Needs Full Disk Access |
 | Mail / Messages attachments | `~/Library/Mail`, `~/Library/Messages/Attachments` | Needs Full Disk Access |
 | `node_modules` | bounded search under `~` (skip `~/Library`), depth limit | Opt-in (`scanNodeModules`) |
-| Local Time Machine snapshots | `tmutil listlocalsnapshots /` | Count only (`localSnapshots` row), no size |
+| Local Time Machine snapshots | `tmutil listlocalsnapshots /` | Count only (`localSnapshots`), no size; the panel does not list it, its space is in "Outros" (SPEC-0025) |
 
 ## Rules
 

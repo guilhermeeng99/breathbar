@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Status | In progress (every pre-publish AC passes, AC-15 included (M6 exits 2 and 3); only AC-16 is open, after v1.0.1 is public, so it does not block O-7; tracked as O-5b) |
+| Status | In progress (every pre-publish AC passes, AC-15 included (M6 exits 2 and 3); only AC-16 is open: the real v1.0.0 → v1.0.1 update ran on 2026-12-22 and waits for the owner's confirmation; it does not block O-7; tracked as O-5b) |
 | Milestone | M6 |
 | Requirements | FR-65, NFR-9 (the update part: same identity and no Gatekeeper step after the first install), NFR-4 (CSP unchanged), NFR-1, NFR-2 (no extra wake-ups worth measuring), NFR-5, NFR-6, NFR-10 |
 | Related ADRs | [ADR-0005](../architecture/decisions/0005-no-telemetry.md), [ADR-0011](../architecture/decisions/0011-free-distribution-self-signed.md), [ADR-0002](../architecture/decisions/0002-distribution-outside-app-store.md), [ADR-0003](../architecture/decisions/0003-rust-owns-sampling.md) |
@@ -656,7 +656,9 @@ done; none of them blocks merging the implementation):
       a v1.0.0 install (terminal installer or manual path, SPEC-0023 §3.11)
       updates through the real endpoint and v1.0.1 opens
       with no Gatekeeper prompt and keeps FDA. Not needed for v1.0.0 (SPEC-0023
-      O-5b tracks it as the post-release confirmation).
+      O-5b tracks it as the post-release confirmation). **2026-12-22:** the
+      update ran on the owner's Mac through the real endpoint (§7). Still open:
+      the owner's word that no prompt appeared.
 
 ## 5. Test plan
 
@@ -737,7 +739,7 @@ Run on 2026-12-20 from the worktree root (macOS 27, Apple silicon).
 | AC-13 | Pass | Same run: RSS idle 91,312 KB, Ready 108,976 KB (+17,664 KB) with a 13,215 KB package: growth ≤ package + 5 MB (18,335 KB). File limits as before |
 | AC-14 | Pass | 2026-12-20: key `99FFF3C4B8AFBF6C` created, pubkey committed and pinned (AC-1), the two minisign secrets in `signing`, policies `main` + `v*` (SPEC-0021 AC-10, verified with read-only `gh api`). Backup complete: the private Google Drive folder "Projetos/Breathbar/Chave de atualização (updater)" holds the key (owner upload, 348 bytes), password, `.pub` and README; the local output folder is in the Trash |
 | AC-15 | Pass | 2026-12-20 on the owner's Mac (macOS 27.0.1), `scripts/updater-e2e.sh --owner` driven by the agent with the owner present: signed 0.0.0 installed into /Applications with `ditto` (no quarantine, as `scripts/install.sh`), the owner turned on Full Disk Access (log `fda=Granted`), relaunched against the local endpoint; `update: found 0.0.1` → `ready` → the owner clicked Reiniciar para atualizar → `update: installed 0.0.1, restarting` → `Breathbar 0.0.1 started` → `fda=Granted`; reopened from Finder. Script verdicts: PASS installed 0.0.1, PASS no com.apple.quarantine, PASS check-signature.sh, PASS designated requirement unchanged, PASS Full Disk Access kept, PASS no Gatekeeper prompt (owner: none, also no App Management or password prompt). Two script fixes found on the way (§8): toggling Full Disk Access makes System Settings relaunch the app, and an unanchored `pgrep -f` also matched a monitoring shell whose command line contained the path; matching is now anchored to the binary path. |
-| AC-16 | After publishing (do not block O-7) | After v1.0.1 is public (owner checklist, "SPEC-0022" section; O-5b). Tracked under O-5b, not by the O-7 sweep |
+| AC-16 | In part; owner to confirm (does not block O-7) | Owner's Mac, `~/Library/Logs/io.github.guilhermeeng99.breathbar/Breathbar.log` (UTC), real endpoint. 2026-12-22: `update: found 1.0.1` 15:30:44, `update: ready 1.0.1` 15:30:47, `update: installed 1.0.1, restarting` 20:43:20, `Breathbar 1.0.1 started` 20:43:21; `/Applications/Breathbar.app` is 1.0.1 with only `com.apple.provenance` (read on 2026-12-24). The same path took 0.1.0-rc.1 to 1.0.0 on 2026-12-21 (`installed 1.0.0, restarting` 15:30:29, started 15:30:30). Not proven by the log: no Gatekeeper, App Management or password prompt (owner). Differences from the AC: that 1.0.0 came from the updater, not from the terminal installer or the manual path; Full Disk Access was `Denied` before and after, so "keeps FDA" rests on AC-15 |
 
 Extra (not an AC): the same debug bundle with `BREATHBAR_UPDATER_ENDPOINT` →
 `serve-static.ts` on 127.0.0.1 (fixture manifest 1.2.3, `test.pub` via
@@ -894,3 +896,4 @@ in both locales and at Muito grande.
 | 2026-12-20 | AC-15 Pass (owner run); `pgrep -f`/`pkill -f` anchored in `updater-e2e.sh` | M6 exit criteria 2 and 3 met on the owner's Mac |
 | 2026-12-21 | AC-16 marked "after publishing" (does not block O-7, tracked as O-5b); status says every pre-publish AC passes | Owner approved the O-7 rule: O-7 needs every P0/P1 to map to a spec whose pre-publish ACs pass; post-publish ACs are tracked under O-4/O-9/O-5b ([requirements sweep](../process/requirements-sweep-v1.0.md)) |
 | 2026-12-21 | Cross-references fixed: SPEC-0023 O-5b (not O-5/O-6) tracks AC-16 (header, AC-16, §6); §6 App Management risk marked answered by AC-15 | Docs refresh |
+| 2026-12-24 | AC-16: the log lines of the real v1.0.0 → v1.0.1 update recorded in §7; the box stays open for the owner's confirmation (no prompt) | The update ran on 2026-12-22, after the last docs PR; post-release audit |

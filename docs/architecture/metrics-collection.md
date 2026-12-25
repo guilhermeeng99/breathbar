@@ -19,8 +19,10 @@ in the spec that implements them.
 ## CPU
 
 - **Total**: `host_processor_info(PROCESSOR_CPU_LOAD_INFO)` ticks per core, delta
-  between samples (free the array with `vm_deallocate`). Fallback: `sysinfo`
-  `global_cpu_usage()` (samples ≥ 200 ms apart; first reading is junk).
+  between samples (free the array with `vm_deallocate`). There is no second
+  source: a failed read is logged and that tick keeps the previous sample; a delta
+  that is too short (< 50 ticks per core, ~0.5 s) or unusable keeps the last value
+  (0 if there is none) (`sampler/cpu.rs`).
 - **Per process** ([SPEC-0005](../specs/SPEC-0005-process-snapshot.md) §3.3):
   `sysinfo` `refresh_processes_specifics(All, true,
   ProcessRefreshKind::nothing().with_cpu())` (`.with_cpu()` refreshes
@@ -160,7 +162,7 @@ and cached per key (cap 128).
 | Capacity | `NSURLVolumeTotalCapacityKey` on `/` |
 | **Available** (Finder's number, includes purgeable) | `NSURLVolumeAvailableCapacityForImportantUsageKey` (`sysinfo` `Disk::available_space()` already uses it) |
 | Real free | `statfs("/System/Volumes/Data")` → `f_bavail × f_bsize` |
-| Purgeable (approx.) | available − real free (labelled "about") |
+| Purgeable (approx.) | available − real free; not shown since SPEC-0025 removed the disk bar |
 
 ## Thermal, power, uptime, frontmost app
 

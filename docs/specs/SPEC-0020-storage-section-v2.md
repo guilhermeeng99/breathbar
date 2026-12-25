@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Status | In progress (owner checks pending); approved in autonomous mode, 2026-12-20 |
+| Status | In progress (owner checks pending); category sentences, "Mostrar todas" and Detalhes superseded by [SPEC-0025](SPEC-0025-visual-refresh.md) (2026-12-21); approved in autonomous mode, 2026-12-20 |
 | Milestone | M5 |
 | Requirements | FR-17, FR-33; FR-41 (the on-demand trigger and the "last checked" time); supports FR-42 (places SPEC-0019's `AccessRow`), FR-12 (the verdict's storage suggestion now leads here), FR-20, FR-62, NFR-3 (category sizes), NFR-4, NFR-5, NFR-6, NFR-10. **Not** FR-34: nothing is deleted, moved or emptied |
 | Related ADRs | [ADR-0003](../architecture/decisions/0003-rust-owns-sampling.md), [ADR-0005](../architecture/decisions/0005-no-telemetry.md) (no network), [ADR-0011](../architecture/decisions/0011-free-distribution-self-signed.md) (TCC grants and signed builds) |
@@ -527,11 +527,14 @@ Agent-checkable unless marked **owner**.
       Tab order heading-area buttons → reveal buttons → show all →
       `AccessRow` disclosure → Verificar de novo → Detalhes; visible focus; Enter/Space
       activate; Esc closes. At Large and Muito grande nothing clips or
-      overlaps; reveal buttons wrap below the about text.
+      overlaps. (Since SPEC-0025, 2026-12-21, the order is app rows → reveal
+      icon buttons → `AccessRow` → Verificar de novo → footer; dropped: show
+      all, Detalhes and "reveal buttons wrap below the about text".)
 - [ ] AC-15 (**owner**): VoiceOver reads the list as a list with its count,
-      each row's name, size, about and "Mostrar no Finder: {name}", the
-      expanded state, and announces "Verificando as pastas…" / "Pastas
-      verificadas."; the about texts and the 3-row default look right.
+      each row's name, size and "Mostrar no Finder: {name}", and announces
+      "Verificando as pastas…" / "Pastas verificadas.". (Dropped 2026-12-21,
+      SPEC-0025: the about texts, the expanded state and the 3-row default; the
+      list is the 5 largest categories plus "Outros".)
 - [x] AC-16: Files under 400 lines; `bun run typecheck`, `bun run test`,
       `cargo clippy -D warnings`, `cargo test` pass.
 
@@ -743,3 +746,4 @@ syntax (one filter only); the whole suite was run instead.
 | 2026-12-20 | Implemented; status In progress (owner checks pending) | AC-1 to AC-11 and AC-16 pass, AC-14 sizes checked in the dev preview (§7); AC-12a, AC-13a and the keyboard part of AC-14 moved to the owner (no real-home scan and no granted screen tool in this run); decisions and deviations in §8 |
 | 2026-12-20 | Code review fixes | Category `<ul>` gets explicit `role="list"` so WebKit/VoiceOver keeps list semantics despite `list-style: none` (AC-15); regression test asserts the attribute | Confirmed code review finding (VoiceOver would not read the list with its count) |
 | 2026-12-20 | Owner Mac check: "Checking folders…" shown twice | §3.3 `running` row: the scan line says it only when the list shows a previous result; the disabled button is visually hidden while running unless keyboard-focused (still `aria-disabled`, focus kept), no ` · `. Regression tests in both locales (§8) |
+| 2026-12-24 | AC-14 and AC-15 follow the list of SPEC-0025 (5 largest categories, "Outros", icon buttons); the parts on the category sentences, "Mostrar todas" and Detalhes are dropped, not passed. AC-5 (its `visibleRows` part), AC-6, AC-9 and AC-10 stay ticked as history: they passed on 2026-12-20, partly on UI and texts that SPEC-0025 removed | SPEC-0025 §3.2 (owner decision, 2026-12-21). Post-release audit: checks must match the UI that ships |
