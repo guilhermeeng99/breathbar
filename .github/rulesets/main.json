@@ -44,11 +44,7 @@
             "integration_id": 15368
           },
           {
-            "context": "Rust",
-            "integration_id": 15368
-          },
-          {
-            "context": "App build",
+            "context": "macOS",
             "integration_id": 15368
           }
         ]

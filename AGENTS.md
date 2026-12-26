@@ -74,7 +74,7 @@ bun run test
 bun run build
 bun run site:build                    # website (SPEC-0028); .github/workflows/site.yml publishes it
 
-# Rust (from the repo root)
+# macOS (from the repo root)
 mkdir -p dist
 cd src-tauri
 cargo fmt --check
@@ -82,8 +82,6 @@ cargo clippy --all-targets --locked -- -D warnings
 cargo test --locked
 cd ..
 bash scripts/test-install.sh          # install.sh on fake file:// releases (SPEC-0023)
-
-# App build
 bun tauri build --debug --no-bundle -- --locked
 
 # Windows and Linux (they report, they do not block a merge; their tests and builds run only in CI)
@@ -95,5 +93,5 @@ bash scripts/test-preview.sh          # the preview scripts, with a fake gh and 
 
 `main` is protected by a ruleset (`.github/rulesets/main.json`): every change,
 docs included, goes through a branch and a pull request, is squash-merged, and
-needs the **Frontend**, **Rust** and **App build** checks to pass. Nobody pushes
-to `main` directly, AI agents included.
+needs the **Frontend** and **macOS** checks to pass. Nobody pushes to `main`
+directly, AI agents included.
