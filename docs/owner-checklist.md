@@ -1019,9 +1019,9 @@ Open:
   hover **Sair** (SPEC-0014 AC-19), the menu bar colours of modes C and D
   (SPEC-0017 §6).
 - **Windows and Linux (M7, [SPEC-0030](specs/SPEC-0030-windows-and-linux-foundation.md)).**
-  You approved the merge of the eight pull requests on 2026-12-25. The agent decided the points
-  below to keep going; each one can still change. No preview is published without you: the
-  commands are in [releasing.md §9](process/releasing.md#9-previews-for-windows-and-linux-owner).
+  You approved the merge of the eight pull requests on 2026-12-25, and published the first
+  preview, `preview-3`, on 2026-12-26. The agent decided the points below to keep going; each
+  one can still change. No preview is published without you: the commands are in [releasing.md §9](process/releasing.md#9-previews-for-windows-and-linux-owner).
   - What only a real computer can prove is in [Testing a preview](test-preview.md); this list
     has only your steps.
   - The name Windows shows as publisher: "Guilherme Passos", from `LICENSE`. The previews are
