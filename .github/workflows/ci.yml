@@ -136,6 +136,12 @@ jobs:
       # GTK does not start without a display.
       - run: ${{ runner.os == 'Linux' && 'xvfb-run -a' || '' }} cargo test --locked
         working-directory: src-tauri
+      # The folders of a person's desktop: this computer has none, so nothing below
+      # them would be looked for (SPEC-0034 §3.5).
+      - if: runner.os == 'Linux'
+        run: |
+          mkdir -p ~/.cache/breathbar-ci ~/.local/share/Trash/files ~/Downloads
+          head -c 3000000 /dev/zero | tee ~/.cache/breathbar-ci/file > ~/.local/share/Trash/files/file
       # What needs a real computer of this system: this one is real, and thrown away.
       - run: >-
           ${{ runner.os == 'Linux' && 'xvfb-run -a dbus-run-session --' || '' }}

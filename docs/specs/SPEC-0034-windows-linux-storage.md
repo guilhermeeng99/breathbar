@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Status | Approved (autonomous mode, 2026-12-25) |
+| Status | Implemented (real computers open). Approved in autonomous mode on 2026-12-25 |
 | Milestone | M7 |
 | Requirements | FR-16, FR-17, FR-18, FR-33, FR-40, FR-67, FR-68, NFR-1, NFR-4, NFR-11, NFR-12 |
 | Related ADRs | ADR-0012, ADR-0005 |
@@ -40,7 +40,7 @@ Manager, Windows Settings, the Linux tools and the project page.
 | Windows | `windows-registry` 0.101 | – | WSL disk folders |
 | Linux | `rustix` 1.1 | `fs` | `openat2`, `statx`, `getdents64`, `fstatfs` with no `unsafe` of ours |
 | Linux | `gio` 0.22, `libc` 0.2.192 | – | file manager and apps; scheduling calls that `rustix` lacks |
-| both | `dirs` 7 | – | known folders, XDG folders and their translated names |
+| both | `dirs` 7 | – | XDG folders and their translated names; on Windows, the folders of the memory section (SPEC-0032) |
 
 All are in `Cargo.lock` and already linked on that system through Tauri; `rustix` and
 `dirs` become direct dependencies. The Windows and Linux calls named below were
@@ -71,32 +71,44 @@ produced on macOS) and `AccessDto.links` (absent from its JSON).
 | Folder | Files |
 | --- | --- |
 | `storage_scan/` | `reader_{windows,linux}.rs` (module `reader`: `DirReader` with `new(home)`, `root_dev`, `read` and the test field `attempted`, as on macOS); `parse_windows.rs` (pure); `os_{windows,linux}.rs` (module `os`, §3.7); `catalog_{windows,linux}.rs` (each `pub const CATALOG: &[Unit]`) |
-| `privacy/` | `bases.rs`, `gate_other.rs`, `fda_other.rs` for both systems; `nofollow_{windows,linux}.rs` with the two functions of `nofollow.rs` (`OwnedHandle` on Windows, `OwnedFd` on Linux) |
+| `privacy/` | `bases.rs`, `resolve.rs` (pure), `gate_other.rs`, `fda_other.rs` for both systems; `bases_{windows,linux}.rs`; `nofollow_{windows,linux}.rs` with the two functions of `nofollow.rs` (`OwnedHandle` on Windows, `OwnedFd` on Linux), and what else asks about a path without following it |
 | `src/` | `links_{windows,linux}.rs` (module `links`); `links_rules.rs` (pure, for Linux) |
 
-`parse_windows`, both catalogs, `bases`, `gate_other` and `links_rules` are also
-compiled for tests on macOS.
+`parse_windows`, both catalogs, `bases`, `resolve`, `gate_other` and `links_rules` are
+also compiled for tests on macOS.
 
 ### 3.4 Opening and reading a folder
 
 | Step | Windows | Linux |
 | --- | --- | --- |
-| `open_home(home)`, once per scan | The root of the home's drive (`C:\`), with `std::fs::OpenOptions`: access `FILE_READ_ATTRIBUTES \| SYNCHRONIZE`, all share modes, `FILE_FLAG_BACKUP_SEMANTICS` | `openat2(CWD, home, …)`, flags `RDONLY \| DIRECTORY \| NOFOLLOW \| NONBLOCK \| CLOEXEC`, resolve `NO_SYMLINKS \| NO_MAGICLINKS`. `/var` is opened the same way, as a second base |
+| `open_home(home)`, once per scan | The root of the home's drive (`C:\`), with `std::fs::OpenOptions`: access `FILE_READ_ATTRIBUTES \| SYNCHRONIZE`, all share modes, `FILE_FLAG_BACKUP_SEMANTICS` | `openat2(CWD, home, …)`, flags `RDONLY \| DIRECTORY \| NONBLOCK \| CLOEXEC`, resolve `NO_SYMLINKS \| NO_MAGICLINKS`. `/var` is opened the same way, as a second base |
 | Refuse a remote base | `GetDriveTypeW` must say `DRIVE_FIXED` | `fstatfs` must not say NFS, SMB, CIFS, 9P, FUSE, AFS, Ceph or autofs |
-| `open_dir_below(base_fd, base, path)` | `NtCreateFile` with that handle as `RootDirectory`, the path after `C:\` as a counted UTF-16 name, and `OBJ_CASE_INSENSITIVE \| OBJ_DONT_REPARSE`. Access `FILE_LIST_DIRECTORY \| FILE_READ_ATTRIBUTES \| SYNCHRONIZE`; options `FILE_DIRECTORY_FILE \| FILE_SYNCHRONOUS_IO_NONALERT \| FILE_OPEN_FOR_BACKUP_INTENT \| FILE_OPEN_REPARSE_POINT` | `openat2` relative to that fd, same flags, resolve `BENEATH \| NO_XDEV \| NO_SYMLINKS \| NO_MAGICLINKS`. The kernel refuses links (`ELOOP`) and mounts (`EXDEV`) |
-| After the open | `GetFileInformationByHandleEx(FileAttributeTagInfo)`. A folder with `REPARSE_POINT`, `RECALL_ON_OPEN`, `RECALL_ON_DATA_ACCESS` or `OFFLINE` is closed unread, with error 4395: listing a cloud folder can already contact its server | – |
+| `open_dir_below(base_fd, base, path)` | `NtCreateFile` with that handle as `RootDirectory`, the path after `C:\` as a counted UTF-16 name, and `OBJ_CASE_INSENSITIVE \| OBJ_DONT_REPARSE`. Access `FILE_LIST_DIRECTORY \| FILE_READ_ATTRIBUTES \| SYNCHRONIZE`; options `FILE_DIRECTORY_FILE \| FILE_SYNCHRONOUS_IO_NONALERT \| FILE_OPEN_FOR_BACKUP_INTENT \| FILE_OPEN_REPARSE_POINT` | `openat2` relative to that fd, same flags, resolve `BENEATH \| NO_XDEV \| NO_SYMLINKS \| NO_MAGICLINKS`. The kernel refuses links (`ELOOP`) and mounts (`EXDEV`) in every part of the path. A place of the catalog is first checked one name after the other (below) |
+| After the open | `GetFileInformationByHandleEx(FileAttributeTagInfo)`. A folder with `REPARSE_POINT`, `RECALL_ON_DATA_ACCESS` or `OFFLINE` is closed unread, with error 4395: listing a cloud folder can already contact its server. `RECALL_ON_OPEN` is not asked here: of an open folder, that bit means "has extended attributes" | – |
 | Error code | `RtlNtStatusToDosError` | errno |
-| `read` | `GetFileInformationByHandleEx(FileIdExtdDirectoryInfo)` until `ERROR_NO_MORE_FILES`, into one reused `Vec<u64>` of 256 KiB (the macOS size; `u64` for the 8-byte alignment). No file is ever opened | `RawDir` with one reused 64 KiB buffer, then for files and folders `statx(fd, name, SYMLINK_NOFOLLOW \| NO_AUTOMOUNT \| STATX_DONT_SYNC, TYPE \| NLINK \| INO \| BLOCKS)`. `ENOENT` (just deleted) is skipped; another error goes to `Entry.error` |
+| `read` | `GetFileInformationByHandleEx(FileIdExtdDirectoryInfo)` until `ERROR_NO_MORE_FILES`, into one reused `Vec<u64>` of 256 KiB (the macOS size; `u64` for the 8-byte alignment). No file is ever opened. For a file named `*.vhdx`, `NtQueryInformationByName(FileStatInformation)` gives the size of now (below) | `RawDir` with one reused 64 KiB buffer, then for files and folders `statx(fd, name, SYMLINK_NOFOLLOW \| NO_AUTOMOUNT \| STATX_DONT_SYNC, TYPE \| NLINK \| INO \| BLOCKS)`. `ENOENT` (just deleted) is skipped; another error goes to `Entry.error` |
 
 - **There is no fallback.** If the system refuses `OBJ_DONT_REPARSE`, or has no
   `openat2` (Linux before 5.6, older than our targets), the place is not measured and
   one line is logged. We never open again without the protection.
 - **Never pass a drive letter to `NtCreateFile`.** `C:` is itself a link for the kernel,
   so the flag would refuse every path and the scan would look empty.
+- **Linux, no `NOFOLLOW`.** With that flag the kernel stops at a link that is the last name
+  and then answers `ENOTDIR`, like for a file. `NO_SYMLINKS` alone refuses it with `ELOOP`.
+- **Linux, automount folders.** Before Linux 6.18 a walk *through* an automount folder first
+  mounts it, and only then `NO_XDEV` refuses it. So `root_dev` asks for each name of the path
+  with `O_PATH | NOFOLLOW`, which mounts nothing, before it opens the place. Folders found in
+  a listing need no such check: the listing says what is a mount.
+- **Windows, disks of virtual machines** (WSL, Docker). A listing has the size of a file from
+  the last time that it was closed, and these are open for days. `NtQueryInformationByName`
+  (Windows 10 1709 and later) answers for a name, relative to the drive and with
+  `OBJ_DONT_REPARSE`, and gives no handle. If it fails, the size of the listing counts. Other
+  files that are in use can show an older size.
 - The Windows parser is pure and checks every offset:
   `parse(buf: &[u8], linked: bool, f: impl FnMut(&Entry)) -> Result<(), ParseError>`. A
   `const` assertion compares its offsets with `offset_of!(FILE_ID_EXTD_DIR_INFO, …)`:
-  allocation size 48, attributes 56, name length 60, tag 68, id 72, name 88.
+  allocation size 48, attributes 56, name length 60, size of the extended attributes 64,
+  tag 68, id 72, name 88.
 
 | `Entry` | Windows | Linux |
 | --- | --- | --- |
@@ -104,13 +116,14 @@ compiled for tests on macOS.
 | `alloc` | `AllocationSize`. It can be 0 or too low for compressed files; we accept showing less | `stx_blocks × 512` |
 | `ino`, `dev` | low half XOR high half of the 128-bit id; 0 | from `statx`; `(major << 20) \| minor`, which fits the `u32` |
 | `mount_status` | 0 (mounted volumes are reparse points) | `MOUNT_POINT` with `STATX_ATTR_MOUNT_ROOT`, `TRIGGER` with `STATX_ATTR_AUTOMOUNT` |
-| `flags` | `DATALESS` with any of the three cloud attributes above | 0 |
-| `links` | 2 ("maybe linked") below a folder named `node_modules`, `pnpm` or `.bun`, else 1 | from `statx` |
+| `flags` | `DATALESS` with `OFFLINE`, `RECALL_ON_DATA_ACCESS` or `RECALL_ON_OPEN`; the last one not if the entry has extended attributes and is no reparse point | 0 |
+| `links` | 2 ("maybe linked") below a folder named `node_modules`, `pnpm`, `.bun`, `Windows.old` or `$WINDOWS.~BT`, else 1 | from `statx` |
 | `name` | UTF-8. If it is not valid UTF-16 or has a NUL: a folder gets `error = 1` and is not entered, a file still counts | the bytes |
 
 - Windows: the listing has no link count, and asking for it would mean opening every
-  file. Hard links are normal in those three folders, so there the existing `(dev, ino)`
-  set removes the doubles. Elsewhere a file with two names counts twice.
+  file. Hard links are normal in those five folders (in a whole Windows, most of `System32`
+  is a second name of a file in `WinSxS`), so there the existing `(dev, ino)` set removes
+  the doubles. Elsewhere a file with two names counts twice.
 - btrfs: a subvolume below a root has another device and is not entered, so snapshots
   are not counted. Sizes are before compression and shared blocks count twice, so totals
   can be too high.
@@ -135,13 +148,27 @@ pub fn real_home() -> Option<PathBuf>;                 // canonical, without `\\
 
 | Base | Windows | Linux |
 | --- | --- | --- |
-| `Local`, `Roaming`; `Cache`, `Data` | the first two, from `dirs` | the last two, from `dirs`, only if below the home |
-| `Downloads` | from `dirs`; without an answer `<home>/Downloads` | the same, only if below the home |
+| `Local`, `Roaming`; `Cache`, `Data` | the first two, from `SHGetKnownFolderPath` | the last two, from `dirs`, only if below the home |
+| `Downloads` | the same call; without an answer `<home>/Downloads` | from `dirs`; without an answer the same; only if below the home |
 | `ProgramData`, `System` | from their variables; `System` is `C:\` | `System` is `/var`, only if on the home's file system: same `st_dev`, or both btrfs with the same `f_blocks` (Fedora has them in two subvolumes) |
-| `never` | Desktop, Documents, Pictures, Music, Videos, Public, Templates from `dirs`; `<home>/Desktop`, `<home>/Documents`; the folders in `OneDrive`, `OneDriveConsumer`, `OneDriveCommercial` | the same without OneDrive |
+| `never` | Desktop, Documents, Pictures, Music, Videos, Public, Templates from the same call; `<home>/Desktop`, `<home>/Documents`; the folders in `OneDrive`, `OneDriveConsumer`, `OneDriveCommercial` | the same from `dirs`, without OneDrive |
 
-Bases are made canonical, because a user folder may itself be a link. One that does not
-exist, or is on another drive than the home, is `None`: its places give no row. A home
+A user folder may itself be a link, so `resolve::resolve` finds where each one really is. It
+follows the links by hand, by their text: `canonicalize` would follow them wherever they lead,
+at every start, and that can mount the folder of another computer or wait for a server that is
+off. It asks for one name after the other and never looks at a place outside:
+
+| | Windows | Linux |
+| --- | --- | --- |
+| At the start | the known folders with `KF_FLAG_DONT_VERIFY`: without it the system looks whether each one is there, also on a server. The process list (SPEC-0032 §3.5) uses the same call | the home itself is made canonical: the session already uses it |
+| Inside means | on the drive of Windows, and not in a OneDrive folder of the three variables | in the home (with `$HOME` as a second name of it) and on its mount |
+| What is at a place | the link itself (`symlink_metadata`, `read_link`), junctions too | `openat2` with `PATH \| NOFOLLOW` and `BENEATH \| NO_XDEV`, then `readlinkat` |
+| At the end | `GetFinalPathNameByHandleW` for the spelling of the disk, on a handle without access | – |
+
+A base that does not exist, or is not inside, is `None`: its places give no row. Of a `never`
+folder the name counts in any case, and where it leads if that is inside. A Downloads that is
+`None` puts its name into `never`: no switch could guard it. A variable of OneDrive that is no
+path, or a folder that holds the home, is ignored: an empty one would close the drive. A home
 on another drive than Windows gives no scan (`real_home()` is `None`), because the card
 shows the Windows drive (SPEC-0031). A `never` or `Downloads` that is the home, or
 contains it, is dropped.
@@ -254,7 +281,7 @@ The command names, `build.rs` and `capabilities/` do not change. Off macOS:
 | System monitor | `%SystemRoot%\System32\Taskmgr.exe`. Not `std::process::Command`, which cannot start a program that asks to be elevated | `org.gnome.SystemMonitor`, `gnome-system-monitor`, `org.kde.plasma-systemmonitor`, `xfce4-taskmanager`, `mate-system-monitor`, `net.nokyan.Resources`, `org.kde.ksysguard` (each with `.desktop`) |
 | Storage | `ms-settings:storagesense` | `org.gnome.baobab`, `org.kde.filelight`. We found no storage settings page to open on GNOME or KDE. GNOME Disks is not used: it formats drives and does not show usage. With neither tool the button is not shown |
 | `show` | one `SHOpenFolderAndSelectItems` per parent folder | `org.freedesktop.FileManager1` on the session bus with `gio`: `ShowItems` for `select`, `ShowFolders` for `open_folders`, 4 s timeout. Without that service, `launch_default_for_uri` on the folder |
-| `show`, trash | `shell:RecycleBinFolder` | `trash:///` |
+| `show`, trash | `shell:RecycleBinFolder` | `ShowFolders` with `trash:///`: the file manager knows that address, while `gio` needs a module of GNOME for it, which can be missing on KDE and seldom loads in our AppImage. Without the service, `launch_default_for_uri`, and at last `D/Trash/files` as a folder |
 | Project page | the address, same call | `gio::AppInfo::launch_default_for_uri` |
 
 - Linux: `links::detect() -> LinksDto { system_monitor: bool, disk_tool: bool }` runs
@@ -265,6 +292,11 @@ The command names, `build.rs` and `capabilities/` do not change. Off macOS:
   `GDK_BACKEND`. With `$APPDIR` it also removes from every variable the `:` parts equal to
   or below it, unsets those left empty, and unsets `GTK_THEME`, `APPDIR`, `APPIMAGE`,
   `ARGV0` and `OWD`, which the start script of an AppImage sets. Each launch gets the result in its `gio::AppLaunchContext`.
+- Linux: a program starts in the folder of the thread that starts it, and the start script of
+  the AppImage puts Breathbar inside its mount, which goes away with Breathbar. So each launch
+  runs on a short thread with a folder of its own (`unshare(CLONE_FS)`, which needs no
+  rights): the home, or `/`. The rest of Breathbar stays, because the WebView needs that
+  folder.
 
 **React.** On Linux `FooterLinks` shows a button only when `storage.access.links` says
 the tool exists; elsewhere always. `display_path` gives the full path on Windows and
@@ -304,35 +336,35 @@ and the names of `xcode`, `mailMessages` and `localSnapshots`; on Windows also
 "Auto" runs in CI, on the systems named ("all" is macOS, Windows and Linux). "Person" is
 a check on a real computer.
 
-- [ ] AC-1 (auto, macOS): catalog, category list and `AccessDto` keys are as before, no
+- [x] AC-1 (auto, macOS): catalog, category list and `AccessDto` keys are as before, no
       new id can come from `CATALOG`, and the constants of `entry.rs` equal the
       system's.
-- [ ] AC-2 (auto, all): the Windows parser follows the table of §3.4; a cut or wrong
+- [x] AC-2 (auto, all): the Windows parser follows the table of §3.4; a cut or wrong
       buffer is an error, never a panic.
-- [ ] AC-3 (auto, Windows and Linux): a normal folder below the home opens and is
+- [x] AC-3 (auto, Windows and Linux): a normal folder below the home opens and is
       listed, also with a path over 260 characters and an accented name.
-- [ ] AC-4 (auto, Windows and Linux): a junction or symbolic link is never entered: as
+- [x] AC-4 (auto, Windows and Linux): a junction or symbolic link is never entered: as
       the root, in the middle of its path, or inside a folder.
-- [ ] AC-5 (auto, Linux): `/proc` opened from `/` answers `EXDEV`; in the listing of `/`
+- [x] AC-5 (auto, Linux): `/proc` opened from `/` answers `EXDEV`; in the listing of `/`
       it is a mount point that is not entered.
-- [ ] AC-6 (auto, Windows and Linux): a test tree gives the allocated size of its files;
+- [x] AC-6 (auto, Windows and Linux): a test tree gives the allocated size of its files;
       a hard link in `node_modules` counts once; a sparse file counts what it uses
       (Linux).
-- [ ] AC-7 (auto, all): for both styles the gate opens every place of the catalog and
+- [x] AC-7 (auto, all): for both styles the gate opens every place of the catalog and
       refuses Desktop, Documents, OneDrive, another drive, `C:\`, `C:\Windows`, `/`,
       `/etc`, a relative path and one with `..`.
-- [ ] AC-8 (auto, Windows and Linux): with the switch off, Downloads is never opened and
+- [x] AC-8 (auto, Windows and Linux): with the switch off, Downloads is never opened and
       is listed as `downloadsNotAllowed`; turning it on asks for one scan. The probe is
       `Granted`; `fullDiskAccess` and `downloadsDenied` are never produced.
-- [ ] AC-9 (auto, Linux): a root without permission gives no row and no blocked place;
+- [x] AC-9 (auto, Linux): a root without permission gives no row and no blocked place;
       the same error on `/var/lib/docker` gives one `system` place.
-- [ ] AC-10 (auto, all): no scanner, reader, `nofollow` or `links` file has a call that
-      writes, deletes, moves, empties the bin, or downloads a cloud file.
-- [ ] AC-11 (auto, Windows and Linux): the scan thread is in background mode,
+- [x] AC-10 (auto, all): no scanner, reader, `nofollow`, `storage_actions` or `links` file
+      has a call that writes, deletes, moves, empties the bin, or downloads a cloud file.
+- [x] AC-11 (auto, Windows and Linux): the scan thread is in background mode,
       `thread_cpu` grows with work, and a tiny budget ends the scan as `Partial`. On
       Windows, after `forbid_materialisation`, `RtlQueryThreadPlaceholderCompatibilityMode`
       answers 2; when it fails, no scan runs.
-- [ ] AC-12 (auto, all): the texts of §3.8 follow SPEC-0030 §3.5; the footer follows
+- [x] AC-12 (auto, all): the texts of §3.8 follow SPEC-0030 §3.5; the footer follows
       `links` on Linux and shows both buttons elsewhere; tool choice, `clean_env` and
       `wsl_disk` are right for a KDE desktop, an AppImage and a folder the user chose. With
       only GNOME Disks installed there is no storage button. `GTK_DATA_PREFIX=$APPDIR` and
@@ -352,13 +384,13 @@ a check on a real computer.
 | --- | --- | --- |
 | AC-1 | `storage_scan::tests::ids_serialise_as_spec_0020_names`, `access_tests::json_keys_and_values` (both unchanged), `entry::tests::constants_match_the_system` | macOS |
 | AC-2 | `parse_windows::tests::{kinds_and_flags, names, bad_buffers_are_errors}` | all |
-| AC-3, AC-4 | `reader_tests::{normal_folder_opens, long_and_accented_paths, links_are_never_entered}`; junctions with `cmd /c mklink /J`, which needs no rights | Windows, Linux |
+| AC-3, AC-4 | `reader_tests::{normal_folder_opens, long_and_accented_paths, links_are_never_entered}`; junctions with `cmd /c mklink /J`, which needs no rights. For the bases: `resolve::tests` (all), `bases_linux::tests`, `bases_windows::tests` | Windows, Linux |
 | AC-5 | `reader_tests::mounts_are_never_entered` | Linux |
 | AC-6 | `reader_tests::{tree_matches_allocated_size, hard_link_counts_once, sparse_file}` | Windows, Linux |
 | AC-7 | `gate_other::tests::{catalog_places_are_open, refused_places}`, `bases::tests::bases_that_hold_the_home_are_dropped` | all |
 | AC-8 | `privacy::other_tests::{probe_is_granted, downloads_needs_the_switch}` | Windows, Linux |
 | AC-9 | `reader_tests::refused_root_is_left_out` (mode 000), `gate_other::tests::only_docker_is_reported` | Linux; all |
-| AC-10 | `storage_scan::tests::read_only_outside_cache`, with more files and words (`SHEmptyRecycleBin`, `SHFileOperation`, `IFileOperation`, `DeleteFile`, `FILE_DELETE_ON_CLOSE`, `FileDispositionInfo`, `SetFileInformationByHandle`, `NtSetInformationFile`, `CfHydratePlaceholder`, `GENERIC_WRITE`, `unlinkat`, `OFlags::CREATE`) | all |
+| AC-10 | `storage_scan::tests::read_only_outside_cache`, with more files and words (`SHEmptyRecycleBin`, `SHFileOperation`, `IFileOperation`, `DeleteFile`, `FILE_DELETE_ON_CLOSE`, `FileDispositionInfo`, `SetFileInformationByHandle`, `NtSetInformationFile`, `CfHydratePlaceholder`, `GENERIC_WRITE`, `unlinkat`, `OFlags::CREATE`, and what the library calls the same: `fs::rename`, `fs::write`, `fs::copy`, `set_permissions`, `.write(true)`, `MoveFile`, `SetFileAttributes`) | all |
 | AC-11 | `os::tests::{background_mode_is_on, cpu_clock_moves}`, `reader_tests::tiny_budget_is_partial` | Windows, Linux |
 | AC-12 | `links_rules::tests`, `bases::tests::wsl_folder_shape`; locale tests of SPEC-0030, `footer-links.test.tsx`, `storage-scan.test.ts` with the four names (Frontend job) | all |
 | AC-13 to AC-15 | steps in [`docs/test-preview.md`](../test-preview.md) | no |
@@ -368,10 +400,10 @@ a check on a real computer.
 
 ## 6. Risks and open questions
 
-- **Nothing here ran on Windows or Linux.** `NtCreateFile` below a drive root with
-  `OBJ_DONT_REPARSE` rests on one published test and on its use in Rust's standard
-  library, not on a clear statement in the documentation. AC-3 and AC-4 are the first
-  proof.
+- **CI has run this once, before the last changes (§7), and no person has.** `NtCreateFile`
+  below a drive root with `OBJ_DONT_REPARSE` rests on one published test and on its use in
+  Rust's standard library, not on a clear statement in the documentation. On the Windows of CI
+  the tests of AC-3 and AC-4 passed; other versions are not proven.
 - We do not know whether a normal user may list `$Recycle.Bin`, the Windows Update
   folder, `Windows.old` or `$WINDOWS.~BT`. If not, those rows never appear. CI cannot
   tell: its Windows user is an administrator. For the bin, `SHQueryRecycleBinW` is the
@@ -383,9 +415,108 @@ a check on a real computer.
 
 ## 7. Verification
 
+On 2026-12-25, on a Mac and on the Windows and Linux computers of CI. Their home folders are
+those of a server: CI adds a cache folder, a trash and a Downloads folder on Linux. A first
+run failed one test on Linux, `links_are_never_entered` (§8).
+
+| AC | Result | Evidence |
+| --- | --- | --- |
+| AC-1 | Pass | `ids_serialise_as_spec_0020_names`, `access_tests::json_keys_and_values`, `entry::tests::constants_match_the_system` |
+| AC-2 | Pass | `parse_windows::tests`, 8 tests: listings built byte by byte, every cut of a good one, any wrong value in any field. The offsets are compared with the system's structure when the Windows code is type-checked; a wrong one on purpose stopped it |
+| AC-3, AC-4 | Pass | `reader_tests::{normal_folder_opens, long_listings_are_complete, long_and_accented_paths, links_are_never_entered}`; `cloud_tests::{folders_marked_offline_are_never_listed, folders_with_extended_attributes_are_listed}` (Windows) |
+| AC-5 | Pass | in CI, `reader_tests::mounts_are_never_entered` (Linux) |
+| AC-6 | Pass | `reader_tests::{tree_matches_allocated_size, hard_link_counts_once, sparse_file}` |
+| AC-7 | Pass | `gate_other::tests::{catalog_places_are_open, no_place_without_a_row, refused_places, names_follow_the_system, refuses_by_default}`, `bases::tests` |
+| AC-8 | Pass | `privacy::other_tests::{probe_is_granted, downloads_needs_the_switch}` |
+| AC-9 | Pass | the rule `gate_other::tests::only_docker_is_reported`; in CI `reader_tests::refused_root_is_left_out` (Linux) |
+| AC-10 | Pass | `storage_scan::tests::read_only_outside_cache` reads the source of the scan, of `nofollow`, `bases`, `resolve` and the gate, of `storage_actions`, `system_links` and `links`. A `rename`, a `write` and a `remove_file` put into three of these files each made it fail |
+| AC-11 | Pass | `os::tests`, `reader_tests::tiny_budget_is_partial`, `cloud_tests::a_thread_that_does_not_see_cloud_files_reads_nothing` |
+| AC-12 | Pass | `links_rules::tests`, `bases::tests::wsl_folder_shape`, `footer-links.test.tsx`, `storage-scan.test.ts`; the texts in `locales/` were compared with the tables of §3.8 |
+| AC-13 to AC-15 | Real computers | boxes in [`docs/test-preview.md`](../test-preview.md) |
+
+25 parts of the rules were changed one at a time (gate, bases, parser, `Each`, tool choice,
+environment). At least one test failed for 22. The other three had no test: an offset that
+points into its own entry, the marks of a mount or cloud folder in `Each`, and the gate in
+`Each`. They have one now, and it fails with the same change.
+
+**With a second source, on the CI computers** (`storage_scan::live_ci`, `links::live_ci`): one
+scan of the runner's home with its times; the size of each package cache against one system
+call per file, within 1%; every place of the catalog and what it answers; where the user's
+folders are, against the system's own way through links; on Linux a file
+manager that the test plays on the session bus, which tools are installed, and the folder in
+which a started program runs; on Windows the size of a disk file that is open and grows. They
+print no path.
+
+What they gave: every package cache had the same size as the second source, to the byte (up to
+1.04 GB in 3,555 files). A scan took 0.7 s on Windows (6,185 folders) and
+0.1 s on Linux (4,143). A disk file that was open and growing: 87.7 MB by name, where the
+listing of another open file still said 0. `/var/lib/docker` was reported as a place without
+access. No place was refused by mistake.
+
+**macOS before and after:** the code that the compiler sees on macOS after `cfg`
+(`-Zunpretty=expanded`, 53,645 lines, without tests) is the same byte for byte; two changes on
+purpose showed up in the same comparison. The HTML of the panel is the same for 18 fixtures
+in two languages. No line of `Cargo.toml`, `Cargo.lock` or `locales/` changed.
+`cargo test` 609 and 636 passed, 16 ignored both times. The debug apps of `main` and of
+the whole stack scanned the same made-up home: same places, same sizes. Whether a permission
+prompt would show was not looked at.
+
+**Not proven:** the time of a scan with much in the home; whether a normal user sees the bin
+and the update files; OneDrive; the desktops and their file managers; automount folders and
+folders of other computers, which CI does not have.
+
+After the review, each old behaviour that has a pure rule was put back once (links that lead
+out, the two meanings of `RECALL_ON_OPEN`, both Windows folders, the name of a disk file, the
+second window, three forbidden calls): a test failed each time.
+
 ## 8. Implementation log
+
+**2026-12-25.**
+
+- **Two locks against cloud files on Windows.** The worker does not scan when the thread
+  cannot see the cloud marks (§3.7). The reader asks again by itself and then opens nothing,
+  so a later caller on another thread cannot forget it.
+- **Second OneDrive account.** Only the first folders are in the environment. The gate also
+  refuses every folder of the home whose name starts with `OneDrive`.
+- **Paths on other computers.** To resolve a user folder means to ask the disk, and a server
+  may not answer. A check of the text before `canonicalize` is not enough: `~/Documents` can
+  be a link to an automount folder. Links are followed by hand now (§3.5).
+- **An empty variable is a path that holds everything.** Compared part by part, each place is
+  below an empty path. An empty `OneDrive` variable closed the whole drive to `resolve`, and
+  no home was found. Such values are dropped first now (`resolve::Clouds`).
+- **Downloads without a known place** (a link that leads out, a name that is not UTF-8) was a
+  normal folder of the home for the gate, so its switch did not guard it. Its name is closed.
+- **`RECALL_ON_OPEN` has two meanings.** Of an open folder its bit is "has extended
+  attributes", like the folders that Linux on Windows makes with the option `metadata`. Such a
+  local folder was refused. The bit counts only in a listing now, and there not for an entry
+  with extended attributes.
+- **The first run on real Linux** failed one test: a link as the last name answered `ENOTDIR`,
+  because of `NOFOLLOW` (§3.4). It was not entered, but counted as "not there".
+- **`Windows.old` counted twice** what `System32` and `WinSxS` share (§3.4, `links`).
+- **Trash without a window on KDE and from the AppImage:** §3.8, `show`.
+- **End of a listing.** Windows does not say how much it wrote. The first fields of the buffer
+  are cleared before each call, so an old listing can never be read twice.
+- **One log line per run** when the drive or `/var` does not open safely, not one per place.
+- **No second window.** A file manager that answers late may still open. The fallback runs
+  only when nobody offers the service.
+- **Files:** `cloud_tests.rs`, `reader_tests.rs`, `live_ci.rs` and `links_linux_live_ci.rs` are
+  tests; `bases_{windows,linux}.rs` ask the system and `bases.rs` has the rules.
+- **Limits that stay.** When the budget ends before the WSL row, that row is missing instead
+  of "skipped". A user folder that is a mount of its own (a second disk at `~/Downloads`)
+  gives no row, like every other mount.
 
 ## 9. Changes to this spec
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-25 | §3.5: for a home that is not the real one, `Bases::of` has no `System` and no `ProgramData`; `layout` still has them | A scan of a fixture tree would read the computer's own system folders |
+| 2026-12-25 | §3.6, rule 1: on Windows a second `:` is refused too. Rule 2: also every folder of the home that starts with `OneDrive` | `name:stream` is another thing than a folder; a second account is not in the environment |
+| 2026-12-25 | §3.3: `links_rules.rs` is compiled on Windows too, and also holds the tool lists, `choose` and `by_parent` | Both systems group the windows by folder; the choice can be tested everywhere |
+| 2026-12-25 | §3.8: without an answer in 4 s, `show` reports a failure and does not open the folder in another way. The 4 s are for both calls together | Two windows; the caller waits 5 s |
+| 2026-12-25 | §3.8: `clean_env` also drops empty `:` parts of the variables that it changes | An empty part means the current folder |
+| 2026-12-25 | §5: the tests of the reveal plan and of `privacy` got sibling files for Windows and Linux, instead of running everywhere | They assert macOS paths |
+| 2026-12-25 | §3.6: the `debug` line of a refused place is written by `run.rs`; `DirReader` has `take_refused()` for it | Only there the category is known |
+| 2026-12-25 | §3.4: no `NOFOLLOW` on Linux; `root_dev` checks each name first; `RECALL_ON_OPEN` only in the listing; the size of `*.vhdx` by name; `Windows.old` and `$WINDOWS.~BT` may have hard links | A review before the merge, and the first run on real Linux |
+| 2026-12-25 | §3.5: `resolve.rs` follows links by hand instead of `canonicalize`; known folders of Windows without `dirs` | A start must not mount or ask another computer |
+| 2026-12-25 | §3.8: the trash of Linux is asked of the file manager first; programs start in the home | The address needs a module that is often missing; the folder of an AppImage goes away |
+| 2026-12-25 | §3.5: a Downloads without a known place is closed by its name; wrong variables of OneDrive are ignored | A second look at the review's changes |

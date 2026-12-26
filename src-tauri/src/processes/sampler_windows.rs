@@ -6,6 +6,11 @@ use std::fmt;
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 
+use windows::Win32::UI::Shell::{
+    FOLDERID_Desktop, FOLDERID_Documents, FOLDERID_Downloads, FOLDERID_LocalAppData,
+    FOLDERID_RoamingAppData,
+};
+
 use super::aggregate::{Footprint, RawProc, Responsible};
 use super::assemble::{Cost, Reading, log_refresh, snapshot};
 use super::classify_windows::{WindowsProc, places, row_name};
@@ -15,6 +20,7 @@ use super::names_windows;
 use super::nt_windows::{NtLayout, NtProc, agrees};
 use super::place::Facts;
 use super::{ProcessSnapshot, cpu_raw, should_refresh};
+use crate::privacy::bases::known;
 
 #[derive(Debug)]
 pub enum ProcessError {
@@ -202,14 +208,15 @@ impl ProcessSampler {
     }
 }
 
-/// The folders of this computer and user.
+/// The folders of this computer and user. Only their names count, so a folder on a
+/// server that is off must not hold the first sample.
 pub fn folders() -> Option<Folders> {
     let moved = [
-        dirs::desktop_dir(),
-        dirs::document_dir(),
-        dirs::download_dir(),
-        dirs::data_dir(),
-        dirs::data_local_dir(),
+        known(&FOLDERID_Desktop),
+        known(&FOLDERID_Documents),
+        known(&FOLDERID_Downloads),
+        known(&FOLDERID_RoamingAppData),
+        known(&FOLDERID_LocalAppData),
         Some(std::env::temp_dir()),
     ];
     let text = |path: &Path| path.to_string_lossy().into_owned();

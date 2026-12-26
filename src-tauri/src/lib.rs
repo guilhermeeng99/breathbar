@@ -16,7 +16,7 @@ mod icons;
 #[cfg_attr(target_os = "windows", path = "links_windows.rs")]
 #[cfg_attr(target_os = "linux", path = "links_linux.rs")]
 mod links;
-#[cfg(any(test, target_os = "linux"))]
+#[cfg(any(test, not(target_os = "macos")))]
 mod links_rules;
 mod login_item;
 mod notify;

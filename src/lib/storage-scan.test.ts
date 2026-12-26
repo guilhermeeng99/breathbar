@@ -162,6 +162,11 @@ describe("catalog (AC-10)", () => {
     ["packageCaches", "Downloads de ferramentas", "Developer tool downloads"],
     ["mailMessages", "Anexos do Mail e do Mensagens", "Mail and Messages attachments"],
     ["localSnapshots", "Cópias locais do Time Machine", "Local Time Machine copies"],
+    // SPEC-0034 §3.8: only Windows and Linux have these.
+    ["systemUpdates", "Arquivos de atualização do sistema", "System update files"],
+    ["wsl", "Linux no Windows (WSL)", "Linux on Windows (WSL)"],
+    ["sandboxedApps", "Apps Flatpak e Snap", "Flatpak and Snap apps"],
+    ["systemLogs", "Registros do sistema", "System logs"],
   ];
   it.each(categories)("storage.category.%s", (id, ptName, enName) => {
     expect(get(ptBR.storage.category, id)).toEqual({ name: ptName });

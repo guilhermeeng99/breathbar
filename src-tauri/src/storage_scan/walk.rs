@@ -30,6 +30,8 @@ use super::parse;
 #[cfg(not(target_os = "macos"))]
 pub use super::reader::DirReader;
 use super::tally::{Descend, LINK_CAP, Sums, Tally};
+#[cfg(any(test, not(target_os = "macos")))]
+use crate::privacy::bases::{Base, Bases};
 #[cfg(target_os = "macos")]
 use crate::privacy::nofollow;
 use crate::privacy::{self, AccessContext, BlockReason, Gate};
@@ -349,8 +351,6 @@ impl<'a> Walker<'a> {
 
 /// The directories of a catalog root (shared with the cache's path rebuild): a
 /// static root as it is, the glob as the folders that are there now.
-// SPEC-0034 uses `io` off macOS.
-#[cfg_attr(not(target_os = "macos"), allow(unused_variables))]
 pub fn expand(io: &mut DirReader, ctx: &AccessContext, root: &Root) -> Vec<PathBuf> {
     match root {
         Root::Fixed(_) => catalog::path_of(root, &ctx.home).into_iter().collect(),
@@ -358,10 +358,44 @@ pub fn expand(io: &mut DirReader, ctx: &AccessContext, root: &Root) -> Vec<PathB
         Root::DeviceSupportGlob => device_support_dirs(io, ctx),
         #[cfg(any(test, not(target_os = "macos")))]
         Root::In(..) => catalog::path_of(root, &ctx.home).into_iter().collect(),
-        // SPEC-0034 fills this: one level of folders, and the disks of WSL.
         #[cfg(any(test, not(target_os = "macos")))]
-        Root::Each(..) | Root::WslDisks => Vec::new(),
+        Root::Each(base, parent, rel) => each(io, ctx, *base, parent, rel),
+        #[cfg(target_os = "windows")]
+        Root::WslDisks => {
+            let bases = Bases::of(&ctx.home);
+            let paths = super::os::wsl_base_paths();
+            paths.iter().filter_map(|p| bases.wsl_disk(p)).collect()
+        }
+        #[cfg(any(all(test, target_os = "macos"), target_os = "linux"))]
+        Root::WslDisks => Vec::new(),
     }
+}
+
+/// `rel` in every real folder directly in `parent`: links, mounts and cloud
+/// folders are left out (SPEC-0034 §3.5).
+#[cfg(any(test, not(target_os = "macos")))]
+fn each(
+    io: &mut DirReader,
+    ctx: &AccessContext,
+    base: Base,
+    parent: &str,
+    rel: &str,
+) -> Vec<PathBuf> {
+    let bases = Bases::of(&ctx.home);
+    let Some(parent) = bases.join(base, parent) else {
+        return Vec::new();
+    };
+    if privacy::gate(&parent, ctx) != Gate::Open || io.root_dev(&parent).is_err() {
+        return Vec::new();
+    }
+    let mut out = Vec::new();
+    let _ = io.read(&parent, |e| {
+        if e.is_real_folder() {
+            out.push(bases.style.join(&child(&parent, e), rel));
+        }
+    });
+    out.sort();
+    out
 }
 
 /// Every `Library/Developer/Xcode/*DeviceSupport` directory, behind `gate`

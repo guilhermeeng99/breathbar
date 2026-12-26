@@ -8,9 +8,9 @@ pub mod cache;
 pub mod cadence;
 pub mod catalog;
 #[cfg(any(test, target_os = "linux"))]
-mod catalog_linux;
+pub mod catalog_linux;
 #[cfg(any(test, target_os = "windows"))]
-mod catalog_windows;
+pub mod catalog_windows;
 pub mod entry;
 pub mod node_modules;
 #[cfg(not(target_os = "macos"))]
@@ -20,7 +20,7 @@ pub mod os;
 #[cfg(target_os = "macos")]
 pub mod parse;
 #[cfg(any(test, target_os = "windows"))]
-mod parse_windows;
+pub mod parse_windows;
 #[cfg(not(target_os = "macos"))]
 #[cfg_attr(target_os = "windows", path = "reader_windows.rs")]
 #[cfg_attr(target_os = "linux", path = "reader_linux.rs")]
@@ -31,10 +31,16 @@ pub mod tally;
 pub mod walk;
 pub mod worker;
 
+#[cfg(all(test, target_os = "windows"))]
+mod cloud_tests;
+#[cfg(all(test, not(target_os = "macos")))]
+mod live_ci;
 #[cfg(all(test, target_os = "macos"))]
 mod live_tests;
 #[cfg(all(test, target_os = "macos"))]
 mod nofollow_tests;
+#[cfg(all(test, not(target_os = "macos")))]
+pub mod reader_tests;
 #[cfg(test)]
 mod tests;
 

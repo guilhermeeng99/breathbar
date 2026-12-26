@@ -149,12 +149,17 @@ fn measure(
         let mut roots = Vec::new();
         for r in unit.roots {
             roots.extend(w.expand(r));
+            #[cfg(not(target_os = "macos"))]
+            note_refused(w, id);
         }
         let part_before = sums.bytes;
         for root in roots {
             let before = sums.bytes;
             match w.walk_root(&root, &carve, &mut sums) {
-                RootOutcome::Missing => {}
+                RootOutcome::Missing => {
+                    #[cfg(not(target_os = "macos"))]
+                    note_refused(w, id);
+                }
                 RootOutcome::Blocked(reason) => {
                     blocked_roots += 1;
                     first_reason.get_or_insert(reason);
@@ -196,6 +201,15 @@ fn measure(
         res.status = CategoryStatus::Partial;
     }
     (Some(res), scan_stop)
+}
+
+/// A root that is there and does not open gives no row off macOS (SPEC-0034
+/// §3.6), so this line is the only trace of it. No path in it.
+#[cfg(not(target_os = "macos"))]
+fn note_refused(w: &mut Walker, id: CategoryId) {
+    if let Some(code) = w.io.take_refused() {
+        log::debug!("scan: a place of {id:?} did not open (code {code})");
+    }
 }
 
 fn push_part(res: &mut CategoryResult, unit: &Unit, bytes: u64) {

@@ -228,6 +228,56 @@ fn sources(dir: &str) -> Vec<(String, String)> {
     out
 }
 
+/// SPEC-0034 §3.5: `Each` gives the place in every real folder, one level deep,
+/// sorted; links are left out. The same on the three systems.
+#[test]
+fn each_lists_one_level_of_real_folders() {
+    use super::catalog::Root;
+    use super::walk::{DirReader, expand};
+    use crate::privacy::bases::Base;
+    use crate::privacy::{FdaState, access_context};
+
+    #[cfg(target_os = "windows")]
+    assert_eq!(super::os::forbid_materialisation(), 0);
+    let dir = std::env::temp_dir().join(format!("breathbar-each-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    for rel in [
+        "apps/b/cache/deeper",
+        "apps/a",
+        "elsewhere/cache",
+        "Downloads/x",
+    ] {
+        std::fs::create_dir_all(dir.join(rel)).unwrap();
+    }
+    std::fs::write(dir.join("apps/file"), b"x").unwrap();
+    #[cfg(unix)]
+    std::os::unix::fs::symlink(dir.join("elsewhere"), dir.join("apps/link")).unwrap();
+    let home = dir.canonicalize().unwrap();
+    #[cfg(target_os = "windows")]
+    let home = std::path::PathBuf::from(
+        crate::privacy::bases::without_verbatim(home.to_str().unwrap()).unwrap(),
+    );
+    let ctx = access_context(&home, FdaState::Granted, false, false, None);
+    let mut io = DirReader::new(&home);
+    let mut at = |root| expand(&mut io, &ctx, &root);
+    let apps = home.join("apps");
+    assert_eq!(
+        at(Root::Each(Base::Home, "apps", "cache")),
+        [apps.join("a").join("cache"), apps.join("b").join("cache")]
+    );
+    let itself = at(Root::Each(Base::Home, "apps", ""));
+    assert_eq!(itself, [apps.join("a"), apps.join("b")]);
+    let nothing: [std::path::PathBuf; 0] = [];
+    assert_eq!(at(Root::Each(Base::Home, "missing", "")), nothing);
+    // The gate comes first (Downloads is there, with its switch off), and a
+    // fixture has no system folders.
+    assert_eq!(at(Root::Each(Base::Downloads, "", "")), nothing);
+    assert_eq!(at(Root::Each(Base::System, "", "")), nothing);
+    assert_eq!(at(Root::In(Base::Home, "x/y")), [home.join("x").join("y")]);
+    assert!(!io.attempted.contains(&home.join("Downloads")));
+    let _ = std::fs::remove_dir_all(&home);
+}
+
 /// AC-3: no probe, gate or path list of its own under `storage_scan/`, and no
 /// scanner-specific FDA override variable anywhere.
 #[test]
@@ -257,7 +307,9 @@ fn no_policy_under_storage_scan() {
     }
 }
 
-/// AC-15: read-only outside `cache.rs`.
+/// AC-15: read-only outside `cache.rs`. SPEC-0034 AC-10: neither do the files
+/// that open folders and other programs on Windows and Linux, and none has a call
+/// that empties the bin or downloads a cloud file.
 #[test]
 fn read_only_outside_cache() {
     let forbidden = [
@@ -269,8 +321,59 @@ fn read_only_outside_cache() {
         ["libc::", "unlink"].concat(),
         ["libc::", "rename"].concat(),
         ["libc::", "write"].concat(),
+        ["SHEmpty", "RecycleBin"].concat(),
+        ["SHFile", "Operation"].concat(),
+        ["IFile", "Operation"].concat(),
+        ["Delete", "File"].concat(),
+        ["FILE_DELETE", "_ON_CLOSE"].concat(),
+        ["FileDisposition", "Info"].concat(),
+        ["SetFileInformation", "ByHandle"].concat(),
+        ["NtSetInformation", "File"].concat(),
+        ["CfHydrate", "Placeholder"].concat(),
+        ["GENERIC", "_WRITE"].concat(),
+        ["unlink", "at"].concat(),
+        ["OFlags::", "CREATE"].concat(),
+        ["OFlags::", "WRONLY"].concat(),
+        ["OFlags::", "RDWR"].concat(),
+        // The library does the same things in its own words.
+        ["fs::", "rename"].concat(),
+        ["fs::", "write"].concat(),
+        ["fs::", "copy"].concat(),
+        ["fs::", "create"].concat(),
+        ["set_perm", "issions"].concat(),
+        ["set_", "len("].concat(),
+        [".write", "(true)"].concat(),
+        [".append", "(true)"].concat(),
+        ["Move", "File"].concat(),
+        ["SetFile", "Attributes"].concat(),
+        ["renam", "eat"].concat(),
+        // GIO moves to the trash and deletes too.
+        [".tra", "sh("].concat(),
+        [".dele", "te("].concat(),
     ];
-    for (name, text) in sources("storage_scan") {
+    let mut files = sources("storage_scan");
+    files.extend(sources("storage_actions"));
+    let others = [
+        (
+            "privacy",
+            &["nofollow", "bases", "resolve", "gate_other", "fda_other"][..],
+        ),
+        ("", &["links_", "system_links"][..]),
+    ];
+    for (dir, names) in others {
+        let found = sources(dir).into_iter();
+        files.extend(found.filter(|(file, _)| names.iter().any(|n| file.starts_with(n))));
+    }
+    // The four folders were really read.
+    for name in [
+        "reader_windows.rs",
+        "nofollow_linux.rs",
+        "links_windows.rs",
+        "reveal_plan.rs",
+    ] {
+        assert!(files.iter().any(|(file, _)| file == name), "{name}");
+    }
+    for (name, text) in files {
         // Test files build temp trees; the scanner code is the rest.
         if name == "cache.rs" || name.ends_with("tests.rs") {
             continue;
