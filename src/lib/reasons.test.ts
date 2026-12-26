@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import en from "../../locales/en.json";
 import ptBR from "../../locales/pt-BR.json";
 import { type Catalog, createTranslator, type Locale } from "@/lib/i18n";
-import type { CulpritDto, HealthReportDto, Level, ReasonDto } from "@/lib/ipc";
+import type { CauseId, CulpritDto, HealthReportDto, Level, ReasonDto } from "@/lib/ipc";
 import golden from "@/test/fixtures/health-dto.json";
 import {
   culpritSize,
@@ -179,6 +179,29 @@ describe("reasonText (AC-7)", () => {
     expect(reasonText(r, tr.en, "en", AT)).toBeNull();
     expect(error).toHaveBeenCalledTimes(1);
     error.mockRestore();
+  });
+});
+
+/** Every cause of every system: a new `CauseId` without a line here does not compile. */
+const CAUSES: Record<CauseId, [string, string]> = {
+  spotlight: ["Indexação do Spotlight", "Spotlight indexing"],
+  photos: ["Fotos analisando a biblioteca", "Photos analysing the library"],
+  icloud: ["iCloud sincronizando", "iCloud syncing"],
+  timeMachine: ["Backup do Time Machine", "Time Machine backup"],
+  macosUpdate: ["Atualização do macOS", "macOS update"],
+  searchIndex: ["Indexação da busca", "Search indexing"],
+  antivirus: ["Verificação do antivírus", "Antivirus scan"],
+  systemUpdate: ["Atualização do sistema", "System update"],
+  maintenance: ["Manutenção do sistema", "System maintenance"],
+  cloudSync: ["Sincronização com a nuvem", "Cloud sync"],
+  backup: ["Backup em andamento", "Backup running"],
+};
+
+describe("displayName of a cause (SPEC-0031 AC-10)", () => {
+  it.each(Object.entries(CAUSES))("%s", (id, [pt, enText]) => {
+    const c = culprit({ cause: { id: id as CauseId, certainty: "measured" } });
+    expect(displayName(c, tr["pt-BR"])).toBe(pt);
+    expect(displayName(c, tr.en)).toBe(enText);
   });
 });
 

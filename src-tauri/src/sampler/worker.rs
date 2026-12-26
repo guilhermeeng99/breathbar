@@ -258,6 +258,14 @@ impl<P: Publisher, R: ProcessRunner> Worker<P, R> {
         self.sched.set_elevated(elevate);
     }
 
+    /// The wake that no message told about. True: `event` was only the timer from
+    /// before the sleep, and is done.
+    #[cfg(not(target_os = "macos"))]
+    fn after_sleep(&mut self, event: Event, state: &SharedAppState) -> bool {
+        self.step(Event::DidWake, Duration::ZERO, state);
+        event == Event::Due
+    }
+
     fn run_fast(&mut self) {
         let now = Instant::now();
         if self.memory.is_none() {
@@ -362,9 +370,12 @@ pub fn run(
 ) {
     match set_utility_qos() {
         0 => log::info!("sampler: started (qos=utility)"),
+        #[cfg(target_os = "macos")]
         rc => log::error!(
             "sampler: started (qos=default, pthread_set_qos_class_self_np returned {rc})"
         ),
+        #[cfg(not(target_os = "macos"))]
+        rc => log::error!("sampler: started (normal priority, code {rc})"),
     }
     // SPEC-0005: created and primed before `now`, so the first `Processes` job
     // (start delay 1 s) is well past `primed_at() + 250 ms`.
@@ -395,11 +406,8 @@ pub fn run(
         #[cfg(not(target_os = "macos"))]
         {
             let overdue = Instant::now().saturating_duration_since(deadline);
-            if sleep.slept(system::time_asleep(), overdue) {
-                worker.step(Event::DidWake, Duration::ZERO, &state);
-                if event == Event::Due {
-                    continue;
-                }
+            if sleep.slept(system::time_asleep(), overdue) && worker.after_sleep(event, &state) {
+                continue;
             }
         }
         worker.step(event, late, &state);

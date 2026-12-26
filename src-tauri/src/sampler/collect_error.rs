@@ -6,7 +6,6 @@ use std::fmt;
 
 /// Why a collector could not read a value. No user data in any variant.
 #[derive(Clone, Debug, PartialEq, Eq)]
-#[allow(dead_code)] // SPEC-0031 fills this: `Os` comes with the first real call.
 pub enum CollectError {
     /// A system call failed, with the code the system gave.
     Os { call: &'static str, code: i64 },
@@ -34,6 +33,24 @@ impl fmt::Display for CollectError {
 }
 
 impl std::error::Error for CollectError {}
+
+/// A failed Win32 call, with its HRESULT.
+#[cfg(target_os = "windows")]
+pub fn os(call: &'static str, e: &windows::core::Error) -> CollectError {
+    CollectError::Os {
+        call,
+        code: e.code().0.into(),
+    }
+}
+
+/// A failed read, with its errno; -1 when the system gave none.
+#[cfg(target_os = "linux")]
+pub fn io(call: &'static str, e: &std::io::Error) -> CollectError {
+    CollectError::Os {
+        call,
+        code: e.raw_os_error().unwrap_or(-1).into(),
+    }
+}
 
 #[cfg(test)]
 mod tests {

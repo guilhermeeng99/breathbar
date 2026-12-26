@@ -30,6 +30,7 @@ fn clearing_follows_the_r2_exit_hold() {
 }
 
 #[test]
+#[cfg_attr(target_os = "linux", ignore = "other bands: linux_bands")]
 fn thermal_and_storage_never_clear() {
     let mut s = Stream::new();
     s.sample.thermal = ThermalState::Critical;

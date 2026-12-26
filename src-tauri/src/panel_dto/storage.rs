@@ -214,6 +214,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(target_os = "linux", ignore = "other bands: linux_bands")]
     fn critical_by_real_free() {
         let (d, r) = report_for(disk(400 * GB, 3 * GB));
         let dto = build(Some(&d), &r, &none(), no_scan()).unwrap();
@@ -223,6 +224,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(target_os = "linux", ignore = "other bands: linux_bands")]
     fn critical_by_available_is_not_real_free() {
         let (d, r) = report_for(disk(9 * GB, 9 * GB));
         let dto = build(Some(&d), &r, &none(), no_scan()).unwrap();
@@ -231,6 +233,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(target_os = "linux", ignore = "other bands: linux_bands")]
     fn low_level() {
         let (d, r) = report_for(disk(20 * GB, 15 * GB));
         assert_eq!(
@@ -250,6 +253,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(target_os = "linux", ignore = "other bands: linux_bands")]
     fn json_keys_and_words() {
         let (d, r) = report_for(disk(400 * GB, 3 * GB));
         let v = serde_json::to_value(build(Some(&d), &r, &none(), no_scan()).unwrap()).unwrap();

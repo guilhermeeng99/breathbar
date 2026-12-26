@@ -198,6 +198,7 @@ fn disk_without_a_reading_is_no_title() {
 }
 
 #[test]
+#[cfg_attr(target_os = "linux", ignore = "other bands: linux_bands")]
 fn real_free_case_shows_real_free() {
     // Available above the Critical line, real free below the exit value.
     let s = Sample {

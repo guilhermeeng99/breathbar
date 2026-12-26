@@ -54,17 +54,30 @@ pub const MEM_RING_CAP: usize = 1024;
 // --- Storage (SPEC-0006, bands from SPEC-0007 §3.5) ---
 
 /// Storage Low: available < 25 GB (decimal, like Finder).
+#[cfg(not(target_os = "linux"))]
 pub const STORAGE_LOW_AVAILABLE: u64 = 25_000_000_000;
 /// Storage Critical: available < 10 GB …
+#[cfg(not(target_os = "linux"))]
 pub const STORAGE_CRITICAL_AVAILABLE: u64 = 10_000_000_000;
 /// … or real free space < 5 GB.
+#[cfg(not(target_os = "linux"))]
 pub const STORAGE_CRITICAL_REAL_FREE: u64 = 5_000_000_000;
 /// Low → Ok when available **≥** this.
+#[cfg(not(target_os = "linux"))]
 pub const STORAGE_LOW_EXIT_AVAILABLE: u64 = 30_000_000_000;
 /// Critical exits when available **≥** this …
+#[cfg(not(target_os = "linux"))]
 pub const STORAGE_CRITICAL_EXIT_AVAILABLE: u64 = 15_000_000_000;
 /// … **and** real free **≥** this.
+#[cfg(not(target_os = "linux"))]
 pub const STORAGE_CRITICAL_EXIT_REAL_FREE: u64 = 7_000_000_000;
+
+/// Linux has bands of its own (SPEC-0031 §3.6).
+#[cfg(target_os = "linux")]
+pub use self::linux::{
+    STORAGE_CRITICAL_AVAILABLE, STORAGE_CRITICAL_EXIT_AVAILABLE, STORAGE_CRITICAL_EXIT_REAL_FREE,
+    STORAGE_CRITICAL_REAL_FREE, STORAGE_LOW_AVAILABLE, STORAGE_LOW_EXIT_AVAILABLE,
+};
 
 // --- Uptime and reasons ---
 
@@ -96,6 +109,64 @@ pub const FORECAST_JUMP_UP: u64 = 5_000_000_000;
 /// A capacity change above this resets the history (1 GB).
 pub const FORECAST_CAPACITY_TOLERANCE: u64 = 1_000_000_000;
 
+// --- Memory level of the other systems (SPEC-0031 §3.3, §3.4) ---
+// macOS gives its own level; the others give only numbers.
+
+/// Swap-outs count only while memory in use is **≥** this: both systems also
+/// write old pages while there is room.
+#[cfg(any(test, not(target_os = "macos")))]
+pub const SWAPOUT_MIN_LOAD_PCT: u8 = 80;
+/// With **more** memory available than this the computer is not short of it,
+/// whatever the swap or PSI say. It is 25% of 16 GB; 25% of 64 GB is plenty.
+#[cfg(any(test, not(target_os = "macos")))]
+pub const ENOUGH_AVAILABLE: u64 = 4_000_000_000;
+
+#[cfg(any(test, target_os = "windows"))]
+pub mod windows {
+    /// Warn: available memory **<** this share of the total …
+    pub const WARN_AVAILABLE_PCT: u64 = 10;
+    /// … but never a line below this …
+    pub const WARN_AVAILABLE_MIN: u64 = 600_000_000;
+    /// … or above this.
+    pub const WARN_AVAILABLE_MAX: u64 = 1_000_000_000;
+    /// Warn: what programs can still reserve **<** this share of the limit …
+    pub const WARN_COMMIT_LEFT_PCT: u64 = 5;
+    /// … but never a line above this.
+    pub const WARN_COMMIT_LEFT_MAX: u64 = 1_000_000_000;
+    /// Critical: available memory **<** this …
+    pub const CRITICAL_AVAILABLE: u64 = 400_000_000;
+    /// … or what programs can still reserve **<** this.
+    pub const CRITICAL_COMMIT_LEFT: u64 = 200_000_000;
+}
+
+#[cfg(any(test, target_os = "linux"))]
+pub mod linux {
+    /// Warn: some program waited for memory **≥** this % of the last 10 s …
+    pub const WARN_PSI_SOME_AVG10: f32 = 10.0;
+    /// Critical: every program waited **≥** this % of the last 10 s …
+    pub const CRITICAL_PSI_FULL_AVG10: f32 = 10.0;
+    /// … while available memory is **≤** this share of the total, and not above
+    /// `ENOUGH_AVAILABLE`.
+    pub const PSI_MAX_AVAILABLE_PCT: u64 = 25;
+    /// Warn: available memory, and swap if there is any, **≤** this share left …
+    pub const WARN_LEFT_PCT: u64 = 10;
+    /// … but never a memory line above this.
+    pub const WARN_LEFT_MAX: u64 = 1_600_000_000;
+    /// Critical: the same with **≤** this share …
+    pub const CRITICAL_LEFT_PCT: u64 = 5;
+    /// … but never a memory line above this.
+    pub const CRITICAL_LEFT_MAX: u64 = 800_000_000;
+
+    /// Updates need little room and small system disks are common, so the bands
+    /// are lower than those above. "Actually free" never differs from available.
+    pub const STORAGE_LOW_AVAILABLE: u64 = 10_000_000_000;
+    pub const STORAGE_LOW_EXIT_AVAILABLE: u64 = 12_000_000_000;
+    pub const STORAGE_CRITICAL_AVAILABLE: u64 = 3_000_000_000;
+    pub const STORAGE_CRITICAL_EXIT_AVAILABLE: u64 = 5_000_000_000;
+    pub const STORAGE_CRITICAL_REAL_FREE: u64 = 1_000_000_000;
+    pub const STORAGE_CRITICAL_EXIT_REAL_FREE: u64 = 2_000_000_000;
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -120,9 +191,12 @@ mod tests {
         assert_eq!(EASING_AFTER.as_secs(), 30);
         assert_eq!(MAX_SAMPLE_GAP.as_secs(), 10);
         assert_eq!(MAX_SNAPSHOT_GAP.as_secs(), 60);
-        assert_eq!(STORAGE_LOW_EXIT_AVAILABLE, 30 * 1_000_000_000);
-        assert_eq!(STORAGE_CRITICAL_EXIT_AVAILABLE, 15 * 1_000_000_000);
-        assert_eq!(STORAGE_CRITICAL_EXIT_REAL_FREE, 7 * 1_000_000_000);
+        #[cfg(not(target_os = "linux"))] // `linux_values_match_the_health_model`
+        {
+            assert_eq!(STORAGE_LOW_EXIT_AVAILABLE, 30 * 1_000_000_000);
+            assert_eq!(STORAGE_CRITICAL_EXIT_AVAILABLE, 15 * 1_000_000_000);
+            assert_eq!(STORAGE_CRITICAL_EXIT_REAL_FREE, 7 * 1_000_000_000);
+        }
         assert_eq!(UPTIME_HINT_SECS, 1_209_600);
         assert_eq!((MAX_REASONS, MEMORY_CULPRITS, CPU_CULPRITS), (3, 2, 1));
         assert_eq!(MEM_RING_CAP, 1024);
@@ -133,5 +207,56 @@ mod tests {
         assert_eq!(FORECAST_MIN_DECLINE_PER_DAY, 100 * 1_000_000);
         assert_eq!(FORECAST_JUMP_UP, 5 * 1_000_000_000);
         assert_eq!(FORECAST_CAPACITY_TOLERANCE, 1_000_000_000);
+    }
+
+    const MB: u64 = 1_000_000;
+    const GB: u64 = 1_000 * MB;
+
+    /// SPEC-0031 AC-5: the tables of Windows and Linux in the health model.
+    #[test]
+    fn windows_values_match_the_health_model() {
+        use super::windows::*;
+        assert_eq!((SWAPOUT_MIN_LOAD_PCT, ENOUGH_AVAILABLE), (80, 4 * GB));
+        assert_eq!((WARN_AVAILABLE_PCT, WARN_COMMIT_LEFT_PCT), (10, 5));
+        assert_eq!(
+            (WARN_AVAILABLE_MIN, WARN_AVAILABLE_MAX),
+            (600 * MB, 1_000 * MB)
+        );
+        assert_eq!(WARN_COMMIT_LEFT_MAX, 1_000 * MB);
+        assert_eq!(
+            (CRITICAL_AVAILABLE, CRITICAL_COMMIT_LEFT),
+            (400 * MB, 200 * MB)
+        );
+        // Windows shares the storage bands of macOS.
+        #[cfg(not(target_os = "linux"))]
+        assert_eq!(
+            (
+                STORAGE_LOW_AVAILABLE,
+                STORAGE_CRITICAL_AVAILABLE,
+                STORAGE_CRITICAL_REAL_FREE
+            ),
+            (25 * GB, 10 * GB, 5 * GB)
+        );
+    }
+
+    #[test]
+    fn linux_values_match_the_health_model() {
+        use super::linux::*;
+        assert_eq!((WARN_PSI_SOME_AVG10, CRITICAL_PSI_FULL_AVG10), (10.0, 10.0));
+        assert_eq!(PSI_MAX_AVAILABLE_PCT, 25);
+        assert_eq!((WARN_LEFT_PCT, CRITICAL_LEFT_PCT), (10, 5));
+        assert_eq!((WARN_LEFT_MAX, CRITICAL_LEFT_MAX), (1_600 * MB, 800 * MB));
+        assert_eq!(
+            (STORAGE_LOW_AVAILABLE, STORAGE_LOW_EXIT_AVAILABLE),
+            (10 * GB, 12 * GB)
+        );
+        assert_eq!(
+            (STORAGE_CRITICAL_AVAILABLE, STORAGE_CRITICAL_EXIT_AVAILABLE),
+            (3 * GB, 5 * GB)
+        );
+        assert_eq!(
+            (STORAGE_CRITICAL_REAL_FREE, STORAGE_CRITICAL_EXIT_REAL_FREE),
+            (GB, 2 * GB)
+        );
     }
 }

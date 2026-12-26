@@ -75,7 +75,6 @@ fn plan(jobs: &[Job]) -> Plan {
 }
 
 #[test]
-#[cfg_attr(not(target_os = "macos"), ignore = "SPEC-0031 fills the collectors")]
 fn start_publishes_nothing_and_first_tick_stores_before_publishing() {
     let (mut w, state, seen) = worker(false);
     let start = w.sched.handle(Event::Start, Instant::now());
@@ -94,7 +93,6 @@ fn start_publishes_nothing_and_first_tick_stores_before_publishing() {
 }
 
 #[test]
-#[cfg_attr(not(target_os = "macos"), ignore = "SPEC-0031 fills the collectors")]
 fn elevate_is_fed_back_to_the_scheduler() {
     let (mut w, state, _) = worker(true);
     assert!(!w.sched.elevated());
@@ -103,7 +101,6 @@ fn elevate_is_fed_back_to_the_scheduler() {
 }
 
 #[test]
-#[cfg_attr(not(target_os = "macos"), ignore = "SPEC-0031 fills the collectors")]
 fn processes_without_fast_uses_the_latest_sample() {
     let (mut w, state, seen) = worker(false);
     w.execute(Event::Due, plan(&[Job::Fast]), Duration::ZERO, &state);
@@ -125,7 +122,6 @@ fn marked_snapshot(readable_count: usize) -> ProcessSnapshot {
 }
 
 #[test]
-#[cfg_attr(not(target_os = "macos"), ignore = "SPEC-0031 fills the collectors")]
 fn a_refused_refresh_keeps_the_previous_snapshot() {
     let (mut w, state, seen) = worker(false);
     seen.lock().unwrap().queued = VecDeque::from([Some(marked_snapshot(7)), None]);
@@ -153,7 +149,6 @@ fn processes_before_any_memory_sample_is_skipped() {
 }
 
 #[test]
-#[cfg_attr(not(target_os = "macos"), ignore = "SPEC-0031 fills the collectors")]
 fn disk_only_wake_keeps_the_fast_time() {
     let (mut w, state, seen) = worker(false);
     w.execute(Event::Due, plan(&[Job::Fast]), Duration::ZERO, &state);
@@ -169,7 +164,6 @@ fn disk_only_wake_keeps_the_fast_time() {
 }
 
 #[test]
-#[cfg_attr(not(target_os = "macos"), ignore = "SPEC-0031 fills the collectors")]
 fn sample_line_has_the_documented_fields() {
     let (mut w, state, _) = worker(false);
     w.execute(Event::Due, plan(&Job::ALL), Duration::ZERO, &state);
@@ -197,7 +191,6 @@ fn sample_line_has_the_documented_fields() {
 /// SPEC-0007 §3.9: epoch 0 from start, +1 per later rebaseline, carried in
 /// disk-only republishes; front pids drained into the fast sample.
 #[test]
-#[cfg_attr(not(target_os = "macos"), ignore = "SPEC-0031 fills the collectors")]
 fn epoch_and_front_pids() {
     let (w, state, seen) = worker(false);
     let front = Arc::new(super::frontmost::FrontSource::default());
@@ -221,10 +214,44 @@ fn epoch_and_front_pids() {
             (s.epoch, s.front_pids.clone())
         })
         .collect();
+    // Windows looks for itself which app is in front: a real pid can be there too.
+    #[cfg(target_os = "windows")]
+    {
+        let epochs: Vec<u32> = samples.iter().map(|(epoch, _)| *epoch).collect();
+        assert_eq!(epochs, [0, 1, 1]);
+        assert!(samples[0].1.contains(&42), "{samples:?}");
+        assert_eq!(samples[1].1, samples[0].1, "a republish keeps the pids");
+    }
+    #[cfg(not(target_os = "windows"))]
     assert_eq!(
         samples,
         vec![(0, vec![42]), (1, vec![42]), (1, vec![42])],
         "republish keeps the fast sample's pids; current pid stays"
+    );
+}
+
+/// SPEC-0031 AC-6: a wake raises the epoch before the next sample, and drops only
+/// the timer that waited over the sleep.
+#[cfg(not(target_os = "macos"))]
+#[test]
+fn a_wake_raises_the_epoch() {
+    let (mut w, state, seen) = worker(false);
+    w.step(Event::Start, Duration::ZERO, &state);
+    w.execute(Event::Due, plan(&[Job::Fast]), Duration::ZERO, &state);
+    assert!(w.after_sleep(Event::Due, &state));
+    assert_eq!(seen.lock().unwrap().published.len(), 1, "no sample yet");
+    w.execute(Event::Due, plan(&[Job::Fast]), Duration::ZERO, &state);
+    assert!(!w.after_sleep(Event::PanelShown, &state), "it still runs");
+    w.execute(Event::Due, plan(&[Job::Fast]), Duration::ZERO, &state);
+    let seen = seen.lock().unwrap();
+    let samples = seen.published.iter().map(|s| s.latest.as_ref().unwrap());
+    let seen: Vec<_> = samples
+        .map(|s| (s.epoch, s.memory.swapouts_per_sec))
+        .collect();
+    assert_eq!(
+        seen,
+        [(0, 0.0), (1, 0.0), (2, 0.0)],
+        "and the rates restart"
     );
 }
 

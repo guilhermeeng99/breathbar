@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Status | Approved (autonomous mode, 2026-12-25) |
+| Status | Implemented (real computers open). Approved in autonomous mode on 2026-12-25 |
 | Milestone | M7 |
 | Requirements | FR-2, FR-67, FR-68, NFR-4, NFR-7, NFR-8, NFR-12 |
 | Related ADRs | ADR-0012, ADR-0005, ADR-0006, ADR-0008 |
@@ -47,6 +47,7 @@ the Mac app.
 | `sampler/maths.rs` | **moved** from `cpu.rs`, `memory.rs`: `Ticks`, `total_pct`, `long_enough`, `MIN_TICKS_PER_CORE`, `swapout_rate` |
 | `sampler/system_types.rs`, `front_tracker.rs` | **moved** from `system.rs`: `SystemRead`, `now_unix`; from `frontmost.rs`: `FrontTracker`, `FrontSource`, `lock`, `drain` |
 | `sampler/meters.rs` (pure) | `SwapoutMeter`, `CpuMeter`, `SleepWatch` |
+| `sampler/calibration.rs` (pure), `pdh_windows.rs` | when the calibration line of §3.2 is due; the counter of §3.3 |
 | `sampler/rules_windows.rs`, `rules_linux.rs` (pure) | levels and parsers |
 | `sampler/{memory,cpu,system,frontmost,qos}_{windows,linux}.rs` | the thin calls |
 | `sampler/volume_{windows,linux}.rs` | `read() -> Result<(u64, u64), CollectError>`: capacity, available |
@@ -60,7 +61,7 @@ The whole diff in files that macOS compiles, besides `cfg`, moves and `pub use`:
 | `sampler/mod.rs` | `front_known`; off macOS `sysctl` gets `path = "collect_error.rs"` (so no `use` line changes) and `Msg` gets `allow(dead_code)` (only the Mac observers send three of its messages) |
 | `sampler/maths.rs` | own constants (user 0, system 1, idle 2, nice 3) for `libc::CPU_STATE_*`, which only macOS has; a macOS test compares them |
 | `sampler/worker.rs`, `front_tracker.rs` | `front_known`; off macOS only: §3.7, and the field `known: bool` |
-| `health/engine.rs`, `runaway.rs`, `thresholds.rs` | §3.8; §3.3 to §3.6 |
+| `health/engine.rs`, `rules.rs`, `runaway.rs`, `thresholds.rs` | §3.8; §3.3 to §3.6; the condition of swap growth moved to `rules::swap_growth_counts`, with its second half off macOS only |
 | `health/causes.rs` | six variants; `#[allow(dead_code)]` on `CauseId` (each system makes only its part); `rsplit(std::path::MAIN_SEPARATOR)` in `exe_name` (`/` on a Mac, as today) |
 | `panel_dto/health.rs`, `i18n/names.rs`, `src/lib/ipc.ts`, `src/lib/reasons.ts` | the six causes |
 | observers, `frontmost::seed`, autorelease pool | `cfg` macOS. So the sampler is never paused elsewhere, and `display_asleep()` answers `false` |
@@ -80,9 +81,10 @@ The whole diff in files that macOS compiles, besides `cfg`, moves and `pub use`:
   numbers and error codes, never names or paths.
 - **Dependencies.** Windows: `windows` 0.62.2 with `Win32_Foundation`,
   `Win32_Storage_FileSystem`, `Win32_UI_WindowsAndMessaging` and `Win32_System_` +
-  `Performance`, `Power`, `ProcessStatus`, `SystemInformation`, `Threading`, `Time`,
-  `WindowsProgramming`. Linux: `libc` 0.2.192, `gtk` 0.19 (with its `gdk` and `glib`).
-  All are in `Cargo.lock` and linked on their system through Tauri. No network call.
+  `Performance`, `Power`, `ProcessStatus`, `RemoteDesktop`, `SystemInformation`,
+  `Threading`, `Time`, `WindowsProgramming`. Linux: `libc` 0.2.192, `gtk` 0.19 (with its
+  `gdk` and `glib`). All are in `Cargo.lock` and linked on their system through Tauri. No
+  network call.
 
 ### 3.3 Memory on Windows
 
@@ -110,22 +112,26 @@ The whole diff in files that macOS compiles, besides `cfg`, moves and `pub use`:
 | `CRITICAL_AVAILABLE` | 400 MB | Chromium's "critical" line; Windows itself starts to page near 300 MB |
 | `CRITICAL_COMMIT_LEFT` | 200 MB | the limit of Chromium and Firefox; programs fail when it ends |
 | `SWAPOUT_MIN_LOAD_PCT`: in `health::thresholds` itself, with `cfg(any(test, not(target_os = "macos")))`, because Linux uses it too | 80 | our judgement: both systems also write old pages while there is room |
+| `ENOUGH_AVAILABLE`: same place, same reason | 4,000 MB | our judgement: 25% of 16 GB. With shares alone, a 64 GB computer would be amber or red with 12 to 16 GB free |
 
 - MB is decimal; percentages multiply first (`saturating_mul(pct) / 100`). Warn starts
   below 600 MB on 4 GB, 859 MB on 8 GiB and 1,000 MB from 10 GB up. The low-memory
   notification of Windows is not used: Microsoft gives no number for it.
 - **`SwapoutMeter::add(raw: Option<u64>, counts: bool) -> u64`** returns its own total.
-  It adds the growth of the raw counter only while `counts` is true (Windows:
-  `load ≥ 80`). A first, missing or backward read adds nothing and only moves the
-  baseline.
+  It adds the growth of the raw counter only while `counts` is true. A first, missing or
+  backward read adds nothing and only moves the baseline.
+- **`meters::swapouts_count(load_pct, available) -> bool`**, both systems: `load ≥ 80` and
+  available ≤ `ENOUGH_AVAILABLE`. **`health::rules::swap_growth_counts(&MemorySample)`**:
+  the 70% of the Mac and, off macOS, the same 4,000 MB. So with more than that available
+  no swap rule makes a computer amber, whatever its size.
 
 ### 3.4 Memory on Linux
 
 | Field | Source |
 | --- | --- |
 | `total`, `used`, `pressure_pct` | `/proc/meminfo`: `MemTotal`, `MemTotal − MemAvailable`, `100 − 100 × MemAvailable / MemTotal`; the whole computer, limits of a container are ignored |
-| `swap_used`, `swap_total` | `/proc/swaps` without `/dev/zram*`; used minus `Zswapped` (saturating) |
-| `swapouts_total` | `SwapoutMeter` over `pswpout` of `/proc/vmstat` × page size; `counts` = no zram device in `/proc/swaps` and `pressure_pct ≥ SWAPOUT_MIN_LOAD_PCT` |
+| `swap_used`, `swap_total` | `/proc/swaps` without `/dev/zram*`; used minus `Zswapped` (saturating): `rules_linux::on_disk` |
+| `swapouts_total` | `SwapoutMeter` over `pswpout` of `/proc/vmstat` × page size; `counts` = `rules_linux::pswpout_counts`: no zram device in `/proc/swaps`, and `swapouts_count` of §3.3 |
 | available memory with ZFS | if `/proc/spl/kstat/zfs/arcstats` exists: `min(MemTotal, MemAvailable + (size − c_min))`, saturating. `used`, `pressure_pct` and the level use this value, because ZFS gives its cache back but `MemAvailable` does not know it |
 | pressure (PSI) | `/proc/pressure/memory`: `avg10` of `some` and `full` |
 | types in `rules_linux.rs` | `MemInfo { total, available, swap_total, swap_free, zswapped: u64 }`, `Psi { some_avg10, full_avg10: f32 }`, `Swaps { disk_total, disk_used: u64, zram: bool }` |
@@ -138,10 +144,11 @@ growth of a disk swap still does. This can miss a signal but never invents one.
 
 - **Lines.** Warn line = `min(10% of MemTotal, 1,600 MB)`; critical line =
   `min(5% of MemTotal, 800 MB)`.
-- **With PSI. Warn**: `some ≥ 10` and available ≤ 25%, or available at or below the warn
-  line and (no swap or `SwapFree ≤ 10%`). **Critical**: `full ≥ 10` and available ≤ 25%, or
-  available at or below the critical line and (no swap or `SwapFree ≤ 5%`). `SwapTotal` and
-  `SwapFree` include zram here: a full zram also means no room is left.
+- **With PSI.** It counts only while available ≤ `min(25% of MemTotal, ENOUGH_AVAILABLE)`.
+  **Warn**: `some ≥ 10` then, or available at or below the warn line and (no swap or
+  `SwapFree ≤ 10%`). **Critical**: `full ≥ 10` then, or available at or below the critical
+  line and (no swap or `SwapFree ≤ 5%`). `SwapTotal` and `SwapFree` include zram here: a
+  full zram also means no room is left.
 - **Without PSI** (no file, `EOPNOTSUPP`, `EACCES`, unknown format): available at or below
   the warn or the critical line, whatever the swap. After one failed read PSI is not
   tried again in this run. One info line names the mode in use.
@@ -152,7 +159,7 @@ growth of a disk swap still does. This can miss a signal but never invents one.
   `WARN_LEFT_MAX` 1,600 MB and `CRITICAL_LEFT_MAX` 800 MB (our judgement: with no cap a
   64 GB computer without swap is red with 3 GB free); `PSI_MAX_AVAILABLE_PCT` 25 (PSI also
   counts one container at its own limit and re-reads during a big copy; with a quarter of
-  the memory free the computer is not short of it).
+  the memory free, or 4 GB, the computer is not short of it).
 
 ### 3.5 CPU
 
@@ -190,14 +197,14 @@ Sizes are shown in decimal GB on the three systems. Windows writes "GB" too but 
 Windows needs room for updates and page file, like macOS. Linux updates need little and
 small system disks are common; its numbers are our judgement. The six constants of today
 get `#[cfg(not(target_os = "linux"))]`, and on Linux `pub use self::linux::{…}` gives
-the same names. So `rules.rs` does not change, and the forecast aims at 3 GB on Linux.
+the same names. So the storage rules do not change, and the forecast aims at 3 GB on Linux.
 
 ### 3.7 Sleep, power, uptime, local day
 
 | Function | Windows | Linux |
 | --- | --- | --- |
 | `system::time_asleep() -> Option<Duration>` | `GetTickCount64` − `QueryUnbiasedInterruptTime` (100 ns units) | `CLOCK_BOOTTIME` − `CLOCK_MONOTONIC` |
-| low power, in `system::read` | `GetSystemPowerStatus`: `SystemStatusFlag == 1` | `/sys/firmware/acpi/platform_profile`, trimmed, equals `low-power`; no file is normal: `false` |
+| low power, in `system::read` | `GetSystemPowerStatus`: `SystemStatusFlag == 1` | `/sys/firmware/acpi/platform_profile`, trimmed, is `low-power`, `cool` or `quiet`: the names that [power-profiles-daemon](https://gitlab.freedesktop.org/upower/power-profiles-daemon) writes for the power saver of the desktop, by what the firmware offers; no file is normal: `false` |
 | uptime (counts sleep, as on macOS) | `GetTickCount64 / 1000` | first number of `/proc/uptime` |
 | `set_utility_qos() -> i32`, 0 = success; also used by the updater; a failure is only logged | `SetThreadInformation(ThreadPowerThrottling)`, `EXECUTION_SPEED` | `setpriority(PRIO_PROCESS, 0, 5)`: there, the calling thread |
 | `forecast_io::local_day(unix)`, `None` = no point that day, as today | `FileTimeToSystemTime`, `SystemTimeToTzSpecificLocalTime(None, …)` | `tzset()` first, so a changed time zone is seen, then `localtime_r` |
@@ -228,12 +235,12 @@ is cleared with the set of pids.
 `frontmost::known(&FrontSource) -> bool` fills the field; on macOS it always returns
 `true`. Off macOS `run_fast` first calls `frontmost::poll(&Arc<FrontSource>)`, and the
 tracker starts as unknown. A poll ends in one of three ways: a **pid** (pushed as today,
-known), **nobody** in front (no window, lock screen: the last answer stays), or **cannot
-say** (unknown until the next pid).
+known), **nobody** in front (no window: the last answer stays), or **cannot say** (unknown
+until the next pid).
 
 | System | How |
 | --- | --- |
-| Windows, on the sampler thread | `GetForegroundWindow`, `GetWindowThreadProcessId`. For the class `ApplicationFrameWindow` (store apps) the pid is that of its first child window from another process (`EnumChildWindows`); none: cannot say. The function is `store_app_pid(hwnd) -> Option<u32>` in `src/top_windows.rs`; SPEC-0032 §3.6 uses it too |
+| Windows, on the sampler thread | `GetForegroundWindow`, `GetWindowThreadProcessId`. Then `WTSQuerySessionInformationW` (`WTSSessionInfoEx`): unless `SessionFlags` is "unlocked", cannot say. On the lock screen the window in front is that of `LockApp.exe`, while the app that was in front works on (`rules_windows::front_in_session`). For the class `ApplicationFrameWindow` (store apps) the pid is that of its first child window from another process (`EnumChildWindows`); none: cannot say. The function is `store_app_pid(hwnd) -> Option<u32>` in `src/top_windows.rs`; SPEC-0032 §3.6 uses it too |
 | Linux on X11 | `poll` posts a job with `glib::idle_add_once`, at most one at a time; the next tick uses its answer. On the GTK main thread, between `gdk_error_trap_push` and `gdk_error_trap_pop_ignored`: `gdk_screen_get_active_window` (null: nobody), then `gdk::property_get` of `_NET_WM_PID` (`CARDINAL`, 8 bytes per value). No pid, a `/proc/<pid>` that is not ours (a sandbox reports its inner pid), or `gtk::is_initialized_main_thread() == false`: cannot say. Not `x11-dl`: a second connection needs an error handler for the whole program, because Xlib's default one ends it |
 | Linux on Wayland, or no `DISPLAY` | always "cannot say", and one info line. Decided once at start by the pure `is_wayland(session_type: Option<&str>, wayland_display: Option<&str>) -> bool`, from `XDG_SESSION_TYPE` and `WAYLAND_DISPLAY`. GDK is not asked, because SPEC-0033 runs Breathbar through XWayland, which sees only some windows |
 
@@ -308,35 +315,39 @@ On the list "never shown there" of SPEC-0030 §3.5: `tray.reason.hot`, `tray.sho
 
 - [ ] AC-1 (macOS, CI): SPEC-0030 §3.2 holds; `front_known` is true in every sample; the
       Mac tables have no new cause.
-- [ ] AC-2 (all): the Windows level is right on both sides of each limit of §3.3, for 4,
+- [x] AC-2 (all): the Windows level is right on both sides of each limit of §3.3, for 4,
       8, 16 and 64 GB; so is the Linux level (§3.4), with and without PSI, and with and
       without swap. Windows: 16 GiB with 1.7 GiB of commit left (limit 17.8) and 4.5 GiB
       available is Normal; 8 GiB with 0.3 GiB of commit left (limit 7.8) is Warn. Linux:
-      64 GB with 40 GB available, `some` 60 and `full` 25 is Normal; 8 GB with 0.9 GB
-      available, 45 and 20 is Critical; without swap and with quiet PSI, 64 GB is Normal at
-      3.1 GiB, Warn at 1.4 and Critical at 0.7, and 32 GB is Normal at 3.1 GiB.
-- [ ] AC-3 (all): the parsers read files with disk swap, zram, both, zswap, no swap, and
+      64 GB with 40 GB available, `some` 60 and `full` 25 is Normal, as with 15 GB, and
+      128 GB with 10 GB; 8 GB with 0.9 GB available, 45 and 20 is Critical; without swap
+      and with quiet PSI, 64 GB is Normal at 3.1 GiB, Warn at 1.4 and Critical at 0.7, and
+      32 GB is Normal at 3.1 GiB. With more than 4 GB available swap growth is no reason,
+      on 32, 64 and 128 GB.
+- [x] AC-3 (all): the parsers read files with disk swap, zram, both, zswap, no swap, and
       a file name with a space; without `MemAvailable` the answer is `None`. `arcstats` is
       read from a real sample, and gives `None` without `c_min`.
       `is_wayland` is right for set, empty and missing inputs.
-- [ ] AC-4 (all): swap-outs that must not count (such as growth at 79% in use) never appear
-      later as a jump; a first,
-      missing or backward read adds nothing. CPU rows give the known percentage, also
-      with a backward `iowait`, a changed number of cores or a delta below 0.5 s.
-- [ ] AC-5: (all) the constants of both systems equal the health model; (Linux, CI) the
+- [x] AC-4 (all): swap-outs count from 80% in use and up to 4 GB available, never at 79%,
+      with more available or with a zram device; those that do not count never appear later
+      as a jump; a first, missing or backward read adds nothing. CPU rows give the known
+      percentage, also with a backward `iowait`, a changed number of cores or a delta below
+      0.5 s.
+- [x] AC-5: (all) the constants of both systems equal the health model; (Linux, CI) the
       storage bands enter and leave at 10/12, 3/5 and 1/2 GB.
-- [ ] AC-6: (all) `SleepWatch` is false on the first call, below 5 s and at 60 s late,
+- [x] AC-6: (all) `SleepWatch` is false on the first call, below 5 s and at 60 s late,
       true at 5 s and above 60 s late; (Windows, Linux, CI) a wake raises the epoch by
       one before the next sample.
-- [ ] AC-7 (all): with `front_known = false` a hot app starts no R6, an active R6 ends
-      after its hold, and R5 still appears with its culprit.
-- [ ] AC-8 (Windows, Linux, CI): the real collectors run on the runner: total > 0,
+- [x] AC-7 (all): with `front_known = false` a hot app starts no R6, an active R6 ends
+      after its hold, and R5 still appears with its culprit. A window in front of a locked
+      Windows session, or of one whose state is not known, gives `front_known = false`.
+- [x] AC-8 (Windows, Linux, CI): the real collectors run on the runner: total > 0,
       `used ≤ total`, CPU 0 to 100, `available ≤ capacity`, uptime > 0, heat `Nominal`;
       no PSI is accepted. On Windows `local_day(now)` equals the date of `GetLocalTime`.
-- [ ] AC-9 (all): no table has a name twice; every "seen" cause has a place in the
+- [x] AC-9 (all): no table has a name twice; every "seen" cause has a place in the
       order; Windows names are lower case; each Linux name above 15 bytes has its short
       form.
-- [ ] AC-10 (all): the texts of §3.10 pass the rules of SPEC-0030 §3.5, and every cause
+- [x] AC-10 (all): the texts of §3.10 pass the rules of SPEC-0030 §3.5, and every cause
       has a text in both languages in Rust and in React.
 - [ ] AC-11 (real computers): memory in use agrees with Task Manager or the system monitor
       within 5%, and CPU within 10 points under a steady load. Free disk agrees within 1%:
@@ -356,12 +367,12 @@ On the list "never shown there" of SPEC-0030 §3.5: `tray.reason.hot`, `tray.sho
 | AC | How verified | Automated? |
 | --- | --- | --- |
 | AC-1 | `sampler::worker::tests::front_is_always_known_on_macos`, `health::tests::causes_rank::mac_has_no_new_cause`, `sampler::maths::tests::columns_match_libc`, `git diff` | partly |
-| AC-2 | `sampler::rules_windows::tests::{available_limits, commit_limits}`, `sampler::rules_linux::tests::levels` | yes |
+| AC-2 | `sampler::rules_windows::tests::{available_limits, commit_limits}`, `sampler::rules_linux::tests::levels`, `health::tests::memory::swap_growth_with_memory_to_spare` | yes |
 | AC-3 | `sampler::rules_linux::tests::{parsers, wayland}` | yes |
-| AC-4 | `sampler::meters::tests::{swapouts, cpu}`, `sampler::rules_windows::tests::cpu_row`, `sampler::rules_linux::tests::stat_rows` | yes |
+| AC-4 | `sampler::meters::tests::{when_swapouts_count, swapouts, cpu}`, `sampler::rules_windows::tests::cpu_row`, `sampler::rules_linux::tests::{swap_on_a_disk, stat_rows}` | yes |
 | AC-5 | `health::thresholds::tests::{windows,linux}_values_match_the_health_model`, `health::tests::linux_bands` | yes |
 | AC-6 | `sampler::meters::tests::sleep`, `sampler::worker::tests::a_wake_raises_the_epoch` | yes |
-| AC-7 | `health::tests::cpu::{unknown_front_keeps_r6_quiet, front_becoming_unknown_ends_r6}` | yes |
+| AC-7 | `health::tests::cpu::{unknown_front_keeps_r6_quiet, front_becoming_unknown_ends_r6}`, `sampler::rules_windows::tests::locked_session` | yes |
 | AC-8 | `sampler::live_other_tests`, `forecast_io::tests::windows_local_day` | yes |
 | AC-9, AC-10 | `health::causes_{windows,linux}::tests`, `i18n::tests`, `src/lib/reasons.test.ts` | yes |
 | AC-11 to AC-14 | steps in [`docs/test-preview.md`](../test-preview.md) | no |
@@ -372,7 +383,7 @@ On the list "never shown there" of SPEC-0030 §3.5: `tray.reason.hot`, `tray.sho
 for its system with these crates and features, clippy included. The levels, parsers,
 meters, `maths.rs`, the six causes in Rust and the change in `runaway.rs` were written
 as a trial: their tests passed, no existing test of those areas broke, and clippy found
-no dead code. **Nothing ran on Windows or Linux.** GDK's active window was read in its
+no dead code. **No real desktop was used**, only the computers of CI. GDK's active window was read in its
 source, not tried.
 
 - **The levels are not calibrated.** The numbers come from other programs and from
@@ -381,7 +392,11 @@ source, not tried.
   only compresses. If so, swap-outs count too much: the calibration line shows it, and
   `SWAPOUT_MIN_LOAD_PCT` is the number to change.
 - Linux may move idle pages to a disk swap with memory left. It counts only from 80% in
-  use, as on Windows, and alone is at most amber.
+  use and up to 4 GB available, as on Windows, and alone is at most amber.
+- PSI cannot tell a computer that is short of memory from one container, or service with a
+  memory limit, that waits at its own limit. With a quarter of the memory or 4 GB available
+  that is ruled out. With less, such a container can still make the icon amber or red; the
+  calibration line then shows a high `full_max` beside a large `available_min`.
 - Should Breathbar show disk sizes in the unit of Windows on Windows? Many tests hold
   decimal texts, so it is a change of its own. Decide with the testers' answers, before a
   public release.
@@ -389,6 +404,9 @@ source, not tried.
   "Energy saver" of Windows 11 24H2 sets `SystemStatusFlag`; whether "Shut down" with
   Fast Startup keeps the uptime (the text is right in both cases); the cost of a PDH
   read each tick.
+- While Windows is locked no app is called a background app; the 5 minutes start again
+  after signing in. Not known: how long the question about the lock takes (`live_ci` prints
+  it), and whether some computer answers "unknown" (the log says so once).
 - Known limits. Linux: a power saver that only changes the CPU driver is not seen, nor a
   full `/` beside a separate home; a home on a network drive that hangs would stop the
   sampler; free space on btrfs is an estimate; on ZFS a change of capacity resets the
@@ -397,9 +415,87 @@ source, not tried.
 
 ## 7. Verification
 
+On 2026-12-25, on a Mac and on the Windows and Linux computers of CI (Windows Server 2025,
+Ubuntu 24.04 with Xvfb). These are real systems, but servers without a person, a desktop or
+other apps: what needs those is open.
+
+| AC | Result | Evidence |
+| --- | --- | --- |
+| AC-1 | Open: CI | on the Mac: `front_is_always_known_on_macos`, `mac_has_no_new_cause`, `columns_match_libc`; (b) to (f) of SPEC-0030 §3.2. The checks of the pull request and the app build did not run yet |
+| AC-2 | Pass | `rules_windows::tests::{available_limits, commit_limits}`, `rules_linux::tests::levels`: both sides of every limit, and every computer of the criterion. `memory::swap_growth_with_memory_to_spare` expects "no reason" only off macOS; it and all other tests passed on the Mac with that `cfg` removed for a moment |
+| AC-3 | Pass | `rules_linux::tests::{parsers, swap_files, arcstats, wayland}`. `arcstats` is a [real sample](https://forum.proxmox.com/threads/arcstat-py-confusing-output.42584/); the other files are made up in the documented format |
+| AC-4 | Pass | `meters::tests::{when_swapouts_count, swapouts, cpu}`, `rules_windows::tests::cpu_row`, `rules_linux::tests::{swap_on_a_disk, stat_rows}` |
+| AC-5 | Pass | the constants on all systems; `linux_bands` on Linux in CI |
+| AC-6 | Pass | `meters::tests::sleep`; `a_wake_raises_the_epoch` on both systems in CI |
+| AC-7 | Pass | `health::tests::cpu::{unknown_front_keeps_r6_quiet, front_becoming_unknown_ends_r6}`, `rules_windows::tests::locked_session`. A real lock screen: box in [`docs/test-preview.md`](../test-preview.md) |
+| AC-8 | Pass | in CI: `sampler::live_other_tests` on both, `forecast_io::tests::windows_local_day` |
+| AC-9 | Pass | `causes_{windows,linux}::tests::tables_are_consistent` |
+| AC-10 | Pass | `i18n::tests::every_cause_has_a_text_in_both_locales`, `reasons.test.ts`, `locales.test.ts` |
+| AC-11 to AC-14 | Real computers | boxes in [`docs/test-preview.md`](../test-preview.md) |
+
+26 parts of the rules were changed one at a time (limits, caps, columns, baselines, the
+flag of the unknown app in front, the lock): at least one test failed every time.
+
+**With a second source, on the CI computers** (`sampler::live_ci`): memory, commit and page
+files against `GetPerformanceInfo` and Windows' management data; the swap-out counter
+between two reads of ours; `free`, `df`; the processor under a load that the test makes;
+the clocks, which must not drift apart; the priority of one thread only. For X11 a test
+plays the window manager and shows a window with our pid, with none, with a foreign one,
+no window, and a window that is gone. Some only print: the app in front of Windows, the time
+that the question about the lock takes, and which names of §3.9 exist there as files.
+
+**macOS before and after:** `cargo test` 609 and 639 passed, 16 ignored both times;
+`quit::live` 3 of 3; `scripts/check-sampler.sh` gives the same 13 PASS and 2 FAIL ("app"
+memory, which moves between the two reads on a busy Mac, and "thermal", which expects a
+cool one).
+
+What they gave: total memory, commit, page files, swap and the size of the drive were equal to
+the byte. Available memory and free space differed by at most 64 KB, because two reads are
+moments apart. A load on all cores read 99.9 % and 100 %. One read of the swap-out counter
+took 0.1 ms, the question about the lock 1.7 ms.
+Some of these Linux computers have their swap in zram, others in a file: both are read right.
+
+**Not proven:** X11 with a real window manager, a real lock screen, sleep, the levels
+themselves, and the names marked \*.
+
 ## 8. Implementation log
+
+**2026-12-25.**
+
+- **Two files more than §3.1 had.** `calibration.rs` keeps the extremes between two lines
+  of the log, so that a short peak is not lost; `pdh_windows.rs` holds the only handle
+  that has to be closed.
+- **The counter wraps.** `Pages Output/sec` counts in 32 bits. After 2^32 pages it starts
+  again, which `SwapoutMeter` sees as a backward read: nothing is added.
+- **The pid of an X11 window** is checked against `/proc/<pid>/status` on the sampler
+  thread, not on the GTK thread: that one only asks GDK.
+- **Performance counters** need a special group only outside a desktop session
+  ([Microsoft](https://learn.microsoft.com/en-us/dotnet/api/system.diagnostics.performancecounter.-ctor)).
+  If a computer refuses, the log says "no swap-out numbers in this run", and the other
+  rules work.
+- **`steal`.** On a busy virtual machine the processor figure is the share of the time that
+  the machine got, so it can read 100% while the host gives it little.
+- **A name can be in two places.** The extractors of the Linux search index are listed as
+  "yours" and "seen", as §3.9 says; `check_tables` allows that inside one cause only.
+
+- **Python programs.** `borg` and `duplicity` are often scripts, so their row can carry the
+  name of Python instead. Then the label is lost, nothing else.
+
+**Files that macOS compiles, outside tests:** `runaway.rs` (the flag `front_unknown`, never
+set there), `engine.rs` (passes `front_known`, asks `swap_growth_counts`), `rules.rs` (that
+function: on macOS the same 70% as before), `thresholds.rs` (`cfg` on six constants,
+modules that it does not compile), `sampler/mod.rs` and `maths.rs` (`cfg_attr` lines that
+only spoke to the other systems are gone; new `mod` lines with `cfg`), `front_tracker.rs`
+and `worker.rs` (`cfg` for the other systems; the log line of a failed priority keeps its
+words on macOS).
 
 ## 9. Changes to this spec
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-25 | §3.1: `sampler/calibration.rs` and `pdh_windows.rs` | See §8 |
+| 2026-12-25 | §3.3, §3.4: `ENOUGH_AVAILABLE`, 4 GB: with more available, PSI, swap-outs and (off macOS) swap growth do not count | With shares alone a container at its own limit made a 64 GB computer red with 15 GB free, and a backup made it amber with 12 GB free |
+| 2026-12-25 | §3.7: `cool` and `quiet` are the power saver too | power-profiles-daemon writes them where the firmware has no `low-power`, as on ASUS laptops |
+| 2026-12-25 | §3.8: a locked Windows session is "cannot say", asked with `WTSQuerySessionInformationW` | The lock screen has a window of its own (`LockApp.exe`, says the [source of NVDA](https://github.com/nvaccess/nvda/blob/master/source/utils/security.py)): the app that was in front would be a "background" app after 5 minutes |
+| 2026-12-25 | AC-4: what decides which swap-outs count is in pure functions | Only the readers had it, which no test reached |
+| 2026-12-25 | §3.11: 14 of the 15 tests get `cfg_attr(target_os = "linux", ignore = …)` instead of `cfg(not(target_os = "linux"))`; `values_match_the_health_model` keeps a `cfg` on its storage lines | With `cfg` seven test files also need one on their imports and helpers. This is one line per test, and Linux lists them as ignored |

@@ -2,6 +2,8 @@
 //! the menu bar needs, on a schedule that follows the panel, sleep and wake.
 //! The latest values live in `AppState`; after each tick a `Publisher` runs.
 
+#[cfg(any(test, not(target_os = "macos")))]
+mod calibration;
 #[cfg_attr(target_os = "windows", path = "cpu_windows.rs")]
 #[cfg_attr(target_os = "linux", path = "cpu_linux.rs")]
 pub mod cpu;
@@ -19,6 +21,8 @@ pub mod memory;
 mod meters;
 #[cfg(target_os = "macos")]
 mod observers;
+#[cfg(target_os = "windows")]
+mod pdh_windows;
 #[cfg(not(target_os = "macos"))]
 #[cfg_attr(target_os = "windows", path = "qos_windows.rs")]
 #[cfg_attr(target_os = "linux", path = "qos_linux.rs")]
@@ -40,6 +44,10 @@ mod system_types;
 mod volume;
 pub mod worker;
 
+#[cfg(all(test, not(target_os = "macos")))]
+mod live_ci;
+#[cfg(all(test, not(target_os = "macos")))]
+mod live_other_tests;
 #[cfg(all(test, target_os = "macos"))]
 mod live_tests;
 
@@ -100,8 +108,6 @@ pub struct MemorySample {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PressureLevel {
     Normal,
-    // SPEC-0031 answers it in the rules of each system.
-    #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
     Warn,
     Critical,
 }
@@ -125,7 +131,6 @@ pub struct DiskSample {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ThermalState {
     // SPEC-0031: the other systems never measure heat and answer `Nominal`.
-    #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
     Nominal,
     Fair,
     #[cfg_attr(not(target_os = "macos"), allow(dead_code))]

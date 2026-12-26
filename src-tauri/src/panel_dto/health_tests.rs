@@ -370,6 +370,7 @@ fn expected(name: &str) -> Option<(LevelDto, Vec<ReasonKindDto>)> {
 /// AC-4: every `snapshot-*.json` follows the engine's rules and round-trips;
 /// each health fixture has §3.3's verdict, kinds and `atUnix`.
 #[test]
+#[cfg_attr(target_os = "linux", ignore = "other bands: linux_bands")]
 fn fixtures_follow_the_rules() {
     let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../src/test/fixtures");
     let (mut health, mut all) = (0, 0);

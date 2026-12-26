@@ -33,6 +33,49 @@ fn every_tray_key_resolves_in_both_locales() {
     assert_eq!(catalog.missing_logged(), 0);
 }
 
+/// SPEC-0031 AC-10: every cause of every system, in the texts of this one.
+#[test]
+fn every_cause_has_a_text_in_both_locales() {
+    use crate::health::causes::{Cause, CauseId};
+    use crate::health::{Certainty, Culprit, CulpritKey};
+    let catalog = Catalog::from_json(
+        include_str!("../../../locales/pt-BR.json"),
+        include_str!("../../../locales/en.json"),
+    )
+    .unwrap();
+    let ids = [
+        CauseId::Spotlight,
+        CauseId::Photos,
+        CauseId::ICloud,
+        CauseId::TimeMachine,
+        CauseId::MacosUpdate,
+        CauseId::SearchIndex,
+        CauseId::Antivirus,
+        CauseId::SystemUpdate,
+        CauseId::Maintenance,
+        CauseId::CloudSync,
+        CauseId::Backup,
+    ];
+    let mut texts = std::collections::HashSet::new();
+    for locale in [Locale::PtBr, Locale::En] {
+        for id in ids {
+            for certainty in [Certainty::Measured, Certainty::Probable] {
+                let culprit = Culprit {
+                    key: CulpritKey::System,
+                    name: String::new(),
+                    memory_bytes: 0,
+                    cpu_pct: 0.0,
+                    cause: Some(Cause { id, certainty }),
+                };
+                let text = names::display_name(&culprit, locale, &catalog);
+                assert!(!text.contains("cause."), "{id:?} in {locale:?}: {text}");
+                assert!(texts.insert(format!("{locale:?} {text}")), "{id:?} twice");
+            }
+        }
+    }
+    assert_eq!(catalog.missing_logged(), 0);
+}
+
 /// SPEC-0030 AC-4: a system's own text wins there, and only there.
 #[test]
 fn a_system_uses_its_own_text_then_the_base_one() {

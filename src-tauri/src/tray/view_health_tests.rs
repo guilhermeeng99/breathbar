@@ -192,6 +192,7 @@ fn with_forecast(mut r: HealthReport, days: u32) -> HealthReport {
 }
 
 #[test]
+#[cfg_attr(target_os = "linux", ignore = "other bands: linux_bands")]
 fn tooltip_forecast_suffix() {
     let (s, r) = strained();
     let s = Sample {
@@ -239,6 +240,7 @@ fn tooltip_forecast_suffix() {
 }
 
 #[test]
+#[cfg_attr(target_os = "linux", ignore = "other bands: linux_bands")]
 fn tooltip_forecast_hidden_while_storage_critical() {
     let mut st = Stream::new();
     st.sample.disk = Some(disk(9 * GB, 8 * GB));

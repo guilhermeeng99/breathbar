@@ -30,6 +30,8 @@ pub struct Runaway {
     apps: HashMap<String, Entry>,
     /// Pids frontmost since the previous snapshot (§3.6).
     front: HashSet<i32>,
+    /// A sample since then did not know which app is in front (SPEC-0031 §3.8).
+    front_unknown: bool,
     last_at: Option<Instant>,
     hot: Vec<String>,
     /// The latest snapshot had a hot app that was not in front. Kept over a
@@ -38,8 +40,10 @@ pub struct Runaway {
 }
 
 impl Runaway {
-    pub fn add_front(&mut self, pids: &[i32]) {
+    /// `known` false: every app counts as in front until the next snapshot is done.
+    pub fn add_front(&mut self, pids: &[i32], known: bool) {
         self.front.extend(pids.iter().copied());
+        self.front_unknown |= !known;
     }
 
     /// Epoch change: the streaks and the frontmost set are cleared.
@@ -48,6 +52,7 @@ impl Runaway {
             e.streak.reset();
         }
         self.front.clear();
+        self.front_unknown = false;
     }
 
     /// True when `snap` is newer than the last snapshot seen.
@@ -66,7 +71,8 @@ impl Runaway {
                 e.streak.reset();
             }
         }
-        let in_front = |pids: &[i32]| pids.iter().any(|p| self.front.contains(p));
+        let in_front =
+            |pids: &[i32]| self.front_unknown || pids.iter().any(|p| self.front.contains(p));
         // D10: an own row also counts as frontmost when any terminal/IDE host
         // was. Computed lazily: only a hot or tracked own row needs it.
         let mut host_front: Option<bool> = None;
@@ -120,6 +126,7 @@ impl Runaway {
         hot.sort();
         self.hot = hot;
         self.front.clear();
+        self.front_unknown = false;
         self.last_at = Some(snap.at);
         gap
     }

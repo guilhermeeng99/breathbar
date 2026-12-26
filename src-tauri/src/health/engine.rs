@@ -6,12 +6,12 @@ use std::time::{Duration, Instant};
 
 use super::forecast::Forecast;
 use super::rank::rank;
-use super::rules::{Eval, RuleState, storage_next};
+use super::rules::{Eval, RuleState, storage_next, swap_growth_counts};
 use super::runaway::Runaway;
 use super::thresholds::{
     CPU_BUSY_FOR, CPU_BUSY_PCT, EXIT_HOLD, MAX_SAMPLE_GAP, MEM_CRITICAL_FOR, MEM_WARN_FOR,
-    SWAP_GROWTH_BYTES, SWAP_GROWTH_MIN_PRESSURE_PCT, SWAPOUT_CRITICAL_WARN_FOR,
-    SWAPOUT_HEAVY_BYTES, SWAPOUT_WINDOW, UPTIME_HINT_SECS,
+    SWAP_GROWTH_BYTES, SWAPOUT_CRITICAL_WARN_FOR, SWAPOUT_HEAVY_BYTES, SWAPOUT_WINDOW,
+    UPTIME_HINT_SECS,
 };
 use super::window::{MemPoint, MemRing, Sustained};
 use super::{
@@ -137,7 +137,8 @@ impl HealthEngine {
                 .update(at, m.pressure == PressureLevel::Critical, MAX_SAMPLE_GAP);
             self.cpu_busy
                 .update(at, sample.cpu.total_pct >= CPU_BUSY_PCT, MAX_SAMPLE_GAP);
-            self.runaway.add_front(&sample.front_pids);
+            self.runaway
+                .add_front(&sample.front_pids, sample.front_known);
             self.last_at = Some(at);
         }
         // 3. Process data.
@@ -255,7 +256,7 @@ impl HealthEngine {
             _ => Eval::Clear,
         };
         let at = sample.at;
-        let r3 = if sample.memory.pressure_pct < SWAP_GROWTH_MIN_PRESSURE_PCT {
+        let r3 = if !swap_growth_counts(&sample.memory) {
             Eval::Clear
         } else {
             match self.ring.swap_growth() {

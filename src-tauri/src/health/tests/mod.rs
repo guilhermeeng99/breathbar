@@ -7,6 +7,8 @@ mod causes_rank;
 mod cpu;
 mod easing;
 mod hysteresis;
+#[cfg(target_os = "linux")]
+mod linux_bands;
 #[cfg(target_os = "macos")]
 mod live;
 mod memory;
@@ -17,6 +19,7 @@ mod thermal_storage;
 
 use std::time::{Duration, Instant};
 
+use super::causes::{CauseId, Entry};
 use super::forecast::Forecast;
 use super::{Dimension, HealthEngine, HealthReport, Level, ReasonKind, Severity};
 use crate::processes::{AppUsage, ProcUsage, ProcessSnapshot};
@@ -116,13 +119,16 @@ pub struct Stream {
 impl Stream {
     pub fn new() -> Self {
         let base = Instant::now();
+        let mut sample = Sample {
+            at: base,
+            ..ok_sample()
+        };
+        // So little is left that off macOS a swap can count too (SPEC-0031 §3.3).
+        sample.memory.used = sample.memory.total - 2 * GB;
         Self {
             engine: HealthEngine::new(),
             base,
-            sample: Sample {
-                at: base,
-                ..ok_sample()
-            },
+            sample,
             apps: None,
             snap: None,
             forecast: None,
@@ -188,6 +194,30 @@ impl Stream {
         }
         self.last.clone().unwrap()
     }
+}
+
+/// SPEC-0031 AC-9: what the cause tables of a system must agree on.
+pub fn check_tables(dictionary: &[Entry], names: &[&str], order: &[CauseId]) {
+    let mut seen = Vec::new();
+    for (i, e) in dictionary.iter().enumerate() {
+        assert!(dictionary[..i].iter().all(|d| d.id != e.id), "{:?}", e.id);
+        assert_eq!(order.contains(&e.id), !e.presence.is_empty(), "{:?}", e.id);
+        for list in [e.measured, e.presence] {
+            for (j, name) in list.iter().enumerate() {
+                assert!(!list[..j].contains(name), "{name} twice in {:?}", e.id);
+                let elsewhere = dictionary.iter().filter(|d| d.id != e.id);
+                for d in elsewhere {
+                    assert!(!d.measured.contains(name), "{name} also in {:?}", d.id);
+                    assert!(!d.presence.contains(name), "{name} also in {:?}", d.id);
+                }
+            }
+        }
+        seen.extend_from_slice(e.presence);
+    }
+    assert_eq!(names, seen, "the list of the process collector");
+    let in_table = dictionary.iter().map(|e| e.id);
+    let expected: Vec<_> = in_table.filter(|id| order.contains(id)).collect();
+    assert_eq!(order, expected, "the order of the table");
 }
 
 /// SPEC-0029 AC-6, on every step of every engine test: a card has a reason

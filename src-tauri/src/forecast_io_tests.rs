@@ -57,6 +57,29 @@ fn matches_date_command() {
     panic!("local_day(now) differs from /bin/date twice");
 }
 
+/// SPEC-0031 AC-8: `local_day(now)` is the date that Windows shows (retried once
+/// at midnight), and times that no calendar has give nothing.
+#[cfg(target_os = "windows")]
+#[test]
+fn windows_local_day() {
+    let agrees = || {
+        let mine = local_day(crate::sampler::system::now_unix());
+        // SAFETY: no argument and no failure.
+        let now = unsafe { windows::Win32::System::SystemInformation::GetLocalTime() };
+        mine.is_some()
+            && mine == LocalDay::from_ymd(now.wYear.into(), now.wMonth.into(), now.wDay.into())
+    };
+    assert!(agrees() || agrees());
+    // A day later is the next date in every time zone, also over the new year.
+    let noon = |days: u64| local_day(1_798_718_400 + days * 86_400).map(LocalDay::format);
+    let dates: Vec<_> = (0..4).map(noon).collect();
+    assert!(
+        dates.windows(2).all(|d| d[0].is_some() && d[0] < d[1]),
+        "{dates:?}"
+    );
+    assert_eq!(local_day(u64::MAX), None);
+}
+
 fn temp_dir(name: &str) -> PathBuf {
     let dir =
         std::env::temp_dir().join(format!("breathbar-forecast-{name}-{}", std::process::id()));

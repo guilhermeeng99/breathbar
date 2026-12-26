@@ -201,6 +201,7 @@ fn disk_full(available: u64, real_free: u64) -> (Sample, HealthReport) {
 }
 
 #[test]
+#[cfg_attr(target_os = "linux", ignore = "other bands: linux_bands")]
 fn real_free_case() {
     let (s, r) = disk_full(400 * GB, 3 * GB);
     let pt = view(&s, &r, DisplayMode::B, PT);
