@@ -2,12 +2,12 @@
 
 | Field | Value |
 | --- | --- |
-| Status | Approved (autonomous mode, 2026-12-25) |
+| Status | Implemented (real computers open) |
 | Milestone | M7 |
 | Requirements | FR-1, FR-2, FR-3, FR-4, FR-5, FR-66, FR-67, FR-68, NFR-1, NFR-5, NFR-12 |
 | Related ADRs | ADR-0012, ADR-0003, ADR-0005 |
 | Branch / PR | PR 6 of [SPEC-0030](SPEC-0030-windows-and-linux-foundation.md) §3.8 |
-| Created / Done | 2026-12-25 / |
+| Created / Done | 2026-12-25 / 2026-12-25, except AC-11 to AC-17 |
 
 ## 1. Summary
 
@@ -39,8 +39,8 @@ one line that says why. Two scripts measure idle CPU and memory.
 | `tray/native.rs` | macOS | the AppKit calls of `tray/mod.rs`, moved |
 | `tray/native_windows.rs`, `tray/native_linux.rs` | one each | its siblings (§3.2) |
 | `tray/tooltip.rs`, `tray/pixels.rs` | pure | tooltip text; glyph colour and size |
-| `tray/host_linux.rs` | Linux | whether a tray exists (§3.6) |
-| `session_linux.rs`, `start.rs` | pure + one call | `GDK_BACKEND`; login start and first run (§3.7) |
+| `tray/host.rs`, `tray/host_linux.rs` | pure; Linux | what follows from the answers about the tray; the questions (§3.6) |
+| `session_linux.rs`, `start.rs` | pure + one call | `GDK_BACKEND`; login start, first run, early second start (§3.7) |
 | `tray/menu.rs`, `dock_none.rs` | Windows, Linux | the menu; `show` and `release` that do nothing |
 
 The two moves and the stubs belong to PR 2 and 3 of SPEC-0030; this pull request fills the
@@ -159,11 +159,17 @@ WebView2 can deliver events during `setup`.
   no monitor: a warning in the log, nothing else. The event carries `arrowX: null`, for
   which the page draws no arrow, and `noTray: true` only in §3.6.
 - **Hide:** `begin_hide`; `sampler::notify(PanelHidden)`; `hide`; `rest`; emit
-  `panel:hidden`. Reasons: icon click, Esc, a handoff, focus loss, a close request.
+  `panel:hidden`. Reasons: icon click, Esc, a handoff, focus loss, a close request. The log
+  says `panel: hidden` only after the window was hidden. When nobody could open the panel
+  again (`tray::alone()`, §3.7), it stays.
 - **Focus loss** hides only if the panel had the focus since it was shown (`Focus`).
-  Otherwise the first "not focused" event would close it while it opens.
-- **Close request** (Alt+F4, window manager): `api.prevent_close()`, then hide. Without it
-  the window is destroyed, and Tauri ends the app with its last window.
+  Otherwise the first "not focused" event would close it while it opens. On Windows the
+  events come from WebView2, which also tells of a loss when the focus moves between the
+  window and the page in it. So a loss counts only if `GetForegroundWindow` is another
+  window than the panel.
+- **Close request** (Alt+F4, close button): `api.prevent_close()`, then hide, or end the app
+  if `tray::alone()`. Without `prevent_close` the window is destroyed, and Tauri ends the app
+  with its last window.
 - **Focus on Linux** is dropped while the window is not mapped. `show` asks again after
   100 ms (normal mapping) and 400 ms (slow window manager) if the panel is open and never
   had it. If all fail, the panel stays until a click on the icon or in the panel.
@@ -210,20 +216,31 @@ pub fn frame(place: &Place, card_h: f64) -> Frame;
 On Windows one `SetWindowPos(hwnd, None, x, y, w, h, SWP_NOACTIVATE | SWP_NOZORDER)` moves
 and resizes together. It is called twice when the target's scale differs from
 `window.scale_factor()`, because the move itself makes Windows resize. On Linux:
-`set_size`, then `set_position`. Native Wayland ignores the position and places the window
-itself, normally in the centre. We accept that.
+`set_size`, then `set_position`, both in logical pixels, which is how GTK counts:
+`Frame::in_points(scale)` with the scale of the monitor that the frame was computed for,
+size rounded up, place rounded down. With physical pixels `tao` would divide by the scale
+that the window has at that moment, which can be another one. Native Wayland ignores the
+position and places the window itself, normally in the centre. We accept that.
 
 ### 3.6 Linux without a tray
 
 GNOME shows no tray icons without an extension, and there is no error.
-`host_linux::watch()` runs in `setup`, before `tray::create`; `present() -> bool` reads an
-atomic.
+`host_linux::start()` runs in `setup`, after `panel::init`. It asks, makes the icon and
+follows the tray for the life of the app; `tray/host.rs` decides.
 - `gio::bus_get_sync(Session)`; an error means no tray. Then `subscribe_to_signal` for
-  `NameOwnerChanged` of `org.kde.StatusNotifierWatcher`, kept for the life of the app, and
-  `call_sync` of `NameHasOwner`, with a limit of 1 s so that a broken bus cannot hold the
-  start. An error is logged and counts as no tray.
-- Any event from the icon or its menu also sets it to true. If `tray::create` fails, that
-  is logged, `present()` is false, and the app goes on.
+  `NameOwnerChanged` of `org.kde.StatusNotifierWatcher`, and `call_sync` of that program's
+  property `IsStatusNotifierHostRegistered`. Not `NameHasOwner`: the bus itself answers
+  that, also for a desktop that hangs. No question at the start waits longer than 1 s.
+- **Host** is `Missing` (nobody has the name), `Answers` (an answer, also an error of its
+  own) or `Silent` (neither within 1 s).
+- **The icon** is made for `Missing` and `Answers`. For `Missing`, `ksni` waits for a tray by
+  itself. For `Silent` it is not: the registration waits for the desktop on the main thread,
+  without a limit, and the app would not start. The question is then asked again without
+  waiting, and the icon comes with the answer.
+- If the icon cannot be made, that is logged, the app goes on, and each later news of the
+  tray is a new try.
+- `present()` is "the icon was made **and** the host answers". Any event from the icon or
+  its menu also counts as an answer.
 - Do not use `gio::bus_watch_name`: its closure panics when there is no bus.
 
 If `present()` is false when `show` runs, the panel is a **normal window**: decorated, in
@@ -231,6 +248,13 @@ the task list, not always on top, centred, 392 wide. Focus loss does not hide it
 close do. With `noTray: true` the page sets `<html data-panel="window">` (opaque, the card
 fills the window) and shows `panel.noTray` as its first, muted line. If the extension
 starts later, the next `show` is the normal panel.
+- **Another display scale** while it is open: Linux sends no event, but GTK keeps the logical
+  size. `resize` reads the monitor again, for the 80 % limit.
+- **Title bar.** On X11 and XWayland the window manager draws it. On native Wayland `tao`
+  gives a window that was made without a frame an empty title bar, which stays after
+  `set_decorations(true)`. There `set_style` puts a `gtk::HeaderBar` with the title and a
+  close button in its place, and an empty one back for the panel. Changing one for the
+  other does not make GTK build the window again; removing it would.
 
 ### 3.7 Start
 
@@ -248,20 +272,31 @@ Order in `run()`:
    it opens the log.
 3. Log, notification; macOS only: nspanel, no default menu, no activation; commands;
    updater if enabled.
-4. `setup` as today, with `host_linux::watch` before `panel::init` and `tray::create`.
-   Last, off macOS: `panel::show` if `start::opens_panel(..)`.
+4. `setup` as today; on Linux `host_linux::start` in the place of `tray::create`. Last, off
+   macOS: `panel::show` if `start::opens_panel(..)`.
 5. macOS only: activation policy and `Reopen`, whose body becomes
    `fn reopened(&AppHandle)`: Settings forward if it is open, else the panel.
 
 The plugin's callback ignores a start with `--login` and otherwise posts `reopened` to the
-main thread. Without a session bus on Linux two copies can run. The plugin's own warning
-goes to `tracing`, which our log does not collect.
+main thread. On Windows it can run in the middle of `setup`, inside a call that waits for
+another program (WebView2, the taskbar). So `panel::reopen` only notes the wish until the
+last step of the start (`start::SecondStarts`), which then opens the panel, also after a login
+start. Opened earlier, the panel would have no sampler that knows about it.
+
+Without a session bus on Linux there is no lock, so two copies can run, and no icon. A
+hidden panel would leave a process that nobody can open or quit. `tray::alone()` is true
+when there is no icon and the bus, or its absence, tells that no second start finds this
+copy (nobody owns `<identifier>.SingleInstance`); "could not ask" is false. Then the close
+button ends the app, with its Settings window if that is open; nothing else hides the panel
+(Esc does nothing), and a login start ends at once. The plugin's own warning goes to
+`tracing`, which our log does not collect.
 
 `start.rs` has `LOGIN_ARG = "--login"`, which SPEC-0035 writes in the login entry;
 `is_login_start(args) -> bool`, true when an argument after the program name is exactly
 that, used by `setup` and by the plugin's callback; and the pure `opens_panel(login: bool,
-first_run: bool, tray: bool) -> bool`: `!login && (first_run || !tray)`. The first run opens
-the panel because Windows puts new icons behind the arrow, where nobody sees them.
+first_run: bool, tray: bool, asked: bool) -> bool`: `asked || (!login && (first_run ||
+!tray))`, where `asked` is the noted wish of a second start. The first run opens the panel
+because Windows puts new icons behind the arrow, where nobody sees them.
 `take_first_run(&Path) -> bool` creates the empty file `first-run-done` in `local_state_dir`
 (SPEC-0030 §3.6) with `create_new`; any failure gives `false`, so a read-only folder does
 not open the panel at every start. A login start does not call it. One log line gives
@@ -319,6 +354,10 @@ once. They count Breathbar and its child processes, and end only the copy they s
 | Windows | growth of kernel and user time | sum of `WorkingSetPrivate`, from `Win32_PerfFormattedData_PerfProc_Process` |
 | Linux | growth of `utime + stime` in `/proc/<pid>/stat` | sum of `Pss` in `/proc/<pid>/smaps_rollup` |
 
+The one for Linux also prints the average for each kind of process (`breathbar`,
+`WebKitWebProcess`, `WebKitNetworkProcess`), and how much of it is anonymous, so not
+from files.
+
 They print both averages against NFR-1 (1 % and 150 MB) and the versions of system and web
 view, but no name of a person, computer or file. What cannot be read is "unknown", never
 0. A manual workflow, `measure-idle.yml`, runs them on the CI images (Linux with
@@ -330,21 +369,22 @@ test of SPEC-0035 AC-8 reads this file too.
 
 ## 4. Acceptance criteria
 
-- [ ] AC-1: macOS passes SPEC-0030 §3.2; `cargo tree` there has no new crate.
-- [ ] AC-2: For every height, `frame` keeps the edge next to the bar and stays in the work
+- [x] AC-1: macOS passes SPEC-0030 §3.2; `cargo tree` there has no new crate.
+- [x] AC-2: For every height, `frame` keeps the edge next to the bar and stays in the work
       area: bar on each side, bar that hides itself, second monitor at 150 %. From 100 to
       225 % it is never lower than the page asked, except at the 80 % limit.
-- [ ] AC-3: Without an anchor `place` gives a corner of the main monitor, without monitors
+- [x] AC-3: Without an anchor `place` gives a corner of the main monitor, without monitors
       `None`. A pointer at (0, 0), off the monitors or far from the bar is no anchor.
-- [ ] AC-4: One click never hides and shows; a double click ends open; no hide before a
+- [x] AC-4: One click never hides and shows; a double click ends open; no hide before a
       first focus.
-- [ ] AC-5: A fitted tooltip has at most 127 UTF-16 units and the verdict first.
-- [ ] AC-6: Off macOS each stored display mode acts as A and stays in the file.
-- [ ] AC-7: Tinted glyphs have 3:1 or more on known bars; `shrink` keeps a flat colour.
-- [ ] AC-8: `wants_x11` and `opens_panel` are right in every case; the first run is once;
-      `is_login_start` accepts only the exact argument.
-- [ ] AC-9: The repeated `app.windows` differ from the base only as in §3.4.
-- [ ] AC-10: Shortcuts use Cmd on macOS, Ctrl elsewhere, not AltGr. Off macOS the page has
+- [x] AC-5: A fitted tooltip has at most 127 UTF-16 units and the verdict first.
+- [x] AC-6: Off macOS each stored display mode acts as A and stays in the file.
+- [x] AC-7: Tinted glyphs have 3:1 or more on known bars; `shrink` keeps a flat colour.
+- [x] AC-8: `wants_x11` and `opens_panel` are right in every case, also after a second start
+      that came too early; the first run is once; `is_login_start` accepts only the exact
+      argument.
+- [x] AC-9: The repeated `app.windows` differ from the base only as in §3.4.
+- [x] AC-10: Shortcuts use Cmd on macOS, Ctrl elsewhere, not AltGr. Off macOS the page has
       no radio button. The no-tray line needs `noTray: true`.
 - [ ] AC-11: Windows 10 and 11: left click opens and closes the panel beside the taskbar;
       right click only opens the menu; Esc, a click outside and Alt+F4 hide it and the app
@@ -358,6 +398,9 @@ test of SPEC-0035 AC-8 reads this file too.
       normal panel.
 - [ ] AC-15: A second start opens the first copy's panel or Settings; one process remains.
 - [ ] AC-16: Both scripts ran on a real computer; §7 has the numbers, or a decision.
+- [x] AC-17: Linux: a tray that hangs costs the start at most 1 s for each question; an icon
+      that could not be made never counts as one; the app never stays without a way to
+      reach it. The window has the same width at every display scale.
 
 ## 5. Test plan
 
@@ -371,18 +414,31 @@ test of SPEC-0035 AC-8 reads this file too.
 | AC-4 | `panel_click::tests`: `one_click_is_one_change`, `a_long_press_does_not_reopen`, `a_double_click_ends_open`, `up_alone_follows_the_guard`, `focus_must_come_first` | yes, CI |
 | AC-5 | `tray::tooltip::tests`: `every_verdict_fits`, `a_surrogate_pair_is_not_cut`, `markup_is_removed` | yes, CI |
 | AC-6, AC-7 | `settings::tests::the_mode_is_a_where_no_text_is_possible`; `tray::pixels::tests`: `a_flat_colour_stays`, `glyphs_have_contrast_on_known_bars` | yes, CI |
-| AC-8, AC-9 | `session_linux::tests::x11_first`; `start::tests`: `when_the_panel_opens`, `the_first_run_is_reported_once`, `login_argument_is_exact`; `config_tests` | yes, CI |
+| AC-8, AC-9 | `session_linux::tests::x11_first`; `start::tests`: `when_the_panel_opens`, `a_second_start_waits_for_the_end_of_the_first`, `the_first_run_is_reported_once`, `login_argument_is_exact`; `config_tests` | yes, CI |
 | AC-10 | Vitest: `shortcut.test.ts`, `menu-bar-page.test.tsx`, `panel-app.test.tsx` | yes, Frontend job |
 | AC-11 to AC-16 | steps for a friend; the two scripts for AC-16 | no, real computer |
+| AC-17 | `tray::host::tests`, 4 tests; `panel_geometry_desktop::tests::gtk_gets_the_same_width_at_every_scale` | yes, CI |
+| part of AC-11, AC-14, AC-15, AC-17 | on the CI computers: `live_ci` in `host_linux.rs` (also a tray that hangs), `native_windows.rs` and `panel_screen.rs` (also the title bar of §3.6); `scripts/check-start.sh`: first run and a later quiet start, the panel stays open, a close request hides the window, second start, also an early one, and pictures; on Linux two clicks over the session bus and a start without that bus | yes, CI |
 
 ## 6. Risks and open questions
 
-- **Not verified:** nothing here ran on Windows or Linux. A throwaway crate with the
-  window, geometry, click, tooltip, pixel, menu, registry and D-Bus calls type-checked for
-  both, and its pure tests passed on a Mac. `ksni` and the single-instance plugin are not
-  in the lock yet; they were read, not compiled.
+- **Not verified:** a desktop as a person uses it. CI has no graphics card, no tray on
+  Linux and no native Wayland, so the title bar there has only a test on X11, and nobody
+  has seen it.
 - The watcher's name can exist with no visible tray (KDE parts under GNOME). The panel
   then opens without the line, on a second start only.
+- GNOME's extension answers a new icon only when the shell has finished its own start. A
+  Breathbar that starts with the login waits for that, before its first measurement.
+- A tray that hangs exactly between its answer and the registration of the icon still holds
+  the start, without a limit: `ksni` offers none. For the same reason a tray that restarts
+  and then hangs holds the main thread at the next change of the icon.
+- **Memory on Linux** is above NFR-1 (§7). Not changed, because nothing was measured that
+  helps: WebKit's cache model needs `webkit2gtk` as a direct dependency, and this page
+  loads next to nothing; making the web view only when the panel is first asked for
+  makes that opening slower, and the memory comes back with it; no GPU use may change the
+  look. Not tried yet: runs of the script with
+  `WEBKIT_DISABLE_COMPOSITING_MODE=1` and `WEBKIT_DISABLE_DMABUF_RENDERER=1`, also on a
+  computer with a graphics card: CI has none, and drawing in software may take a part.
 - XWayland can blur at fractional scaling and give a wrong pointer position; the 96 px
   rule then uses the corner.
 - X11 without a compositor paints the panel's margin black. Not handled.
@@ -390,14 +446,107 @@ test of SPEC-0035 AC-8 reads this file too.
   `WEBKIT_DISABLE_DMABUF_RENDERER=1` is a known way round, for the guide (SPEC-0035).
 - On Windows the panel may appear in Alt+Tab while open. On Linux, Settings may not shrink
   with the text size.
+- "Text size" of Windows also makes the page of the Settings window larger, but not that
+  window: with a large value its content scrolls. The panel follows it (§9). Whether a
+  Linux desktop's "Large text" does the same to WebKitGTK is not known.
 - `linux-ksni` is new in Tauri 2.13. If it fails, the older backend remains, with the menu
-  only. The 150 MB of NFR-1 may not be possible with these web views.
+  only.
 
 ## 7. Verification
 
+2026-12-25, on a Mac and on the Windows and Linux computers of CI (Windows Server 2025; Ubuntu
+24.04 with Xvfb, a small window manager and no tray).
+
+| AC | Result | Evidence |
+| --- | --- | --- |
+| AC-1 | Pass | SPEC-0030 §3.2 (a) 609 → 644 tests pass on macOS, none removed; one assert became `600.0 - TITLEBAR`, and a macOS test holds `TITLEBAR` at 28. (b) `cargo tree` for `aarch64-apple-darwin` is identical to `main` (1048 lines). (c) no diff in the protected files. (e) both `comm` commands print nothing. (f) `quit::live` 3 of 3. (g) the page as built for macOS, before and after, in headless Chromium: 52 of 52 pictures and page contents are identical (every `snapshot-*` fixture, every Settings page, modes A, C and D, light and dark). Not done: the same look in the real app |
+| AC-2, AC-3 | Pass | `panel_geometry_desktop::tests`, 11 tests; AC-2 for 61 heights up to 1200 and seven scales from 100 to 225 % |
+| AC-4 | Pass | `panel_click::tests`, 6 tests |
+| AC-5 | Pass | `tray::tooltip::tests`, 6 tests, with the longest lines of each kind in both languages, and app names of up to 300 characters |
+| AC-6, AC-7 | Pass | `the_mode_is_a_where_no_text_is_possible`; `tray::pixels::tests`, 7 tests |
+| AC-8 | Pass | `x11_first`, `when_the_panel_opens`, `a_second_start_waits_for_the_end_of_the_first`, `the_first_run_is_reported_once`, `a_folder_that_cannot_be_written_is_no_first_run`, `login_argument_is_exact` |
+| AC-9 | Pass | `updater::config_tests::repeated_window_differs_only_where_listed` |
+| AC-10 | Pass | `shortcut.test.ts`, `menu-bar-page.test.tsx`, `panel-app.test.tsx`; 1015 frontend tests pass |
+| AC-11 to AC-16 | Open | boxes in `docs/test-preview.md`. `check-start.sh` passed on both CI computers: the first run opens the panel, a close request hides it, a later start opens nothing, a second start (also after 0.4 s and 1 s) opens the panel of the first copy and ends. On Linux also: no tray gives the window, a click from the desktop hides and shows the panel, without a session bus the close button ends the app |
+| AC-17 | Pass | the rules: `tray::host::tests` and `gtk_gets_the_same_width_at_every_scale`, each fails when its rule is taken out. In CI on a real bus: a tray that hangs is given up after 1.001 s, one that starts or ends is noticed within 11 ms. The width at a real scale of 200 % is not seen |
+
+**Idle numbers** of 2026-12-25 on the [CI computers](https://github.com/guilhermeeng99/breathbar/actions/runs/51801917130): release build, `--login`, panel
+never opened, 121 of 121 samples in 10 minutes. No graphics card, so not AC-16 yet.
+
+| | CPU, of one core | Memory | Processes |
+| --- | --- | --- | --- |
+| Limit (NFR-1) | 1 % | 150 MB | |
+| Windows Server 2025, WebView2 158 | 0.202 % | 43.4 MB, private working sets | 7 |
+| Ubuntu 24.04 with Xvfb, WebKitGTK 2.52 | 0.040 % | **255.6 MB**, sum of `Pss`: **above the limit** | 3 |
+
+A run some hours before gave 0.226 % and 41.2 MB, 0.060 % and 256.1 MB. Where the memory on
+Linux is:
+
+| Process | `Pss` | of it anonymous |
+| --- | --- | --- |
+| `WebKitWebProcess` | 129.7 MB | 52.8 MB |
+| `breathbar` | 103.2 MB | 37.8 MB |
+| `WebKitNetworkProcess` | 22.7 MB | 7.3 MB |
+
+So 97.9 MB are memory of its own. The other 157.7 MB come from files, such as libraries and
+the program itself, or are shared memory; how much of each was not measured. The Mac and the
+Windows number do not count pages of files, `Pss` does (§3.10). Which one NFR-1 means on Linux
+is a decision of the owner; until then the limit counts as missed.
+
+The window look of §3.6, the Icon page and the contrast theme were also looked at in
+headless Chromium with the pages built for Linux and Windows: readable, nothing cut at the
+sides. That is not WebKitGTK or WebView2. `check-start.sh` and `measure-idle-linux.sh` ran
+against stand-in programs and made-up `/proc` files, also with a program that dies, a
+second start that fails and a process without memory numbers. The new `check-start.sh`
+also ran against stand-ins with seven faults, one each: no first run, every start is a first
+run, a hide that fails, a click that does nothing, an early second start that is lost, a
+process that stays without a bus, a panel that closes by itself. It fails for every one;
+the old script passed the six that it was given (not the lost second start).
+
 ## 8. Implementation log
+
+### 2026-12-25
+
+Built as in §3, with the changes of §9. `panel_window.rs` keeps the state and the order of
+the steps, and `panel_screen.rs` the calls to the system.
+
+Found on the way:
+- The panel can open in `setup`, before the page listens: `panel:will-show` is then lost,
+  and with it the no-tray line. The page's first height proves that it listens, so both
+  events are sent again then, if the panel is open.
+- Windows resizes a window for a new scale **after** the event about it. So the frame is set
+  again from the event loop, not in the event.
+- On Windows a page pixel is the monitor's scale times "Text size". Without the second
+  factor the panel would cut its content.
+- `create_new` fails when the folder is missing, which is the case on the very first run.
+  `take_first_run` makes the folder first.
+
+From a review and the first runs on CI:
+- On CI with Windows the panel of the first run was hidden 65 ms after it was shown, by a
+  loss of focus, and the check of the close request then passed on a closed panel. The focus
+  had only moved inside the window, to the page: the next run says so in its log, and the
+  panel stays open. The check now fails if it does not.
+
+For whoever tests by hand, only in debug builds: `BREATHBAR_OPEN=panel|settings` opens that
+window at the start and keeps the panel open without the focus; `BREATHBAR_TRAY=yes|no`
+replaces the question to the desktop (Linux).
 
 ## 9. Changes to this spec
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-25 | §3.1: `panel_screen.rs`, the calls of the panel to the system | `panel_window.rs` would pass 400 lines |
+| 2026-12-25 | §3.5: on Windows `Area.scale` is the monitor's scale times `UISettings.TextScaleFactor`; feature `UI_ViewManagement` of `windows` | Microsoft: WebView2's scale "is the combination of the monitor DPI scale and text scaling set by the user" |
+| 2026-12-25 | §3.4: with the first height the page gets `panel:will-show` and `panel:shown` again if the panel is open | the panel can open before the page listens |
+| 2026-12-25 | §3.6: `window_frame(&Area, card_h)` | the normal window has no arrow and no shadow margins |
+| 2026-12-25 | §3.7: `take_first_run` makes the folder; `BREATHBAR_OPEN` and `BREATHBAR_TRAY` in debug builds | first run on a new computer; pictures on CI |
+| 2026-12-25 | §5: `live_ci` tests and a larger `check-start.sh` with `check-start.ps1` | CI has the only real Windows and Linux computers of the project |
+| 2026-12-25 | §3.4, §3.7: Linux without a session bus: the close button ends the app, a login start ends at once | a hidden panel left a process that nobody could reach |
+| 2026-12-25 | §3.6: the host itself is asked, not the bus; `Silent` delays the icon | a desktop that hangs held the whole start |
+| 2026-12-25 | §3.6: `present()` needs an icon that exists; a failed one is tried again | a restart of the tray counted as an icon |
+| 2026-12-25 | §3.5, §3.6: logical pixels on Linux | half the width after a change of the display scale |
+| 2026-12-25 | §3.6: title bar on native Wayland | the window had no close button |
+| 2026-12-25 | §3.7: a second start during `setup` is noted, until its last step, and opens the panel there | on Windows it was lost, or opened the panel before the sampler could know |
+| 2026-12-25 | §3.4: on Windows a loss of focus counts only with another window in front | the first panel closed by itself on CI |
+| 2026-12-25 | §5: `check-start.sh` looks at the result, not at the request | three of its checks could not fail |
+| 2026-12-25 | §3.10: averages for each kind of process on Linux | 256.1 MB, above NFR-1, and nobody knows where |

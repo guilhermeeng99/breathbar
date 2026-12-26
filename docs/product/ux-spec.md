@@ -38,11 +38,24 @@ Rules:
 - Colored glyphs must be tested on light, dark and transparent/"Liquid Glass" menu
   bars (macOS 26+).
 
+### On Windows and Linux ([SPEC-0033](../specs/SPEC-0033-windows-linux-tray-and-panel.md))
+
+- An icon near the clock, always as mode A: the system shows no text beside it. Settings
+  then has a page **Ícone** / **Icon** with one sentence instead of the choice.
+- The same glyphs. At "OK": white on Windows (black on a light taskbar), grey `#808080`
+  on Linux, where no app can know the bar's colour. Amber and red stay, and so do the
+  different shapes.
+- Left click: the panel. Right click: a menu with **Abrir o Breathbar**, **Configurações**
+  and **Sair do Breathbar**. On GNOME one click opens the menu and a double click the
+  panel; an app cannot change that.
+
 ### Accessibility label (FR-4)
 
 `"Breathbar: Pesado — pouca memória"` / `"Breathbar: Under strain — low memory"`.
 When the first reason is swap-outs at "Pesado": "usando o disco como memória" /
 "using the disk as memory" (SPEC-0029).
+On Windows and Linux there is no separate label: screen readers read the tooltip
+(Windows) or the icon's title (Linux), and both start with the verdict.
 
 ## 2. Hover tooltip (FR-5)
 
@@ -75,6 +88,9 @@ The disk line gets the forecast suffix (SPEC-0008) at every verdict, OK
 included ("Disco: 60 GB livres — enche em ~10 dias"), but never while storage is
 Critical, and never on the "realmente livres" form. One day uses the singular:
 "enche em ~1 dia" / "full in ~1 day".
+
+On Windows the text has at most 127 characters: when it is longer, the last line goes
+first, then the longest line ends in "…". On Linux the first line is the title.
 
 ## 3. Panel (FR-10…FR-20)
 
@@ -227,6 +243,20 @@ para atualizar** button (first in Tab order; while installing it is disabled,
 busy and reads "Atualizando…"). If the install fails, "Não consegui instalar a
 atualização. O Breathbar continua na versão atual." under it. No notification
 and no live announcement: calm by design.
+
+### 3.6 The panel on Windows and Linux (SPEC-0033)
+
+- The same card, 360 wide, **without an arrow**, beside the taskbar on whichever side it
+  is, near the icon. Where the system does not tell the icon's place: the end of the bar.
+- It grows away from the bar, and closes on blur, Esc, a click on the icon or Alt+F4.
+- Shortcuts use Ctrl instead of Cmd (Ctrl+, and Ctrl+Q; Ctrl+W in Settings).
+- The first start by hand opens the panel. A start at login opens nothing.
+- **A Linux desktop without tray icons** (GNOME without an extension): every start by hand
+  opens the panel as a normal window, with a frame and in the task list. Its first, muted
+  line says why: "Sem ícone na bandeja. No GNOME, a extensão AppIndicator mostra o
+  ícone." It closes with Esc or its close button, not on blur.
+- In a Windows contrast theme, cards, buttons and bars have lines around them, and what is
+  chosen or filled has the theme's highlight colour.
 
 ## 4. Settings window
 

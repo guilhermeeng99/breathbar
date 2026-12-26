@@ -185,3 +185,36 @@
   font-size: 0.875rem;
   font-weight: 500;
 }
+
+/* Contrast themes of Windows remove our backgrounds and shadows (SPEC-0033
+   §3.8): edges come back as lines, and what is "on" or "filled" as the user's
+   highlight colour. macOS never matches this. */
+@media (forced-colors: active) {
+  .panel-card,
+  .panel-view > [data-section]:not(:empty):not([data-section="verdict"]),
+  .bb-button,
+  .bb-chip,
+  .bb-meter,
+  .bb-switch,
+  .bb-segmented,
+  .bb-rows {
+    border: 1px solid CanvasText;
+  }
+
+  .bb-meter .bb-meter-fill,
+  .bb-switch:checked,
+  .bb-segmented-option:has(input:checked) {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+
+  .bb-switch::after {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+
+  .bb-switch:checked::after {
+    background: HighlightText;
+  }
+}

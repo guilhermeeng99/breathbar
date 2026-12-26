@@ -5,6 +5,8 @@
 //! touches the system's own icon is in `native`.
 
 pub mod glyph;
+#[cfg(any(test, target_os = "linux"))]
+mod host;
 #[cfg(target_os = "linux")]
 pub mod host_linux;
 #[cfg(not(target_os = "macos"))]
@@ -45,7 +47,7 @@ pub const TRAY_ID: &str = "breathbar";
 
 /// The texts of the menu that `menu` builds (SPEC-0033 §3.9).
 #[cfg(any(test, not(target_os = "macos")))]
-#[cfg_attr(not(test), allow(dead_code))] // SPEC-0033 builds the items
+#[cfg_attr(target_os = "macos", allow(dead_code))]
 pub const MENU_KEYS: [&str; 3] = ["tray.menu.open", "footer.settings", "panel.quit"];
 
 /// The tray's name in the log; `native` uses it too.
@@ -89,6 +91,11 @@ pub fn render(app: &AppHandle, state: &AppState, report: Option<&HealthReport>) 
             elevate_processes: false,
         };
     };
+    // SPEC-0033 §3.2: the taskbar changed its colour, so draw everything again.
+    #[cfg(target_os = "windows")]
+    if native::theme_changed() {
+        tray.set_last(None);
+    }
     let catalog = Catalog::embedded();
     // `tray_view` is pure and takes microseconds: it runs under the lock, so a
     // settings change (`set_prefs`) and a tick are ordered (SPEC-0013 §3.4).
@@ -152,7 +159,10 @@ fn apply(app: &AppHandle, posted: PostedDiff) {
         d.label
     );
     let Some(tray) = app.tray_by_id(TRAY_ID) else {
-        log::error!("tray: status item not found");
+        // Linux without an icon: `host_linux` said so, once.
+        if cfg!(not(target_os = "linux")) {
+            log::error!("tray: status item not found");
+        }
         return state.set_last(None);
     };
     let mut ok = true;
@@ -208,8 +218,42 @@ pub fn set_prefs(app: &AppHandle, display: TrayDisplay, locale: Locale) {
         log::error!("tray: set_prefs before TrayState is managed");
         return;
     };
+    #[cfg(not(target_os = "macos"))]
+    let other_language = tray.lock().locale != locale;
     tray.lock().set_prefs(display, locale);
+    #[cfg(not(target_os = "macos"))]
+    if other_language {
+        translate_menu(app);
+    }
     refresh(app);
+}
+
+/// The menu in the language that counts when the main thread gets to it. On
+/// error the old one stays.
+#[cfg(not(target_os = "macos"))]
+fn translate_menu(app: &AppHandle) {
+    let handle = app.clone();
+    let posted = app.run_on_main_thread(move || {
+        let locale = handle.state::<TrayState>().lock().locale;
+        let Some(tray) = handle.tray_by_id(TRAY_ID) else {
+            return; // Linux without an icon
+        };
+        if let Err(e) = menu::build(&handle, locale).and_then(|m| tray.set_menu(Some(m))) {
+            log::error!("tray: the menu keeps its old language: {e}");
+        }
+    });
+    if let Err(e) = posted {
+        log::error!("tray: could not post the menu to the main thread: {e}");
+    }
+}
+
+/// The screen has another scale: draws the icon again in its new size.
+#[cfg(target_os = "windows")]
+pub fn redraw(app: &AppHandle) {
+    if let Some(tray) = app.try_state::<TrayState>() {
+        tray.set_last(None);
+        refresh(app);
+    }
 }
 
 /// Re-renders from an unlocked clone of `AppState`.
@@ -230,6 +274,18 @@ pub fn present() -> bool {
     #[cfg(target_os = "windows")]
     let present = true;
     present
+}
+
+/// Whether nobody could open the panel again once it is hidden (SPEC-0033
+/// §3.7): Linux without a session bus has no icon, and no second start finds
+/// this one.
+#[cfg(not(target_os = "macos"))]
+pub fn alone() -> bool {
+    #[cfg(target_os = "linux")]
+    let alone = host_linux::alone();
+    #[cfg(target_os = "windows")]
+    let alone = false;
+    alone
 }
 
 /// Builds the status item with `starting_view` (needs `TrayState` managed).

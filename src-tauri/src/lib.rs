@@ -240,13 +240,11 @@ pub fn run() {
             // SPEC-0032 §3.6: after GTK, and before the sampler asks for windows.
             #[cfg(target_os = "linux")]
             x11::init();
-            #[cfg(target_os = "linux")]
-            tray::host_linux::watch();
             panel::init(app.handle())?;
             #[cfg(not(target_os = "linux"))]
             tray::create(app.handle())?;
             #[cfg(target_os = "linux")]
-            tray::host_linux::created(tray::create(app.handle()));
+            tray::host_linux::start(app.handle());
             // SPEC-0008 §3.6: the history is loaded before the sampler starts.
             let dir = local_state_dir(app.handle()).map_err(|e| e.to_string());
             #[cfg(not(debug_assertions))]
@@ -323,12 +321,32 @@ pub fn run() {
 /// The last step of the start off macOS (SPEC-0033 §3.7).
 #[cfg(not(target_os = "macos"))]
 fn open_at_start(app: &tauri::AppHandle) {
+    let asked = panel::end_of_start();
+    #[cfg(target_os = "linux")]
+    let bus = tray::host_linux::session_bus();
+    #[cfg(target_os = "windows")]
+    let bus = false;
+    let var = |name: &str| std::env::var(name).ok();
+    let (session, backend) = (var("XDG_SESSION_TYPE"), var("GDK_BACKEND"));
+    log::info!(
+        "{}",
+        start::start_line(session.as_deref(), backend.as_deref(), bus, tray::present())
+    );
+    match start::forced_open() {
+        Some(start::Open::Panel) => return panel::show(app),
+        Some(start::Open::Settings) => return settings_window::open(app),
+        None => {}
+    }
     let args = std::env::args_os().map(|arg| arg.to_string_lossy().into_owned());
     let login = start::is_login_start(args);
     // A login start does not use up the first run.
     let first_run = !login && local_state_dir(app).is_ok_and(|dir| start::take_first_run(&dir));
-    if start::opens_panel(login, first_run, tray::present()) {
+    if start::opens_panel(login, first_run, tray::present(), asked) {
         panel::show(app);
+    } else if tray::alone() {
+        // A login start that nobody could ever open or quit.
+        log::info!("start: no icon, and no second start would find this one: the app ends");
+        app.exit(0);
     }
 }
 

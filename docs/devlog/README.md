@@ -24,6 +24,7 @@ Entry template:
 | Date | Entry |
 | --- | --- |
 | 2026-12-25 | [Quit for programs that live in a bundle but are not apps](2026-12-25-quit-rows-with-no-app.md) |
+| 2026-12-25 | [Windows and Linux: the icon and the panel](2026-12-25-windows-linux-panel.md) |
 | 2026-12-25 | [Windows and Linux: programs and their rows](2026-12-25-windows-linux-processes.md) |
 | 2026-12-25 | [Windows and Linux: metrics and levels](2026-12-25-windows-linux-metrics.md) |
 | 2026-12-25 | [Windows and Linux: the foundation](2026-12-25-windows-linux-foundation.md) |

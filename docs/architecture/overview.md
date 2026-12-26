@@ -131,7 +131,7 @@ an empty list, never an invented value, and say in a comment which spec fills th
 | Icons of programs | `icons/render.rs` | `icons/render_{windows,linux}.rs` | 0032 |
 | Windows on the screen | – | `top_windows.rs`, `x11.rs` | 0030, 0032 |
 | Panel | `panel.rs`, the position below the menu bar in `panel_geometry.rs` | `panel_window.rs`; pure: `panel_click.rs`, `panel_geometry_desktop.rs` | 0033 |
-| Icon near the clock | `tray/{native,title_style}.rs` | `tray/native_{windows,linux}.rs`, `menu.rs`, `host_linux.rs`; pure: `tooltip.rs`, `pixels.rs` | 0033 |
+| Icon near the clock | `tray/{native,title_style}.rs` | `tray/native_{windows,linux}.rs`, `menu.rs`, `host_linux.rs`; pure: `host.rs`, `tooltip.rs`, `pixels.rs` | 0033 |
 | Start of the app | Dock and Reopen (`dock.rs`) | `dock_none.rs`, `start.rs`, `session_linux.rs`; one Breathbar at a time | 0033 |
 | Storage scan | `storage_scan/parse.rs`, the readers in `walk.rs` and the table in `catalog.rs` | `storage_scan/{reader,os,catalog}_{windows,linux}.rs`, `parse_windows.rs` | 0034 |
 | What may be read | `privacy/{fda,gate,nofollow}.rs` | `privacy/{fda,gate}_other.rs`, `bases.rs`, `nofollow_{windows,linux}.rs` | 0034 |

@@ -7,14 +7,20 @@ use tauri::tray::{MouseButton, MouseButtonState, TrayIcon, TrayIconEvent};
 
 use super::metric::Title;
 use super::view::Glyph;
-use super::{glyph, tooltip};
+use super::{glyph, host_linux, pixels, tooltip};
 use crate::panel;
 use crate::panel_click::Press;
 
-/// The image for a glyph and badge. Linux has no template images.
-// SPEC-0033 fills this: a grey that every bar shows.
+/// The image for a glyph and badge. Linux has no template images, and tells no
+/// app the colour of its bar.
 pub fn image(_app: &AppHandle, glyph: Glyph, disk_badge: bool) -> (Image<'static>, bool) {
-    (glyph::image(glyph, disk_badge).0, false)
+    let (image, template) = glyph::image(glyph, disk_badge);
+    if !template {
+        return (image, false);
+    }
+    let grey = pixels::tint(image.rgba(), pixels::GREY);
+    let (width, height) = (image.width(), image.height());
+    (Image::new_owned(grey, width, height), false)
 }
 
 /// Most desktops show no text beside the icon.
@@ -36,8 +42,10 @@ pub fn set_label(_tray: &TrayIcon, _label: String) -> bool {
 
 pub fn after_build(_tray: &TrayIcon) {}
 
-// SPEC-0033 fills this: any event also says that there is a tray.
+/// Linux sends only the release, with a pointer position. A desktop chooses
+/// what counts as that click: GNOME's extension takes a double click.
 pub fn on_event(app: &AppHandle, event: TrayIconEvent) {
+    host_linux::seen();
     if let TrayIconEvent::Click {
         button: MouseButton::Left,
         button_state: MouseButtonState::Up,

@@ -2,6 +2,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { type ReactNode, useCallback, useEffect, useId, useRef, useState } from "react";
 import { useSettingsEditor } from "@/hooks/use-settings-editor";
 import { useT } from "@/lib/i18n-context";
+import { isCommand } from "@/lib/shortcut";
 import { AboutSection } from "./about-section";
 import { GeneralPage } from "./general-page";
 import { MenuBarPage } from "./menu-bar-page";
@@ -72,10 +73,10 @@ export function SettingsApp() {
     return () => window.removeEventListener("focus", onFocus);
   }, [focusFirst]);
 
-  // Cmd-W closes, Cmd-Q quits (no app menu). Esc does nothing.
+  // Cmd-W closes, Cmd-Q quits (no app menu); Ctrl off macOS. Esc does nothing.
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (!event.metaKey) return;
+      if (!isCommand(event)) return;
       const key = event.key.toLowerCase();
       if (key === "w") {
         event.preventDefault();

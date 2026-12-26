@@ -7,7 +7,6 @@ use std::time::Duration;
 use std::time::Instant;
 
 /// Card width (pt).
-#[cfg_attr(not(target_os = "macos"), allow(dead_code))] // SPEC-0033 uses it
 pub const CARD_W: f64 = 360.0;
 /// Arrow height above the card (pt).
 pub const ARROW_H: f64 = 8.0;
@@ -20,19 +19,16 @@ pub const GAP: f64 = 4.0;
 #[cfg(any(test, target_os = "macos"))]
 pub const EDGE: f64 = 8.0;
 /// Minimum card height (pt).
-#[cfg_attr(not(target_os = "macos"), allow(dead_code))] // SPEC-0033 uses it
 pub const MIN_CARD_H: f64 = 120.0;
 /// The arrow tip stays this far from the card's corners (pt).
 #[cfg(any(test, target_os = "macos"))]
 pub const ARROW_INSET: f64 = 16.0;
 /// Window width: card plus shadow margins.
-#[cfg_attr(not(target_os = "macos"), allow(dead_code))] // SPEC-0033 uses it
 pub const WINDOW_W: f64 = CARD_W + 2.0 * SHADOW;
 /// Card height assumed before the frontend reports one (config height 240 − A − S).
 pub const INITIAL_CARD_H: f64 = 240.0 - ARROW_H - SHADOW;
 /// A click on the icon within this time after a click-outside hide is the click
 /// that caused the hide, so it must not reopen the panel.
-#[cfg_attr(not(target_os = "macos"), allow(dead_code))] // SPEC-0033 uses it
 pub const RESIGN_GUARD: Duration = Duration::from_millis(300);
 
 #[cfg(any(test, target_os = "macos"))]

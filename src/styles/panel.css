@@ -18,6 +18,29 @@ body {
   overflow: hidden;
 }
 
+/* A Linux desktop without tray icons (SPEC-0033 §3.6): the panel is a normal,
+   opaque window, and the card fills it. */
+html[data-panel="window"][data-window="main"],
+html[data-panel="window"][data-window="main"] body {
+  background: var(--bb-card);
+}
+
+html[data-panel="window"] .panel-root {
+  padding: 0;
+}
+
+html[data-panel="window"] .panel-arrow-track {
+  display: none;
+}
+
+html[data-panel="window"] .panel-card {
+  width: 100%;
+  max-height: 100vh;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
 .tabular {
   font-variant-numeric: tabular-nums;
 }

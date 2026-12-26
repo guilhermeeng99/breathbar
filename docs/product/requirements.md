@@ -12,9 +12,9 @@ The milestone column maps to the [roadmap](../roadmap.md).
 
 | ID | Requirement | Priority | Milestone |
 | --- | --- | --- | --- |
-| FR-1 | Breathbar runs as a menu bar–only app (no Dock icon, no Cmd-Tab entry), except while the Settings window is open | P0 | M0 |
+| FR-1 | Breathbar runs as a menu bar–only app (no Dock icon, no Cmd-Tab entry), except while the Settings window is open. On Windows and Linux it has an icon near the clock and no entry in the taskbar; the first start by hand also opens the panel, because new icons start hidden there, and a Linux desktop without tray icons gets the panel as a normal window ([SPEC-0033](../specs/SPEC-0033-windows-linux-tray-and-panel.md)) | P0 | M0 |
 | FR-2 | The menu bar icon reflects the overall verdict with a distinct **shape and color** per level; monochrome template glyph when OK | P0 | M1 |
-| FR-3 | Display modes: (A) icon only — default; (B) icon + word when not OK; (C) icon + one number (user picks memory pressure, CPU or free disk); (D) compact text for power users | P0 (A, B) / P1 (C, D) | M1 / M4 |
+| FR-3 | Display modes: (A) icon only — default; (B) icon + word when not OK; (C) icon + one number (user picks memory pressure, CPU or free disk); (D) compact text for power users. On Windows and Linux only (A) exists, because the system shows no text beside an icon | P0 (A, B) / P1 (C, D) | M1 / M4 |
 | FR-4 | The status item has an accessibility label stating the verdict and main reason | P0 | M1 |
 | FR-5 | Hovering the icon shows a native tooltip with at most 4 lines: verdict, top reason, storage, "click for details" | P0 | M1 |
 | FR-6 | Rich hover card (small non-activating panel) instead of the native tooltip | P2 | Later |
@@ -23,7 +23,7 @@ The milestone column maps to the [roadmap](../roadmap.md).
 
 | ID | Requirement | Priority | Milestone |
 | --- | --- | --- | --- |
-| FR-10 | Clicking the icon toggles a panel anchored under it; it closes on click-outside, Esc, or clicking the icon again | P0 | M0 |
+| FR-10 | Clicking the icon toggles a panel anchored under it; it closes on click-outside, Esc, or clicking the icon again. On Windows and Linux the panel opens beside the taskbar, near the icon and without an arrow; the right button opens a small menu, and on GNOME one click opens that menu and a double click the panel | P0 | M0 |
 | FR-11 | The panel opens over full-screen apps and on every Space | P0 | M0 |
 | FR-12 | **Verdict** for VoiceOver: level word, one-sentence reason, "since N min". Not visible in the panel (owner decision 2026-12-21, [SPEC-0025](../specs/SPEC-0025-visual-refresh.md)): the menu bar icon already shows the level (FR-2) | P0 | M3 |
 | FR-13 | ~~**Why** section: up to 3 ranked reasons, "temporary" tag where applicable, "Nothing heavy right now" when OK~~ Removed from the panel (owner decision 2026-12-21, [SPEC-0025](../specs/SPEC-0025-visual-refresh.md)): the top reason is in the tooltip (FR-5). Back in a reduced form (owner decision 2026-12-25, [SPEC-0029](../specs/SPEC-0029-memory-level.md)): one reason line in the Memory and Processor cards while they are not OK | — | — |
@@ -72,7 +72,7 @@ The milestone column maps to the [roadmap](../roadmap.md).
 | FR-63 | Theme follows the system (light/dark) | P0 | M3 |
 | FR-64 | ~~First-run onboarding explaining the three states in one screen~~ Removed (owner decision 2026-12-21, [SPEC-0026](../specs/SPEC-0026-remove-onboarding.md)): first launch only shows the menu bar icon | — | — |
 | FR-65 | Automatic updates (minisign-verified, background download, "restart to update") | P1 | M6 |
-| FR-66 | Reopening the app (e.g. from Finder/Spotlight) opens the panel — fallback when the icon is hidden behind the notch | P0 | M0 |
+| FR-66 | Reopening the app (e.g. from Finder/Spotlight) opens the panel — fallback when the icon is hidden behind the notch. On Windows and Linux a second start does this: it opens the panel (or Settings, if open) of the copy that runs, and ends | P0 | M0 |
 | FR-67 | Breathbar runs on **Windows** 10 22H2 and 11 (x64) with the same panel, levels and actions, in words that fit the system; what Windows cannot do is left out, not imitated ([SPEC-0030](../specs/SPEC-0030-windows-and-linux-foundation.md) §3.1) | P1 | M7 |
 | FR-68 | Breathbar runs on **Linux** x86_64 (GNOME and KDE first, X11 and Wayland), same rule; it stays usable on a desktop with no tray | P1 | M7 |
 

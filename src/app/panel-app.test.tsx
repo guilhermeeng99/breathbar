@@ -103,6 +103,31 @@ describe("PanelApp events", () => {
     expect(screen.queryByTestId("panel-arrow")).toBeNull();
   });
 
+  // SPEC-0033 AC-10: the payload of macOS and Windows never has `noTray`.
+  it("shows the no-tray line and the window look only with noTray", async () => {
+    const line = "No tray icon here. On GNOME, the AppIndicator extension shows it.";
+    const root = document.documentElement;
+    const { container } = renderPanel();
+    await vi.waitFor(() => expect(events.count("panel:will-show")).toBeGreaterThan(0));
+    for (const payload of [{ arrowX: 100 }, { arrowX: null }, { arrowX: null, noTray: false }]) {
+      events.emit("panel:will-show", payload);
+      expect(screen.queryByText(line)).toBeNull();
+      expect(root.dataset.panel).toBeUndefined();
+    }
+
+    accept("snapshot-ok");
+    events.emit("panel:will-show", { arrowX: null, noTray: true });
+    const shown = screen.getByText(line);
+    expect(container.querySelector(".panel-view")?.firstElementChild).toBe(shown);
+    expect(shown).toHaveClass("text-muted");
+    expect(root.dataset.panel).toBe("window");
+
+    // The extension was turned on: the next opening is the normal panel.
+    events.emit("panel:will-show", { arrowX: null });
+    expect(screen.queryByText(line)).toBeNull();
+    expect(root.dataset.panel).toBeUndefined();
+  });
+
   it("a live update replaces the heading", async () => {
     renderPanel();
     await vi.waitFor(() => expect(events.count("health:update")).toBe(1));

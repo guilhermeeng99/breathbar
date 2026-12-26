@@ -180,7 +180,7 @@ impl Settings {
     /// What the status item title is built from.
     pub fn tray_display(&self) -> TrayDisplay {
         TrayDisplay {
-            mode: self.display_mode,
+            mode: shown_mode(self.display_mode, cfg!(target_os = "macos")),
             metric: self.tray_metric,
         }
     }
@@ -188,6 +188,16 @@ impl Settings {
     /// Whether `key` is muted.
     pub fn is_muted(&self, key: &str) -> bool {
         self.muted_apps.iter().any(|m| m.key == key)
+    }
+}
+
+/// The mode the icon really has: only the icon where a system shows no text
+/// beside it (SPEC-0033 §3.2). The stored mode is never rewritten. PURE.
+fn shown_mode(stored: DisplayMode, text_possible: bool) -> DisplayMode {
+    if text_possible {
+        stored
+    } else {
+        DisplayMode::A
     }
 }
 

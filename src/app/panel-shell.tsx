@@ -26,6 +26,8 @@ type Props = {
   cardRef: RefObject<HTMLDivElement | null>;
   scrollRef: RefObject<HTMLElement | null>;
   contentRef: RefObject<HTMLDivElement | null>;
+  /** This desktop shows no icon: the first line says so (SPEC-0033 §3.6). */
+  noTray?: boolean;
   sections?: Sections;
 };
 
@@ -34,7 +36,7 @@ type Props = {
  * footer outside it. `panel-view` is keyed by `viewEpoch`, so every section's
  * local state resets on hide; `panel-content` stays the observed node.
  */
-export function PanelShell({ cardRef, scrollRef, contentRef, sections = {} }: Props) {
+export function PanelShell({ cardRef, scrollRef, contentRef, noTray = false, sections = {} }: Props) {
   const t = useT();
   const status = usePanelStore((s) => s.status);
   const snapshot = usePanelStore((s) => s.snapshot);
@@ -107,6 +109,7 @@ export function PanelShell({ cardRef, scrollRef, contentRef, sections = {} }: Pr
       <main ref={scrollRef} tabIndex={-1} className="panel-scroll">
         <div ref={contentRef} className="panel-content">
           <div key={viewEpoch} className="panel-view">
+            {noTray && <p className="panel-status text-secondary text-muted">{t("panel.noTray")}</p>}
             {status === "ready" ? (
               SLOTS.map((name) => (
                 <div key={name} data-section={name}>
