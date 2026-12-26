@@ -25,7 +25,7 @@ GitHub-hosted runners cost nothing for public repositories.
 ## 2. Scope
 
 **In scope**
-- `.github/workflows/ci.yml` with three jobs (§3.2).
+- `.github/workflows/ci.yml` with its jobs (§3.2).
 - `.github/dependabot.yml` (§3.4).
 - The locale key-parity test, `src/lib/locales.test.ts` (§3.5).
 - A repository ruleset for `main` (§3.6), kept as a file in the repo, plus the repo
@@ -65,15 +65,17 @@ env:
 
 ### 3.2 Jobs
 
-The job names are the required checks.
+**Frontend** and **macOS** are the required checks. The **Windows** and **Linux** jobs
+report and do not block a merge ([SPEC-0030](SPEC-0030-windows-and-linux-foundation.md) §3.7).
+Until 2026-12-26 the macOS job was two jobs, **Rust** and **App build**; §4, §5 and §7 use
+those names, because they record what was run then.
 
 | Job | Runner | Steps |
 | --- | --- | --- |
 | **Frontend** | `ubuntu-latest` | checkout<br>setup-bun (`bun-version-file: package.json`)<br>setup-node (`node-version-file: .node-version`)<br>`bun install --frozen-lockfile`<br>`bun run typecheck`<br>`bun run test`<br>`bun run build` |
-| **Rust** | `macos-26` | checkout<br>setup-rust-toolchain (inputs below)<br>`mkdir -p dist` at the repo root<br>then, with `working-directory: src-tauri`:<br>`cargo fmt --check`<br>`cargo clippy --all-targets --locked -- -D warnings`<br>`cargo test --locked` |
-| **App build** | `macos-26` | checkout<br>setup-bun (`bun-version-file: package.json`)<br>setup-node (`node-version-file: .node-version`)<br>setup-rust-toolchain (inputs below)<br>`bun install --frozen-lockfile`<br>`bun tauri build --debug --no-bundle -- --locked` |
+| **macOS** | `macos-26` | checkout<br>setup-bun (`bun-version-file: package.json`)<br>setup-node (`node-version-file: .node-version`)<br>setup-rust-toolchain (inputs below)<br>`mkdir -p dist` at the repo root<br>with `working-directory: src-tauri`: `cargo fmt --check`, `cargo clippy --all-targets --locked -- -D warnings`, `cargo test --locked`<br>`bash scripts/test-install.sh`<br>`bun install --frozen-lockfile`<br>`bun tauri build --debug --no-bundle -- --locked` |
 
-setup-rust-toolchain inputs, the same in both macOS jobs:
+setup-rust-toolchain inputs:
 
 ```yaml
 with:
@@ -87,13 +89,18 @@ Why the jobs are split this way:
 
 - **Frontend on Linux.** Nothing in it is macOS-specific, and Linux runners start
   faster. Node comes from `setup-node` because Vitest and jsdom need Node ≥ 24.15.
-- **Rust on macOS.** The crate only builds for macOS (objc2/AppKit). The job uses
+- **One macOS job.** GitHub is short of arm64 Macs: a job that gets none in 15 minutes is
+  cancelled before its first step. From 2026-12-22 to 2026-12-26 that was 101 of our 207
+  requests, never with 5 Macs of ours running (the limit of a free account). Two jobs need
+  two Macs, so one job halves the requests. The price is a longer job, and a failure in the
+  tests hides the result of the build until it is fixed.
+- **Rust on macOS.** The macOS app needs AppKit (objc2), so it is tested there. The job uses
   `macos-26` rather than `macos-latest`, because `macos-latest` moves during
   GitHub's image migrations. The `macos-26` image already has Xcode and Rust 1.100.1.
 - **Why `mkdir -p dist`.** Plain `cargo` builds in dev mode and does not read
   `frontendDist` (`../dist`). The empty folder at the repo root guards against a
   future feature flag changing that.
-- **What App build catches.** It is the only job that compiles with Tauri's
+- **What the app build catches.** It is the only macOS step that compiles with Tauri's
   production (`custom-protocol`) feature and embeds the real frontend bundle. It
   catches:
   - frontend build errors inside `tauri build`;
@@ -101,16 +108,16 @@ Why the jobs are split this way:
   - asset and codegen problems.
 
   Config schema errors (an unknown key where Tauri rejects unknown keys, a wrong
-  value type, a capability naming a permission that does not exist) fail **both**
-  Rust and App build. `build.rs` validates them in every cargo run.
-- **Why `-- --locked` on App build.** `tauri build` runs cargo without `--locked`, so
-  the flag is passed through. Both jobs then compile the reviewed lockfile.
+  value type, a capability naming a permission that does not exist) fail
+  already in clippy. `build.rs` validates them in every cargo run.
+- **Why `-- --locked` on the app build.** `tauri build` runs cargo without `--locked`, so
+  the flag is passed through. Every step then compiles the reviewed lockfile.
 - **Toolchain action.** It is `actions-rust-lang/setup-rust-toolchain`, because it
   reads `rust-toolchain.toml`, so local and CI use one source of truth.
   `dtolnay/rust-toolchain` ignores that file by design.
 - **Warnings.** The action denies all rustc warnings by default. `build-warnings: warn`
   keeps CI equal to local builds. Clippy's `-D warnings` still makes every warning
-  fail the **Rust** job.
+  fail the job.
 - **Caches.** Each job keeps its own cache (the default key). PR runs read the caches
   but do not save, so the 10 GB repository quota holds `main`'s caches.
 
@@ -199,8 +206,7 @@ rules are reviewed like code:
         "do_not_enforce_on_create": false,
         "required_status_checks": [
           { "context": "Frontend", "integration_id": 15368 },
-          { "context": "Rust", "integration_id": 15368 },
-          { "context": "App build", "integration_id": 15368 } ] } }
+          { "context": "macOS", "integration_id": 15368 } ] } }
   ]
 }
 ```
@@ -221,6 +227,9 @@ rules are reviewed like code:
   the checks.
 - **When it is created.** After the first CI run on `main` is green, so the check
   names exist.
+- **When a required name changes.** The pull request that renames a job cannot report the old
+  name. Update the live ruleset from the file of that pull request after its checks are
+  green, and merge right after.
 
 From then on, every change, including docs, goes through a branch and a PR.
 `CONTRIBUTING.md` and `AGENTS.md` say so.
@@ -293,8 +302,11 @@ links go in §7.
 ## 6. Risks and open questions
 
 - **macOS runner time** is free for public repos, but those runs are slower than
-  Linux. A cold Rust build probably takes 4–8 minutes (not measured yet). If runs
-  get slow, merge **Rust** and **App build** into one job.
+  Linux. When GitHub has no Mac free, the job is cancelled with no step run and no log
+  ("The job was not acquired by Runner of type hosted even after multiple attempts"). That
+  says nothing about the change: re-run the failed jobs. GitHub knows of it
+  ([runner-images#15291](https://github.com/actions/runner-images/issues/15291)) and plans
+  more Macs for January and February 2027.
 - **`cargo audit` / RustSec** is not added in M0. Today it would fail on an advisory
   inherited through tauri-nspanel (RUSTSEC-2026-0543, chrono unmaintained).
   Revisit in M6.
@@ -357,3 +369,4 @@ message from the PR body, head branches deleted automatically.
 | 2026-12-20 | Revised after an independent review: owns `ci.yml`, Dependabot and the locale test; order of work; exact cache and warning inputs; `--locked` on the app build; `persist-credentials: false`; realistic App build failure examples; ruleset file path and update command; AC for the docs | Review found these gaps before implementation |
 | 2026-12-20 | O-7 follow-up: status set from Done to "In progress (owner checks pending: AC-10 …)". AC-10 re-checked with read-only `gh`: no Dependabot PR has been opened yet, so it cannot pass; the Insights page is an owner check (§7) | Requirements sweep v1.0: a spec with an open AC must not say Done |
 | 2026-12-21 | AC-10 re-checked with read-only `gh` (§7): still no Dependabot PR, the six update runs succeeded with nothing past the cooldown; status unchanged | Requirements sweep v1.0 update |
+| 2026-12-26 | **Rust** and **App build** become one job, **macOS**; the ruleset requires **Frontend** and **macOS** (§3.2, §3.6, §6). The commands are the same | Half of the requests for a Mac were cancelled with no machine; one job needs one Mac |

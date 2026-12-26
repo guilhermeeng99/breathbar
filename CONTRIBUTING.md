@@ -13,8 +13,8 @@ Breathbar follows [spec-driven development](docs/process/spec-driven-development
 2. Write or update a spec in `docs/specs/` (template provided) and get it approved.
 3. Implement on a branch named `spec/NNNN-short-name`.
 4. Verify every acceptance criterion; update the spec, roadmap, devlog and changelog.
-5. Open a PR using the template. CI must pass (**Frontend**, **Rust**, **App
-   build**); PRs are squash-merged. `main` cannot be pushed to directly.
+5. Open a PR using the template. CI must pass (**Frontend** and
+   **macOS**); PRs are squash-merged. `main` cannot be pushed to directly.
 
 Small fixes (typos, dependency bumps, CI) don't need a spec.
 
