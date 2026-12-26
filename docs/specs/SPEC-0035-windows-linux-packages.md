@@ -347,7 +347,7 @@ Automated, with the system that runs it:
       latest tag `preview-7`, a third platform key, and a file that was not uploaded.
       `check` prints no command when the latest tag is `vX.Y.Z`; `delete` refuses `v1.0.1`
       and a full release. After a failed upload `draft` prints the `delete` command.
-- [ ] AC-10 (`preview.yml`, after the merge): one green run, with every check of §3.6,
+- [x] AC-10 (`preview.yml`, after the merge): one green run, with every check of §3.6,
       gives `breathbar-preview` with the five files.
 - [x] AC-11 (review): `release.yml`, `scripts/release/`, `scripts/install.sh`,
       `README.md` and `site/` have no diff, and SPEC-0030 §3.2 holds.
@@ -409,7 +409,7 @@ On 2026-12-25, on a Mac and on the Windows and Linux computers of CI.
 | AC-6 | Pass | the tests of §5. For macOS also: the old and the new component side by side gave the same HTML in 12 states of the update and 5 of the switch, in two languages |
 | AC-8 | Pass | `preview-workflow.test.ts`; it fails with `contents: write` |
 | AC-9 | Pass | `scripts/test-preview.sh`, 157 checks, on a Mac with bash 3.2; the CI job `Linux` repeats it. Ten rules were undone in turn: checks failed every time |
-| AC-10 | Open | needs the workflow on `main`. With another trigger, on a throwaway branch, [one run](https://github.com/guilhermeeng99/breathbar/actions/runs/51801917132) was green with every check of §3.6 and gave the five files: installer 4.0 MB, `.deb` 9.1 MB, AppImage 86.8 MB, highest glibc symbol 2.34. It took 9 minutes |
+| AC-10 | Pass | 2026-12-26, [first run on `main`](https://github.com/guilhermeeng99/breathbar/actions/runs/51978047823), number 3: green, every check of §3.6, five files, version 1.0.1-preview.3. Before that, one run with another trigger on a throwaway branch |
 | AC-11 | Pass | the five paths have no diff with `main`. The macOS proof of SPEC-0030 §3.2 for the whole stack is in its AC-1, with the rehearsal of the release path: 15 of 15 checks |
 | AC-12 to AC-15 | Open | the owner's Mac and [`docs/test-preview.md`](../test-preview.md) |
 | AC-16 | Pass | `preview-guides.test.ts`; its tests fail with the guides and the form as they were. That the commands work on a real desktop is part of AC-14 |
@@ -457,3 +457,4 @@ scripts and the documents.
 | 2026-12-25 | §3.8, AC-16: for an empty panel, quit first, and leave "Open at login" off | A second start hands over to the first one, which does not have the variable |
 | 2026-12-25 | §3.8, AC-16: the log is a file in the bug form, not text | `render` allows no file, and a log is longer than GitHub's limit for a text |
 | 2026-12-26 | §3.8: the sentence "`README.md` and `site/` do not change until a public release, not a pre-release, has the files" is gone | The owner wants the preview on both; SPEC-0036 says how |
+| 2026-12-26 | §3.7: the notes send people to the website for the next preview, no longer to "this page" | The page of a preview is deleted when a newer one is out |

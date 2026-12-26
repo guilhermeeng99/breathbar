@@ -82,7 +82,8 @@ A preview is new and unproven:
   the guides show how, and what Windows will ask.
 - It **does not update itself**. Come back for the next one.
 
-Want to help? [12 things to try](docs/test-preview.md), in about 20 minutes.
+Want to help? [12 things to try](docs/test-preview.md): about 20 minutes, then a few days
+of normal use.
 
 ## What you get
 
@@ -101,6 +102,7 @@ Want to help? [12 things to try](docs/test-preview.md), in about 20 minutes.
 4. **Honest actions only.** No fake "free up RAM" button. No automatic deletion.
 5. **Quiet by default, readable always.** Big text, words and shapes (never color alone), English and Brazilian Portuguese.
 6. **Private.** No telemetry, no accounts, no network calls except checking for updates (the preview does not even do that).
+   On Windows, Microsoft's WebView2, which draws the panel, sends Microsoft its own diagnostic data.
 
 ## Known limitations
 
@@ -110,6 +112,8 @@ Want to help? [12 things to try](docs/test-preview.md), in about 20 minutes.
 - **GNOME: one click on the icon opens its menu**, and a double click opens the panel.
   Without the AppIndicator extension there is no icon; opening Breathbar again shows the
   panel.
+- **Linux with Wayland: no notification about an app burning CPU in the background.**
+  Wayland does not tell Breathbar which app is in front.
 
 ## How it is built
 

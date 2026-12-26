@@ -265,6 +265,7 @@ Friends need only the website ([Windows](https://guilhermeeng99.github.io/breath
 - **If `draft` stops at the upload**, GitHub keeps a draft with a file missing, and `publish`
   refuses it. Run the `delete` command that the script prints, then `draft` again.
 - **A preview is never edited.** Publish a new one, change the website, and then remove the
-  old one with `scripts/preview/prerelease.sh delete preview-6`.
+  old one, again with the admin account (`gh auth switch` before and after):
+  `scripts/preview/prerelease.sh delete preview-6`.
 - The files of a run stay on GitHub for 30 days. After that, start a new run.
 - The digest of the Ubuntu image in `preview.yml` is renewed by hand, in both jobs.

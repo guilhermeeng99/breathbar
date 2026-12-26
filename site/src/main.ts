@@ -130,12 +130,12 @@ for (const radio of systems) {
   });
 }
 
-/** The browser cannot scroll to a block that was hidden when it looked. */
+/** A link inside the page names a block that is still hidden: the browser cannot scroll to it. */
 function followHash() {
   const system = systemOfHash(window.location.hash);
   if (system === null) return;
   showSystem(system);
-  byId("install").scrollIntoView();
+  byId(`install-${system}`).scrollIntoView();
 }
 
 showSystem(systemOfBrowser(navigator.userAgent));

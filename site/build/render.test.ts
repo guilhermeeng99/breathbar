@@ -60,7 +60,7 @@ describe("three systems (SPEC-0036)", () => {
   it("speaks of the Mac only where it means the Mac (AC-1)", () => {
     // Sentences that are about a Mac, or that name the three systems.
     const allowed =
-      /^(mac\.|meta\.description$|hero\.facts$|demo\.(note|tryQuit)$|problem\.body$|how\.body$|honest\.dataText$|faq\.(systemsA|safeQ|safeA|slowA|fdaA|removeAHtml)$|footer\.independent$)/;
+      /^(mac\.|meta\.description$|hero\.facts$|demo\.(note|tryQuit|noscript)$|problem\.body$|how\.body$|honest\.dataText$|faq\.(systemsA|safeQ|safeA|slowA|fdaA|removeAHtml)$|footer\.independent$)/;
     const word = /\b(Macs?|macOS|Apple|menu bar|Finder|Trash|Terminal|Activity Monitor|Dock)\b/;
     const wrong = [...flatten(copy)].filter(([key, text]) => word.test(String(text)) && !allowed.test(key));
     expect(wrong).toEqual([]);
@@ -73,7 +73,8 @@ describe("three systems (SPEC-0036)", () => {
     const choices = [...doc.querySelectorAll<HTMLInputElement>('input[name="system"]')].map((radio) => radio.value);
     expect(choices).toEqual([...SYSTEMS]);
     for (const system of SYSTEMS) expect(block(system)?.querySelector("h3")?.textContent).toBe(copy[system].name);
-    expect(doc.documentElement.dataset.system).toBe("mac");
+    // Only main.ts chooses one: without it nothing may be hidden.
+    expect(doc.documentElement.dataset.system).toBeUndefined();
   });
 
   it("leads to the files of preview.json, named as collect.sh wants them (AC-3)", () => {

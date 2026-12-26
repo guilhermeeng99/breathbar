@@ -118,8 +118,8 @@ breathbar/
 The code above is that of macOS, and its files keep their names. Where another system
 needs its own code, `#[cfg_attr(target_os = "…", path = "…")]` on the `mod` line picks a
 sibling file with the same public items, or a `cfg` at the caller leaves a call out
-(SPEC-0030 §3.3). Many siblings are still stubs: they answer "unknown", "not supported" or
-an empty list, never an invented value, and say in a comment which spec fills them.
+(SPEC-0030 §3.3). Where a system has nothing of the kind (a Dock, Full Disk Access), the sibling
+does nothing and says so in a comment.
 
 | Area | macOS only | Windows and Linux | Spec |
 | --- | --- | --- | --- |

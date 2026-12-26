@@ -166,21 +166,26 @@ dd {
   margin-top: 2.25rem;
 }
 
-/* Without JavaScript the three blocks stay, one below the other. */
-@media (scripting: enabled) {
-  :root:not([data-system="mac"]) #install-mac,
-  :root:not([data-system="windows"]) #install-windows,
-  :root:not([data-system="linux"]) #install-linux {
-    display: none;
-  }
+/* A link to one block also shows the title and the row of systems above it. */
+.system {
+  scroll-margin-top: 12rem;
 }
 
-@media (scripting: none) {
-  .system + .system {
-    margin-top: 4rem;
-    padding-top: 3rem;
-    border-top: 1px solid var(--line);
-  }
+/* Until main.ts runs, or without it, the three blocks stay, one below the other. */
+:root:not([data-system]) .systems {
+  display: none;
+}
+
+:root:not([data-system]) .system + .system {
+  margin-top: 4rem;
+  padding-top: 3rem;
+  border-top: 1px solid var(--line);
+}
+
+:root[data-system="mac"] .system:not(#install-mac),
+:root[data-system="windows"] .system:not(#install-windows),
+:root[data-system="linux"] .system:not(#install-linux) {
+  display: none;
 }
 
 .command {

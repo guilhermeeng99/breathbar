@@ -85,6 +85,10 @@ bash scripts/test-install.sh          # install.sh on fake file:// releases (SPE
 
 # App build
 bun tauri build --debug --no-bundle -- --locked
+
+# Windows and Linux (they report, they do not block a merge; their tests and builds run only in CI)
+scripts/check-other-systems.sh        # clippy for both systems, from a Mac (SPEC-0030)
+bash scripts/test-preview.sh          # the preview scripts, with a fake gh and curl (SPEC-0035)
 ```
 
 ## Branches and pull requests

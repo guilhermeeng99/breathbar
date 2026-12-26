@@ -18,7 +18,9 @@ still asked "Is your Mac out of breath?". The owner wants the preview public and
 | --- | --- | --- |
 | The new guard said "ok" to four downloads that did not exist yet | `curl` 8.14 of macOS ends with 0 after a 404 when `--retry` is given, also with `--fail` | The guard reads the HTTP status, with its own three tries. `scripts/install.sh` already did the same |
 | "The disk drops below 25 GB" is false on Linux | Linux has its own levels, 10 GB and 3 GB | Both numbers are in the text |
-| A link to `#install-windows` did not scroll there | The browser looks for the block while it is still hidden | The page chooses the block, then scrolls to "Install" |
+| A link to `#install-windows` did not scroll there | The browser looks for the block while it is still hidden | The page chooses the block, then scrolls to it; a margin keeps the title and the row of systems in sight |
+| The three blocks were hidden by "this browser has JavaScript", so a script that failed to load hid the Windows and Linux downloads (found in review) | The rule asked the browser, not the script | Only the script marks the page, and only that mark hides a block |
+| A measurement said that links did not scroll | The pane of the app was in the background, and browsers stop smooth scrolling there; the published page "failed" the same way | Measured in a Chrome of its own, one window in front for each link |
 
 ## Next
 - The owner publishes the preview

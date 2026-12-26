@@ -54,7 +54,8 @@ one block at a time.
 
 - Which one is shown first: the one in the address, else the system of the visitor, read
   from the browser on the page itself and sent nowhere, else the Mac. A phone gets the Mac.
-- Without JavaScript the row is hidden and the three blocks are shown, one below the other.
+- Only the page's script hides a block. Without it (no JavaScript, or the script did not
+  load) the row is hidden and the three blocks are shown, one below the other.
 - The choice is a group of radio buttons, like the levels of the demo: arrow keys work, and
   the chosen one differs by its border too, not only by colour.
 - Mac: as before. Windows: one button for the installer. Linux: one for the `.deb`, one for
@@ -141,7 +142,7 @@ download, guide. The six old anchors stay.
 | --- | --- |
 | AC-1 to AC-3, AC-5 | Pass: 1,109 page tests, 19 of them new |
 | AC-4 | Pass: `test-preview.sh`, 10 new cases. Run for real before the preview was public, `check-site.sh` stopped at the first address with 404 |
-| AC-6 | Pass in the built-in browser (Chromium): 1366 px light, 375 px dark, page as wide as the screen with every question open; a link to `#install-linux` opens that block, a link to `#faq` keeps the chosen one; without JavaScript the three blocks show and the row does not; no console error. Not tried in Safari, Firefox or on a phone |
+| AC-6 | Pass in the built-in browser (Chromium): 1366 px light, 375 px dark, page as wide as the screen with every question open; a link to `#install-linux` opens that block, a link to `#faq` keeps the chosen one; without JavaScript the three blocks show and the row does not; no console error. Links to a block, opened from outside and from inside the page, at 1366 px and 375 px: title, row of systems and download in sight. Not tried in Safari, Firefox or on a phone |
 | AC-7 | Pass: `check-readme.sh`; the four pictures rendered again |
 | AC-8 | Pass: no diff |
 | AC-9 | Open: after the merge |
@@ -153,6 +154,11 @@ download, guide. The six old anchors stay.
 - **Problems → solutions:** `check-site.sh` first said "ok" to addresses that did not exist:
   `curl` 8.14 of macOS ends with 0 after a 404 when `--retry` is given. It now reads the
   status. `install.sh` already knew this (SPEC-0023).
+- **Independent review** (four readers, then two that tried to refute them): 27 findings, 23
+  confirmed, all fixed. The ones that a visitor would have felt: on GNOME one click opens a
+  menu, not the panel; WebView2 of Windows sends Microsoft its own data; the notes of the
+  preview sent people back to a page that will be deleted; a tester removed the log before
+  sending it; and a script that does not load hid the Windows and Linux downloads.
 - **Problems → solutions:** changing "Mac" to "computer" in every sentence would have been
   wrong: Linux warns about the disk at 10 GB, not 25, and some desktops show no text on hover.
 

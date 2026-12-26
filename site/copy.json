@@ -30,13 +30,13 @@
     "tryQuit": "This is the app's real panel, as on a Mac, with made-up data. Try quitting Google Chrome.",
     "quit": "That's the idea: one app closed and the computer can breathe. (Sped up here; the real app waits 3 minutes to be sure.)",
     "outside": "In the app, that button opens another window. Here it does nothing.",
-    "noscript": "The live demo needs JavaScript. This is what the panel looks like:",
+    "noscript": "The live demo needs JavaScript. This is what the panel looks like on a Mac:",
     "imageAlt": "The Breathbar panel: memory, processor and storage, each with what uses the most"
   },
   "problem": {
     "title": "You shouldn't have to read a table to know what's wrong",
     "body": "Activity Monitor and Task Manager have the answer, spread over several tabs and hundreds of process names. Breathbar reads it for you and gives you the sentence.",
-    "before": "What your computer shows you",
+    "before": "What a process list shows you",
     "after": "What Breathbar tells you",
     "colProcess": "Process Name",
     "colMemory": "Memory",
@@ -58,7 +58,7 @@
     "clickTitle": "Click for the culprits",
     "clickText": "Memory, processor and storage, each with what uses the most. Helper processes are counted under the app they belong to.",
     "notifyTitle": "A warning before it's too late",
-    "notifyText": "If the disk keeps filling up, Breathbar estimates how many days are left. Notifications are rare: three a day at most."
+    "notifyText": "If the disk keeps filling up, the text on hover also says in about how many days it will be full. Notifications are rare: three a day at most."
   },
   "honest": {
     "title": "What it will never do",
@@ -68,7 +68,7 @@
     "deleteTitle": "No deleting your files",
     "deleteText": "It shows what takes up space and opens the folder for you. What you delete is up to you.",
     "dataTitle": "No data collection",
-    "dataText": "No account, no analytics. On a Mac, the only thing it asks the internet is whether there is a new version, and you can turn that off. The preview for Windows and Linux doesn't even ask that."
+    "dataText": "No account, no analytics. On a Mac, the only thing it asks the internet is whether there is a new version, and you can turn that off. The preview for Windows and Linux doesn't even ask that. On Windows, Microsoft's WebView2, which draws the panel, sends Microsoft its own diagnostic data."
   },
   "install": {
     "title": "Get Breathbar",
@@ -114,7 +114,7 @@
     "step2Html": "<a href=\"{{page.guideLinux}}#1-download-and-check\">Check the file</a> with one command. If the check fails, delete the file and tell us.",
     "step3Html": "<a href=\"{{page.guideLinux}}#2-install\">Install the .deb or start the AppImage</a>: the guide has the commands to copy. The packages are not signed, so don't skip the check.",
     "whyTitle": "Where is the icon?",
-    "why": "In the bar with the clock. GNOME needs the AppIndicator extension to show it, and Ubuntu already has that. If you see no icon, open Breathbar once more: that shows the panel.",
+    "why": "In the bar with the clock. GNOME needs the AppIndicator extension to show it, and Ubuntu already has that. On GNOME, double-click the icon to open the panel; one click opens its menu. If you see no icon, open Breathbar once more: that shows the panel.",
     "updates": "The preview doesn't update itself. Come back here for the next one."
   },
   "faq": {
@@ -130,7 +130,7 @@
     "slowQ": "Won't it slow down my computer too?",
     "slowA": "It is built not to. On the Mac we tested, it used about 100 MB of memory and practically no processor while idle. In our automatic tests the preview used about 45 MB on Windows and 260 MB on Linux, where more than half is libraries and other shared files.",
     "fdaQ": "Does it need access to my files?",
-    "fdaA": "Not to work. Breathbar reads sizes, never contents. On a Mac, if you want it to measure protected places such as the Trash and iPhone backups, you can give it Full Disk Access in System Settings; the panel shows you how. On Windows and Linux it measures what your own account can read.",
+    "fdaA": "Not to work. Breathbar reads sizes, never contents. On a Mac, if you want it to measure protected places such as the Trash and iPhone backups, you can give it Full Disk Access in System Settings; the panel shows you how. On Windows and Linux it measures only known places that your own account can read, such as app caches, and your Downloads folder only if you allow it.",
     "removeQ": "How do I uninstall it?",
     "removeAHtml": "On a Mac: if you turned on Open at login, turn it off in Settings. Then quit Breathbar and drag it from Applications to the Trash. The guides for <a href=\"{{page.guide}}#uninstall\">Mac</a>, <a href=\"{{page.guideWindows}}#remove\">Windows</a> and <a href=\"{{page.guideLinux}}#remove\">Linux</a> have every step, also for the settings files."
   },

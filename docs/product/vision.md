@@ -44,8 +44,8 @@ and Linux, and:
   is using the disk.
 - **Warns** ahead of time: disk running out, with a forecast ("at this pace, full in
   ~6 days"), and slowdowns that persist.
-- **Offers honest actions**: quit an app, show a folder in Finder, open the right
-  System Settings page.
+- **Offers honest actions**: quit an app, show a folder, open the right page of the
+  system's settings.
 
 ## Goals
 
@@ -64,7 +64,7 @@ and Linux, and:
   actions, if ever added, always move to Trash and always ask first.
 - **Not an enthusiast dashboard.** No per-core graphs, fan speeds, temperatures in
   °C, network throughput or 30-day histories in v1.
-- **macOS first.** Windows and Linux are supported since M7
+- **macOS first.** Windows and Linux have had a preview since M7
   ([ADR-0012](../architecture/decisions/0012-windows-and-linux.md)), but they never
   change how Breathbar works on a Mac.
 - **Not in the Mac App Store.** The sandbox blocks the APIs we need
@@ -80,7 +80,7 @@ and Linux, and:
 3. **Apps, not processes.** Group helpers under the app responsible for them.
    Translate system daemons into friendly explanations.
 4. **Human units.** Disk in decimal GB (like Finder), memory in Activity Monitor
-   units (binary, shown as GB), CPU as 0–100% *of the whole Mac*, plus a word
+   units (binary, shown as GB), CPU as 0–100% *of the whole computer*, plus a word
    (Low / Medium / High).
 5. **Honest actions only.**
 6. **Quiet by default.** Monochrome icon when OK. Rare, hysteretic, actionable
