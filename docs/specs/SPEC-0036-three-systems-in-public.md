@@ -2,13 +2,13 @@
 
 | Field | Value |
 | --- | --- |
-| Status | In progress |
+| Status | Done |
 | Milestone | M7 |
 | Requirements | FR-67, FR-68, NFR-5, ADR-0005 (no telemetry) |
 | Related ADRs | ADR-0011, ADR-0012 |
 | Depends on | SPEC-0028 (website), SPEC-0035 (packages, guides) |
-| Branch / PR | `spec/0036-three-systems` / |
-| Created / Done | 2026-12-26 / |
+| Branch / PR | `spec/0036-three-systems` / #77 |
+| Created / Done | 2026-12-26 / 2026-12-26 |
 
 ## 1. Summary
 
@@ -111,7 +111,7 @@ download, guide. The six old anchors stay.
       JavaScript, with no console error and no horizontal scroll.
 - [x] AC-7: `check-readme.sh` passes; the pictures have the new question.
 - [x] AC-8: The app, `src-tauri/`, `src/` and the release files have no diff.
-- [ ] AC-9: After the merge the published page answers, and its four addresses too.
+- [x] AC-9: After the merge the published page answers, and its four addresses too.
 
 ## 5. Test plan
 
@@ -142,10 +142,10 @@ download, guide. The six old anchors stay.
 | --- | --- |
 | AC-1 to AC-3, AC-5 | Pass: 1,109 page tests, 19 of them new |
 | AC-4 | Pass: `test-preview.sh`, 10 new cases. Run for real before the preview was public, `check-site.sh` stopped at the first address with 404 |
-| AC-6 | Pass in the built-in browser (Chromium): 1366 px light, 375 px dark, page as wide as the screen with every question open; a link to `#install-linux` opens that block, a link to `#faq` keeps the chosen one; without JavaScript the three blocks show and the row does not; no console error. Links to a block, opened from outside and from inside the page, at 1366 px and 375 px: title, row of systems and download in sight. Not tried in Safari, Firefox or on a phone |
+| AC-6 | Pass in the built-in browser (Chromium): 1366 px light, 375 px dark, page as wide as the screen with every question open; a link to `#install-linux` opens that block, a link to `#faq` keeps the chosen one; without JavaScript the three blocks show and the row does not; no console error. Links to a block, opened from outside and from inside the page, at 1366 px and 375 px: title, row of systems and download in sight. By keyboard only, at both widths, light and dark: Tab reaches the row, the arrows choose, the next Tab is the download, with a focus ring. Not tried in Safari, Firefox or on a phone |
 | AC-7 | Pass: `check-readme.sh`; the four pictures rendered again |
 | AC-8 | Pass: no diff |
-| AC-9 | Open: after the merge |
+| AC-9 | Pass, after the merge: `check-site.sh` got the four addresses, and every GitHub link of the published page answers. In a Chrome of its own: visitors with a Mac, Windows and Linux see their block; 12 of 12 direct links stop at the right place, on a laptop and a phone size. The Macs still read v1.0.1 |
 
 ## 8. Implementation log
 

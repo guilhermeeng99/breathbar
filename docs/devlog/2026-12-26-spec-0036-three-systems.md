@@ -23,7 +23,8 @@ still asked "Is your Mac out of breath?". The owner wants the preview public and
 | A measurement said that links did not scroll | The pane of the app was in the background, and browsers stop smooth scrolling there; the published page "failed" the same way | Measured in a Chrome of its own, one window in front for each link |
 
 ## Next
-- The owner publishes the preview
-  ([releasing.md §9](../process/releasing.md#9-previews-for-windows-and-linux-owner)); then
-  this change is merged and the website shows the downloads.
+- The owner published `preview-3` at 17:15 UTC
+  ([releasing.md §9](../process/releasing.md#9-previews-for-windows-and-linux-owner)); this
+  change was merged at 18:02 UTC, and the website shows the downloads. The description and
+  topics of the repository name the three systems too.
 - Friends test with [Testing a preview](../test-preview.md).
