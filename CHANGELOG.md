@@ -6,6 +6,8 @@ All notable user-facing changes. Format based on
 
 ## [Unreleased]
 
+## [1.0.2] - 2026-12-26
+
 ### Changed
 - Memory turns red only when macOS itself reports memory pressure. Until now, a
   short burst of data moved from memory to disk was enough, so "10 GB / 16 GB"
