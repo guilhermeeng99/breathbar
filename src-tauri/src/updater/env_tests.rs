@@ -119,6 +119,26 @@ fn decide_table() {
     }
 }
 
+/// SPEC-0035 AC-5: the installed paths of Windows and Linux. The key and even the
+/// debug variables change nothing, so no plugin, thread or request exists there.
+#[test]
+fn windows_and_linux_paths_are_not_bundled() {
+    for exe in [
+        r"C:\Users\José da Silva\AppData\Local\Breathbar\breathbar.exe",
+        "/usr/bin/breathbar",
+        // The mount point of an AppImage.
+        "/tmp/.mount_BreathAbC123/usr/bin/breathbar",
+    ] {
+        for debug in [false, true] {
+            let got = decide(Path::new(exe), debug, Some(KEY), Some(LOCAL), Some(KEY));
+            assert_eq!(got, off(Why::NotBundled), "{exe}");
+        }
+        let mut ctx = context(Some(json!({ "endpoints": [ENDPOINT], "pubkey": KEY })));
+        let got = prepare_with(&mut ctx, Path::new(exe), false, None, None);
+        assert_eq!(got, off(Why::NotBundled), "{exe}");
+    }
+}
+
 fn context(updater: Option<serde_json::Value>) -> tauri::Context<MockRuntime> {
     let mut ctx = mock_context(noop_assets());
     if let Some(u) = updater {

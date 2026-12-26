@@ -146,16 +146,36 @@ pub fn availability(info: &dyn BundleInfo, expected_id: &str) -> bool {
 }
 
 /// The program that a login entry must start (SPEC-0035 §3.2). `None` for a
-/// build that is not a package: the switch then shows "unavailable".
-// SPEC-0035 fills this. Its caller is `from_system`.
+/// build that is not a package: the switch then shows "unavailable". An AppImage
+/// runs from a mount point that is gone after the exit, so its own file counts;
+/// the AppImage runtime names it in `$APPIMAGE`.
 #[cfg(any(test, not(target_os = "macos")))]
-#[allow(dead_code)]
+#[cfg_attr(target_os = "macos", allow(dead_code))]
 pub fn packaged_exe(
-    _kind: Option<BundleType>,
-    _exe: Option<PathBuf>,
-    _appimage: Option<PathBuf>,
+    kind: Option<BundleType>,
+    exe: Option<PathBuf>,
+    appimage: Option<PathBuf>,
 ) -> Option<PathBuf> {
-    None
+    match kind? {
+        BundleType::Nsis | BundleType::Deb => exe,
+        // On Linux "has a root" is "is absolute"; Windows runs this test too.
+        BundleType::AppImage => appimage.filter(|file| file.has_root()),
+        _ => None,
+    }
+}
+
+/// The log line that names the package: scripts/preview waits for it, because only a
+/// packaged build can show that the bundler wrote its kind into the program.
+#[cfg(any(test, not(target_os = "macos")))]
+#[cfg_attr(target_os = "macos", allow(dead_code))]
+fn package_line(kind: Option<&BundleType>, available: bool) -> String {
+    let kind = kind.map_or("none".to_owned(), |kind| format!("{kind:?}"));
+    let switch = if available {
+        "available"
+    } else {
+        "unavailable"
+    };
+    format!("login item: package {kind}, {switch}")
 }
 
 #[cfg(test)]

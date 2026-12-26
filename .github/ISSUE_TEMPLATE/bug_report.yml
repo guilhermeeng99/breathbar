@@ -17,14 +17,34 @@ body:
     id: version
     attributes:
       label: Breathbar version
-  - type: input
-    id: macos
+  - type: dropdown
+    id: system
     attributes:
-      label: macOS version and Mac model
-      placeholder: macOS 15.2, MacBook Air M2 16 GB
+      label: System
+      options:
+        - macOS
+        - Windows
+        - Linux
+    validations:
+      required: true
+  - type: input
+    id: computer
+    attributes:
+      label: System version and computer
+      placeholder: macOS 15.2, MacBook Air M2 16 GB · Windows 11 24H2, 16 GB · Fedora 44, GNOME, Wayland
     validations:
       required: true
   - type: textarea
     id: compare
     attributes:
-      label: Activity Monitor / Finder comparison (for wrong numbers)
+      label: What does the system's own tool show? (Activity Monitor, Finder, Task Manager, system monitor)
+      description: For wrong numbers. Write down both.
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: |
+        Read it first: everybody can open it here. Then drag the file into this field. Do not paste its text, which is soon too long for GitHub.
+        - macOS: `~/Library/Logs/io.github.guilhermeeng99.breathbar/Breathbar.log`
+        - Windows: `%LOCALAPPDATA%\io.github.guilhermeeng99.breathbar\logs\Breathbar.log`
+        - Linux: `~/.local/share/io.github.guilhermeeng99.breathbar/logs/Breathbar.log`

@@ -1019,12 +1019,11 @@ Open:
   hover **Sair** (SPEC-0014 AC-19), the menu bar colours of modes C and D
   (SPEC-0017 §6).
 - **Windows and Linux (M7, [SPEC-0030](specs/SPEC-0030-windows-and-linux-foundation.md)).**
-  The agent decided the points below to keep going; each one can still change. No port pull
-  request is merged, and no preview is published, without you.
+  You approved the merge of the eight pull requests on 2026-12-25. The agent decided the points
+  below to keep going; each one can still change. No preview is published without you: the
+  commands are in [releasing.md §9](process/releasing.md#9-previews-for-windows-and-linux-owner).
   - What only a real computer can prove is in [Testing a preview](test-preview.md); this list
     has only your steps.
-  - The order of the pull requests is SPEC-0030 §3.8. A merge to `main` also publishes the
-    website, and nothing else; Mac releases stay as they are.
   - The name Windows shows as publisher: "Guilherme Passos", from `LICENSE`. The previews are
     not signed, so Windows also warns. A paid certificate only if this stops too many people.
   - Previews are GitHub **pre-releases** with tags `preview-<N>`, published by you with a
@@ -1035,6 +1034,11 @@ Open:
   - Disk sizes on Windows are in decimal GB, as on the Mac. File Explorer divides by 1,024,
     so it shows 93 GB where Breathbar shows 100. Keep, or follow Windows before a public
     release?
+  - **Memory on Linux** is 256 MB in the background, above the 150 MB of NFR-1. Of these, 98 MB
+    are memory of its own. The rest come from files, such as libraries, which the numbers of the
+    Mac and of Windows do not count, or are shared memory
+    ([SPEC-0033](specs/SPEC-0033-windows-linux-tray-and-panel.md) §7). Count only its own memory
+    on Linux too, or ask for a smaller number before a public release?
   - The CI jobs `Windows` and `Linux` report but do not block a merge. Make them required
     after they were stable for some time?
 

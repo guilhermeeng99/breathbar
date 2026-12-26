@@ -137,22 +137,48 @@ fn repeated_window_differs_only_where_listed() {
 /// the identifier or the version, which all systems share.
 #[test]
 fn bundle_per_system() {
+    let base: Value = serde_json::from_str(CONF).unwrap();
+    let depends = "libwebkit2gtk-4.1-0 (>= 2.40)";
     for (os, text) in SYSTEMS {
         let conf: Value = serde_json::from_str(text).unwrap();
         let mut keys: Vec<_> = conf.as_object().unwrap().keys().collect();
         keys.sort();
         assert_eq!(keys, ["$schema", "app", "bundle"], "{os}");
-        let bundle = &conf["bundle"];
-        for key in ["publisher", "copyright", "homepage", "shortDescription"] {
-            assert!(bundle[key].is_string(), "{os}: {key}");
-        }
-        assert!(bundle.get("createUpdaterArtifacts").is_none(), "{os}");
-        let targets = if os == "windows" {
-            assert_eq!(bundle["windows"]["nsis"]["installMode"], "currentUser");
-            serde_json::json!(["nsis"])
+        let mut expected = serde_json::json!({
+            // The name in LICENSE, not a word of the identifier.
+            "publisher": "Guilherme Passos",
+            "copyright": "Copyright (c) 2026 Guilherme Passos",
+            "homepage": env!("CARGO_PKG_REPOSITORY"),
+            // Without it the package takes the text of Cargo.toml, which says "Mac".
+            "shortDescription": "Tells you, in plain words, why your computer feels slow.",
+        });
+        let own = if os == "windows" {
+            serde_json::json!({
+                "targets": ["nsis"],
+                "icon": ["icons/icon.ico", "icons/icon.png"],
+                "windows": {
+                    "webviewInstallMode": { "type": "downloadBootstrapper", "silent": true },
+                    "nsis": {
+                        "installMode": "currentUser",
+                        "languages": ["English", "PortugueseBR"],
+                    },
+                },
+            })
         } else {
-            serde_json::json!(["appimage", "deb"])
+            let mut icons = base["bundle"]["icon"].as_array().unwrap().clone();
+            icons.retain(|icon| icon.as_str().unwrap().ends_with(".png"));
+            assert_eq!(icons.len(), 4);
+            serde_json::json!({
+                "targets": ["appimage", "deb"],
+                "icon": icons,
+                "category": "Utility",
+                "linux": { "deb": { "section": "utils", "depends": [depends] } },
+            })
         };
-        assert_eq!(bundle["targets"], targets, "{os}");
+        let all = expected.as_object_mut().unwrap();
+        all.extend(own.as_object().unwrap().clone());
+        assert_eq!(conf["bundle"], expected, "{os}");
     }
+    let license = include_str!("../../../LICENSE");
+    assert!(license.contains("Copyright (c) 2026 Guilherme Passos"));
 }

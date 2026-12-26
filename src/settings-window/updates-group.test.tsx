@@ -9,6 +9,14 @@ import { resetSettingsStore, useSettingsStore } from "@/stores/settings-store";
 import { resetUpdateStore } from "@/stores/update-store";
 import { resetSettingsReady, SettingsApp } from "./settings-app";
 
+const system = vi.hoisted(() => ({ os: "macos" }));
+vi.mock("@/lib/os", async (original) => ({
+  ...(await original<typeof import("@/lib/os")>()),
+  get OS() {
+    return system.os;
+  },
+}));
+
 /** SPEC-0022 AC-7 (page order) and AC-10 (the "Atualizações" page). */
 
 let reply: UpdateStatus;
@@ -43,6 +51,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  system.os = "macos";
   resetSettingsStore();
   resetUpdateStore();
 });
@@ -134,4 +143,29 @@ describe("Atualizações page", () => {
     expect(error.mock.calls.filter(([m]) => String(m).startsWith("i18n"))).toEqual([]);
     error.mockRestore();
   });
+});
+
+/** SPEC-0035 AC-6. */
+describe.each(["windows", "linux"])("the page on %s", (os) => {
+  it.each([
+    ["pt-BR", "Atualizações", "Esta é uma prévia e não se atualiza sozinha."],
+    ["en", "Updates", "This is a preview and it doesn't update itself."],
+  ] as const)("%s: only the text about previews", async (locale, title, text) => {
+    system.os = os;
+    await shown({ state: "unavailable", why: "notBundled" }, locale);
+    const g = group(title);
+    expect(g.getByRole("status")).toHaveTextContent(text);
+    expect(g.queryByRole("switch")).toBeNull();
+    expect(g.queryByRole("button")).toBeNull();
+    expect(g.queryByRole("alert")).toBeNull();
+    const field = document.querySelector('[data-field="updates"]');
+    expect(field?.textContent).toBe(g.getByRole("status").textContent);
+  });
+});
+
+it("macOS keeps the switch and the button, also when unavailable", async () => {
+  await shown({ state: "unavailable", why: "notBundled" }, "en");
+  const g = group("Updates");
+  expect(g.getByRole("switch", { name: "Check and download automatically" })).toBeInTheDocument();
+  expect(g.getByRole("button", { name: "Check now" })).toBeDisabled();
 });

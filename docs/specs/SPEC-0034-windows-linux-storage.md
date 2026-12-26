@@ -7,7 +7,7 @@
 | Requirements | FR-16, FR-17, FR-18, FR-33, FR-40, FR-67, FR-68, NFR-1, NFR-4, NFR-11, NFR-12 |
 | Related ADRs | ADR-0012, ADR-0005 |
 | Depends on | SPEC-0030 (frame), SPEC-0031 (disk sample, heat, power), SPEC-0018, SPEC-0019, SPEC-0020 (the macOS scan, gate and list) |
-| Branch / PR | `spec/0034-storage` / |
+| Branch / PR | [76](https://github.com/guilhermeeng99/breathbar/pull/76), step 7 of [SPEC-0030](SPEC-0030-windows-and-linux-foundation.md) §3.8 |
 | Created / Done | 2026-12-25 / |
 
 ## 1. Summary

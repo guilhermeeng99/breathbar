@@ -12,6 +12,8 @@ pub mod store;
 pub mod test_hook;
 pub mod text;
 
+#[cfg(all(test, target_os = "linux"))]
+mod live_ci;
 #[cfg(test)]
 mod tests;
 

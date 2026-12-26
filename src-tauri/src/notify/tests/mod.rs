@@ -9,6 +9,7 @@ mod runaway;
 mod sleep;
 mod storage;
 mod text;
+mod text_systems;
 
 use std::time::{Duration, Instant};
 

@@ -66,12 +66,12 @@ The milestone column maps to the [roadmap](../roadmap.md).
 
 | ID | Requirement | Priority | Milestone |
 | --- | --- | --- | --- |
-| FR-60 | Launch at login (off by default, offered in Settings) via `SMAppService` | P0 | M4 |
+| FR-60 | Launch at login (off by default, offered in Settings) via `SMAppService`. On Windows and Linux it uses the user's `Run` key and an autostart file ([SPEC-0035](../specs/SPEC-0035-windows-linux-packages.md) §3.2) | P0 | M4 |
 | FR-61 | Language: system default, override pt-BR / English | P0 | M3 |
 | FR-62 | Text size: Normal / Large / Extra large | P0 | M3 |
 | FR-63 | Theme follows the system (light/dark) | P0 | M3 |
 | FR-64 | ~~First-run onboarding explaining the three states in one screen~~ Removed (owner decision 2026-12-21, [SPEC-0026](../specs/SPEC-0026-remove-onboarding.md)): first launch only shows the menu bar icon | — | — |
-| FR-65 | Automatic updates (minisign-verified, background download, "restart to update") | P1 | M6 |
+| FR-65 | Automatic updates (minisign-verified, background download, "restart to update"). On Windows and Linux there are none yet: the page Updates says so ([SPEC-0035](../specs/SPEC-0035-windows-linux-packages.md) §3.3) | P1 | M6 |
 | FR-66 | Reopening the app (e.g. from Finder/Spotlight) opens the panel — fallback when the icon is hidden behind the notch. On Windows and Linux a second start does this: it opens the panel (or Settings, if open) of the copy that runs, and ends | P0 | M0 |
 | FR-67 | Breathbar runs on **Windows** 10 22H2 and 11 (x64) with the same panel, levels and actions, in words that fit the system; what Windows cannot do is left out, not imitated ([SPEC-0030](../specs/SPEC-0030-windows-and-linux-foundation.md) §3.1) | P1 | M7 |
 | FR-68 | Breathbar runs on **Linux** x86_64 (GNOME and KDE first, X11 and Wayland), same rule; it stays usable on a desktop with no tray | P1 | M7 |

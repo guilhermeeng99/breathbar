@@ -2,6 +2,7 @@ import { useId } from "react";
 import { Button } from "@/components/ui/button";
 import { useLoginItem } from "@/hooks/use-login-item";
 import { useT } from "@/lib/i18n-context";
+import { OS } from "@/lib/os";
 import { SwitchRow } from "@/settings-window/rows";
 
 /**
@@ -9,7 +10,7 @@ import { SwitchRow } from "@/settings-window/rows";
  * window: a switch row (SPEC-0025 §3.3; put it in a `bb-rows`
  * card) whose subtitle is the hint. Checked only when macOS says the item is
  * enabled; when macOS wants the user's approval, a note and a button to Login
- * Items under the hint.
+ * Items under the hint. Linux has no such page, so no button (SPEC-0035 §3.2).
  */
 export function LoginItemSwitch() {
   const t = useT();
@@ -42,7 +43,7 @@ export function LoginItemSwitch() {
           {t("loginItem.error")}
         </p>
       )}
-      {(approval || error) && (
+      {(approval || error) && OS !== "linux" && (
         <Button className="login-item-button" onClick={openSettings}>
           {t("loginItem.openSettings")}
         </Button>

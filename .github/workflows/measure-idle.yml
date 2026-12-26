@@ -1,10 +1,11 @@
-# Idle CPU and memory on Windows and Linux (SPEC-0033 §3.10), started by hand.
-# A trend, not a check: these computers have no graphics card, no tray and other
-# programs than a person's. It publishes nothing and needs no secret.
+# Memory and CPU of Breathbar at rest on the CI computers (SPEC-0033 §3.10), started by
+# hand:  gh workflow run measure-idle.yml --ref <branch>
+# A trend, not a check: these computers are not like a friend's. No secret, no write
+# permission, no cache. src/lib/preview-workflow.test.ts checks these rules.
 name: Measure idle
 
 on:
-  workflow_dispatch:
+  workflow_dispatch: {}
 
 permissions:
   contents: read
@@ -13,18 +14,11 @@ env:
   CARGO_TERM_COLOR: always
 
 jobs:
-  measure:
-    name: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [windows-2025, ubuntu-24.04]
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 90
-    defaults:
-      run:
-        shell: bash
-    steps:
+  windows:
+    name: Windows
+    runs-on: windows-2025
+    timeout-minutes: 60
+    steps: &build
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -48,9 +42,15 @@ jobs:
           build-warnings: warn
       - run: bun install --frozen-lockfile
       - run: bun tauri build --no-bundle -- --locked
-      - if: runner.os == 'Linux'
-        run: xvfb-run -a dbus-run-session -- scripts/measure-idle-linux.sh src-tauri/target/release/breathbar
+      # The scripts take an absolute path, start the program with --login and end it.
       - if: runner.os == 'Windows'
-        run: >-
-          powershell -NoProfile -ExecutionPolicy Bypass -File scripts/measure-idle.ps1
-          src-tauri/target/release/breathbar.exe
+        shell: pwsh
+        run: scripts/measure-idle.ps1 "$PWD\src-tauri\target\release\breathbar.exe"
+      - if: runner.os == 'Linux'
+        run: xvfb-run -a dbus-run-session -- bash scripts/measure-idle-linux.sh "$PWD/src-tauri/target/release/breathbar"
+
+  linux:
+    name: Linux
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps: *build

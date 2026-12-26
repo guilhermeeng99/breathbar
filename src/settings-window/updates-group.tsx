@@ -2,6 +2,7 @@ import { InstallError, RestartButton } from "@/app/footer-update";
 import { Button } from "@/components/ui/button";
 import type { Translate } from "@/lib/i18n";
 import { useT } from "@/lib/i18n-context";
+import { OS } from "@/lib/os";
 import { checkForUpdates, type UpdateStatus, unavailableKey } from "@/lib/update";
 import { selectUpdateStatus, useUpdateFeed, useUpdateStore } from "@/stores/update-store";
 import { SwitchRow } from "./rows";
@@ -52,34 +53,40 @@ function checkNow() {
  * The "Atualizações" page (SPEC-0022 §3.7, SPEC-0025 §3.3): the
  * automatic-check switch with its hint as the subtitle, then a row with the
  * status line and "Procurar agora" (and, in `ready`, the footer's restart
- * button), then the install error.
+ * button), then the install error. Off macOS nothing updates itself, so only the
+ * status line is there, which says so (SPEC-0035 §3.3).
  */
 export function UpdatesGroup({ autoCheck, disabled, onAutoCheck }: Props) {
   const t = useT();
   useUpdateFeed();
   const status = useUpdateStore(selectUpdateStatus);
+  const updates = OS === "macos";
   const showRestart = status?.state === "ready" || status?.state === "installing";
   return (
     <div className="settings-group updates" data-field="updates">
       <div className="bb-rows">
-        <SwitchRow
-          name="autoCheckUpdates"
-          label={t("update.auto.label")}
-          sub={t("update.auto.hint")}
-          checked={autoCheck}
-          disabled={disabled}
-          onChange={onAutoCheck}
-        />
+        {updates && (
+          <SwitchRow
+            name="autoCheckUpdates"
+            label={t("update.auto.label")}
+            sub={t("update.auto.hint")}
+            checked={autoCheck}
+            disabled={disabled}
+            onChange={onAutoCheck}
+          />
+        )}
         <div className="bb-row">
           <p role="status" className="bb-row-sub updates-status">
             {statusText(status, autoCheck, t)}
           </p>
-          <div className="updates-actions">
-            <Button onClick={checkNow} disabled={checkDisabled(status)}>
-              {t("update.checkNow")}
-            </Button>
-            {showRestart && <RestartButton status={status} />}
-          </div>
+          {updates && (
+            <div className="updates-actions">
+              <Button onClick={checkNow} disabled={checkDisabled(status)}>
+                {t("update.checkNow")}
+              </Button>
+              {showRestart && <RestartButton status={status} />}
+            </div>
+          )}
         </div>
       </div>
       {status !== null && <InstallError status={status} />}
