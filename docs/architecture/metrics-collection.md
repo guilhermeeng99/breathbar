@@ -157,6 +157,52 @@ the main thread to a 40 px PNG `data:` URL via `NSBitmapImageRep`, requested laz
 by row key (≤ 16 per call; the path comes from Rust's own snapshot, never from JS)
 and cached per key (cap 128).
 
+### Processes on Windows and Linux
+
+[SPEC-0032](../specs/SPEC-0032-windows-linux-processes-and-quit.md) §3.2 to §3.5 and §3.7.
+The sums, the order of the rows and the CPU figure are those of the Mac
+(`processes/aggregate.rs`); who reads and who groups is different. **No row was compared on
+a real desktop yet**; `processes/live_ci_*.rs` compares the readings with a second source on
+the CI computers.
+
+| | Windows | Linux |
+| --- | --- | --- |
+| Every process | one `NtQuerySystemInformation` call, no handle | `/proc/<pid>/stat` |
+| Memory | private working set, as Task Manager's Processes tab | resident − shared pages of `statm`, as GNOME's system monitor |
+| Program | `QueryFullProcessImageNameW`, asked once per `(pid, start)` | the `exe` link; again at the next refresh and when the name changes (`exec`) |
+| "Ours" | same session and user, no system account, not elevated unless Breathbar is | the uid of `status` is ours, and not 0; the cgroup is below our own user slice and is no container |
+| CPU | user + kernel time, all processor groups | user + system ticks |
+| If it fails | the documented calls (`CreateToolhelp32Snapshot`, `GetProcessTimes`, `GetProcessMemoryInfo`) for the rest of the run | the process is left out |
+
+- **The Windows call may change**, says Microsoft. So the parser checks every offset, the
+  build checks those that the `windows` crate knows, and at the start our own entry must
+  agree with the documented calls. If neither way has the figure (a Windows without the
+  update of September 2023), the panel says that the apps are unavailable: working set and
+  commit are other numbers and never stand in.
+- **A program can hide its path on Linux.** Chrome and Electron do it for the helpers that
+  hold most of their memory. Owner and memory are still readable; the parent, or the systemd
+  unit together with the name, says whose they are.
+- `cmdline` and `environ` are never read. Logs hold counts, no names and no paths.
+
+**Rows** (`classify_windows.rs`, `classify_linux.rs`): neither system has bundles or a
+responsible process. The rules look at the parents (older than the child, or the pid was
+reused), the install folder, the lists of terminals and editors, and on Linux the desktop
+entries (`desktop_linux.rs`, `apps_linux.rs`) and the systemd unit (`units_linux.rs`). What
+belongs to the system, or to another user, stays in the system row by subtraction, as on the
+Mac. A program with a window of its own is never put in the row of the one that started it:
+closing Outlook must not touch Word. A unit alone proves nothing, because what an app opens
+stays in the unit of that app. "Quit" acts on the whole row, so without good evidence a
+program gets a row of its own; so does each program that runs in a shared Python, Java or
+Electron, and each virtual machine of QEMU (`runtime.rs`). What holds up two programs at
+once, such as the first process of a Flatpak's sandbox, stays in the system row.
+
+**Keys:** the entry id in lower case (Linux), `exe:<path>`, `name:<name>`, and `own:` for the
+programs of a terminal or an editor. On Windows the path is in lower case, without version
+folders, and with `%systemroot%`, so a muted app stays muted after an update.
+
+**Cost:** ≤ 50 ms per refresh is the budget; one `info` line after 20 refreshes tells the
+median.
+
 ## Disk
 
 | Value | Source |
@@ -219,6 +265,28 @@ SPEC-0014 (`src-tauri/src/quit/`).
   `/sbin/` except apps in `System/Applications/` or
   `System/Library/CoreServices/Applications/` (also inside a cryptex, so
   Safari stays quittable), and own rows of shared `.xpc` services.
+
+### Quitting and icons on Windows and Linux
+
+[SPEC-0032](../specs/SPEC-0032-windows-linux-processes-and-quit.md) §3.6 and §3.8 to §3.10.
+The command, the times and the tracker are those of the Mac; `quit/os_windows.rs` and
+`quit/os_linux.rs` are the only files that end a process there. **No app was closed on a
+real desktop yet.**
+
+| | Windows | Linux |
+| --- | --- | --- |
+| An app that can be asked | a visible window without an owner, not a tool window or a console (`top_windows.rs`) | an X11 window of this computer that accepts `WM_DELETE_WINDOW` (`x11.rs`); a Wayland window is not in the list |
+| How it is asked | `WM_CLOSE`; never to a disabled window, which waits for its own dialog | `_NET_CLOSE_WINDOW` to the window manager |
+| No such window | `TerminateProcess`, at once: the confirmation says so | `SIGTERM` |
+| Force | `TerminateProcess` | `SIGKILL` |
+| The pid cannot be another program | the open handle that was checked is the one that is used | the same with a pidfd |
+| Never | not ours, another start time, a process that Windows calls critical, the list of `deny_windows.rs` | not ours, uid 0, another start time, the list of `deny_linux.rs` |
+| Icon | the shell's image of the program or store app, on a thread of its own | `Icon=` of the desktop entry, from the GTK icon theme, on the main thread |
+
+- **The click names its snapshot.** The page sends the `seq` that was painted, and Rust
+  keeps what the last 4 said. With an unknown `seq` nothing is touched.
+- **Not knowing is not "no".** If the windows cannot be listed the request fails; it does
+  not go on as if the app had none. A process whose facts cannot be read is not ours.
 
 ## Windows and Linux
 

@@ -344,3 +344,67 @@ fn macos_has_no_quit_note() {
         assert!(row.get("quitNote").is_none(), "{row}");
     }
 }
+
+/// SPEC-0032 AC-10: a row that is shown says it itself. macOS has none, so the
+/// field is not even there.
+#[test]
+fn only_a_row_out_of_sight_is_named_as_running() {
+    let named = |running: &[&str]| {
+        let mut quit = q();
+        quit.running = running.iter().map(|key| (*key).to_owned()).collect();
+        let top = ready(build(&ok_sample(), Some(&forty()), false, &quit));
+        assert!(
+            running
+                .iter()
+                .all(|key| *key == "gone" || top.rows.iter().any(|r| r.key == *key))
+        );
+        serde_json::to_value(top)
+            .unwrap()
+            .get("quitRunning")
+            .cloned()
+    };
+    let top = ready(build(&ok_sample(), Some(&forty()), false, &q()));
+    let shown = top.rows[0].key.as_str();
+    assert_eq!(named(&[]), None);
+    assert_eq!(named(&[shown]), None);
+    assert_eq!(named(&[shown, "gone"]), Some(json!(["gone"])));
+}
+
+/// SPEC-0032 AC-11: which sentence the confirmation adds, per system.
+#[test]
+fn quit_note_per_system() {
+    let note = |os| (quit_note(os, false), quit_note(os, true));
+    assert_eq!(note("windows"), (Some(QuitNoteDto::EndsNow), None));
+    assert_eq!(note("linux"), (Some(QuitNoteDto::MayLose), None));
+    assert_eq!(note("macos"), (None, None));
+    // The words that `ipc.ts` and the locales use.
+    let words = [QuitNoteDto::EndsNow, QuitNoteDto::MayLose];
+    assert_eq!(json!(words), json!(["endsNow", "mayLose"]));
+}
+
+/// The row itself, on the system of the test: only a process with a window (off
+/// macOS `main_exe` says so) is asked. A script of a shared runtime has none.
+#[test]
+fn a_row_that_cannot_be_asked_has_the_note_of_its_system() {
+    let row = |main_exe| {
+        let mut a = app("exe:/x/python3", "python3", 7, MB, 0.0);
+        a.bundle_path = Some(PathBuf::from("/x/python3"));
+        let mut p = proc_rows(1, |_| "python3".into());
+        p[0].main_exe = main_exe;
+        a.processes = p;
+        let top = ready(build(
+            &ok_sample(),
+            Some(&snapshot(Instant::now(), vec![a])),
+            false,
+            &q(),
+        ));
+        top.rows.into_iter().next().expect("the row")
+    };
+    let asked = row(true);
+    assert!(asked.quit_asks_app);
+    assert_eq!(asked.quit_note, None);
+    let listed = row(false);
+    assert!(!listed.quit_asks_app);
+    assert_eq!(listed.quit_note, quit_note(std::env::consts::OS, false));
+    assert_eq!(listed.quit_shown, [(1000, 1)]);
+}

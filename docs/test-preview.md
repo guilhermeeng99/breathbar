@@ -16,6 +16,9 @@ is the criterion in its spec. Each port pull request writes its own boxes here.
 Breathbar's GB for disks is 1,000,000,000 bytes, as on a Mac. Windows also writes "GB"
 but counts 1,073,741,824, so 100 GB here is 93 GB there. That is not an error.
 
+The panel shows the five apps that use the most. If the app of a test is not there, close
+others, or give it something large to open.
+
 - [ ] **Numbers.** Open Task Manager › Performance beside Breathbar's panel. Memory: "In
       use" agrees within 5%. Processor: start something heavy that lasts (a video
       conversion), wait 20 seconds: both agree within 10 points. Disk: File Explorer ›
@@ -35,6 +38,44 @@ but counts 1,073,741,824, so 100 GB here is 93 GB there. That is not an error.
       `TrustedInstaller.exe`, `MoUsoCoreWorker.exe`, `SetupHost.exe`, `CompatTelRunner.exe`,
       `defrag.exe`, `wbengine.exe` and `OneDrive.exe`. Tell which ones you saw.
       (0031 §3.9)
+- [ ] **Apps and names.** Open a browser with several tabs, a code editor, a chat app and an
+      app from the Microsoft Store. Each has **one** row in the Memory card, with the name you
+      know it by and its icon. Then open Command Prompt and run
+      `powershell -Command "$x = 'a' * 500MB; Read-Host"`, which takes about 1 GB until you
+      press Enter: "powershell" has a row of its own, not inside the terminal's. Write down
+      every row whose name or icon is wrong or missing, and every app with two rows.
+      (0032 AC-14)
+- [ ] **Memory of an app.** In Task Manager › Details, right-click a column title › Select
+      columns › "Memory (active private working set)". Open an app in Breathbar's panel and
+      choose three of its processes that are not busy: the numbers agree within 10%. Minimised
+      apps from the Store may show 0 there and more here. Try Windows 10 and 11. (0032 AC-14)
+- [ ] **What a look costs.** Start Breathbar and leave the panel closed for 11 minutes. The
+      log has one line `processes: median refresh … ms`: 50 or less. Send that line; it holds
+      only numbers. (0032 AC-18)
+- [ ] **Closing asks first.** Draw something in Paint and do not save it. (Notepad also asks,
+      but the one of Windows 11 keeps the text without asking.) In Breathbar's panel open the
+      row of Paint and choose "Close". The confirmation says that its windows will close, and
+      then Paint asks about the drawing. Cancel in Paint: it stays open with the drawing.
+      After 5 seconds the row says that it is still running and offers "End task…". Choose
+      it, read the second question and cancel. (0032 AC-15)
+- [ ] **Apps near the clock.** Do the same with an app that stays near the clock when its
+      window closes, such as Discord, Telegram or Steam. Its window goes, and the row then
+      offers "End task…". Only the second confirmation ends the app: no process of it is
+      left in Task Manager. Its icon near the clock can stay until the pointer moves over it.
+      (0032 AC-15)
+- [ ] **A game and its starter.** Start a game from GOG Galaxy, or from another starter that
+      keeps its games below its own folder. As soon as you have pressed Play, before the
+      window of the game is there, close the starter from Breathbar's panel. When the game
+      is on screen, choose "End task…" in the row of the starter and confirm, within two
+      minutes. The starter ends and the game keeps running. (0032 AC-10)
+- [ ] **No window, no question.** Run the `powershell` line of the box "Apps and names" and
+      close that row. The title is "End powershell?", the button is red, one process is
+      listed, and the text says that it happens at once. Confirm: it ends, and the window of
+      Command Prompt stays. (0032 AC-15)
+- [ ] **Programs of the administrator.** Right-click a large app › Run as administrator. It
+      has no row of its own. (0032 AC-15)
+- [ ] **One of two.** With Outlook and Word: open a Word attachment from a mail, then close
+      Outlook from Breathbar. Word stays open with the document. (0032 AC-15)
 
 ### Linux, GNOME
 
@@ -53,6 +94,39 @@ but counts 1,073,741,824, so 100 GB here is 93 GB there. That is not an error.
       `apt-get`, `dpkg`, `unattended-upgr`, `dnf`, `dnf5`, `rpm-ostree`, `pacman`, `zypper`.
       At other times: `updatedb.plocat`, `updatedb.mlocat`, `mandb`, `fstrim`, `dkms`,
       `restic`, `borg`, `duplicity`, `timeshift`. Tell which ones you saw. (0031 §3.9)
+- [ ] **Apps and names.** Open Firefox with several tabs, a Flatpak app, and a Snap or an
+      AppImage. Each has **one** row in the Memory card, with the name and icon of its menu
+      entry. Run `python3 -c "x = b'a' * 10**9; input()"` in a terminal, which takes about
+      1 GB until you press Enter: it has a row of its own, not inside the terminal's. On
+      Ubuntu open Files from the dock: it has a row too. Write down every row whose name or
+      icon is wrong or missing, and every app with two rows. (0032 AC-16)
+- [ ] **Opened by another app.** Click a link in a chat app (Slack, Discord, Telegram) and
+      open a document from Files. The browser and the office program have rows of their own,
+      not inside the chat app or Files. Do the same from a Flatpak or Snap app. Quit nothing:
+      the rows are the test. (0032 AC-16)
+- [ ] **Games.** Start a game from Steam, Lutris, Heroic, Bottles or Prism Launcher, one for
+      Windows if you can, and close the launcher's window so that only its icon stays. The
+      game has a row of its own, beside that of the launcher. If the confirmation of the
+      launcher's row lists processes, the game is not among them; cancel it. Write down the
+      name of the game's row. Do it with one launcher that is a Flatpak too. (0032 AC-16)
+- [ ] **A closed terminal.** Run `tmux` in a terminal, close the window, open a new one. If the
+      confirmation of the terminal's row lists processes, `tmux` is not among them; cancel
+      it. (0032 AC-16)
+- [ ] **Programs in Python.** With two or more icons near the clock that are Python programs
+      (Blueman, Ulauncher, Mint's update manager): each one that is in the Memory card has a
+      row with its own name. No row is called "python3". (0032 AC-16)
+- [ ] **What a look costs.** Start Breathbar and leave the panel closed for 11 minutes. The
+      log has one line `processes: median refresh … ms`: 50 or less. Send that line; it holds
+      only numbers. (0032 AC-18)
+- [ ] **Closing asks first.** Start LibreOffice with `SAL_USE_VCLPLUGIN=gen libreoffice --writer`
+      (this makes it an X11 window, also in a Wayland session), write a line and do not save.
+      In Breathbar's panel open its row and choose "Quit". The confirmation says that its
+      windows will close, and then LibreOffice asks about the text. Cancel there: it stays
+      open with the text. (0032 AC-17)
+- [ ] **A Wayland window.** In a Wayland session (`echo $XDG_SESSION_TYPE` prints it) open
+      Firefox from the dock with an empty page. The confirmation of its row lists its
+      processes and says that unsaved work may be lost. Confirm: Firefox ends.
+      (0032 AC-17)
 
 ### Linux, KDE
 
@@ -62,3 +136,20 @@ but counts 1,073,741,824, so 100 GB here is 93 GB there. That is not an error.
       desktop that has it, such as Cinnamon or Xfce). Let an app keep one processor core
       busy in front for 10 minutes: Breathbar does not say "in the background". Minimise
       it and work in another app: about 6 minutes later it does. (0031 AC-14)
+- [ ] **Apps and names.** Open Firefox with several tabs, a Flatpak app, a Snap or an AppImage,
+      and Konsole with a tab that runs `python3 -c "x = b'a' * 10**9; input()"`, which takes
+      about 1 GB until you press Enter. Each app has **one** row in the Memory card, with the
+      name and icon of its menu entry, and Python has a row of its own, not inside Konsole's.
+      Write down every row whose name or icon is wrong or missing, and every app with two rows.
+      (0032 AC-16)
+- [ ] **Opened by another app, games, a closed terminal, Python.** The four boxes of GNOME,
+      here with Dolphin and Konsole. (0032 AC-16)
+- [ ] **The terminal in Dolphin.** Press F4 in Dolphin and run the `python3` line from above in
+      the panel that opens. Python has a row of its own, not inside Dolphin's. Quit nothing.
+      (0032 AC-16)
+- [ ] **What a look costs.** As on GNOME: the line `processes: median refresh … ms` says 50 or
+      less after 11 minutes with the panel closed. (0032 AC-18)
+- [ ] **Closing asks first.** As for GNOME, with `QT_QPA_PLATFORM=xcb kate` and a line that is
+      not saved: Kate asks. (0032 AC-17)
+- [ ] **A Wayland window.** As for GNOME, with Kate from the menu and nothing unsaved.
+      (0032 AC-17)

@@ -9,7 +9,6 @@ use std::time::Duration;
 
 use super::plan::Target;
 
-#[cfg_attr(not(target_os = "macos"), allow(dead_code))] // SPEC-0032 answers it
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ProcState {
     Alive,
@@ -25,7 +24,6 @@ pub enum Signal {
     Kill,
 }
 
-#[cfg_attr(not(target_os = "macos"), allow(dead_code))] // SPEC-0032 answers it
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum KillResult {
     Delivered,
@@ -36,7 +34,7 @@ pub enum KillResult {
 }
 
 /// The main-thread job's input: classify `pids` and terminate the GUI ones.
-#[cfg_attr(not(target_os = "macos"), allow(dead_code))] // SPEC-0032 reads it
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))] // only AppKit needs the bundle
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct GuiJob {
     pub key: String,

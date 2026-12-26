@@ -89,6 +89,7 @@ fn own(key: &str, targets: Vec<Target>) -> RowInfo {
         shown: Some(targets.iter().map(|t| t.pid).collect()),
         targets,
         gui_predicted: false,
+        whole: None,
     }
 }
 
@@ -153,6 +154,7 @@ fn live_helper_outlives_the_gui() {
         targets: vec![gui_t, helper_t],
         shown: Some(HashSet::new()),
         gui_predicted: true,
+        whole: None,
     };
     execute(&os, &tr, Some(row), &ctx(), false, Instant::now()).unwrap();
     assert!(wait_gone(&mut gui), "the gui pid ended");

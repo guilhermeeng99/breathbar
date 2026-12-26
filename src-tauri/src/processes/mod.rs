@@ -2,6 +2,12 @@
 //! CPU, grouped into the apps the user knows. Runs on the sampler thread only.
 
 mod aggregate;
+#[cfg(any(test, target_os = "linux"))]
+mod apps_linux;
+#[cfg(any(test, not(target_os = "macos")))]
+mod assemble;
+#[cfg(any(test, target_os = "linux"))]
+mod below_linux;
 #[cfg(target_os = "macos")]
 mod bundle;
 #[cfg(any(test, target_os = "linux"))]
@@ -20,18 +26,42 @@ pub mod hosts;
 mod hosts_linux;
 #[cfg(any(test, target_os = "windows"))]
 mod hosts_windows;
+#[cfg(any(test, target_os = "linux"))]
+mod install_linux;
+#[cfg(any(test, target_os = "windows"))]
+mod install_windows;
+#[cfg(any(test, target_os = "linux"))]
+mod known_linux;
+#[cfg(target_os = "windows")]
+mod names_windows;
 #[cfg(any(test, target_os = "windows"))]
 mod nt_windows;
+#[cfg(target_os = "windows")]
+mod owner_windows;
 pub mod paths;
 #[cfg(any(test, not(target_os = "macos")))]
 mod place;
 #[cfg(any(test, target_os = "linux"))]
 mod procfs_linux;
+#[cfg(any(test, not(target_os = "macos")))]
+mod runtime;
 #[cfg(not(target_os = "macos"))]
 #[cfg_attr(target_os = "windows", path = "sampler_windows.rs")]
 #[cfg_attr(target_os = "linux", path = "sampler_linux.rs")]
 mod sampler;
+#[cfg(any(test, target_os = "linux"))]
+mod started_linux;
+#[cfg(any(test, target_os = "linux"))]
+pub mod system_names_linux;
+#[cfg(any(test, target_os = "windows"))]
+pub mod system_names_windows;
+#[cfg(any(test, target_os = "linux"))]
+mod units_linux;
 
+#[cfg(all(test, not(target_os = "macos")))]
+#[cfg_attr(target_os = "windows", path = "live_ci_windows.rs")]
+#[cfg_attr(target_os = "linux", path = "live_ci_linux.rs")]
+mod live_ci;
 #[cfg(all(test, target_os = "macos"))]
 mod live_tests;
 #[cfg(all(test, target_os = "macos"))]
@@ -52,6 +82,11 @@ use self::aggregate::Responsible;
 use self::aggregate::{Footprint, RawProc};
 #[cfg(target_os = "macos")]
 use self::bundle::BundleCache;
+// Quit checks a process again before it acts (SPEC-0032 §3.9).
+#[cfg(target_os = "windows")]
+pub use self::ffi::ours;
+#[cfg(target_os = "linux")]
+pub use self::procfs_linux::{stat, uid};
 #[cfg(not(target_os = "macos"))]
 pub use self::sampler::ProcessSampler;
 use crate::health::causes::PRESENCE_NAMES;
@@ -224,7 +259,6 @@ pub fn should_refresh(last: Option<Instant>, now: Instant) -> bool {
 }
 
 /// CPU of one process since the previous refresh; 100 = one full core.
-#[cfg_attr(not(target_os = "macos"), allow(dead_code))] // SPEC-0032 calls it
 pub fn cpu_raw(prev: Option<(u64, Instant)>, now_ms: u64, now: Instant) -> f32 {
     let Some((prev_ms, at)) = prev else {
         return 0.0;

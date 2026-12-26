@@ -311,6 +311,7 @@ describe("quit controls (SPEC-0014 AC-9)", () => {
       act(() => rowButton("a").blur());
     },
   );
+
   it("the same app in both cards: the confirmation opens only in the card it was opened from", () => {
     renderPanel();
     accept(snapshotWith(1, readyApps([quittable("a")])));

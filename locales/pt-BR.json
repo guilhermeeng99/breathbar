@@ -569,7 +569,7 @@
       "system": "Linux (sistema)"
     },
     "apps": {
-      "systemNote": "O próprio sistema e programas de outros usuários. O valor é aproximado.",
+      "systemNote": "O próprio sistema, programas de outros usuários e contêineres. O valor é aproximado.",
       "mute": {
         "errorFull": "Limite de 100 apps silenciados. Libere algum em Configurações."
       }

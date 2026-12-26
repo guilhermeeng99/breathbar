@@ -17,8 +17,11 @@ type QuitStore = {
   /** Bumped by `reset`: answers to requests from before a hide are dropped. */
   epoch: number;
   dispatch: (key: string, event: QuitEvent, origin?: Origin) => void;
-  /** Activates the open confirmation's OK: one `quit_app` call at most. `phase`: the row's phase now. */
-  send: (key: string, phase: QuitPhase | null) => void;
+  /**
+   * Activates the open confirmation's OK: one `quit_app` call at most. `phase`: the row's
+   * phase now; `seq`: the snapshot on screen, none on macOS (SPEC-0032 §3.9).
+   */
+  send: (key: string, phase: QuitPhase | null, seq?: number) => void;
   /**
    * `panel-store.accept()`: closes each quit confirmation whose row is not in
    * the snapshot, as its list is no longer current (§3.1 item 3). The force one
@@ -46,13 +49,13 @@ export const useQuitStore = create<QuitStore>()((set, get) => ({
       if (withOrigin === current) return s;
       return { entries: { ...s.entries, [key]: { ...current, ...withOrigin } } };
     }),
-  send: (key, phase) => {
+  send: (key, phase, seq) => {
     const entry = get().entries[key];
     if (entry === undefined || (entry.step !== "confirm" && entry.step !== "confirmForce")) return;
     const { epoch, dispatch } = get();
     dispatch(key, { type: "confirm", phase });
     const current = () => get().epoch === epoch;
-    quitApp(key, entry.force).then(
+    quitApp(key, entry.force, seq).then(
       (outcome) => {
         if (current()) dispatch(key, { type: "resolved", outcome });
       },

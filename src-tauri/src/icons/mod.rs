@@ -2,11 +2,15 @@
 //! main thread, cached here and in the WebView. Keys are resolved against
 //! Rust's own process snapshot; a path never comes from JS.
 
+#[cfg(any(test, target_os = "linux"))]
+mod desktop_icon;
 #[cfg(not(target_os = "macos"))]
 mod png_url;
 #[cfg_attr(target_os = "windows", path = "render_windows.rs")]
 #[cfg_attr(target_os = "linux", path = "render_linux.rs")]
 mod render;
+#[cfg(any(test, target_os = "windows"))]
+mod rgba;
 
 #[cfg(all(test, target_os = "macos"))]
 mod live;

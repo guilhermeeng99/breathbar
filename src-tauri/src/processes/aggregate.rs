@@ -17,13 +17,13 @@ pub enum Responsible {
     Unsupported,
 }
 
-#[cfg_attr(not(target_os = "macos"), allow(dead_code))] // SPEC-0032 reads the processes
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Footprint {
     Read(u64),
     /// `EPERM` (root, other users) or another errno.
     Unreadable,
     /// `ESRCH`: exited mid-refresh. Counted in neither total.
+    #[cfg_attr(not(target_os = "macos"), allow(dead_code))] // the other samplers leave it out
     Gone,
 }
 

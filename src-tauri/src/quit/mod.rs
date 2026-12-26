@@ -13,8 +13,15 @@ pub mod machine;
 pub mod os;
 mod os_types;
 pub mod plan;
+#[cfg(any(test, not(target_os = "macos")))]
+mod state_rules;
 pub mod tracker;
+mod whole_row;
 
+#[cfg(all(test, any(target_os = "windows", target_os = "linux")))]
+#[cfg_attr(target_os = "windows", path = "live_ci_windows.rs")]
+#[cfg_attr(target_os = "linux", path = "live_ci_linux.rs")]
+mod live_ci;
 #[cfg(all(test, target_os = "macos"))]
 mod live_tests;
 #[cfg(test)]
@@ -26,7 +33,11 @@ mod tests_command;
 #[cfg(test)]
 mod tests_no_app;
 #[cfg(test)]
+mod tests_other_systems;
+#[cfg(test)]
 mod tests_shown;
+#[cfg(test)]
+mod tests_whole_row;
 
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
@@ -41,6 +52,7 @@ use self::machine::{Decision, Entry};
 use self::os::{AppOs, GuiJob, KillResult, ProcOs, ProcState, QuitOs, Signal, SysProcs};
 use self::plan::Target;
 pub use self::tracker::{QuitSource, QuitTracker};
+use self::whole_row::{WholeRow, row_info_at};
 use crate::state::{self, SharedAppState};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
@@ -68,6 +80,8 @@ pub struct QuitInputs {
     pub phases: HashMap<String, QuitPhase>,
     /// Rows for which AppKit had no app to ask, last time (§3.5).
     pub no_app: HashSet<String>,
+    /// Requests of Windows and Linux that are not done (SPEC-0032 §3.9).
+    pub running: Vec<String>,
     pub deny: DenyContext,
 }
 
@@ -78,6 +92,7 @@ impl QuitInputs {
         Self {
             phases: HashMap::new(),
             no_app: HashSet::new(),
+            running: Vec::new(),
             deny: DenyContext {
                 self_key: "io.github.guilhermeeng99.breathbar".into(),
                 self_pid: 99_998,
@@ -106,6 +121,8 @@ pub struct RowInfo {
     pub shown: Option<HashSet<i32>>,
     /// The confirmation showed the app copy.
     pub gui_predicted: bool,
+    /// Windows and Linux only (SPEC-0032 §3.9).
+    pub whole: Option<WholeRow>,
 }
 
 impl RowInfo {
@@ -148,14 +165,23 @@ pub fn row_info(shared: &SharedAppState, tracker: &QuitTracker, key: &str) -> Op
             .collect(),
         shown: named,
         gui_predicted,
+        whole: None,
     })
 }
 
-fn alive_watched(os: &impl ProcOs, entry: &Entry) -> usize {
+fn still_running<'a>(os: &impl ProcOs, entry: &'a Entry) -> impl Iterator<Item = &'a Target> {
     entry
         .watched_targets()
-        .filter(|t| os.state(t.pid, t.start_secs) == ProcState::Alive)
-        .count()
+        .filter(|t| match os.state(t.pid, t.start_secs) {
+            ProcState::Alive => true,
+            // Off macOS also a call that failed: then nobody knows that it is gone.
+            ProcState::NotOwned => entry.whole_row.is_some(),
+            ProcState::Gone => false,
+        })
+}
+
+fn alive_watched(os: &impl ProcOs, entry: &Entry) -> usize {
+    still_running(os, entry).count()
 }
 
 /// Refreshes every entry (a few `proc_pidinfo` calls), drops finished and
@@ -168,6 +194,9 @@ pub fn view_with(
 ) -> HashMap<String, QuitPhase> {
     let mut phases = HashMap::new();
     tracker.lock().entries.retain(|key, entry| {
+        if whole_row::expired(entry, now) {
+            return still_running(os, entry).next().is_some();
+        }
         let alive = if entry.done_at.is_some() {
             0
         } else {
@@ -215,7 +244,11 @@ pub fn execute(
     // Force guard (§3.5), with the entry's phase as of now.
     let entry = {
         let map = &mut tracker.lock().entries;
-        let phase = map.get_mut(&row.key).and_then(|e| {
+        let expired = map
+            .get(&row.key)
+            .is_some_and(|e| whole_row::expired(e, now));
+        let entry = map.get_mut(&row.key).filter(|_| !expired);
+        let phase = entry.and_then(|e| {
             let alive = if e.done_at.is_some() {
                 0
             } else {
@@ -223,7 +256,7 @@ pub fn execute(
             };
             machine::phase(e, alive, now)
         });
-        if phase.is_none() {
+        if phase.is_none() && !(expired && force) {
             map.remove(&row.key);
         }
         match machine::decide(phase, force) {
@@ -243,7 +276,7 @@ pub fn execute(
         }
     };
     let candidates = match (&entry, force) {
-        (Some(e), true) => e.force_targets(),
+        (Some(e), true) if row.whole.is_none() => e.force_targets(),
         _ => row.targets.clone(),
     };
     let mut alive = Vec::new();
@@ -258,17 +291,25 @@ pub fn execute(
     if alive.is_empty() {
         return if not_owned > 0 {
             Err(QuitError::NotOwned)
+        } else if row.whole.is_some_and(|w| w.left_runs(os)) {
+            log::info!("quit: what still runs is not in this row any more");
+            Err(QuitError::Failed)
         } else {
             Ok(Executed::idle(QuitOutcome::Gone))
         };
     }
     // Step 4: the main-thread job, only for rows that can have GUI members.
     let gui_out = match (&row.bundle_path, row.own_row) {
+        // Off macOS a force asks nobody: every target is ended directly.
+        _ if force && row.whole.is_some() => os::GuiOutcome::default(),
         (Some(bundle), false) => os
             .gui(GuiJob {
                 key: row.key.clone(),
                 bundle_path: bundle.clone(),
-                pids: alive.iter().map(|t| t.pid).collect(),
+                pids: match &row.whole {
+                    None => alive.iter().map(|t| t.pid).collect(),
+                    Some(w) => w.askable(&alive),
+                },
                 force,
             })
             .map_err(|_| {
@@ -280,6 +321,8 @@ pub fn execute(
     let gui: HashSet<i32> = gui_out.gui.iter().copied().collect();
     let plan = if force {
         plan::force(&alive, &gui)
+    } else if row.whole.is_some() {
+        whole_row::plan(&alive, &gui, row.gui_predicted)
     } else {
         plan::graceful(&alive, &gui, &shown, row.gui_predicted)
     };
@@ -321,7 +364,11 @@ pub fn execute(
             e.forced_at = Some(now);
         }
     } else {
-        map.insert(row.key, Entry::new(alive, plan.watched, now));
+        let entry = match row.whole {
+            None => Entry::new(alive, plan.watched, now),
+            Some(whole) => whole.entry(row.targets, now),
+        };
+        map.insert(row.key, entry);
     }
     Ok(Executed {
         outcome: QuitOutcome::Sent,
@@ -329,15 +376,21 @@ pub fn execute(
     })
 }
 
-/// `quit_app`'s body: copy the row, then act off the async runtime.
+/// `quit_app`'s body: copy the row, then act off the async runtime. `seq`: the
+/// snapshot on screen; macOS sends none and acts on the last one, as before.
 pub async fn run(
     app: AppHandle,
     state: &SharedAppState,
     tracker: &QuitTracker,
     key: String,
     force: bool,
+    seq: Option<u64>,
 ) -> Result<QuitOutcome, QuitError> {
-    let row = row_info(state, tracker, &key);
+    let row = if cfg!(target_os = "macos") {
+        Ok(row_info(state, tracker, &key))
+    } else {
+        row_info_at(state, tracker, &key, force, seq).map(Some)
+    };
     let tracker = tracker.clone();
     let deny = deny_context(&app);
     #[cfg(target_os = "macos")]
@@ -345,7 +398,7 @@ pub async fn run(
     #[cfg(not(target_os = "macos"))]
     let os = AppOs::new(app);
     tauri::async_runtime::spawn_blocking(move || {
-        let done = execute(&os, &tracker, row, &deny, force, Instant::now());
+        let done = row.and_then(|row| execute(&os, &tracker, row, &deny, force, Instant::now()));
         if done == Err(QuitError::NoApp) {
             // The list of processes now, not at the next sample (§3.5).
             crate::panel_feed::republish(&os.app);
