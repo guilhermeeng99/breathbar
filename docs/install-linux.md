@@ -16,9 +16,9 @@ and started on GitHub's computers only. You need an **x86_64** computer (Intel o
 
 ## 1. Download and check
 
-From the page of the preview on
-[GitHub Releases](https://github.com/guilhermeeng99/breathbar/releases), download your
-package and `SHA256SUMS.txt` into the same folder. In a terminal, in that folder:
+Download your package and `SHA256SUMS.txt` into the same folder. The
+[website](https://guilhermeeng99.github.io/breathbar/#install-linux) has the packages and, under "All
+files and checksums", the page on GitHub with everything. In a terminal, in that folder:
 
 ```sh
 LC_ALL=C sha256sum -c SHA256SUMS.txt --ignore-missing

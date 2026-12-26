@@ -2,15 +2,16 @@
 
 ## The problem
 
-Two things keep catching Mac users by surprise:
+Two things keep catching people by surprise, on a Mac and on any other computer:
 
-1. **The Mac gets slow and laggy** and there is no obvious reason. Usually one app
-   is eating memory, something is burning CPU in the background, or the Mac is hot
+1. **The computer gets slow and laggy** and there is no obvious reason. Usually one app
+   is eating memory, something is burning CPU in the background, or the computer is hot
    and throttling itself.
 2. **The disk fills up** and the user only notices when something breaks: an update
-   refuses to install, apps crash, the Mac becomes unusable.
+   refuses to install, apps crash, the computer becomes unusable.
 
-macOS has the data to explain both, but it hides it:
+The system has the data to explain both, but it hides it. On a Mac, where Breathbar began
+(Task Manager and the system monitors of Linux are much the same):
 
 - **Activity Monitor** shows 5 tabs × 10+ columns × 400+ processes, with no verdict.
   The single most useful signal (memory pressure) is a small graph at the bottom
@@ -23,7 +24,7 @@ macOS has the data to explain both, but it hides it:
 
 ## Who it is for
 
-**Primary persona — "the busy user".** Uses a Mac all day for work (browser with many
+**Primary persona — "the busy user".** Uses a computer all day for work (browser with many
 tabs, Slack, Zoom, maybe Docker or Xcode). Not a systems expert. Wants to glance,
 understand in two seconds and act, or be warned *before* trouble.
 
@@ -33,7 +34,8 @@ numbers) without opening Activity Monitor.
 
 ## What Breathbar is
 
-A small, native-feeling menu bar app that:
+A small, native-feeling app that lives in the menu bar of a Mac, or near the clock on Windows
+and Linux, and:
 
 - **Watches** memory pressure, CPU, temperature/throttling and free storage, cheaply.
 - **Decides** a single health verdict — *All good*, *Under strain* (*Pesado*) or
@@ -49,10 +51,10 @@ A small, native-feeling menu bar app that:
 
 | # | Goal | How we will know |
 | --- | --- | --- |
-| G1 | Understand the Mac's state in under 2 seconds | The menu bar icon and the hover tooltip are readable without prior knowledge |
-| G2 | Name the culprit when the Mac is slow | When the verdict is not OK, at least one reason names an app or a concrete cause |
-| G3 | Never be surprised by a full disk | Warning when available space drops below 25 GB, plus a forecast before it reaches 10 GB |
-| G4 | Be trustworthy | No fake actions, no telemetry, numbers match what macOS itself shows |
+| G1 | Understand the computer's state in under 2 seconds | The menu bar icon and the hover tooltip are readable without prior knowledge |
+| G2 | Name the culprit when the computer is slow | When the verdict is not OK, at least one reason names an app or a concrete cause |
+| G3 | Never be surprised by a full disk | Warning when available space drops below 25 GB, plus a forecast before it reaches 10 GB (on Linux 10 GB and 3 GB) |
+| G4 | Be trustworthy | No fake actions, no telemetry, numbers match what the system itself shows |
 | G5 | Be light | Breathbar itself uses < 1% CPU on average and < 150 MB memory (including its WebView) |
 | G6 | Be accessible and bilingual | VoiceOver-labelled, WCAG AA contrast, adjustable text size, pt-BR and English |
 
@@ -85,9 +87,9 @@ A small, native-feeling menu bar app that:
    notifications.
 7. **Never color alone.** Every state has a word and a shape.
 8. **pt-BR and English from day one**, big readable text, adjustable size.
-9. **Cheap to run.** A monitor must not become the thing slowing the Mac down.
+9. **Cheap to run.** A monitor must not become the thing slowing the computer down.
 
 ## Name
 
-*Breathbar*: a **bar** (menu bar) that tells you whether your Mac can still
-**breathe**. In Portuguese: *"o Mac está sem fôlego?"*.
+*Breathbar*: a **bar** (menu bar) that tells you whether your computer can still
+**breathe**. In Portuguese: *"o computador está sem fôlego?"*.

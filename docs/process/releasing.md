@@ -241,7 +241,15 @@ scripts/preview/prerelease.sh publish preview-7    # asks you to type the tag
 gh auth switch                                     # back
 ```
 
-Then send friends the link of the pre-release. It leads to the guides
+Then the website, which offers the preview that `site/preview.json` names
+([SPEC-0036](../specs/SPEC-0036-three-systems-in-public.md) §3.3): change the tag and the
+version there, in a pull request. The agent can do that. Until its merge, the website offers
+the old preview, so **delete the old one only after the website has the new one**.
+`scripts/preview/check-site.sh` says whether every download answers; the website is not
+published while one does not.
+
+Friends need only the website ([Windows](https://guilhermeeng99.github.io/breathbar/#install-windows),
+[Linux](https://guilhermeeng99.github.io/breathbar/#install-linux)). It leads to the guides
 ([Windows](../install-windows.md), [Linux](../install-linux.md)) and to the
 [list for testers](../test-preview.md).
 
@@ -256,7 +264,7 @@ Then send friends the link of the pre-release. It leads to the guides
   hidden: see section 5.
 - **If `draft` stops at the upload**, GitHub keeps a draft with a file missing, and `publish`
   refuses it. Run the `delete` command that the script prints, then `draft` again.
-- **A preview is never edited.** Publish a new one, and remove the old one with
-  `scripts/preview/prerelease.sh delete preview-6`.
+- **A preview is never edited.** Publish a new one, change the website, and then remove the
+  old one with `scripts/preview/prerelease.sh delete preview-6`.
 - The files of a run stay on GitHub for 30 days. After that, start a new run.
 - The digest of the Ubuntu image in `preview.yml` is renewed by hand, in both jobs.

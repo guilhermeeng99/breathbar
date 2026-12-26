@@ -164,5 +164,29 @@ check "a file with no checksum" refuses "does not list exactly" check_folder "$w
 # shellcheck source=lib/test-preview-owner.sh
 source scripts/lib/test-preview-owner.sh
 
+echo "--- check-site.sh (SPEC-0036 AC-4)"
+site() { # <tag> <version> [word of the message]: passes, or refuses with that word
+  mkdir -p "$work/repo/site"
+  jq -n --arg t "$1" --arg v "$2" '{tag: $t, version: $v}' >"$work/repo/site/preview.json"
+  st=0
+  out="$(PATH="$bin:$PATH" STATE="$state" CHECK_SITE_WAIT=0 "$work/repo/scripts/preview/check-site.sh" 2>&1)" || st=$?
+  if [ $# = 2 ]; then [ "$st" = 0 ]; else [ "$st" = 1 ] && [[ "$out" == *"$3"* ]]; fi || { echo "status $st: $out"; return 1; }
+}
+public() { { echo preview-7; bash -c 'source "$1"; package_names "$2"' _ "$root/scripts/preview/lib.sh" "$v"; } | grep -v -e "${1:-^$}" >"$state/public" || true; }
+public
+check "a public preview" site preview-7 "$v"
+check "... all four addresses" [ "$(grep -c '^==> ok: ' <<<"$out")" = 4 ]
+for missing in '^preview-7$' 'setup.exe$' 'AppImage$' 'deb$'; do
+  public "$missing"
+  check "not public: $missing" site preview-7 "$v" "answers 404. Publish preview-7 first"
+done
+public
+touch "$state/offline"
+check "GitHub does not answer" site preview-7 "$v" "answers none"
+rm "$state/offline"
+check "the version of another preview" site preview-7 1.0.1-preview.17 "not the version of preview-7"
+check "a release of the Mac" site v1.0.1 1.0.1 "not a preview tag"
+check "no version" site preview-7 "" "not the version"
+
 echo "$passed passed, $failed failed"
 [ "$failed" = 0 ]

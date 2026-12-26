@@ -261,8 +261,8 @@ no automatic updates, and the links.
 ### 3.8 Guides, checklist and bug form
 
 All in English, with the Portuguese name beside a button that the reader must find: the
-system of a tester can be in Portuguese. `README.md` and `site/` do not change until a
-public release, not a pre-release, has the files. The preview notes, `docs/README.md` and
+system of a tester can be in Portuguese. Since 2026-12-26 the website and
+`README.md` offer the preview too ([SPEC-0036](SPEC-0036-three-systems-in-public.md)). The preview notes, `docs/README.md` and
 `docs/process/releasing.md` (new section 9, the steps of §3.7) link to them.
 
 | | `docs/install-windows.md` | `docs/install-linux.md` |
@@ -456,3 +456,4 @@ scripts and the documents.
 | 2026-12-25 | §3.8, AC-16: the AppImage starts apart from the terminal; the update has both commands | It ended with the terminal, and a new file is not executable |
 | 2026-12-25 | §3.8, AC-16: for an empty panel, quit first, and leave "Open at login" off | A second start hands over to the first one, which does not have the variable |
 | 2026-12-25 | §3.8, AC-16: the log is a file in the bug form, not text | `render` allows no file, and a log is longer than GitHub's limit for a text |
+| 2026-12-26 | §3.8: the sentence "`README.md` and `site/` do not change until a public release, not a pre-release, has the files" is gone | The owner wants the preview on both; SPEC-0036 says how |

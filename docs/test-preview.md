@@ -1,10 +1,10 @@
 # Testing a preview on Windows or Linux
 
-Breathbar for Windows and Linux is not released yet. Nobody on the project has a
-Windows or Linux computer, so everything on this page is still unproven: thank you for
-trying it. A preview, when there is one, is a **pre-release** on
-[GitHub Releases](https://github.com/guilhermeeng99/breathbar/releases). You need no
-knowledge of the project.
+Breathbar for Windows and Linux is a preview. Nobody on the project has a Windows or Linux
+computer, so everything on this page is still unproven: thank you for trying it. Get it
+from the website, for [Windows](https://guilhermeeng99.github.io/breathbar/#install-windows) or
+[Linux](https://guilhermeeng99.github.io/breathbar/#install-linux). You need no knowledge of the
+project.
 
 - [Installing on Windows](install-windows.md)
 - [Installing on Linux](install-linux.md)

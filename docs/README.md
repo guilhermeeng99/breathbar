@@ -4,8 +4,8 @@ Start here. Everything is written before it is built
 ([why](architecture/decisions/0010-spec-driven-development.md)).
 
 ## Using it
-- [Install guide](install.md) — messages, manual install, updates, verify, uninstall
-- [Installing a preview on Windows](install-windows.md) and [on Linux](install-linux.md) — unsigned, not released
+- [Installing on a Mac](install.md) — messages, manual install, updates, verify, uninstall
+- [Installing a preview on Windows](install-windows.md) and [on Linux](install-linux.md) — public since 2026-12-26, unsigned, no automatic updates
 - [Testing a preview on Windows or Linux](test-preview.md) — 12 steps for any friend, more for a careful tester
 - [Website](https://guilhermeeng99.github.io/breathbar/) — source in `site/`
 

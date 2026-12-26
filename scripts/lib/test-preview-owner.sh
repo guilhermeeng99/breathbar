@@ -38,6 +38,9 @@ base=https://github.com/guilhermeeng99/breathbar/releases
 case "$address" in
   "$base/latest") printf '%s/tag/%s' "$base" "$(cat "$STATE/latest")" ;;
   "$base/latest/download/latest.json") cp "$STATE/latest.json" "$out" ;;
+  "$base/tag/preview-7" | "$base/download/preview-7/"*)
+    [ ! -f "$STATE/offline" ] || exit 6
+    if grep -qxF "${address##*/}" "$STATE/public"; then printf 200; else printf 404; fi ;;
   *) echo "fake curl: $address" >&2; exit 99 ;;
 esac
 E2
