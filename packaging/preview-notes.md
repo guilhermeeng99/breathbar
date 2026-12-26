@@ -5,7 +5,8 @@
   started on GitHub's computers only, so expect rough edges, and please tell us about them.
 - **Not signed.** Windows says "Unknown publisher". Check the file against
   `SHA256SUMS.txt` before you open it; the guides show how.
-- **No automatic updates.** Come back to this page for the next preview.
+- **No automatic updates.** The next preview will be on the
+  [website](https://guilhermeeng99.github.io/breathbar/#install).
 
 | Your computer | File | Guide |
 | --- | --- | --- |

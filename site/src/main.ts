@@ -3,6 +3,7 @@ import type { PanelSnapshot } from "@/lib/ipc";
 import { isFromDemo, type ToDemo } from "./demo/messages";
 import { CULPRIT, isSceneName, type SceneName } from "./demo/scenes";
 import { tooltipLines } from "./demo/tooltip";
+import { isSystem, type System, systemOfBrowser, systemOfHash } from "./system";
 
 /** The landing page's behaviour (SPEC-0028 §3.4). Without it the page still reads. */
 const root = document.documentElement;
@@ -114,3 +115,29 @@ copy.addEventListener("click", () => {
   navigator.clipboard.writeText(command.textContent ?? "").then(() => done(copy.dataset.copied ?? ""), failed);
 });
 command.addEventListener("focus", selectCommand);
+
+// "Install" shows one system at a time (SPEC-0036 §3.2); sections.css hides the others.
+const systems = [...document.querySelectorAll<HTMLInputElement>('input[name="system"]')];
+
+function showSystem(system: System) {
+  root.dataset.system = system;
+  for (const radio of systems) radio.checked = radio.value === system;
+}
+
+for (const radio of systems) {
+  radio.addEventListener("change", () => {
+    if (radio.checked && isSystem(radio.value)) showSystem(radio.value);
+  });
+}
+
+/** A link inside the page names a block that is still hidden: the browser cannot scroll to it. */
+function followHash() {
+  const system = systemOfHash(window.location.hash);
+  if (system === null) return;
+  showSystem(system);
+  byId(`install-${system}`).scrollIntoView();
+}
+
+showSystem(systemOfBrowser(navigator.userAgent));
+followHash();
+window.addEventListener("hashchange", followHash);

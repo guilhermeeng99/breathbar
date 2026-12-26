@@ -23,6 +23,7 @@ Entry template:
 
 | Date | Entry |
 | --- | --- |
+| 2026-12-26 | [SPEC-0036: the three systems in public](2026-12-26-spec-0036-three-systems.md) |
 | 2026-12-25 | [Quit for programs that live in a bundle but are not apps](2026-12-25-quit-rows-with-no-app.md) |
 | 2026-12-25 | [Windows and Linux: notifications, login and packages](2026-12-25-windows-linux-packages.md) |
 | 2026-12-25 | [Windows and Linux: storage scan and system links](2026-12-25-windows-linux-storage.md) |

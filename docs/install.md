@@ -1,6 +1,7 @@
-# Installing Breathbar
+# Installing Breathbar on a Mac
 
-[Back to the README](../README.md)
+[Back to the README](../README.md) · For [Windows](install-windows.md) and
+[Linux](install-linux.md) there is a preview, with its own guides.
 
 <a id="install"></a>
 ## Install with one line in Terminal

@@ -12,13 +12,16 @@ and started on GitHub's computers only. You need an **x86_64** computer (Intel o
 | Ubuntu, Mint, Debian | the `.deb` |
 | Fedora, Arch and others | the AppImage |
 
-`X.Y.Z-preview.N` below is the version of the preview you downloaded.
-
 ## 1. Download and check
 
-From the page of the preview on
-[GitHub Releases](https://github.com/guilhermeeng99/breathbar/releases), download your
-package and `SHA256SUMS.txt` into the same folder. In a terminal, in that folder:
+In the commands, write the version in the name of your file in place of `X.Y.Z-preview.N`,
+for example `1.0.1-preview.3`.
+
+Download your package and `SHA256SUMS.txt` into the same folder. The
+[website](https://guilhermeeng99.github.io/breathbar/#install-linux) has the packages and, under "All
+files and checksums", the page on GitHub with everything. Right-click an
+empty place in that folder, choose **Open in Terminal** ("Abrir no terminal"; or open a
+terminal and go there with `cd`), and run:
 
 ```sh
 LC_ALL=C sha256sum -c SHA256SUMS.txt --ignore-missing
@@ -29,6 +32,8 @@ a system in Portuguese says `SUCESSO`.) **If it does not, delete the file and
 [tell us](https://github.com/guilhermeeng99/breathbar/issues).** Do not open it.
 
 ## 2. Install
+
+Write the version of your file in place of `X.Y.Z-preview.N`.
 
 ### The `.deb`
 
@@ -68,7 +73,8 @@ setsid -f ~/Applications/Breathbar.AppImage --appimage-extract-and-run > /dev/nu
 ### The icon and "Open at login"
 
 The first time, the panel opens by itself. Later, look for the icon in the bar with the
-clock, and click it to open the panel.
+clock, and click it to open the panel (on GNOME, also on Ubuntu, double-click it, or click it
+and choose **Open Breathbar**, "Abrir o Breathbar").
 **GNOME** needs the
 [AppIndicator extension](https://extensions.gnome.org/extension/615/appindicator-support/)
 to show such icons; Ubuntu has it. Without an icon, opening Breathbar once more shows the
@@ -80,7 +86,8 @@ Settings of Breathbar. Breathbar never turns it on by itself.
 ## Update
 
 A preview does not update itself. Quit Breathbar (right-click its icon, **Quit Breathbar**,
-"Sair do Breathbar"), download the new preview and check it as above. Then:
+"Sair do Breathbar"; without an icon, open the panel and use the power button at its bottom
+right), download the new preview and check it as above. Then:
 
 - `.deb`: install the new one with the same command.
 - AppImage: put the new file in place of the old one, **under the same name**, and make it

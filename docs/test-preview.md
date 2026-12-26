@@ -1,10 +1,10 @@
 # Testing a preview on Windows or Linux
 
-Breathbar for Windows and Linux is not released yet. Nobody on the project has a
-Windows or Linux computer, so everything on this page is still unproven: thank you for
-trying it. A preview, when there is one, is a **pre-release** on
-[GitHub Releases](https://github.com/guilhermeeng99/breathbar/releases). You need no
-knowledge of the project.
+Breathbar for Windows and Linux is a preview. Nobody on the project has a Windows or Linux
+computer, so everything on this page is still unproven: thank you for trying it. Get it
+from the website, for [Windows](https://guilhermeeng99.github.io/breathbar/#install-windows) or
+[Linux](https://guilhermeeng99.github.io/breathbar/#install-linux). You need no knowledge of the
+project.
 
 - [Installing on Windows](install-windows.md)
 - [Installing on Linux](install-linux.md)
@@ -19,7 +19,7 @@ fine. A step that does not work is a good result: note it and go on.
 - [ ] **2. Install.** Check the file and install it with the guide alone, without asking
       us. Copy each warning word for word, and note where the guide was not clear.
 - [ ] **3. The icon.** Find it near the clock (on Windows, perhaps behind the arrow). Point
-      at it, then click it: the panel opens next to it.
+      at it, then click it (on GNOME, double-click): the panel opens next to it.
 - [ ] **4. The numbers.** Compare the memory with Task Manager or the system monitor, and
       the free disk space with File Explorer or Files. Note both numbers of each pair.
       Windows counts 1 GB as 1,024 MB and Breathbar as 1,000 MB, so 100 GB here is 93 GB
@@ -38,13 +38,16 @@ fine. A step that does not work is a good result: note it and go on.
       after it wakes.
 - [ ] **11. Its own weight.** After an hour with the panel closed, note the memory and the CPU
       of Breathbar in Task Manager or the system monitor.
-- [ ] **12. Remove it** with the guide. Breathbar is gone from the list of programs that start
-      with the computer.
+- [ ] **12. Remove it** with the guide, but first copy `Breathbar.log` to another folder: you
+      send it at the end. Breathbar is gone from the list of programs that start with the
+      computer.
 
 Then send your notes and the log with the
 [bug form](https://github.com/guilhermeeng99/breathbar/issues/new?template=bug_report.yml),
 also if nothing went wrong. **Read the log before you send it**, and drag the file
-`Breathbar.log` into the form: its text is too long to paste. The guide says where it is.
+`Breathbar.log` into the form: its text is too long to paste. The guide says where it is. The
+form needs a GitHub account, which is free. Without one, give your notes and the log to the
+person who told you about the preview.
 
 ## For a careful tester
 

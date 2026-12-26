@@ -12,6 +12,9 @@
 
 ## 1. Summary
 
+> Since 2026-12-26 the page speaks to people with a Mac, Windows or Linux, and its part
+> "Install" has a block for each: [SPEC-0036](SPEC-0036-three-systems-in-public.md).
+
 A one-page site at <https://guilhermeeng99.github.io/breathbar/>, in English, that
 shows what Breathbar does by letting people use it: the
 app's own panel runs in the page with made-up data. The README becomes short and
@@ -158,3 +161,4 @@ guide, page or release-note lines. The app keeps both languages (NFR-6).
 | 2026-12-22 | Created and implemented; status Done | Owner request: a website and a short README |
 | 2026-12-24 | PR number, the note on the v1.0.0 links (§6) and this section added. No separate Test plan or Risks section: §5 says how each AC was checked | Post-release audit |
 | 2026-12-25 | Pictures rendered again from a taller frame (932 px): the "Under strain" scene has the reason line of [SPEC-0029](SPEC-0029-memory-level.md). Every scene carries the new `usage` fields | The panel changed |
+| 2026-12-26 | Note in §1: texts, "Install" and pictures for three systems | [SPEC-0036](SPEC-0036-three-systems-in-public.md) |

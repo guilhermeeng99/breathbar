@@ -37,7 +37,7 @@ are done and every open box is marked **owner step**.
 | M4 | Actions, notifications, settings, launch at login, signing identity | — | 🟨 shipped in v1.0.0; owner checks left |
 | M5 | Storage insights | — | 🟨 shipped in v1.0.0; owner checks left |
 | M6 | Release pipeline, updater, install guide | **v1.0.0** (first public release) | 🟨 v1.0.0 public 2026-12-21, v1.0.1 public 2026-12-22; owner checks left |
-| M7 | Windows and Linux | previews for friends first | 🟨 built 2026-12-25; no preview yet, real computers open |
+| M7 | Windows and Linux | previews first, public on the website | 🟨 built 2026-12-25; real computers open |
 | Later | Rich hover card, history, GPU, cleanups, … | — | — |
 
 ---
@@ -318,6 +318,8 @@ Specs:
 - [`SPEC-0034`](specs/SPEC-0034-windows-linux-storage.md) Storage scan and system links
 - [`SPEC-0035`](specs/SPEC-0035-windows-linux-packages.md) Notifications, launch at login,
   preview packages, install guides
+- [`SPEC-0036`](specs/SPEC-0036-three-systems-in-public.md) The three systems in the README,
+  the website and the docs
 - A later spec, no number yet: updates and a joint release on the three systems, after the
   previews were used by real people
 

@@ -1,8 +1,8 @@
 {
   "meta": {
-    "title": "Breathbar: is your Mac out of breath?",
-    "description": "A free, open-source menu bar app that tells you in plain words why your Mac is slow and when your disk is filling up.",
-    "ogAlt": "The Breathbar panel open under the menu bar, with the question: Is your Mac out of breath?"
+    "title": "Breathbar: is your computer out of breath?",
+    "description": "A free, open-source app for Mac, Windows and Linux that tells you in plain words why your computer is slow and when your disk is filling up.",
+    "ogAlt": "The Breathbar panel open under its icon, with the question: Is your computer out of breath?"
   },
   "nav": {
     "skip": "Skip to content",
@@ -10,14 +10,14 @@
     "how": "How it works",
     "install": "Install",
     "faq": "Questions",
-    "icon": "Breathbar in the menu bar"
+    "icon": "Breathbar's icon"
   },
   "hero": {
-    "title": "Is your Mac out of breath?",
-    "lede": "Breathbar lives in your menu bar and tells you, in plain words, why your Mac is slow and when your disk is about to fill up.",
+    "title": "Is your computer out of breath?",
+    "lede": "Breathbar is a small icon that tells you, in plain words, why your computer is slow and when your disk is about to fill up.",
     "install": "Install Breathbar",
     "source": "View on GitHub",
-    "facts": "Free and open source. macOS 14 or later, Apple silicon."
+    "facts": "Free and open source. For Mac, and as a preview for Windows and Linux."
   },
   "demo": {
     "legend": "See how it reacts",
@@ -26,17 +26,17 @@
     "critical": "Critical",
     "hover": "Hover over the icon and it says",
     "panelTitle": "The Breathbar panel, with demo data",
-    "note": "This is the app's real panel with made-up data. Click an app to see its processes.",
-    "tryQuit": "This is the app's real panel with made-up data. Try quitting Google Chrome.",
-    "quit": "That's the idea: one app closed and the Mac can breathe. (Sped up here; the real app waits 3 minutes to be sure.)",
+    "note": "This is the app's real panel, as on a Mac, with made-up data. Click an app to see its processes.",
+    "tryQuit": "This is the app's real panel, as on a Mac, with made-up data. Try quitting Google Chrome.",
+    "quit": "That's the idea: one app closed and the computer can breathe. (Sped up here; the real app waits 3 minutes to be sure.)",
     "outside": "In the app, that button opens another window. Here it does nothing.",
-    "noscript": "The live demo needs JavaScript. This is what the panel looks like:",
+    "noscript": "The live demo needs JavaScript. This is what the panel looks like on a Mac:",
     "imageAlt": "The Breathbar panel: memory, processor and storage, each with what uses the most"
   },
   "problem": {
     "title": "You shouldn't have to read a table to know what's wrong",
-    "body": "Activity Monitor has the answer, spread over five tabs and hundreds of process names. Breathbar reads it for you and gives you the sentence.",
-    "before": "What your Mac shows you",
+    "body": "Activity Monitor and Task Manager have the answer, spread over several tabs and hundreds of process names. Breathbar reads it for you and gives you the sentence.",
+    "before": "What a process list shows you",
     "after": "What Breathbar tells you",
     "colProcess": "Process Name",
     "colMemory": "Memory",
@@ -46,65 +46,99 @@
   },
   "how": {
     "title": "Quiet until it matters",
-    "body": "Most of the time you'll forget it is there. Each level has its own shape, so you never depend on color alone.",
+    "body": "Breathbar sits in the menu bar of a Mac, or near the clock on Windows and Linux. Most of the time you'll forget it is there. Each level has its own shape, so you never depend on color alone.",
     "okName": "All good",
-    "okText": "A plain icon, the same color as the rest of your menu bar.",
+    "okText": "A plain icon that blends in with the others beside it.",
     "strainedName": "Under strain",
-    "strainedText": "Memory is short, the processor is overloaded or the disk drops below 25 GB.",
+    "strainedText": "Memory is short, the processor is overloaded or the disk drops below 25 GB (10 GB on Linux).",
     "criticalName": "Critical",
-    "criticalText": "Your Mac is struggling to keep up, or the disk has less than 10 GB left.",
+    "criticalText": "Your computer is struggling to keep up, or the disk has less than 10 GB left (3 GB on Linux).",
     "hoverTitle": "Hover for the reason",
-    "hoverText": "The level, the app behind it and how much disk is left, in four short lines.",
+    "hoverText": "The level, the app behind it and how much disk is left, in a few short lines. Some Linux desktops don't show it.",
     "clickTitle": "Click for the culprits",
     "clickText": "Memory, processor and storage, each with what uses the most. Helper processes are counted under the app they belong to.",
     "notifyTitle": "A warning before it's too late",
-    "notifyText": "If the disk keeps filling up, Breathbar estimates how many days are left. Notifications are rare: three a day at most."
+    "notifyText": "If the disk keeps filling up, the text on hover also says in about how many days it will be full. Notifications are rare: three a day at most."
   },
   "honest": {
     "title": "What it will never do",
-    "body": "Plenty of apps promise to speed up your Mac. Breathbar only tells you the truth about it.",
+    "body": "Plenty of apps promise to speed up your computer. Breathbar only tells you the truth about it.",
     "ramTitle": "No “free up RAM” button",
-    "ramText": "It doesn't work, and macOS manages memory better by itself. What helps is closing the app that is using too much.",
+    "ramText": "It doesn't work, and your system manages memory better by itself. What helps is closing the app that is using too much.",
     "deleteTitle": "No deleting your files",
-    "deleteText": "It shows what takes up space and opens the folder in Finder. What goes to the Trash is up to you.",
+    "deleteText": "It shows what takes up space and opens the folder for you. What you delete is up to you.",
     "dataTitle": "No data collection",
-    "dataText": "No account, no analytics. The only thing it asks the internet is whether there is a new version, and you can turn that off."
+    "dataText": "No account, no analytics. On a Mac, the only thing it asks the internet is whether there is a new version, and you can turn that off. The preview for Windows and Linux doesn't even ask that. On Windows, Microsoft's WebView2, which draws the panel, sends Microsoft its own diagnostic data."
   },
   "install": {
-    "title": "Install it with one line",
-    "body": "Open Terminal, paste this line and press Return.",
+    "title": "Get Breathbar",
+    "system": "Your computer",
     "copy": "Copy",
     "copied": "Copied",
     "copyFailed": "Select the line and copy it",
     "commandLabel": "Install command",
-    "step1Html": "Downloads the latest version from GitHub.",
-    "step2Html": "Checks the file and the project's signature. If either is wrong, it installs nothing.",
-    "step3Html": "Copies the app to Applications and opens it. It never asks for your password.",
+    "guide": "Read the install guide",
+    "files": "All files and checksums"
+  },
+  "mac": {
+    "name": "Mac",
+    "lede": "Open Terminal, paste this line and press Return.",
+    "facts": "macOS 14 Sonoma or later, on a Mac with an M1 or later.",
+    "step1": "Downloads the latest version from GitHub.",
+    "step2": "Checks the file and the project's signature. If either is wrong, it installs nothing.",
+    "step3": "Copies the app to Applications and opens it. It never asks for your password.",
     "whyTitle": "Why not a download button?",
     "why": "Apple charges a yearly fee to approve apps, and Breathbar is free. Without that approval, macOS 27 moves an app downloaded in the browser to the Trash when you open it. The Terminal line avoids that, and the script is short enough to read first.",
     "readScript": "Read the script",
     "manual": "Install by hand instead"
   },
+  "windows": {
+    "name": "Windows",
+    "lede": "This is a preview: built and tested automatically, but not yet tried on a real computer. Expect rough edges, and please tell us about them.",
+    "download": "Download for Windows",
+    "facts": "Windows 10 (22H2) or Windows 11, on an Intel or AMD processor. About 4 MB.",
+    "step1": "Download the installer. The browser may ask whether to keep it.",
+    "step2Html": "<a href=\"{{page.guideWindows}}#1-download-and-check\">Check the file</a> with one command. If the check fails, delete the file and tell us.",
+    "step3": "Run it. It asks for no administrator password, and the panel opens by itself the first time.",
+    "whyTitle": "Why does Windows warn me?",
+    "why": "Breathbar is free and has no paid certificate, so Windows can't say who made it. If the file came from this page and the check matched, choose More info, then Run anyway. If Smart App Control blocks it, there is no way to allow just one app: leave it on, and tell us.",
+    "updates": "The preview doesn't update itself. Come back here for the next one."
+  },
+  "linux": {
+    "name": "Linux",
+    "lede": "This is a preview: built and tested automatically, but not yet tried on a real computer. Expect rough edges, and please tell us about them.",
+    "downloadDeb": "Download the .deb",
+    "downloadAppImage": "Download the AppImage",
+    "facts": "The .deb is for Ubuntu 22.04, Mint 21, Debian 12 or newer (9 MB). The AppImage is for Fedora 36 or newer, Arch and others (87 MB). Intel or AMD, 64 bits.",
+    "step1": "Download the package for your system.",
+    "step2Html": "<a href=\"{{page.guideLinux}}#1-download-and-check\">Check the file</a> with one command. If the check fails, delete the file and tell us.",
+    "step3Html": "<a href=\"{{page.guideLinux}}#2-install\">Install the .deb or start the AppImage</a>: the guide has the commands to copy. The packages are not signed, so don't skip the check.",
+    "whyTitle": "Where is the icon?",
+    "why": "In the bar with the clock. GNOME needs the AppIndicator extension to show it, and Ubuntu already has that. On GNOME, double-click the icon to open the panel; one click opens its menu. If you see no icon, open Breathbar once more: that shows the panel.",
+    "updates": "The preview doesn't update itself. Come back here for the next one."
+  },
   "faq": {
     "title": "Questions",
     "freeQ": "Is it really free?",
     "freeA": "Yes, and it always will be. The code is open under the MIT license.",
-    "safeQ": "Is it safe if Apple hasn't approved it?",
-    "safeA": "Every version is signed with the project's own certificate, and the installer refuses anything that isn't. The code, the installer and the steps to check a download yourself are all public.",
-    "slowQ": "Won't it slow down my Mac too?",
-    "slowA": "It is built not to. On the Mac we tested, it used about 100 MB of memory and practically no processor while idle.",
+    "systemsQ": "Which computers does it run on?",
+    "systemsA": "Macs with an M1 or later and macOS 14 Sonoma or later. As a preview, Windows 10 (22H2) and 11, and Linux from about 2022 on, both on Intel or AMD processors. It doesn't run on Intel Macs, or on Windows and Linux computers with an ARM processor.",
+    "previewQ": "What does “preview” mean?",
+    "previewAHtml": "The versions for Windows and Linux are new, and nobody on the project has such a computer. Computers at GitHub build them, install them and test them, but only people can say how they feel in daily use. If you want to help, <a href=\"{{page.testers}}\">there is a list of 12 things to try</a>.",
+    "safeQ": "Is it safe if Apple or Microsoft hasn't approved it?",
+    "safeA": "On a Mac, every version is signed with the project's own certificate, and the installer refuses anything that isn't. The files for Windows and Linux are not signed: compare them with the published checksums before you open them. The code, the installer and the steps to check a download yourself are all public.",
+    "slowQ": "Won't it slow down my computer too?",
+    "slowA": "It is built not to. On the Mac we tested, it used about 100 MB of memory and practically no processor while idle. In our automatic tests the preview used about 45 MB on Windows and 260 MB on Linux, where more than half is libraries and other shared files.",
     "fdaQ": "Does it need access to my files?",
-    "fdaA": "Not to work. If you want it to measure protected places such as the Trash and iPhone backups, you can give it Full Disk Access in System Settings; the panel shows you how. Breathbar reads sizes, never contents.",
-    "intelQ": "Does it work on Intel Macs?",
-    "intelA": "No. It needs an M1 or later and macOS 14 Sonoma or later.",
+    "fdaA": "Not to work. Breathbar reads sizes, never contents. On a Mac, if you want it to measure protected places such as the Trash and iPhone backups, you can give it Full Disk Access in System Settings; the panel shows you how. On Windows and Linux it measures only known places that your own account can read, such as app caches, and your Downloads folder only if you allow it.",
     "removeQ": "How do I uninstall it?",
-    "removeAHtml": "If you turned on Open at login, turn it off in Settings. Then quit Breathbar and drag it from Applications to the Trash. <a href=\"https://github.com/guilhermeeng99/breathbar/blob/main/docs/install.md#uninstall\">The install guide lists the settings files</a>, if you want to remove those too."
+    "removeAHtml": "On a Mac: if you turned on Open at login, turn it off in Settings. Then quit Breathbar and drag it from Applications to the Trash. The guides for <a href=\"{{page.guide}}#uninstall\">Mac</a>, <a href=\"{{page.guideWindows}}#remove\">Windows</a> and <a href=\"{{page.guideLinux}}#remove\">Linux</a> have every step, also for the settings files."
   },
   "footer": {
     "line": "Open source, MIT license.",
     "privacy": "This page has no cookies and no analytics.",
     "releases": "Releases",
     "issues": "Report a problem",
-    "independent": "Breathbar is an independent project, not affiliated with Apple."
+    "independent": "Breathbar is an independent project, not affiliated with Apple or Microsoft."
   }
 }

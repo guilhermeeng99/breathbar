@@ -6,15 +6,15 @@
 built and started on GitHub's computers only. You need **Windows 10 22H2 or Windows 11**
 on an **Intel or AMD** processor. Breathbar for the Mac has its [own guide](install.md).
 
-`X.Y.Z-preview.N` below is the version of the preview you downloaded.
-
 ## 1. Download and check
 
-From the page of the preview on
-[GitHub Releases](https://github.com/guilhermeeng99/breathbar/releases), download two
-files into the same folder: `Breathbar_X.Y.Z-preview.N_x64-setup.exe` and
-`SHA256SUMS.txt`. The browser may ask whether to keep the installer; the next part says
-why.
+In the commands, write the version in the name of your file in place of `X.Y.Z-preview.N`,
+for example `1.0.1-preview.3`.
+
+Download two files into the same folder: `Breathbar_X.Y.Z-preview.N_x64-setup.exe` and
+`SHA256SUMS.txt`. The [website](https://guilhermeeng99.github.io/breathbar/#install-windows) has the
+installer and, under "All files and checksums", the page on GitHub with both. The browser may
+ask whether to keep the installer; the next part says why.
 
 Right-click an empty place in that folder, choose **Open in Terminal** ("Abrir no Terminal";
 on Windows 10, hold Shift and choose **Open PowerShell window here**, "Abrir janela do

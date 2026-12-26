@@ -142,22 +142,78 @@
 
       <section id="install" class="install wrap">
         <h2>{{install.title}}</h2>
-        <p class="section-lede">{{install.body}}</p>
-        <div class="command">
-          <code id="command" tabindex="0" role="textbox" aria-readonly="true" aria-label="{{install.commandLabel}}">{{page.command}}</code>
-          <button id="copy" class="button button--primary js-only" type="button" data-copied="{{install.copied}}" data-failed="{{install.copyFailed}}">{{install.copy}}</button>
+        <fieldset class="levels systems js-only">
+          <legend>{{install.system}}</legend>
+          <label><input type="radio" name="system" value="mac" checked /><span>{{mac.name}}</span></label>
+          <label><input type="radio" name="system" value="windows" /><span>{{windows.name}}</span></label>
+          <label><input type="radio" name="system" value="linux" /><span>{{linux.name}}</span></label>
+        </fieldset>
+
+        <div id="install-mac" class="system">
+          <h3>{{mac.name}}</h3>
+          <p class="section-lede">{{mac.lede}}</p>
+          <div class="command">
+            <code id="command" tabindex="0" role="textbox" aria-readonly="true" aria-label="{{install.commandLabel}}">{{page.command}}</code>
+            <button id="copy" class="button button--primary js-only" type="button" data-copied="{{install.copied}}" data-failed="{{install.copyFailed}}">{{install.copy}}</button>
+          </div>
+          <p id="copy-status" class="sr-only" role="status"></p>
+          <p class="facts">{{mac.facts}}</p>
+          <div class="install-more">
+            <ol>
+              <li>{{mac.step1}}</li>
+              <li>{{mac.step2}}</li>
+              <li>{{mac.step3}}</li>
+            </ol>
+            <div class="why">
+              <h4>{{mac.whyTitle}}</h4>
+              <p>{{mac.why}}</p>
+              <p class="links"><a href="{{page.repo}}/blob/main/scripts/install.sh">{{mac.readScript}}</a><a href="{{page.guide}}#manual-install">{{mac.manual}}</a></p>
+            </div>
+          </div>
         </div>
-        <p id="copy-status" class="sr-only" role="status"></p>
-        <div class="install-more">
-          <ol>
-            <li>{{install.step1Html}}</li>
-            <li>{{install.step2Html}}</li>
-            <li>{{install.step3Html}}</li>
-          </ol>
-          <div class="why">
-            <h3>{{install.whyTitle}}</h3>
-            <p>{{install.why}}</p>
-            <p class="links"><a href="{{page.repo}}/blob/main/scripts/install.sh">{{install.readScript}}</a><a href="{{page.guide}}#manual-install">{{install.manual}}</a></p>
+
+        <div id="install-windows" class="system">
+          <h3>{{windows.name}}</h3>
+          <p class="section-lede">{{windows.lede}}</p>
+          <div class="actions">
+            <a class="button button--primary" href="{{page.fileWindows}}">{{windows.download}}</a>
+          </div>
+          <p class="facts">{{windows.facts}}</p>
+          <div class="install-more">
+            <ol>
+              <li>{{windows.step1}}</li>
+              <li>{{windows.step2Html}}</li>
+              <li>{{windows.step3}}</li>
+            </ol>
+            <div class="why">
+              <h4>{{windows.whyTitle}}</h4>
+              <p>{{windows.why}}</p>
+              <p>{{windows.updates}}</p>
+              <p class="links"><a href="{{page.guideWindows}}">{{install.guide}}</a><a href="{{page.preview}}">{{install.files}}</a></p>
+            </div>
+          </div>
+        </div>
+
+        <div id="install-linux" class="system">
+          <h3>{{linux.name}}</h3>
+          <p class="section-lede">{{linux.lede}}</p>
+          <div class="actions">
+            <a class="button button--primary" href="{{page.fileDeb}}">{{linux.downloadDeb}}</a>
+            <a class="button button--primary" href="{{page.fileAppImage}}">{{linux.downloadAppImage}}</a>
+          </div>
+          <p class="facts">{{linux.facts}}</p>
+          <div class="install-more">
+            <ol>
+              <li>{{linux.step1}}</li>
+              <li>{{linux.step2Html}}</li>
+              <li>{{linux.step3Html}}</li>
+            </ol>
+            <div class="why">
+              <h4>{{linux.whyTitle}}</h4>
+              <p>{{linux.why}}</p>
+              <p>{{linux.updates}}</p>
+              <p class="links"><a href="{{page.guideLinux}}">{{install.guide}}</a><a href="{{page.preview}}">{{install.files}}</a></p>
+            </div>
           </div>
         </div>
       </section>
@@ -166,10 +222,11 @@
         <h2>{{faq.title}}</h2>
         <div class="questions">
           <details><summary>{{faq.freeQ}}</summary><p>{{faq.freeA}}</p></details>
+          <details><summary>{{faq.systemsQ}}</summary><p>{{faq.systemsA}}</p></details>
+          <details><summary>{{faq.previewQ}}</summary><p>{{faq.previewAHtml}}</p></details>
           <details><summary>{{faq.safeQ}}</summary><p>{{faq.safeA}}</p></details>
           <details><summary>{{faq.slowQ}}</summary><p>{{faq.slowA}}</p></details>
           <details><summary>{{faq.fdaQ}}</summary><p>{{faq.fdaA}}</p></details>
-          <details><summary>{{faq.intelQ}}</summary><p>{{faq.intelA}}</p></details>
           <details><summary>{{faq.removeQ}}</summary><p>{{faq.removeAHtml}}</p></details>
         </div>
       </section>

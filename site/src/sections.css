@@ -111,6 +111,7 @@
 }
 
 h3,
+h4,
 dt {
   font-size: 1.2rem;
   font-weight: 650;
@@ -151,6 +152,40 @@ dd {
 
 .honest dd {
   max-width: 52ch;
+}
+
+.systems {
+  margin-top: 1.75rem;
+}
+
+.systems span {
+  padding-inline: 1.25rem;
+}
+
+.system {
+  margin-top: 2.25rem;
+}
+
+/* A link to one block also shows the title and the row of systems above it. */
+.system {
+  scroll-margin-top: 12rem;
+}
+
+/* Until main.ts runs, or without it, the three blocks stay, one below the other. */
+:root:not([data-system]) .systems {
+  display: none;
+}
+
+:root:not([data-system]) .system + .system {
+  margin-top: 4rem;
+  padding-top: 3rem;
+  border-top: 1px solid var(--line);
+}
+
+:root[data-system="mac"] .system:not(#install-mac),
+:root[data-system="windows"] .system:not(#install-windows),
+:root[data-system="linux"] .system:not(#install-linux) {
+  display: none;
 }
 
 .command {
@@ -206,6 +241,15 @@ dd {
 .install-more li::marker {
   color: var(--accent);
   font-weight: 700;
+}
+
+.system > h3 {
+  font-family: var(--display);
+  font-size: 1.6rem;
+}
+
+.system .section-lede {
+  margin-top: 0.4rem;
 }
 
 .why p {
