@@ -30,7 +30,19 @@ export type ReasonKind =
   | "cpuBusy"
   | "cpuRunaway"
   | "longUptime";
-export type CauseId = "spotlight" | "photos" | "icloud" | "timeMachine" | "macosUpdate";
+export type CauseId =
+  | "spotlight"
+  | "photos"
+  | "icloud"
+  | "timeMachine"
+  | "macosUpdate"
+  // Windows and Linux only (SPEC-0031 §3.9).
+  | "searchIndex"
+  | "antivirus"
+  | "systemUpdate"
+  | "maintenance"
+  | "cloudSync"
+  | "backup";
 export type Certainty = "measured" | "probable";
 
 export type CauseDto = { id: CauseId; certainty: Certainty };
@@ -88,6 +100,8 @@ export type AppRowDto = {
   ownRow: boolean;
   /** Quitting asks the app itself; else the confirmation lists every process. */
   quitAsksApp: boolean;
+  /** What the confirmation must add; never sent on macOS (SPEC-0032 §3.9). */
+  quitNote?: "mayLose" | "endsNow";
   /** `null` when no quit is in progress. */
   quit: QuitPhase | null;
   /** App rows: processes the graceful quit also asks to end (≤ 5). */
@@ -145,6 +159,8 @@ export type AccessDto = {
   places: BlockedPlaceDto[];
   /** All blocked places (may exceed `places.length`). */
   blockedCount: number;
+  /** Which system tools exist; only Linux sends it (SPEC-0034 §3.8). */
+  links?: { systemMonitor: boolean; diskTool: boolean };
 };
 
 /** SPEC-0020 §3.2: the category ids, in the list's tie-break order. */
@@ -158,7 +174,12 @@ export type CategoryId =
   | "nodeModules"
   | "packageCaches"
   | "mailMessages"
-  | "localSnapshots";
+  | "localSnapshots"
+  // Only Windows and Linux have the last four (SPEC-0034 §3.5).
+  | "systemUpdates"
+  | "wsl"
+  | "sandboxedApps"
+  | "systemLogs";
 
 /** One row of "O que mais ocupa espaço" (already filtered and sorted in Rust). */
 export type CategoryDto = {
@@ -305,9 +326,12 @@ export type QuitOutcome = "sent" | "gone";
 /** `quit_app`'s error, the value the promise rejects with. */
 export type QuitError = "denied" | "unknownApp" | "notOwned" | "tooEarly" | "noApp" | "failed";
 
-/** Asks Rust to quit the row `key`; `force` only after "ainda está aberto". */
-export function quitApp(key: string, force: boolean): Promise<QuitOutcome> {
-  return invoke<QuitOutcome>("quit_app", { key, force });
+/**
+ * Asks Rust to quit the row `key`; `force` only after "ainda está aberto". `seq` is
+ * the snapshot that was on screen; macOS does not send it (SPEC-0032 §3.9).
+ */
+export function quitApp(key: string, force: boolean, seq?: number): Promise<QuitOutcome> {
+  return invoke<QuitOutcome>("quit_app", seq === undefined ? { key, force } : { key, force, seq });
 }
 
 /** "Reabrir o Breathbar" (SPEC-0019 §3.5): Full Disk Access applies after a relaunch. */

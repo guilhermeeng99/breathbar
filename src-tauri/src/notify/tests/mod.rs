@@ -6,6 +6,7 @@ mod cap;
 mod critical;
 mod ledger;
 mod runaway;
+mod sleep;
 mod storage;
 mod text;
 

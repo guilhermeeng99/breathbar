@@ -16,6 +16,7 @@ pub const RED: Rgb = (0xE5, 0x48, 0x4D);
 /// Title text colours, `(light bar, dark bar)`. Text needs 4.5:1 (WCAG
 /// 1.4.3), which no single colour reaches on both bars, so the colour follows
 /// the bar's appearance.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 pub const fn title_colours(tone: Tone) -> (Rgb, Rgb) {
     match tone {
         Tone::Strained => ((0x8F, 0x4E, 0x00), (0xFF, 0xB3, 0x40)),

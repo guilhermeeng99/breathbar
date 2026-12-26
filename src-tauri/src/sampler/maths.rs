@@ -5,16 +5,22 @@ use std::time::Instant;
 
 /// The columns of `Ticks`. The macOS reader copies the kernel's array as it is, so
 /// they equal `libc::CPU_STATE_*` (`columns_match_libc`).
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 const USER: usize = 0;
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 const SYSTEM: usize = 1;
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 const IDLE: usize = 2;
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 const NICE: usize = 3;
 
 /// Per-core ticks in `libc::CPU_STATE_*` order: user, system, idle, nice.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 pub type Ticks = Vec<[u32; 4]>;
 
 /// Busy share of all cores between two readings, 0..=100. `None` when the core
 /// count changed or no time passed.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 pub fn total_pct(prev: &[[u32; 4]], cur: &[[u32; 4]]) -> Option<f32> {
     if prev.len() != cur.len() || cur.is_empty() {
         return None;
@@ -35,10 +41,12 @@ pub fn total_pct(prev: &[[u32; 4]], cur: &[[u32; 4]]) -> Option<f32> {
 /// Ticks per core a delta must cover before it is published (~0.5 s at the
 /// 100 Hz tick rate). Event-driven reads (panel shown, power/thermal changes)
 /// can come milliseconds after a grid read; such tiny windows are too coarse.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 pub const MIN_TICKS_PER_CORE: u64 = 50;
 
 /// True when the summed tick delta between two readings covers at least
 /// `MIN_TICKS_PER_CORE` per core.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 pub fn long_enough(prev: &[[u32; 4]], cur: &[[u32; 4]]) -> bool {
     if prev.len() != cur.len() || cur.is_empty() {
         return true; // total_pct rejects these; let it decide
@@ -56,6 +64,7 @@ pub fn long_enough(prev: &[[u32; 4]], cur: &[[u32; 4]]) -> bool {
 }
 
 /// Swapped-out bytes per second between two `(time, cumulative bytes)` points.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 pub fn swapout_rate(prev: Option<(Instant, u64)>, now: (Instant, u64)) -> f64 {
     let Some((t0, b0)) = prev else { return 0.0 };
     let dt = now.0.saturating_duration_since(t0).as_secs_f64();
@@ -80,6 +89,7 @@ mod tests {
     use std::time::Duration;
 
     /// macOS: `read_ticks` copies the kernel's array without a change of order.
+    #[cfg(target_os = "macos")]
     #[test]
     fn columns_match_libc() {
         let kernel = [

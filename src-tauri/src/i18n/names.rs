@@ -58,5 +58,11 @@ fn cause_key(id: CauseId) -> &'static str {
         CauseId::ICloud => "cause.icloud",
         CauseId::TimeMachine => "cause.timeMachine",
         CauseId::MacosUpdate => "cause.macosUpdate",
+        CauseId::SearchIndex => "cause.searchIndex",
+        CauseId::Antivirus => "cause.antivirus",
+        CauseId::SystemUpdate => "cause.systemUpdate",
+        CauseId::Maintenance => "cause.maintenance",
+        CauseId::CloudSync => "cause.cloudSync",
+        CauseId::Backup => "cause.backup",
     }
 }

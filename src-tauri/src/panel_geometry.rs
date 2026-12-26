@@ -2,30 +2,40 @@
 //! rule is unit-tested. Coordinates are AppKit global points: origin at the
 //! bottom-left of the primary screen, y grows upwards.
 
-use std::time::{Duration, Instant};
+use std::time::Duration;
+#[cfg(any(test, target_os = "macos"))]
+use std::time::Instant;
 
 /// Card width (pt).
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))] // SPEC-0033 uses it
 pub const CARD_W: f64 = 360.0;
 /// Arrow height above the card (pt).
 pub const ARROW_H: f64 = 8.0;
 /// Transparent margin for the CSS shadow: left, right and bottom (pt).
 pub const SHADOW: f64 = 16.0;
 /// Gap between the bottom of the menu bar and the arrow tip (pt).
+#[cfg(any(test, target_os = "macos"))]
 pub const GAP: f64 = 4.0;
 /// Minimum distance between the card and the screen edges (pt).
+#[cfg(any(test, target_os = "macos"))]
 pub const EDGE: f64 = 8.0;
 /// Minimum card height (pt).
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))] // SPEC-0033 uses it
 pub const MIN_CARD_H: f64 = 120.0;
 /// The arrow tip stays this far from the card's corners (pt).
+#[cfg(any(test, target_os = "macos"))]
 pub const ARROW_INSET: f64 = 16.0;
 /// Window width: card plus shadow margins.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))] // SPEC-0033 uses it
 pub const WINDOW_W: f64 = CARD_W + 2.0 * SHADOW;
 /// Card height assumed before the frontend reports one (config height 240 − A − S).
 pub const INITIAL_CARD_H: f64 = 240.0 - ARROW_H - SHADOW;
 /// A click on the icon within this time after a click-outside hide is the click
 /// that caused the hide, so it must not reopen the panel.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))] // SPEC-0033 uses it
 pub const RESIGN_GUARD: Duration = Duration::from_millis(300);
 
+#[cfg(any(test, target_os = "macos"))]
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Rect {
     pub x: f64,
@@ -34,6 +44,7 @@ pub struct Rect {
     pub h: f64,
 }
 
+#[cfg(any(test, target_os = "macos"))]
 impl Rect {
     pub const fn new(x: f64, y: f64, w: f64, h: f64) -> Self {
         Self { x, y, w, h }
@@ -69,6 +80,7 @@ impl Rect {
 }
 
 /// What the geometry needs to know about one `NSScreen`.
+#[cfg(any(test, target_os = "macos"))]
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Screen {
     pub frame: Rect,
@@ -79,6 +91,7 @@ pub struct Screen {
     pub aux_right_w: f64,
 }
 
+#[cfg(any(test, target_os = "macos"))]
 impl Screen {
     /// The notch gap `(min_x, max_x)` in global x, if this screen has a notch.
     /// Uses only the widths, so it does not depend on the coordinate space of
@@ -95,6 +108,7 @@ impl Screen {
 
 /// Where the panel is anchored: under the icon, or at the top-right corner of a
 /// screen when the icon cannot be found or is hidden.
+#[cfg(any(test, target_os = "macos"))]
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Anchor {
     Icon(Rect),
@@ -102,6 +116,7 @@ pub enum Anchor {
 }
 
 /// The anchor plus the `visibleFrame` of the screen it was resolved on.
+#[cfg(any(test, target_os = "macos"))]
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Placement {
     pub anchor: Anchor,
@@ -110,6 +125,7 @@ pub struct Placement {
 
 /// Window frame (AppKit coordinates) and the arrow tip's x offset from the
 /// card's left border edge (`None`: no arrow).
+#[cfg(any(test, target_os = "macos"))]
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Layout {
     pub frame: Rect,
@@ -118,6 +134,7 @@ pub struct Layout {
 
 /// True when the icon's frame is unusable: off every screen, or parked in a
 /// notch gap (hypothesis checked by SPEC-0002 AC-11).
+#[cfg(any(test, target_os = "macos"))]
 pub fn is_hidden(icon: &Rect, screens: &[Screen]) -> bool {
     let (cx, cy) = (icon.mid_x(), icon.mid_y());
     match screens.iter().find(|s| s.frame.contains(cx, cy)) {
@@ -130,6 +147,7 @@ pub fn is_hidden(icon: &Rect, screens: &[Screen]) -> bool {
 
 /// Resolves the placement from the icon frame (if readable), the screens and
 /// the pointer location. `None` only when there are no screens at all.
+#[cfg(any(test, target_os = "macos"))]
 pub fn place(icon: Option<Rect>, screens: &[Screen], pointer: (f64, f64)) -> Option<Placement> {
     if let Some(icon) = icon.filter(|i| !is_hidden(i, screens)) {
         let screen = screens
@@ -152,6 +170,7 @@ pub fn place(icon: Option<Rect>, screens: &[Screen], pointer: (f64, f64)) -> Opt
 
 /// Computes the window frame for a placement and a card height. Never panics:
 /// on screens smaller than the panel, the card is centred and the height capped.
+#[cfg(any(test, target_os = "macos"))]
 pub fn layout(placement: &Placement, card_h: f64) -> Layout {
     let vf = placement.visible;
 
@@ -187,6 +206,7 @@ pub fn layout(placement: &Placement, card_h: f64) -> Layout {
 }
 
 /// Whether a click on the icon may open the panel (SPEC-0002 §3.4).
+#[cfg(any(test, target_os = "macos"))]
 pub fn should_show(now: Instant, last_resign_hide: Option<Instant>) -> bool {
     match last_resign_hide {
         None => true,

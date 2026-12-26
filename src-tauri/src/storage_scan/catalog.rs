@@ -4,15 +4,35 @@
 
 use std::path::{Path, PathBuf};
 
+#[cfg(target_os = "linux")]
+pub use super::catalog_linux::CATALOG;
+#[cfg(target_os = "windows")]
+pub use super::catalog_windows::CATALOG;
 use super::{CategoryId, PartId};
+#[cfg(any(test, not(target_os = "macos")))]
+use crate::privacy::bases::{Base, Bases};
 
-/// A root below the home.
+/// A root below the home, or below one of the bases of the other systems.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Root {
+    #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
     Fixed(&'static str),
     /// Every `Library/Developer/Xcode/*DeviceSupport` directory, expanded by the
     /// walker (and by the cache path rebuild).
+    #[cfg(target_os = "macos")]
     DeviceSupportGlob,
+    /// The place below a base (SPEC-0034 §3.5).
+    #[cfg(any(test, not(target_os = "macos")))]
+    #[allow(dead_code)] // SPEC-0034 fills the catalogs
+    In(Base, &'static str),
+    /// Every folder directly below the first place, then the second one in it.
+    #[cfg(any(test, not(target_os = "macos")))]
+    #[allow(dead_code)]
+    Each(Base, &'static str, &'static str),
+    /// The disks of Linux on Windows, where the system says they are.
+    #[cfg(any(test, not(target_os = "macos")))]
+    #[allow(dead_code)]
+    WslDisks,
 }
 
 /// One catalog unit `(category, part)`: the granularity of `BlockedPlace`.
@@ -24,13 +44,16 @@ pub struct Unit {
 }
 
 /// The parent of the `deviceSupport` glob.
+#[cfg(target_os = "macos")]
 pub const XCODE_DIR: &str = "Library/Developer/Xcode";
 
 /// `*DeviceSupport` (e.g. `iOS DeviceSupport`, `watchOS DeviceSupport`).
+#[cfg(target_os = "macos")]
 pub fn is_device_support(name: &[u8]) -> bool {
     name.len() > b"DeviceSupport".len() && name.ends_with(b"DeviceSupport")
 }
 
+#[cfg(target_os = "macos")]
 const fn unit(category: CategoryId, part: Option<PartId>, roots: &'static [Root]) -> Unit {
     Unit {
         category,
@@ -39,11 +62,15 @@ const fn unit(category: CategoryId, part: Option<PartId>, roots: &'static [Root]
     }
 }
 
+#[cfg(target_os = "macos")]
 use CategoryId as C;
+#[cfg(target_os = "macos")]
 use PartId as P;
+#[cfg(target_os = "macos")]
 use Root::Fixed as F;
 
 /// Catalog order. `nodeModules` has no static root: a bounded search (§3.5).
+#[cfg(target_os = "macos")]
 pub const CATALOG: &[Unit] = &[
     unit(C::Trash, None, &[F(".Trash")]),
     unit(C::Downloads, None, &[F("Downloads")]),
@@ -117,7 +144,12 @@ pub const CATALOG: &[Unit] = &[
 pub fn path_of(root: &Root, home: &Path) -> Option<PathBuf> {
     match root {
         Root::Fixed(rel) => Some(home.join(rel)),
+        #[cfg(target_os = "macos")]
         Root::DeviceSupportGlob => None,
+        #[cfg(any(test, not(target_os = "macos")))]
+        Root::In(base, rel) => Bases::of(home).join(*base, rel),
+        #[cfg(any(test, not(target_os = "macos")))]
+        Root::Each(..) | Root::WslDisks => None,
     }
 }
 
@@ -126,7 +158,12 @@ pub fn path_of(root: &Root, home: &Path) -> Option<PathBuf> {
 pub fn anchor(root: &Root, home: &Path) -> Option<PathBuf> {
     match root {
         Root::Fixed(rel) => Some(home.join(rel)),
+        #[cfg(target_os = "macos")]
         Root::DeviceSupportGlob => Some(home.join(XCODE_DIR)),
+        #[cfg(any(test, not(target_os = "macos")))]
+        Root::In(base, rel) | Root::Each(base, rel, _) => Bases::of(home).join(*base, rel),
+        #[cfg(any(test, not(target_os = "macos")))]
+        Root::WslDisks => None,
     }
 }
 

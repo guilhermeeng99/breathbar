@@ -3,6 +3,10 @@
 //! calls no macOS API (AC-19); time comes in as arguments and sample times.
 
 pub mod causes;
+#[cfg(any(test, target_os = "linux"))]
+pub mod causes_linux;
+#[cfg(any(test, target_os = "windows"))]
+pub mod causes_windows;
 pub mod engine;
 pub mod forced;
 pub mod forecast;

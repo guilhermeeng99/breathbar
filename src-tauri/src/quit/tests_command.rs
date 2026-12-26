@@ -9,7 +9,7 @@ use super::machine::{
 };
 use super::os::Signal;
 use super::plan::{self, Target};
-use super::tests::{FakeOs, ctx, t};
+use super::tests::{FakeOs, SELF_KEY, ctx, t};
 use super::{QuitError, QuitOutcome, QuitTracker, RowInfo, execute, view_with};
 use crate::processes::ProcUsage;
 
@@ -92,7 +92,12 @@ fn denied_and_unknown_make_no_os_call() {
     let now = Instant::now();
     let r = execute(&os, &tr, None, &ctx(), false, now);
     assert_eq!(r.unwrap_err(), QuitError::UnknownApp);
-    let finder = app_row("com.apple.finder", &targets, &[]);
+    let denied = if cfg!(target_os = "macos") {
+        "com.apple.finder"
+    } else {
+        SELF_KEY
+    };
+    let finder = app_row(denied, &targets, &[]);
     assert_eq!(
         execute(&os, &tr, Some(finder), &ctx(), true, now).unwrap_err(),
         QuitError::Denied

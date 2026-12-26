@@ -35,7 +35,8 @@ fn tree() -> Vec<(String, String)> {
         .into_iter()
         .map(|p| {
             let text = std::fs::read_to_string(&p).unwrap();
-            (p.display().to_string(), text)
+            let name = p.display().to_string();
+            (name.replace(std::path::MAIN_SEPARATOR, "/"), text)
         })
         .collect()
 }

@@ -23,6 +23,7 @@ pub enum HideReason {
     OpenSettings,
 }
 
+#[cfg(any(test, target_os = "macos"))]
 impl HideReason {
     /// Whether hiding the panel also hands activation back (`NSApp.hide`).
     /// Never while the Settings window exists (SPEC-0013 §3.7): it would be

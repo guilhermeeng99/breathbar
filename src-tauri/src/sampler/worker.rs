@@ -9,7 +9,9 @@ use std::time::{Duration, Instant};
 use tauri::{AppHandle, Manager};
 
 use super::cpu::CpuReader;
-use super::disk::{self, DiskParts, DiskUpdate};
+#[cfg(target_os = "macos")]
+use super::disk::DiskUpdate;
+use super::disk::{self, DiskParts};
 use super::drift::DriftStats;
 use super::frontmost::{self, FrontSource};
 use super::memory::MemoryReader;
@@ -28,14 +30,18 @@ pub trait ProcessRunner {
     fn refresh(&mut self, used_bytes: u64) -> Option<ProcessSnapshot>;
 }
 
+#[cfg(not(target_os = "macos"))]
+pub use super::qos::set_utility_qos;
+
 /// Moves the calling thread to the utility QoS class. Returns the call's rc.
+#[cfg(target_os = "macos")]
 pub fn set_utility_qos() -> i32 {
     // SAFETY: only changes the calling thread's own QoS class.
     unsafe { libc::pthread_set_qos_class_self_np(libc::qos_class_t::QOS_CLASS_UTILITY, 0) }
 }
 
 /// The calling thread's QoS class as its raw value.
-#[cfg(test)]
+#[cfg(all(test, target_os = "macos"))]
 pub fn current_qos() -> u32 {
     let mut class: u32 = 0;
     let mut relative: libc::c_int = 0;
@@ -58,6 +64,7 @@ struct FastParts {
     low_power: bool,
     uptime_secs: u64,
     front_pids: Vec<i32>,
+    front_known: bool,
 }
 
 /// Logs each (job, error kind) at most once per `ERROR_LOG_PERIOD`.
@@ -152,7 +159,10 @@ impl<P: Publisher, R: ProcessRunner> Worker<P, R> {
             _ => {}
         }
         // Objective-C objects autoreleased by the collectors are freed every tick.
+        #[cfg(target_os = "macos")]
         objc2::rc::autoreleasepool(|_| self.execute(event, plan, late, state));
+        #[cfg(not(target_os = "macos"))]
+        self.execute(event, plan, late, state);
         if let Some(summary) = self.drift.take_if_due(Instant::now()) {
             let open = self.sched.panel_open();
             log::info!("sampler: drift 10 min: {summary} panel_open={open}");
@@ -181,10 +191,18 @@ impl<P: Publisher, R: ProcessRunner> Worker<P, R> {
         for job in plan.run.iter() {
             match job {
                 Job::Fast => self.run_fast(),
+                // One volume, one read (SPEC-0031 §3.6).
+                #[cfg(not(target_os = "macos"))]
+                Job::DiskFree | Job::DiskAvailable => match super::volume::read() {
+                    Ok(read) => self.disk = disk::one_volume(read),
+                    Err(e) => self.errors.log("Disk", &e),
+                },
+                #[cfg(target_os = "macos")]
                 Job::DiskFree => match disk::read_real_free() {
                     Ok(v) => self.disk = disk::merge(self.disk, DiskUpdate::RealFree(v)),
                     Err(e) => self.errors.log("DiskFree", &e),
                 },
+                #[cfg(target_os = "macos")]
                 Job::DiskAvailable => match disk::read_available() {
                     Ok((capacity, available)) => {
                         let update = DiskUpdate::Available {
@@ -225,6 +243,7 @@ impl<P: Publisher, R: ProcessRunner> Worker<P, R> {
             uptime_secs: f.uptime_secs,
             epoch: self.epoch(),
             front_pids: f.front_pids,
+            front_known: f.front_known,
         };
         log::debug!("sampler: sample {}", sample_line(&sample));
         let snapshot = {
@@ -268,6 +287,11 @@ impl<P: Publisher, R: ProcessRunner> Worker<P, R> {
         if let Some(e) = thermal_error {
             self.errors.log("Fast", &e);
         }
+        // No observer there: ask before each drain (SPEC-0031 §3.8).
+        #[cfg(not(target_os = "macos"))]
+        if let Some(front) = &self.front {
+            frontmost::poll(front);
+        }
         let front_pids: Vec<i32> = self
             .front
             .as_deref()
@@ -282,6 +306,7 @@ impl<P: Publisher, R: ProcessRunner> Worker<P, R> {
             low_power: sys.low_power,
             uptime_secs: sys.uptime_secs,
             front_pids,
+            front_known: self.front.as_deref().is_none_or(frontmost::known),
         });
     }
 }
@@ -352,6 +377,8 @@ pub fn run(
         .with_front(front)
         .with_fake_disk(fake_disk);
     worker.step(Event::Start, Duration::ZERO, &state);
+    #[cfg(not(target_os = "macos"))]
+    let mut sleep = super::meters::SleepWatch::default();
     loop {
         let deadline = worker.sched.deadline();
         let wait = deadline.saturating_duration_since(Instant::now());
@@ -363,6 +390,18 @@ pub fn run(
             ),
             Err(RecvTimeoutError::Disconnected) => break,
         };
+        // No message tells about a sleep there (SPEC-0031 §3.7): a wake is
+        // handled first, and only then an event that is not the timer.
+        #[cfg(not(target_os = "macos"))]
+        {
+            let overdue = Instant::now().saturating_duration_since(deadline);
+            if sleep.slept(system::time_asleep(), overdue) {
+                worker.step(Event::DidWake, Duration::ZERO, &state);
+                if event == Event::Due {
+                    continue;
+                }
+            }
+        }
         worker.step(event, late, &state);
     }
     log::warn!("sampler: channel closed, thread ends");

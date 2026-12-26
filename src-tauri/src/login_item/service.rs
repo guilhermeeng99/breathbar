@@ -2,11 +2,23 @@
 //! `SMAppService.mainAppService`, and a debug-only in-memory fake so screen
 //! checks never touch the user's Login Items.
 
+#[cfg(target_os = "macos")]
 use objc2::rc::Retained;
+#[cfg(target_os = "macos")]
 use objc2_foundation::{NSBundle, NSError, NSString, ns_string};
+#[cfg(target_os = "macos")]
 use objc2_service_management::{SMAppService, SMAppServiceErrorDomain};
 
-use super::{BundleInfo, RawError};
+#[cfg(target_os = "macos")]
+use super::BundleInfo;
+use super::RawError;
+
+#[cfg(not(target_os = "macos"))]
+#[cfg_attr(target_os = "windows", path = "service_windows.rs")]
+#[cfg_attr(target_os = "linux", path = "service_linux.rs")]
+mod platform;
+#[cfg(not(target_os = "macos"))]
+pub use platform::open_login_items;
 
 pub trait LoginService: Send + Sync {
     /// The raw `SMAppServiceStatus`.
@@ -17,8 +29,10 @@ pub trait LoginService: Send + Sync {
 
 /// The real service. The calls are synchronous XPC with no main-actor
 /// annotation: they run on the command's thread-pool thread.
+#[cfg(target_os = "macos")]
 pub struct SmAppService;
 
+#[cfg(target_os = "macos")]
 fn raw_error(op: &str, err: &NSError) -> RawError {
     // SAFETY: an immutable `NSString` static exported by ServiceManagement.
     let sm_domain = err
@@ -36,6 +50,7 @@ fn raw_error(op: &str, err: &NSError) -> RawError {
     raw
 }
 
+#[cfg(target_os = "macos")]
 impl LoginService for SmAppService {
     fn status(&self) -> isize {
         // SAFETY: class methods with no arguments; no main-thread requirement.
@@ -56,20 +71,24 @@ impl LoginService for SmAppService {
 }
 
 /// `SMAppService.openSystemSettingsLoginItems()`. Called from the button only.
+#[cfg(target_os = "macos")]
 pub fn open_login_items() {
     // SAFETY: a class method with no arguments; called on the main thread.
     unsafe { SMAppService::openSystemSettingsLoginItems() };
 }
 
 /// The running bundle (`NSBundle.mainBundle`).
+#[cfg(target_os = "macos")]
 pub struct MainBundle(Retained<NSBundle>);
 
+#[cfg(target_os = "macos")]
 impl MainBundle {
     pub fn current() -> Self {
         MainBundle(NSBundle::mainBundle())
     }
 }
 
+#[cfg(target_os = "macos")]
 impl BundleInfo for MainBundle {
     fn path(&self) -> String {
         self.0.bundlePath().to_string()
@@ -190,5 +209,10 @@ pub fn from_env() -> (Box<dyn LoginService>, bool) {
             ),
         }
     }
-    (Box::new(SmAppService), false)
+    #[cfg(target_os = "macos")]
+    {
+        (Box::new(SmAppService), false)
+    }
+    #[cfg(not(target_os = "macos"))]
+    platform::from_system()
 }

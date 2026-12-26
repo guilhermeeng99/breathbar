@@ -2,9 +2,13 @@
 //! main thread, cached here and in the WebView. Keys are resolved against
 //! Rust's own process snapshot; a path never comes from JS.
 
+#[cfg(not(target_os = "macos"))]
+mod png_url;
+#[cfg_attr(target_os = "windows", path = "render_windows.rs")]
+#[cfg_attr(target_os = "linux", path = "render_linux.rs")]
 mod render;
 
-#[cfg(test)]
+#[cfg(all(test, target_os = "macos"))]
 mod live;
 #[cfg(test)]
 mod tests;
@@ -17,6 +21,8 @@ use std::time::{Duration, Instant};
 
 use tauri::{AppHandle, State};
 
+#[cfg(target_os = "windows")]
+use self::render::dispatch;
 use crate::state::{self, SharedAppState};
 
 /// The panel asks for ≤ 10 keys (five per dimension).
@@ -156,6 +162,12 @@ fn lookup_in(shared: &SharedAppState, key: &str) -> Lookup {
     }
 }
 
+/// Runs a render where the system draws: AppKit and GTK on the main thread.
+#[cfg(not(target_os = "windows"))]
+fn dispatch(app: &AppHandle, job: Job) -> Result<(), String> {
+    app.run_on_main_thread(job).map_err(|e| e.to_string())
+}
+
 /// Icons for the panel's rows (SPEC-0011 §3.4). `Some(url)` = icon, `None` =
 /// no icon (final), key absent = ask again later. Takes only keys from JS.
 #[tauri::command]
@@ -180,7 +192,7 @@ pub async fn get_app_icons(
             &keys,
             &cache,
             |k| lookups.get(k).cloned().unwrap_or(Lookup::Unknown),
-            |job| handle.run_on_main_thread(job).map_err(|e| e.to_string()),
+            |job| dispatch(&handle, job),
             Arc::new(render::data_url),
             DEADLINE,
         )

@@ -11,6 +11,8 @@ pub const TRIGGER: u32 = 0x2;
 pub const DATALESS: u32 = 0x4000_0000;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+// SPEC-0034 answers the other kinds off macOS.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 pub enum Kind {
     File,
     Dir,
@@ -32,7 +34,7 @@ pub struct Entry<'a> {
     pub error: u32,
 }
 
-#[cfg(test)]
+#[cfg(all(test, target_os = "macos"))]
 mod tests {
     use super::*;
     use crate::storage_scan::parse::{DIR_MNTSTATUS_TRIGGER, SF_DATALESS};

@@ -3,15 +3,19 @@
 
 use std::path::PathBuf;
 
+#[cfg(target_os = "macos")]
 use objc2_foundation::{NSArray, NSNumber, NSString, NSURL};
 
 use super::DiskSample;
+#[cfg(target_os = "macos")]
 use super::sysctl::{CollectError, last_errno};
 
 /// The data volume: where user files live and what `df` reports.
+#[cfg(target_os = "macos")]
 const DATA_VOLUME: &std::ffi::CStr = c"/System/Volumes/Data";
 
 /// One disk read's result.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum DiskUpdate {
     RealFree(u64),
@@ -38,6 +42,7 @@ impl DiskParts {
     }
 }
 
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 pub fn merge(prev: DiskParts, update: DiskUpdate) -> DiskParts {
     match update {
         DiskUpdate::RealFree(v) => DiskParts {
@@ -54,11 +59,23 @@ pub fn merge(prev: DiskParts, update: DiskUpdate) -> DiskParts {
     }
 }
 
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 pub fn real_free(bavail: u64, bsize: u64) -> u64 {
     bavail.saturating_mul(bsize)
 }
 
+/// Off macOS one read answers for the whole sample, and nothing can be freed
+/// on demand: "available" and "really free" are the same (SPEC-0031 §3.6).
+#[cfg(not(target_os = "macos"))]
+pub fn one_volume((capacity, available): (u64, u64)) -> DiskParts {
+    DiskParts {
+        real_free: Some(available),
+        capacity_available: Some((capacity, available)),
+    }
+}
+
 /// `statfs("/System/Volumes/Data")`: microseconds.
+#[cfg(target_os = "macos")]
 pub fn read_real_free() -> Result<u64, CollectError> {
     let mut st = std::mem::MaybeUninit::<libc::statfs>::zeroed();
     // SAFETY: the path is NUL-terminated and `st` is a writable statfs.
@@ -76,6 +93,7 @@ pub fn read_real_free() -> Result<u64, CollectError> {
 /// Capacity and Finder's "available" for "/" (~10 ms). A new `NSURL` every
 /// call: an `NSURL` caches resource values for its lifetime. The caller
 /// provides the autorelease pool (the worker wraps every tick in one).
+#[cfg(target_os = "macos")]
 pub fn read_available() -> Result<(u64, u64), CollectError> {
     let url = NSURL::fileURLWithPath(&NSString::from_str("/"));
     // SAFETY: extern statics provided by Foundation, valid for the process.
@@ -223,6 +241,13 @@ mod tests {
         );
         assert_eq!(p3.sample().unwrap().real_free, 6, "carried");
         assert_eq!(p3.sample().unwrap().available, 9);
+    }
+
+    #[cfg(not(target_os = "macos"))]
+    #[test]
+    fn one_volume_fills_the_sample() {
+        let s = one_volume((100, 40)).sample().unwrap();
+        assert_eq!((s.capacity, s.available, s.real_free), (100, 40, 40));
     }
 
     #[test]

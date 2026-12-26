@@ -105,3 +105,54 @@ fn csp_has_no_remote_origin() {
         }
     }
 }
+
+/// The two files Tauri merges over the base one, only on their own system.
+const SYSTEMS: [(&str, &str); 2] = [
+    ("windows", include_str!("../../tauri.windows.conf.json")),
+    ("linux", include_str!("../../tauri.linux.conf.json")),
+];
+
+/// SPEC-0030 AC-6, SPEC-0033 AC-9: a merge replaces arrays whole, so both files
+/// repeat `app.windows`. Only the listed fields may differ from the base.
+#[test]
+fn repeated_window_differs_only_where_listed() {
+    let base: Value = serde_json::from_str(CONF).unwrap();
+    for (os, text) in SYSTEMS {
+        let conf: Value = serde_json::from_str(text).unwrap();
+        let mut expected = base["app"]["windows"].clone();
+        let window = expected[0].as_object_mut().unwrap();
+        window.insert("alwaysOnTop".into(), true.into());
+        if os == "windows" {
+            window.insert("scrollBarStyle".into(), "fluentOverlay".into());
+            window.insert("browserAcceleratorKeys".into(), false.into());
+        } else {
+            window.insert("height".into(), 144.into());
+        }
+        assert_eq!(conf["app"]["windows"], expected, "{os}");
+        assert_eq!(conf["app"].as_object().unwrap().len(), 1, "{os}: app");
+    }
+}
+
+/// SPEC-0035 AC-7: the packages of each system, and nothing about the updater,
+/// the identifier or the version, which all systems share.
+#[test]
+fn bundle_per_system() {
+    for (os, text) in SYSTEMS {
+        let conf: Value = serde_json::from_str(text).unwrap();
+        let mut keys: Vec<_> = conf.as_object().unwrap().keys().collect();
+        keys.sort();
+        assert_eq!(keys, ["$schema", "app", "bundle"], "{os}");
+        let bundle = &conf["bundle"];
+        for key in ["publisher", "copyright", "homepage", "shortDescription"] {
+            assert!(bundle[key].is_string(), "{os}: {key}");
+        }
+        assert!(bundle.get("createUpdaterArtifacts").is_none(), "{os}");
+        let targets = if os == "windows" {
+            assert_eq!(bundle["windows"]["nsis"]["installMode"], "currentUser");
+            serde_json::json!(["nsis"])
+        } else {
+            serde_json::json!(["appimage", "deb"])
+        };
+        assert_eq!(bundle["targets"], targets, "{os}");
+    }
+}

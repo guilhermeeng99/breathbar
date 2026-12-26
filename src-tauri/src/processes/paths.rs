@@ -1,16 +1,21 @@
 //! PURE path rules for grouping (SPEC-0005 §3.4 step 2). No I/O.
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
+#[cfg(any(test, target_os = "macos"))]
+use std::path::PathBuf;
 
+#[cfg(any(test, target_os = "macos"))]
 fn is_app(p: &Path) -> bool {
     p.extension().is_some_and(|e| e == "app")
 }
 
+#[cfg(any(test, target_os = "macos"))]
 fn named(p: Option<&Path>, name: &str) -> bool {
     p.and_then(Path::file_name).is_some_and(|n| n == name)
 }
 
 /// The first path component ending in `.app`, as a path.
+#[cfg(any(test, target_os = "macos"))]
 pub fn outermost_app(exe: &Path) -> Option<PathBuf> {
     exe.ancestors()
         .filter(|a| is_app(a))
@@ -21,6 +26,7 @@ pub fn outermost_app(exe: &Path) -> Option<PathBuf> {
 /// The main-bundle rule: for `<B>.app/Contents/MacOS/<file>`, start at `<B>.app`
 /// and climb out of helper bundles (a bundle inside another `.app` whose parent
 /// directory is not named `Applications`). Otherwise `outermost_app(exe)`.
+#[cfg(any(test, target_os = "macos"))]
 pub fn main_bundle(exe: &Path) -> Option<PathBuf> {
     let macos = exe.parent();
     let contents = macos.and_then(Path::parent);
@@ -43,6 +49,7 @@ pub fn main_bundle(exe: &Path) -> Option<PathBuf> {
 }
 
 /// Component-wise prefix: `/A/Foo.app` does not contain `/A/Foo.app2/x`.
+#[cfg(any(test, target_os = "macos"))]
 pub fn is_inside(bundle: &Path, exe: &Path) -> bool {
     exe.starts_with(bundle)
 }
@@ -55,6 +62,7 @@ pub fn file_name(path: &Path) -> String {
 }
 
 /// `true` if some component of `path` ends in `.xpc` (an XPC service bundle).
+#[cfg(any(test, target_os = "macos"))]
 pub fn in_xpc_bundle(path: &Path) -> bool {
     path.ancestors()
         .any(|a| a.extension().is_some_and(|e| e == "xpc"))

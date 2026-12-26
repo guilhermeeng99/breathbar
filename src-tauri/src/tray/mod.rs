@@ -5,12 +5,23 @@
 //! touches the system's own icon is in `native`.
 
 pub mod glyph;
+#[cfg(target_os = "linux")]
+pub mod host_linux;
+#[cfg(not(target_os = "macos"))]
+mod menu;
 pub mod metric;
+#[cfg_attr(target_os = "windows", path = "native_windows.rs")]
+#[cfg_attr(target_os = "linux", path = "native_linux.rs")]
 pub mod native;
 mod palette;
+#[cfg(any(test, not(target_os = "macos")))]
+mod pixels;
 mod publisher;
 mod state;
+#[cfg(target_os = "macos")]
 mod title_style;
+#[cfg(any(test, not(target_os = "macos")))]
+mod tooltip;
 pub mod view;
 
 use tauri::tray::TrayIconBuilder;
@@ -26,9 +37,19 @@ use crate::i18n::{Catalog, Locale};
 use crate::processes::ProcessSnapshot;
 use crate::state::{self as app_state, AppState, SharedAppState};
 
+#[cfg(not(target_os = "linux"))]
 pub const TRAY_ID: &str = "main";
+/// Desktops store what the user chose for an icon under this name.
+#[cfg(target_os = "linux")]
+pub const TRAY_ID: &str = "breathbar";
+
+/// The texts of the menu that `menu` builds (SPEC-0033 §3.9).
+#[cfg(any(test, not(target_os = "macos")))]
+#[cfg_attr(not(test), allow(dead_code))] // SPEC-0033 builds the items
+pub const MENU_KEYS: [&str; 3] = ["tray.menu.open", "footer.settings", "panel.quit"];
 
 /// The tray's name in the log; `native` uses it too.
+#[cfg(target_os = "macos")]
 const LOG_TARGET: &str = module_path!();
 
 /// Managed copy of `BREATHBAR_FORCE_LEVEL`, immutable after `setup`, so the
@@ -200,6 +221,17 @@ fn refresh(app: &AppHandle) {
     let _ = render(app, &clone, clone.health.as_ref());
 }
 
+/// Whether the user can reach the icon (SPEC-0033 §3.6): Windows always has a
+/// place for it, a Linux desktop may not.
+#[cfg(not(target_os = "macos"))]
+pub fn present() -> bool {
+    #[cfg(target_os = "linux")]
+    let present = host_linux::present();
+    #[cfg(target_os = "windows")]
+    let present = true;
+    present
+}
+
 /// Builds the status item with `starting_view` (needs `TrayState` managed).
 pub fn create(app: &AppHandle) -> tauri::Result<()> {
     let state = app.state::<TrayState>();
@@ -216,8 +248,12 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
     let tray = builder
         .tooltip(&start.tooltip)
         .show_menu_on_left_click(false)
-        .on_tray_icon_event(|tray, event| native::on_event(tray.app_handle(), event))
-        .build(app)?;
+        .on_tray_icon_event(|tray, event| native::on_event(tray.app_handle(), event));
+    #[cfg(not(target_os = "macos"))]
+    let tray = tray
+        .menu(&menu::build(app, locale)?)
+        .on_menu_event(|app, event| menu::on_event(app, event.id().as_ref()));
+    let tray = tray.build(app)?;
     native::set_label(&tray, start.a11y_label);
     native::after_build(&tray);
     Ok(())

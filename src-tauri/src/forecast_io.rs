@@ -6,11 +6,20 @@
 use std::fmt;
 use std::fs;
 use std::io;
+#[cfg(unix)]
 use std::mem::MaybeUninit;
 use std::path::{Path, PathBuf};
 
+use crate::health::forecast::DiskHistory;
+#[cfg(unix)]
+use crate::health::forecast::LocalDay;
 use crate::health::forecast::history::HistoryError;
-use crate::health::forecast::{DiskHistory, LocalDay};
+
+#[cfg(target_os = "windows")]
+#[path = "local_day_windows.rs"]
+mod local_day_windows;
+#[cfg(target_os = "windows")]
+pub use local_day_windows::local_day;
 
 /// The history file name inside the app data folder.
 pub const FILE_NAME: &str = "disk-history.json";
@@ -18,7 +27,14 @@ pub const FILE_NAME: &str = "disk-history.json";
 pub const BAD_FILE_NAME: &str = "disk-history.bad.json";
 
 /// The local calendar date of `unix`, as `localtime_r` sees it.
+#[cfg(unix)]
 pub fn local_day(unix: u64) -> Option<LocalDay> {
+    // Linux reads the time zone only once by itself; the user may travel.
+    // SAFETY: `tzset` takes no argument; it locks its own state.
+    #[cfg(target_os = "linux")]
+    unsafe {
+        libc::tzset()
+    };
     let t = libc::time_t::try_from(unix).ok()?;
     let mut tm = MaybeUninit::<libc::tm>::zeroed();
     // SAFETY: both pointers are valid for the call; localtime_r is thread-safe

@@ -101,6 +101,74 @@ objc2-service-management = { version = "0.3.2", default-features = false, featur
   "std", "SMAppService", "SMErrors", "objc2", "objc2-foundation",
 ] }
 
+# Windows (SPEC-0030 to SPEC-0035). macOS never builds these two blocks.
+[target.'cfg(target_os = "windows")'.dependencies]
+# One Breathbar at a time (SPEC-0033 §3.7).
+tauri-plugin-single-instance = "2"
+# The "Run" key of launch at login (SPEC-0035 §3.2), the registry facts of the scan (SPEC-0034).
+windows-registry = "0.101"
+# App icons (SPEC-0032 §3.8): the pixels of an HICON as PNG bytes.
+png = "0.18"
+# The user's folders for the scan (SPEC-0034 §3.5).
+dirs = "7"
+windows = { version = "0.62", features = [
+  # Store apps: package names and icons (SPEC-0032).
+  "ApplicationModel",
+  # The kernel's process list and file information (SPEC-0032, SPEC-0034).
+  "Wdk_Foundation",
+  "Wdk_Storage_FileSystem",
+  "Wdk_System_SystemInformation",
+  "Win32_Foundation",
+  # The user's languages (SPEC-0030 §3.5).
+  "Win32_Globalization",
+  # Icon pixels (SPEC-0032).
+  "Win32_Graphics_Gdi",
+  "Win32_Security",
+  # Free space, reading folders (SPEC-0031, SPEC-0034).
+  "Win32_Storage_FileSystem",
+  "Win32_Storage_Packaging_Appx",
+  "Win32_System_Com",
+  "Win32_System_Diagnostics_ToolHelp",
+  "Win32_System_IO",
+  # Memory and processor counters (SPEC-0031).
+  "Win32_System_Performance",
+  # Battery and energy saver (SPEC-0031).
+  "Win32_System_Power",
+  "Win32_System_ProcessStatus",
+  "Win32_System_Registry",
+  "Win32_System_RemoteDesktop",
+  "Win32_System_SystemInformation",
+  "Win32_System_Threading",
+  "Win32_System_Time",
+  # Time without sleep (SPEC-0030 §3.8).
+  "Win32_System_WindowsProgramming",
+  # Is a window enabled (SPEC-0032 §3.6).
+  "Win32_UI_Input_KeyboardAndMouse",
+  "Win32_UI_Shell",
+  "Win32_UI_Shell_Common",
+  # Windows of an app, the app in front, the taskbar (SPEC-0031 to SPEC-0033).
+  "Win32_UI_WindowsAndMessaging",
+] }
+
+# Linux (SPEC-0030 to SPEC-0035).
+[target.'cfg(target_os = "linux")'.dependencies]
+# The tray icon over D-Bus without libappindicator, with clicks (SPEC-0033 §3.2).
+tauri = { version = "2.13", features = ["linux-ksni"] }
+# One Breathbar at a time (SPEC-0033 §3.7).
+tauri-plugin-single-instance = "2"
+# D-Bus (suspend, power, file manager, tray host) and opening an address (SPEC-0031 to SPEC-0034).
+gio = "0.22"
+# Icon theme and the position of a window (SPEC-0032, SPEC-0033).
+gtk = "0.19"
+# Clocks, signals, pidfd (SPEC-0031, SPEC-0032).
+libc = "0.2.192"
+# The windows of an X11 session (SPEC-0032).
+x11-dl = "2.21"
+# Reading folders below an open one, without following links (SPEC-0034 §3.4).
+rustix = { version = "1.1", features = ["fs"] }
+# The user's folders for the scan (SPEC-0034 §3.5).
+dirs = "7"
+
 [lints.rust]
 unsafe_op_in_unsafe_fn = "deny"
 

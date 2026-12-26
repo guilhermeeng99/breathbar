@@ -218,7 +218,7 @@ pub fn set(app: &AppHandle, patch: SettingsPatch) -> Result<SettingsView, Settin
 }
 
 /// [`set`] over [`update_with`] (SPEC-0019 AC-10 tests).
-#[cfg(test)]
+#[cfg(all(test, target_os = "macos"))]
 pub fn set_with(
     state: &SettingsState,
     patch: SettingsPatch,

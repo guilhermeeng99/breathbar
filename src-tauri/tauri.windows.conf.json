@@ -1,0 +1,50 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "Breathbar",
+        "url": "index.html",
+        "width": 392,
+        "height": 240,
+        "visible": false,
+        "decorations": false,
+        "transparent": true,
+        "shadow": false,
+        "resizable": false,
+        "skipTaskbar": true,
+        "acceptFirstMouse": true,
+        "alwaysOnTop": true,
+        "scrollBarStyle": "fluentOverlay",
+        "browserAcceleratorKeys": false
+      }
+    ]
+  },
+  "bundle": {
+    "targets": [
+      "nsis"
+    ],
+    "icon": [
+      "icons/icon.ico",
+      "icons/icon.png"
+    ],
+    "publisher": "Guilherme Passos",
+    "copyright": "Copyright (c) 2026 Guilherme Passos",
+    "homepage": "https://github.com/guilhermeeng99/breathbar",
+    "shortDescription": "Tells you, in plain words, why your computer feels slow.",
+    "windows": {
+      "webviewInstallMode": {
+        "type": "downloadBootstrapper",
+        "silent": true
+      },
+      "nsis": {
+        "installMode": "currentUser",
+        "languages": [
+          "English",
+          "PortugueseBR"
+        ]
+      }
+    }
+  }
+}

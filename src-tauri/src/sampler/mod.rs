@@ -2,21 +2,45 @@
 //! the menu bar needs, on a schedule that follows the panel, sleep and wake.
 //! The latest values live in `AppState`; after each tick a `Publisher` runs.
 
+#[cfg_attr(target_os = "windows", path = "cpu_windows.rs")]
+#[cfg_attr(target_os = "linux", path = "cpu_linux.rs")]
 pub mod cpu;
 pub mod disk;
 pub mod drift;
 mod front_tracker;
+#[cfg_attr(target_os = "windows", path = "frontmost_windows.rs")]
+#[cfg_attr(target_os = "linux", path = "frontmost_linux.rs")]
 pub mod frontmost;
 mod maths;
+#[cfg_attr(target_os = "windows", path = "memory_windows.rs")]
+#[cfg_attr(target_os = "linux", path = "memory_linux.rs")]
 pub mod memory;
+#[cfg(any(test, not(target_os = "macos")))]
+mod meters;
+#[cfg(target_os = "macos")]
 mod observers;
+#[cfg(not(target_os = "macos"))]
+#[cfg_attr(target_os = "windows", path = "qos_windows.rs")]
+#[cfg_attr(target_os = "linux", path = "qos_linux.rs")]
+mod qos;
+#[cfg(any(test, target_os = "linux"))]
+mod rules_linux;
+#[cfg(any(test, target_os = "windows"))]
+mod rules_windows;
 pub mod schedule;
+#[cfg_attr(not(target_os = "macos"), path = "collect_error.rs")]
 pub mod sysctl;
+#[cfg_attr(target_os = "windows", path = "system_windows.rs")]
+#[cfg_attr(target_os = "linux", path = "system_linux.rs")]
 pub mod system;
 mod system_types;
+#[cfg(not(target_os = "macos"))]
+#[cfg_attr(target_os = "windows", path = "volume_windows.rs")]
+#[cfg_attr(target_os = "linux", path = "volume_linux.rs")]
+mod volume;
 pub mod worker;
 
-#[cfg(test)]
+#[cfg(all(test, target_os = "macos"))]
 mod live_tests;
 
 use std::sync::Arc;
@@ -46,6 +70,9 @@ pub struct Sample {
     /// The frontmost pid at the fast read plus every pid activated since the
     /// previous fast read, deduplicated (SPEC-0007 §3.9).
     pub front_pids: Vec<i32>,
+    /// False when the system cannot say which app is in front (Wayland): then
+    /// no app may be called a background app (SPEC-0031 §3.8). macOS: always true.
+    pub front_known: bool,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -73,6 +100,8 @@ pub struct MemorySample {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PressureLevel {
     Normal,
+    // SPEC-0031 answers it in the rules of each system.
+    #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
     Warn,
     Critical,
 }
@@ -95,14 +124,19 @@ pub struct DiskSample {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ThermalState {
+    // SPEC-0031: the other systems never measure heat and answer `Nominal`.
+    #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
     Nominal,
     Fair,
+    #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
     Serious,
     Critical,
 }
 
 /// Messages from the main thread (panel, observers) to the worker.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+// Only macOS has observers that send the last three.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 pub enum Msg {
     PanelShown,
     PanelHidden,
@@ -146,12 +180,14 @@ pub fn spawn(
 ) -> std::io::Result<()> {
     let (tx, rx) = mpsc::channel();
     let front = Arc::new(frontmost::FrontSource::default());
+    #[cfg(target_os = "macos")]
     frontmost::seed(&front);
     let thread_app = app.clone();
     let thread_front = Arc::clone(&front);
     std::thread::Builder::new()
         .name("breathbar-sampler".into())
         .spawn(move || worker::run(thread_app, rx, publisher, thread_front, fake_disk))?;
+    #[cfg(target_os = "macos")]
     observers::register(&tx, &front);
     app.manage(SamplerHandle { tx });
     Ok(())

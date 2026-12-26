@@ -1,19 +1,26 @@
 //! AC-3 (catalog and the gate verdicts), AC-9 (`decide`), AC-15 and the AC-3
 //! grep tests.
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
+#[cfg(target_os = "macos")]
+use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
+#[cfg(target_os = "macos")]
 use super::catalog::{self, CATALOG, Root};
 use super::*;
+#[cfg(target_os = "macos")]
 use crate::privacy::{self, AccessContext, FdaState, Gate};
 
+#[cfg(target_os = "macos")]
 const HOME: &str = "/Users/u";
 
+#[cfg(target_os = "macos")]
 fn ctx(fda: FdaState, scan_downloads: bool) -> AccessContext {
     privacy::access_context(Path::new(HOME), fda, scan_downloads, false, None)
 }
 
+#[cfg(target_os = "macos")]
 fn all_roots() -> Vec<(CategoryId, Option<PartId>, PathBuf)> {
     let home = Path::new(HOME);
     let mut out = Vec::new();
@@ -25,6 +32,7 @@ fn all_roots() -> Vec<(CategoryId, Option<PartId>, PathBuf)> {
                     home.join(rel)
                 }
                 Root::DeviceSupportGlob => home.join(catalog::XCODE_DIR).join("iOS DeviceSupport"),
+                other => panic!("{other:?} is not for macOS"),
             };
             out.push((u.category, u.part, path));
         }
@@ -32,6 +40,7 @@ fn all_roots() -> Vec<(CategoryId, Option<PartId>, PathBuf)> {
     out
 }
 
+#[cfg(target_os = "macos")]
 #[test]
 fn roots_are_under_home_and_never_skipped() {
     for (id, _, p) in all_roots() {
@@ -46,6 +55,7 @@ fn roots_are_under_home_and_never_skipped() {
     }
 }
 
+#[cfg(target_os = "macos")]
 #[test]
 fn carve_outs_are_derived() {
     let home = Path::new(HOME);
@@ -80,6 +90,7 @@ fn carve_outs_are_derived() {
     }
 }
 
+#[cfg(target_os = "macos")]
 #[test]
 fn gate_verdicts_by_default_and_with_access() {
     use crate::privacy::BlockReason::{DownloadsNotAllowed, FullDiskAccess};
@@ -110,6 +121,7 @@ fn gate_verdicts_by_default_and_with_access() {
     );
 }
 
+#[cfg(target_os = "macos")]
 #[test]
 fn roots_lists_static_roots() {
     let home = Path::new(HOME);
@@ -124,6 +136,7 @@ fn roots_lists_static_roots() {
     assert!(!catalog::is_device_support(b"Archives"));
 }
 
+#[cfg(target_os = "macos")]
 #[test]
 fn ids_serialise_as_spec_0020_names() {
     let ids: Vec<String> = catalog::categories()

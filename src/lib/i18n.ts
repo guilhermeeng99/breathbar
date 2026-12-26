@@ -1,5 +1,6 @@
 import en from "../../locales/en.json";
 import ptBR from "../../locales/pt-BR.json";
+import { OS, type Os } from "./os";
 
 export type Locale = "pt-BR" | "en";
 
@@ -39,14 +40,21 @@ export function interpolate(text: string, vars: Vars): string {
 }
 
 /**
- * Returns a translator for one locale (the catalog can be injected for tests).
+ * Returns a translator for one locale (the catalog and the system can be
+ * injected for tests). Windows and Linux may have their own text for a key
+ * (SPEC-0030 §3.5); macOS always uses the base one.
  * `{name}` placeholders are replaced from
  * `vars`. A missing key returns the key itself and logs an error, so gaps are
  * visible instead of silently blank.
  */
-export function createTranslator(locale: Locale, catalog: Catalog = catalogs[locale]): Translate {
+export function createTranslator(
+  locale: Locale,
+  catalog: Catalog = catalogs[locale],
+  os: Os = OS,
+): Translate {
   return (key, vars) => {
-    const text = lookup(catalog, key);
+    const own = os === "macos" ? undefined : lookup(catalog, `${os}.${key}`);
+    const text = own ?? lookup(catalog, key);
     if (text === undefined) {
       console.error(`i18n: missing key "${key}" in locale ${locale}`);
       return key;

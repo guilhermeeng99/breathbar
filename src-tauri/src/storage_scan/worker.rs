@@ -5,16 +5,22 @@
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
-use std::sync::mpsc::{self, Receiver, RecvTimeoutError};
+#[cfg(target_os = "macos")]
+use std::sync::mpsc;
+use std::sync::mpsc::{Receiver, RecvTimeoutError};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
+#[cfg(target_os = "macos")]
 use objc2_app_kit::NSWorkspace;
+#[cfg(target_os = "macos")]
 use objc2_foundation::NSString;
 use tauri::{AppHandle, Manager};
 
 use super::cadence::{self, Action, Trigger};
+#[cfg(not(target_os = "macos"))]
+use super::os::{forbid_materialisation, set_background_qos};
 use super::run::{self, ScanOptions};
-use super::walk::{Limits, thread_cpu};
+use super::walk::{Awake, Limits, thread_cpu};
 use super::{CategoryStatus, RescanWhy, ScanConfig, ScanMsg, ScanReport, cache, snapshots};
 use crate::privacy::{self, BlockedPlace, FdaState};
 use crate::sampler::ThermalState;
@@ -22,21 +28,27 @@ use crate::settings::apply::SettingsState;
 use crate::state::{self, SharedAppState};
 
 // `sys/resource.h` values missing from `libc`.
+#[cfg(target_os = "macos")]
 const IOPOL_TYPE_VFS_MATERIALIZE_DATALESS_FILES: libc::c_int = 3;
+#[cfg(target_os = "macos")]
 const IOPOL_SCOPE_THREAD: libc::c_int = 1;
+#[cfg(target_os = "macos")]
 const IOPOL_MATERIALIZE_DATALESS_FILES_OFF: libc::c_int = 1;
 
+#[cfg(target_os = "macos")]
 unsafe extern "C" {
     fn setiopolicy_np(iotype: libc::c_int, scope: libc::c_int, policy: libc::c_int) -> libc::c_int;
 }
 
 /// Moves the calling thread to the background QoS class. Returns the rc.
+#[cfg(target_os = "macos")]
 pub fn set_background_qos() -> i32 {
     // SAFETY: only changes the calling thread's own QoS class.
     unsafe { libc::pthread_set_qos_class_self_np(libc::qos_class_t::QOS_CLASS_BACKGROUND, 0) }
 }
 
 /// No metadata read on this thread can make a file provider download anything.
+#[cfg(target_os = "macos")]
 pub fn forbid_materialisation() -> i32 {
     // SAFETY: plain integer arguments; affects only the calling thread.
     unsafe {
@@ -193,6 +205,7 @@ fn log_done(trigger: Trigger, r: &ScanReport, mounts: u32, probed: Option<FdaSta
 }
 
 /// Launch Services knows Docker Desktop (main thread, no file access).
+#[cfg(target_os = "macos")]
 fn docker_installed(app: &AppHandle) -> bool {
     let (tx, rx) = mpsc::channel();
     let queued = app.run_on_main_thread(move || {
@@ -204,6 +217,12 @@ fn docker_installed(app: &AppHandle) -> bool {
         );
     });
     queued.is_ok() && rx.recv_timeout(Duration::from_secs(2)).unwrap_or(false)
+}
+
+/// Without Docker its folder is missing, which gives no row (SPEC-0034 §3.5).
+#[cfg(not(target_os = "macos"))]
+fn docker_installed(_app: &AppHandle) -> bool {
+    true
 }
 
 /// The production environment.
@@ -227,7 +246,7 @@ impl Env for Live {
     }
     fn scan(&mut self, _trigger: Trigger) -> Result<Finished, String> {
         let home = self.home.clone().ok_or("no home directory")?;
-        let (start, cpu_start) = (Instant::now(), thread_cpu());
+        let (start, cpu_start) = (Awake::now(), thread_cpu());
         let real = privacy::refresh(&self.app, privacy::Trigger::BeforeScan);
         // A denial allowed since in System Settings is lifted before the gate.
         privacy::hooks::recheck_downloads(&self.app);
@@ -302,13 +321,25 @@ pub fn run(app: AppHandle, rx: Receiver<ScanMsg>, config: ScanConfig) {
         log::error!("scan: could not set background QoS (rc {rc})");
     }
     if forbid_materialisation() != 0 {
+        #[cfg(target_os = "macos")]
         log::warn!("scan: setiopolicy_np failed; dataless files are still skipped");
+        // SPEC-0034 §3.7: reading a cloud file would download it.
+        #[cfg(not(target_os = "macos"))]
+        {
+            log::error!("scan: cloud files look like local ones; no scan");
+            return;
+        }
     }
     let home = config.home.clone().or_else(privacy::real_home);
     // SPEC-0019 §3.6: blocked roots are shown relative to this home.
     state::lock(&app.state::<SharedAppState>()).access.scan_home = home.clone();
+    #[cfg(target_os = "linux")]
+    {
+        let links = crate::links::detect();
+        state::lock(&app.state::<SharedAppState>()).access.links = Some(links);
+    }
     let cache = cache::path(
-        app.path().app_data_dir().map_err(|e| e.to_string()),
+        crate::local_state_dir(&app).map_err(|e| e.to_string()),
         config.cache.clone(),
     );
     if let (Some(path), Some(home)) = (&cache, &home) {

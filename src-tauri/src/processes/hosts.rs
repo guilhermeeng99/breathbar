@@ -1,7 +1,13 @@
 //! PURE: terminals and code editors whose children get their own rows
 //! (SPEC-0005 §3.5). Ids checked in local `Info.plist` files or Homebrew casks.
 
+#[cfg(target_os = "linux")]
+pub use super::hosts_linux::is_dev_host;
+#[cfg(target_os = "windows")]
+pub use super::hosts_windows::is_dev_host;
+
 /// Exact bundle ids, compared ASCII case-insensitively.
+#[cfg(target_os = "macos")]
 pub const DEV_HOSTS: &[&str] = &[
     "com.apple.Terminal",
     "com.googlecode.iterm2",
@@ -24,8 +30,10 @@ pub const DEV_HOSTS: &[&str] = &[
 ];
 
 /// Every JetBrains IDE (`com.jetbrains.intellij`, `.goland`, …).
+#[cfg(target_os = "macos")]
 pub const DEV_HOST_PREFIX: &str = "com.jetbrains.";
 
+#[cfg(target_os = "macos")]
 pub fn is_dev_host(bundle_id: &str) -> bool {
     DEV_HOSTS.iter().any(|h| h.eq_ignore_ascii_case(bundle_id))
         || (bundle_id.len() > DEV_HOST_PREFIX.len()
@@ -34,7 +42,7 @@ pub fn is_dev_host(bundle_id: &str) -> bool {
                 .is_some_and(|p| p.eq_ignore_ascii_case(DEV_HOST_PREFIX)))
 }
 
-#[cfg(test)]
+#[cfg(all(test, target_os = "macos"))]
 mod tests {
     use super::*;
 

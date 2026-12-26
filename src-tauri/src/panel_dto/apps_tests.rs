@@ -240,6 +240,7 @@ fn camel_case_and_payload_bound() {
     assert!(text.len() < 96 * 1024, "{} bytes", text.len());
 }
 
+#[cfg(target_os = "macos")]
 fn proc_(pid: i32, name: &str, via_host: bool, ppid: i32, main_exe: bool) -> ProcUsage {
     ProcUsage {
         pid,
@@ -255,6 +256,7 @@ fn proc_(pid: i32, name: &str, via_host: bool, ppid: i32, main_exe: bool) -> Pro
 
 /// SPEC-0014 AC-6: `canQuit`, `ownRow`, `quitAsksApp`, `quit` (camelCase) and
 /// `quitExtra`.
+#[cfg(target_os = "macos")]
 #[test]
 fn quit_fields() {
     use crate::quit::QuitPhase;
@@ -328,4 +330,17 @@ fn quit_fields() {
     assert_eq!(row("com.example.done")["quit"], "done");
     assert_eq!(row("com.example.done")["canQuit"], false);
     assert_eq!(v["rows"].as_array().unwrap().len(), 6, "absent key ignored");
+}
+
+/// SPEC-0032 AC-1: the confirmation on macOS stays as it was.
+#[cfg(target_os = "macos")]
+#[test]
+fn macos_has_no_quit_note() {
+    let dto = ready(build(&ok_sample(), Some(&forty()), false, &q()));
+    for row in &serde_json::to_value(dto).unwrap()["rows"]
+        .as_array()
+        .unwrap()[..]
+    {
+        assert!(row.get("quitNote").is_none(), "{row}");
+    }
 }

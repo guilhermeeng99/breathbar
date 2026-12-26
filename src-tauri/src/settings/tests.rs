@@ -2,10 +2,13 @@
 //! `onboarded` field. SPEC-0015 AC-8 is in `tests_notify.rs`.
 
 use std::fs;
+#[cfg(unix)]
 use std::os::unix::fs::PermissionsExt;
 use std::path::PathBuf;
 
-use super::apply::{SettingsError, SettingsState, Update};
+#[cfg(unix)]
+use super::apply::SettingsError;
+use super::apply::{SettingsState, Update};
 use super::file::{self, BAD_FILE_NAME, FILE_NAME, SettingsFileError, from_json, to_json};
 use super::*;
 
@@ -145,17 +148,20 @@ fn corrupt_file_is_moved_aside() {
 }
 
 /// A directory nobody may write to.
+#[cfg(unix)]
 fn read_only_dir(name: &str) -> PathBuf {
     let dir = temp_dir(name);
     fs::set_permissions(&dir, fs::Permissions::from_mode(0o555)).unwrap();
     dir
 }
 
+#[cfg(unix)]
 fn cleanup_read_only(dir: &std::path::Path) {
     fs::set_permissions(dir, fs::Permissions::from_mode(0o755)).unwrap();
     fs::remove_dir_all(dir).unwrap();
 }
 
+#[cfg(unix)]
 #[test]
 fn save_into_a_read_only_directory_fails() {
     let dir = read_only_dir("ro");
@@ -208,6 +214,7 @@ fn set_saves_only_real_changes() {
     fs::remove_dir_all(&dir).unwrap();
 }
 
+#[cfg(unix)]
 #[test]
 fn a_failed_save_changes_nothing() {
     let dir = read_only_dir("setfail");

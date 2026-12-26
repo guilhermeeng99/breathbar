@@ -7,6 +7,7 @@ mod causes_rank;
 mod cpu;
 mod easing;
 mod hysteresis;
+#[cfg(target_os = "macos")]
 mod live;
 mod memory;
 mod memory_level;
@@ -50,6 +51,7 @@ pub fn ok_sample() -> Sample {
         uptime_secs: 3600,
         epoch: 0,
         front_pids: Vec::new(),
+        front_known: true,
     }
 }
 

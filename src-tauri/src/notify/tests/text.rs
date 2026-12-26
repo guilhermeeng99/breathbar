@@ -1,22 +1,30 @@
-//! AC-7: notification text in both locales (pt-BR = UX §7).
+//! AC-7: notification text in both locales (pt-BR = UX §7). The texts below are
+//! those of macOS.
 
+#[cfg(target_os = "macos")]
 use super::*;
+#[cfg(target_os = "macos")]
 use crate::health::causes::{Culprit, CulpritKey};
 use crate::i18n::{Catalog, Locale};
+#[cfg(target_os = "macos")]
 use crate::notify::Event;
+#[cfg(target_os = "macos")]
 use crate::notify::text::render;
 
 const PT: Locale = Locale::PtBr;
 const EN: Locale = Locale::En;
 
+#[cfg(target_os = "macos")]
 fn r(e: &Event, locale: Locale) -> (String, String) {
     render(e, locale, Catalog::embedded())
 }
 
+#[cfg(target_os = "macos")]
 fn pair(a: &str, b: &str) -> (String, String) {
     (a.to_owned(), b.to_owned())
 }
 
+#[cfg(target_os = "macos")]
 fn chrome() -> Culprit {
     Culprit {
         key: CulpritKey::App("bundle:/Applications/Google Chrome.app".into()),
@@ -27,6 +35,7 @@ fn chrome() -> Culprit {
     }
 }
 
+#[cfg(target_os = "macos")]
 fn critical(kind: ReasonKind, dim: Dimension, value: Option<u64>, culprit: bool) -> Event {
     let mut reason = Reason::plain(kind, Severity::Critical, dim, W0);
     reason.value = value;
@@ -38,6 +47,7 @@ fn critical(kind: ReasonKind, dim: Dimension, value: Option<u64>, culprit: bool)
     }
 }
 
+#[cfg(target_os = "macos")]
 #[test]
 fn storage_texts_with_and_without_a_value() {
     let low = Event::StorageLow {
@@ -84,6 +94,7 @@ fn storage_texts_with_and_without_a_value() {
     assert_eq!(r(&none, EN).1, "Your Mac may freeze and cannot update.");
 }
 
+#[cfg(target_os = "macos")]
 #[test]
 fn critical_bodies_reuse_the_card_sentences() {
     let c = Catalog::embedded();
@@ -136,6 +147,7 @@ fn critical_bodies_reuse_the_card_sentences() {
     );
 }
 
+#[cfg(target_os = "macos")]
 #[test]
 fn runaway_texts_and_the_name_cut() {
     let yes = Event::Runaway {
@@ -167,6 +179,7 @@ fn runaway_texts_and_the_name_cut() {
 }
 
 /// A macOS background task is named by what it does, as in the tray and panel.
+#[cfg(target_os = "macos")]
 #[test]
 fn runaway_names_the_known_cause() {
     let photos = Event::Runaway {

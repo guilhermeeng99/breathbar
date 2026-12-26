@@ -89,6 +89,7 @@ fn sample() -> ScanReport {
     )
 }
 
+#[cfg(target_os = "macos")]
 #[test]
 fn rows_filter_sort_and_flags() {
     let s = state(sample());
@@ -146,6 +147,7 @@ fn not_opted_in_node_modules_is_absent() {
 }
 
 /// AC-2's `revealable` half: the same gate as the reveal.
+#[cfg(target_os = "macos")]
 #[test]
 fn gated_rows_are_not_revealable_without_access() {
     let r = report(

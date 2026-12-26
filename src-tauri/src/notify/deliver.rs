@@ -77,14 +77,15 @@ pub struct Notifier {
     policy: NotifyPolicy,
     path: Option<PathBuf>,
     mode: DeliveryMode,
+    /// The sampler's epoch at the last tick: a new one follows a sleep.
+    #[cfg(any(test, not(target_os = "macos")))]
+    epoch: Option<u32>,
 }
 
 impl Notifier {
     /// In `setup`, before `sampler::spawn`: mode, path and ledger.
     pub fn load(app: &AppHandle) -> Self {
-        let real = app
-            .path()
-            .app_data_dir()
+        let real = crate::local_state_dir(app)
             .map(|d| d.join(store::FILE_NAME))
             .map_err(|e| log::error!("notify: no app data folder ({e}), state kept in memory"))
             .ok();
@@ -106,6 +107,17 @@ impl Notifier {
             policy: NotifyPolicy::new(ledger),
             path,
             mode: choice.mode,
+            #[cfg(any(test, not(target_os = "macos")))]
+            epoch: None,
+        }
+    }
+
+    /// Before `observe`: no streak goes on across a sleep. The first call only
+    /// stores the number.
+    #[cfg(any(test, not(target_os = "macos")))]
+    pub fn note_epoch(&mut self, epoch: u32) {
+        if self.epoch.replace(epoch).is_some_and(|old| old != epoch) {
+            self.policy.restart_streaks();
         }
     }
 
@@ -175,12 +187,7 @@ pub fn setup_live(app: &AppHandle, mode: DeliveryMode) {
     if mode != DeliveryMode::Live {
         return;
     }
-    match notify_rust::set_application(&app.config().identifier) {
-        Ok(()) => log::info!("notify: bundle id registered"),
-        Err(_) => {
-            log::warn!("notify: bundle id not known to Launch Services; attribution falls back")
-        }
-    }
+    register_attribution(app);
     let handle = app.clone();
     let registered = app.notification().on_action(move |a| {
         if a.action_id() == "tap" {
@@ -192,6 +199,21 @@ pub fn setup_live(app: &AppHandle, mode: DeliveryMode) {
         log::error!("notify: click handler not registered ({e})");
     }
 }
+
+/// Whose name a notification carries.
+#[cfg(target_os = "macos")]
+fn register_attribution(app: &AppHandle) {
+    match notify_rust::set_application(&app.config().identifier) {
+        Ok(()) => log::info!("notify: bundle id registered"),
+        Err(_) => {
+            log::warn!("notify: bundle id not known to Launch Services; attribution falls back")
+        }
+    }
+}
+
+/// The plugin gives it with each notification (SPEC-0035 §3.1).
+#[cfg(not(target_os = "macos"))]
+fn register_attribution(_app: &AppHandle) {}
 
 #[cfg(test)]
 #[path = "deliver_tests.rs"]

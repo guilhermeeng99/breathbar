@@ -1,8 +1,14 @@
 //! The deny-list (SPEC-0014 §3.3, FR-32). PURE: no file system access, so
 //! both cryptex spellings are matched as text.
 
+#[cfg(target_os = "macos")]
 use std::path::Path;
 
+#[cfg(target_os = "linux")]
+pub use super::deny_linux::check;
+#[cfg(target_os = "windows")]
+pub use super::deny_windows::check;
+#[cfg(target_os = "macos")]
 use crate::processes::paths::{file_name, in_xpc_bundle};
 
 /// Who "self" is: `app.config().identifier` lower-cased and our own pid.
@@ -12,6 +18,7 @@ pub struct DenyContext {
     pub self_pid: i32,
 }
 
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))] // the system paths are SPEC-0032's
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum DenyReason {
     /// FR-32's list (and launchd, rule 5).
@@ -22,6 +29,7 @@ pub enum DenyReason {
 }
 
 /// Rule 1: bundle ids read from each app's `Info.plist` on macOS 27.
+#[cfg(target_os = "macos")]
 const LISTED_IDS: [&str; 4] = [
     "com.apple.finder",
     "com.apple.dock",
@@ -30,6 +38,7 @@ const LISTED_IDS: [&str; 4] = [
 ];
 
 /// Rule 1: executable names (`exe:`/`name:` keys) and `bundle:` stems.
+#[cfg(target_os = "macos")]
 const LISTED_NAMES: [&str; 5] = [
     "Finder",
     "Dock",
@@ -39,18 +48,22 @@ const LISTED_NAMES: [&str; 5] = [
 ];
 
 /// Rule 3: system locations; `/usr/bin/` stays allowed.
+#[cfg(target_os = "macos")]
 const SYSTEM_PREFIXES: [&str; 4] = ["/System/", "/usr/libexec/", "/usr/sbin/", "/sbin/"];
 
 /// Rule 3's exception, after an optional cryptex prefix (no leading `/`).
+#[cfg(target_os = "macos")]
 const APP_DIRS: [&str; 2] = [
     "System/Applications/",
     "System/Library/CoreServices/Applications/",
 ];
 
 /// Cryptex roots; one `<name>` segment follows each.
+#[cfg(target_os = "macos")]
 const CRYPTEX_ROOTS: [&str; 2] = ["/System/Volumes/Preboot/Cryptexes/", "/System/Cryptexes/"];
 
 /// The parts of a row key (SPEC-0005 §3.4).
+#[cfg(target_os = "macos")]
 enum KeyKind<'a> {
     BundleId(&'a str),
     Bundle(&'a Path),
@@ -58,6 +71,7 @@ enum KeyKind<'a> {
     Name(&'a str),
 }
 
+#[cfg(target_os = "macos")]
 fn parse(key: &str) -> (bool, KeyKind<'_>) {
     let (own, rest) = match key.strip_prefix("own:") {
         Some(rest) => (true, rest),
@@ -76,6 +90,7 @@ fn parse(key: &str) -> (bool, KeyKind<'_>) {
 }
 
 /// `Some(reason)` when the row must never be quit (any rule matches).
+#[cfg(target_os = "macos")]
 pub fn check(
     key: &str,
     bundle_path: Option<&Path>,
@@ -120,6 +135,7 @@ pub fn check(
 
 /// Rule 3: under a system prefix and not an app in a system Applications
 /// folder (directly or inside a cryptex).
+#[cfg(target_os = "macos")]
 pub fn is_system_path(path: &Path) -> bool {
     let text = path.to_string_lossy();
     if !SYSTEM_PREFIXES.iter().any(|p| text.starts_with(p)) {

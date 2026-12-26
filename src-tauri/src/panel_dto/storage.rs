@@ -3,7 +3,6 @@
 //! Full Disk Access / blocked-places contract), and by SPEC-0020 §3.2 with
 //! `scan` (what takes the most space). PURE.
 
-use std::os::unix::ffi::OsStrExt;
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};
@@ -52,6 +51,18 @@ pub struct AccessDto {
     /// At most [`MAX_PLACES`], SPEC-0018 catalog order.
     pub places: Vec<BlockedPlaceDto>,
     pub blocked_count: u32,
+    /// Which system tools the footer may offer (SPEC-0034 §3.8). Only Linux
+    /// sends it: elsewhere they always exist.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub links: Option<LinksDto>,
+}
+
+/// The system tools that are installed.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LinksDto {
+    pub system_monitor: bool,
+    pub disk_tool: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -69,7 +80,7 @@ pub struct BlockedPlaceDto {
 pub fn display_path(path: &Path, home: Option<&Path>) -> String {
     match home.and_then(|h| path.strip_prefix(h).ok()) {
         Some(rel) if rel.as_os_str().is_empty() => "~".to_owned(),
-        Some(rel) => format!("~/{}", String::from_utf8_lossy(rel.as_os_str().as_bytes())),
+        Some(rel) => format!("~/{}", rel.to_string_lossy()),
         None => path.display().to_string(),
     }
 }
@@ -93,6 +104,7 @@ pub fn build_access(access: &AccessState) -> AccessDto {
             })
             .collect(),
         blocked_count: u32::try_from(blocked.len()).unwrap_or(u32::MAX),
+        links: access.links,
     }
 }
 

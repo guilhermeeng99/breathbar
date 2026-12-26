@@ -13,6 +13,7 @@ pub const LABELS: [&str; 1] = ["settings"];
 /// A window shows itself after this long without its ready signal.
 const READY_FALLBACK: Duration = Duration::from_millis(1500);
 
+#[cfg(any(test, target_os = "macos"))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Policy {
     Regular,
@@ -20,6 +21,7 @@ pub enum Policy {
 }
 
 /// The labels of the normal windows that exist (open, maybe still hidden).
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))] // for the Dock
 pub fn open_labels(app: &AppHandle) -> Vec<&'static str> {
     LABELS
         .into_iter()
@@ -27,11 +29,13 @@ pub fn open_labels(app: &AppHandle) -> Vec<&'static str> {
         .collect()
 }
 
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 pub fn any_open(app: &AppHandle) -> bool {
     !open_labels(app).is_empty()
 }
 
 /// PURE. The Dock stays while another normal window remains.
+#[cfg(any(test, target_os = "macos"))]
 pub fn policy_after_close(open: &[&str], closing: &str) -> Policy {
     if open.iter().any(|l| *l != closing) {
         Policy::Regular

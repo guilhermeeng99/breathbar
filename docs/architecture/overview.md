@@ -113,6 +113,41 @@ breathbar/
 └── .github/workflows/        # ci.yml, release.yml, signing-check.yml (SPEC-0024), site.yml (SPEC-0028)
 ```
 
+## Windows and Linux
+
+The code above is that of macOS, and its files keep their names. Where another system
+needs its own code, `#[cfg_attr(target_os = "…", path = "…")]` on the `mod` line picks a
+sibling file with the same public items, or a `cfg` at the caller leaves a call out
+(SPEC-0030 §3.3). Many siblings are still stubs: they answer "unknown", "not supported" or
+an empty list, never an invented value, and say in a comment which spec fills them.
+
+| Area | macOS only | Windows and Linux | Spec |
+| --- | --- | --- | --- |
+| Memory, processor, disk, power, clocks | `sampler/{memory,cpu,disk,qos,system,frontmost,observers}.rs`, `sysctl.rs` | `sampler/{memory,cpu,volume,qos,system,frontmost}_{windows,linux}.rs`, `collect_error.rs`; pure: `rules_{windows,linux}.rs`, `meters.rs` | 0031 |
+| Local date | `localtime_r` in `forecast_io.rs`, on Linux too | `local_day_windows.rs` | 0031 |
+| Known temporary causes | the table in `health/causes.rs` | `health/causes_{windows,linux}.rs` | 0031 |
+| Programs and their names | `processes/{sampler,ffi,bundle,group}.rs`, the list in `hosts.rs` | `processes/{sampler,hosts}_{windows,linux}.rs`, `ffi_windows.rs`; pure: `classify_{windows,linux}.rs`, `nt_windows.rs`, `procfs_linux.rs`, `desktop_linux.rs`, `place.rs` | 0032 |
+| Closing a program | `quit/os.rs`, the list in `deny.rs` | `quit/{os,deny}_{windows,linux}.rs` | 0032 |
+| Icons of programs | `icons/render.rs` | `icons/render_{windows,linux}.rs` | 0032 |
+| Windows on the screen | – | `top_windows.rs`, `x11.rs` | 0030, 0032 |
+| Panel | `panel.rs`, the position below the menu bar in `panel_geometry.rs` | `panel_window.rs`; pure: `panel_click.rs`, `panel_geometry_desktop.rs` | 0033 |
+| Icon near the clock | `tray/{native,title_style}.rs` | `tray/native_{windows,linux}.rs`, `menu.rs`, `host_linux.rs`; pure: `tooltip.rs`, `pixels.rs` | 0033 |
+| Start of the app | Dock and Reopen (`dock.rs`) | `dock_none.rs`, `start.rs`, `session_linux.rs`; one Breathbar at a time | 0033 |
+| Storage scan | `storage_scan/parse.rs`, the readers in `walk.rs` and the table in `catalog.rs` | `storage_scan/{reader,os,catalog}_{windows,linux}.rs`, `parse_windows.rs` | 0034 |
+| What may be read | `privacy/{fda,gate,nofollow}.rs` | `privacy/{fda,gate}_other.rs`, `bases.rs`, `nofollow_{windows,linux}.rs` | 0034 |
+| Opening other programs | `NSWorkspace` in `system_links.rs` and `storage_actions/` | `links_{windows,linux}.rs`, `links_rules.rs` | 0034 |
+| Launch at login | `SmAppService` in `login_item/service.rs` | `login_item/service_{windows,linux}.rs`; pure: `run_key.rs`, `autostart.rs` | 0035 |
+| Language of the system | `i18n/mod.rs` | `i18n/languages_{windows,linux}.rs` | 0030 |
+
+- Texts: the objects `windows` and `linux` of `locales/*.json` replace single texts. Rust
+  chooses by `cfg`, React by `src/lib/os.ts`.
+- Configuration: `tauri.windows.conf.json` and `tauri.linux.conf.json` are merged over the
+  base file, each only on its system.
+- The files of the app that describe one computer (disk history, scan cache, notification
+  state) are in `local_state_dir`; on Windows the settings are in the folder that follows
+  the user.
+- Checks: the CI jobs `Windows` and `Linux`; from a Mac, `scripts/check-other-systems.sh`.
+
 ## Data flow
 
 ```mermaid

@@ -122,6 +122,7 @@ impl<R: Runtime> Source for PluginSource<R> {
     }
 }
 
-#[cfg(test)]
+// The plugin asks for the running system, and the fixtures are for macOS.
+#[cfg(all(test, target_os = "macos"))]
 #[path = "mock_server_tests.rs"]
 mod mock_server_tests;

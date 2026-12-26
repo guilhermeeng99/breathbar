@@ -1,14 +1,18 @@
 //! AC-13 (culprits and causes), AC-14 (dictionary entries), AC-15 (ranking).
 
+#[cfg(target_os = "macos")]
 use std::collections::HashSet;
 
 use super::*;
+#[cfg(target_os = "macos")]
 use crate::health::causes::{
-    Cause, CauseId, Certainty, CulpritKey, DICTIONARY, PRESENCE_NAMES, cpu_culprits,
-    measured_cause, memory_culprits, presence_cause,
+    Cause, CauseId, Certainty, DICTIONARY, PRESENCE_NAMES, measured_cause, presence_cause,
 };
+use crate::health::causes::{CulpritKey, cpu_culprits, memory_culprits};
 use crate::health::rank::{Reason, compare, rank};
-use crate::health::thresholds::{CPU_BUSY_FOR, MAX_REASONS, MEM_WARN_FOR, STORAGE_LOW_AVAILABLE};
+#[cfg(target_os = "macos")]
+use crate::health::thresholds::MEM_WARN_FOR;
+use crate::health::thresholds::{CPU_BUSY_FOR, MAX_REASONS, STORAGE_LOW_AVAILABLE};
 use crate::health::{Dimension, Severity};
 
 const MB: u64 = 1_000_000;
@@ -56,6 +60,8 @@ fn ac13_memory_and_cpu_culprits() {
     );
 }
 
+/// The names are those of macOS.
+#[cfg(target_os = "macos")]
 #[test]
 fn ac13_measured_causes() {
     let mdw = app(
@@ -85,6 +91,7 @@ fn ac13_measured_causes() {
     assert!(r.reasons[0].temporary);
 }
 
+#[cfg(target_os = "macos")]
 fn presence(first: Vec<(i32, String)>, later: Vec<(i32, String)>, system: u64) -> HealthReport {
     let mut s = Stream::new();
     s.sample.memory.pressure = PressureLevel::Warn;
@@ -98,6 +105,8 @@ fn presence(first: Vec<(i32, String)>, later: Vec<(i32, String)>, system: u64) -
     s.run(35, MEM_WARN_FOR.as_secs())
 }
 
+/// The names are those of macOS.
+#[cfg(target_os = "macos")]
 #[test]
 fn ac13_presence_causes() {
     let mds = |pid| (pid, "mds_stores".to_owned());
@@ -148,7 +157,8 @@ fn ac13_presence_causes() {
     );
 }
 
-/// AC-14: one case per dictionary entry.
+/// AC-14: one case per dictionary entry of macOS.
+#[cfg(target_os = "macos")]
 #[test]
 fn ac14_dictionary_entries() {
     let measured = [

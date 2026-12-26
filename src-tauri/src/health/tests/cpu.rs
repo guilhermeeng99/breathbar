@@ -71,6 +71,7 @@ fn ac6_frontmost_breaks_the_streak() {
     assert!(has(&s.run_with_snapshots(120 + f + 5, 150 + f), &runaway()));
 }
 
+#[cfg(target_os = "macos")]
 #[test]
 fn ac6_own_rows_and_hosts() {
     let f = RUNAWAY_FOR.as_secs();
