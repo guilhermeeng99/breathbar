@@ -318,8 +318,8 @@ version and that every Mac with v1.0.1 would be offered it:
 | Check of the draft | On 2026-12-27 | Now |
 | --- | --- | --- |
 | Six assets, notes and checksums | passed, from GitHub's own digests | the public files are the same |
-| Installs and runs: icon, panel, log lines | skipped | open: the owner's update from v1.0.1, inside the app, is the first real run |
-| Full Disk Access still granted | skipped | open; that Mac had it off with v1.0.1, so the update cannot show it. It rests on SPEC-0022 AC-15 (2026-12-20) |
+| Installs and runs: icon, panel, log lines | skipped | in part, after publishing: the owner's Mac updated from v1.0.1 inside the app at 18:03 UTC, and the log is normal. The icon, the panel and "no prompt" wait for the [owner's word](owner-checklist.md#v102-first-real-run) |
+| Full Disk Access still granted | skipped | not shown by that update: Full Disk Access was off before and after. It rests on SPEC-0022 AC-15 (2026-12-20) |
 
 What had passed by then: every check of the release workflow, which reads the
 signature, the version and the updater signature of the final files.

@@ -13,22 +13,23 @@ published before O-1, O-3a and O-7 were recorded as done
 ([release exception](roadmap.md#release-exception-v100)), and v1.0.2 before
 anyone had installed it ([release exception](roadmap.md#release-exception-v102)).
 
-1. **Update your Mac to 1.0.2 inside the app**, about 2 minutes. It is the first
-   real run of this version. → [v1.0.2](#v102-first-real-run)
-2. **Answer three questions** (no test needed, just tell the agent):
+1. **Answer four questions** (no test needed, just tell the agent):
+   - Did macOS show any prompt when Breathbar updated itself to 1.0.2 on
+     2026-12-27, and do the icon and the panel look right? →
+     [v1.0.2](#v102-first-real-run)
    - Did macOS show any prompt when Breathbar updated itself from 1.0.0 to
      1.0.1 on 2026-12-22? → [SPEC-0022](#spec-0022-m6-in-app-updater-about-45-minutes) AC-16 (O-5b)
    - Did Breathbar open by itself when you logged in on 2026-12-24? →
      [SPEC-0016](#spec-0016-m4-launch-at-login-about-20-minutes) AC-24
    - Have you seen a Breathbar notification on the screen? →
      [SPEC-0015](#spec-0015-m4-notifications-about-40-minutes) AC-14
-3. **Fix two dead links** in the v1.0.0 release notes (O-10), about 2 minutes.
+2. **Fix two dead links** in the v1.0.0 release notes (O-10), about 2 minutes.
    → [M6](#m6--first-public-release)
-4. **Try the public install** in a clean environment: O-1, then O-4 and O-9.
+3. **Try the public install** in a clean environment: O-1, then O-4 and O-9.
    → [M6](#m6--first-public-release)
-5. **Checks on your Mac**, spec by spec. → [Checks on your Mac](#checks-on-your-mac)
-6. **Sign off the requirements** (O-7), when 5 is done. → [M6](#m6--first-public-release)
-7. **Decide** the open points, Homebrew (O-8) included. → [Decisions](#decisions)
+4. **Checks on your Mac**, spec by spec. → [Checks on your Mac](#checks-on-your-mac)
+5. **Sign off the requirements** (O-7), when 4 is done. → [M6](#m6--first-public-release)
+6. **Decide** the open points, Homebrew (O-8) included. → [Decisions](#decisions)
 
 One item is the agent's: Dependabot's first PR must pass CI (SPEC-0003 AC-10).
 None had been opened by 2026-12-24.
@@ -897,11 +898,15 @@ v1.0.2 is public, but its draft was not installed first: see below.
 An agent published it for you on 2026-12-27, without the install check of the
 draft ([release exception](roadmap.md#release-exception-v102)).
 
-- [ ] **Update from 1.0.1 inside the app:** Settings › Updates › **Check now**,
-      then **Restart to update** in the panel. Tell the agent whether macOS showed
-      any prompt, and whether the icon and the panel came back as usual. The log
-      gives the rest (`update: installed 1.0.2, restarting`, `Breathbar 1.0.2
-      started`). If something is wrong, the fix is a new version.
+- [ ] **First real run.** Your Mac updated itself from 1.0.1 inside the app, three
+      minutes after the release (log, 2026-12-27, UTC): `update: found 1.0.2`
+      18:03:13, `update: ready 1.0.2` 18:03:16, `update: installed 1.0.2,
+      restarting` 18:03:19, `Breathbar 1.0.2 started` 18:03:19, and no warning or
+      error in the lines that follow. The installed app is 1.0.2, signed by the
+      project, and is the same build as the release files.
+      **Please confirm what a log cannot show:** macOS showed no prompt, and the
+      icon and the panel look right. If something is wrong, the fix is a new
+      version.
 
 ## M6 — first public release
 
