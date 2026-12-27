@@ -111,7 +111,7 @@ windows-registry = "0.101"
 png = "0.18"
 # The user's folders for the scan (SPEC-0034 §3.5).
 dirs = "7"
-windows = { version = "0.62", features = [
+windows = { version = "0.101", features = [
   # Store apps: package names and icons (SPEC-0032).
   "ApplicationModel",
   # The kernel's process list and file information (SPEC-0032, SPEC-0034).
