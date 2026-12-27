@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Status | In progress (implemented 2026-12-25; owner check pending: AC-12). Approved by the owner on 2026-12-25: D1, D2 and D3 of §6.1 |
+| Status | In progress (implemented 2026-12-25, public since v1.0.2 of 2026-12-27; owner check pending: AC-12). Approved by the owner on 2026-12-25: D1, D2 and D3 of §6.1 |
 | Milestone | Post-M6 polish |
 | Requirements | FR-12, FR-13 (visible reason, reduced form), FR-2 (icon level), NFR-6 |
 | Related ADRs | — |
@@ -364,3 +364,4 @@ VoiceOver.
 | --- | --- | --- |
 | 2026-12-25 | Status Approved; D1, D2 and D3 as recommended | Owner decision |
 | 2026-12-25 | Implemented; status In progress (owner check AC-12). §3.3: only the keyboard focus of a control holds the lines; §3.4: `reasons` uses the order of the cards; §3.6: the files really changed | §8 |
+| 2026-12-27 | Status: public in v1.0.2, so AC-12 can start | [Release 1.0.2](../devlog/2026-12-27-release-1.0.2.md) |

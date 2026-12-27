@@ -4,28 +4,31 @@ Things only the project owner can do or decide. They were collected while the
 roadmap was built autonomously. Each item names the spec or question it
 unblocks. Tick them off in a PR (or tell the agent and it will).
 
-## Start here (after v1.0.1)
+## Start here (after v1.0.2)
 
-Breathbar is public: v1.0.0 since 2026-12-21 and v1.0.1, the current version,
-since 2026-12-22. What is left is this list. Each step links to its detailed
-section; the boxes live there, not here. v1.0.0 was published before O-1, O-3a
-and O-7 were recorded as done: see the
-[release exception](roadmap.md#release-exception-v100).
+Breathbar is public: v1.0.0 since 2026-12-21, v1.0.1 since 2026-12-22 and
+v1.0.2, the current version, since 2026-12-27. What is left is this list. Each
+step links to its detailed section; the boxes live there, not here. v1.0.0 was
+published before O-1, O-3a and O-7 were recorded as done
+([release exception](roadmap.md#release-exception-v100)), and v1.0.2 before
+anyone had installed it ([release exception](roadmap.md#release-exception-v102)).
 
-1. **Answer three questions** (no test needed, just tell the agent):
+1. **Update your Mac to 1.0.2 inside the app**, about 2 minutes. It is the first
+   real run of this version. → [v1.0.2](#v102-first-real-run)
+2. **Answer three questions** (no test needed, just tell the agent):
    - Did macOS show any prompt when Breathbar updated itself from 1.0.0 to
      1.0.1 on 2026-12-22? → [SPEC-0022](#spec-0022-m6-in-app-updater-about-45-minutes) AC-16 (O-5b)
    - Did Breathbar open by itself when you logged in on 2026-12-24? →
      [SPEC-0016](#spec-0016-m4-launch-at-login-about-20-minutes) AC-24
    - Have you seen a Breathbar notification on the screen? →
      [SPEC-0015](#spec-0015-m4-notifications-about-40-minutes) AC-14
-2. **Fix two dead links** in the v1.0.0 release notes (O-10), about 2 minutes.
+3. **Fix two dead links** in the v1.0.0 release notes (O-10), about 2 minutes.
    → [M6](#m6--first-public-release)
-3. **Try the public install** in a clean environment: O-1, then O-4 and O-9.
+4. **Try the public install** in a clean environment: O-1, then O-4 and O-9.
    → [M6](#m6--first-public-release)
-4. **Checks on your Mac**, spec by spec. → [Checks on your Mac](#checks-on-your-mac)
-5. **Sign off the requirements** (O-7), when 4 is done. → [M6](#m6--first-public-release)
-6. **Decide** the open points, Homebrew (O-8) included. → [Decisions](#decisions)
+5. **Checks on your Mac**, spec by spec. → [Checks on your Mac](#checks-on-your-mac)
+6. **Sign off the requirements** (O-7), when 5 is done. → [M6](#m6--first-public-release)
+7. **Decide** the open points, Homebrew (O-8) included. → [Decisions](#decisions)
 
 One item is the agent's: Dependabot's first PR must pass CI (SPEC-0003 AC-10).
 None had been opened by 2026-12-24.
@@ -761,7 +764,7 @@ tail -f ~/Library/Logs/io.github.guilhermeeng99.breathbar/Breathbar.log | grep -
 
 ### SPEC-0029 (memory level and reason line), a few days of normal use
 
-Needs v1.0.2 or later: v1.0.1 has neither the line nor the new rule.
+Needs v1.0.2, public since 2026-12-27: v1.0.1 has neither the line nor the new rule.
 
 - [ ] **AC-12:** when the number in Memória or Processador is amber or red, the line
       under it explains the colour and the two make sense together, in light and dark
@@ -881,12 +884,24 @@ Runbook: [releasing](process/releasing.md). Needs the SPEC-0024 identity first
 ### Each release from v1.0.0
 
 These repeat for every version, so they have no box. v1.0.0 and v1.0.1 are done.
+v1.0.2 is public, but its draft was not installed first: see below.
 
 - After the bump PR is merged, the agent pushes the `vX.Y.Z` tag (your
   decision, 2026-12-21, [releasing](process/releasing.md) §2).
 - You check the draft (runbook §4) and **Publish** it (not prerelease, set as
   Latest). Then the "After Publish" items in
   [releasing](process/releasing.md#8-install-guide-spec-0023).
+
+### v1.0.2, first real run
+
+An agent published it for you on 2026-12-27, without the install check of the
+draft ([release exception](roadmap.md#release-exception-v102)).
+
+- [ ] **Update from 1.0.1 inside the app:** Settings › Updates › **Check now**,
+      then **Restart to update** in the panel. Tell the agent whether macOS showed
+      any prompt, and whether the icon and the panel came back as usual. The log
+      gives the rest (`update: installed 1.0.2, restarting`, `Breathbar 1.0.2
+      started`). If something is wrong, the fix is a new version.
 
 ## M6 — first public release
 
@@ -896,7 +911,7 @@ O-6 and O-7 **before** O-3 (publish), and the rest after it. v1.0.0 was
 published with O-1, O-3a and O-7 open: see the
 [release exception](roadmap.md#release-exception-v100). **Still open:** O-1,
 O-4, O-9, O-5b (one confirmation), O-7, O-10 and the optional O-8. They test the
-current version (v1.0.1). A problem found in O-4 is fixed in the next version,
+current version (v1.0.2). A problem found in O-4 is fixed in the next version,
 never by editing a published release.
 
 **Reset O-1** (before each of the two O-4 installs), or revert the VM to its
@@ -976,7 +991,7 @@ upgrade, not a first install, and the checks below do not test what they claim.
       download the zip once in Safari with default settings and note whether
       it unzips it and deletes the zip (the guide says so; confirm on
       macOS 27). Note any unclear step. The one-liner prints "checksum OK" and
-      ends with "Breathbar X.Y.Z is installed" for the current version, 1.0.1
+      ends with "Breathbar X.Y.Z is installed" for the current version, 1.0.2
       today (not "already installed", which means O-1 was not reset), and
       Breathbar opens with no Gatekeeper prompt.
       M6 exit 1, SPEC-0023 AC-11 and AC-12.

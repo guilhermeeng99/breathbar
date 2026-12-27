@@ -5,7 +5,7 @@ One spec per unit of work. Template: [`_template.md`](_template.md). Process:
 milestone are listed in the [roadmap](../roadmap.md).
 
 **In progress (owner checks pending)** means that the code is merged and shipped
-in v1.0.0 (or in v1.0.1), and that only checks by the owner on a real Mac are
+in v1.0.0 (or in a later version), and that only checks by the owner on a real Mac are
 left. They are in the [owner checklist](../owner-checklist.md). The spec becomes
 Done when they are ticked.
 
@@ -39,7 +39,7 @@ Done when they are ticked.
 | [SPEC-0026](SPEC-0026-remove-onboarding.md) | Remove the first-launch onboarding | Post-M6 | In progress (owner check pending: AC-6; reopened, was Done) |
 | [SPEC-0027](SPEC-0027-app-icon.md) | App icon and final menu bar glyphs | Post-M6 | Done |
 | [SPEC-0028](SPEC-0028-website.md) | Website and short README | Post-M6 | Done |
-| [SPEC-0029](SPEC-0029-memory-level.md) | Memory level and visible reason | Post-M6 | In progress (implemented 2026-12-25, not released yet; owner check pending: AC-12) |
+| [SPEC-0029](SPEC-0029-memory-level.md) | Memory level and visible reason | Post-M6 | In progress (public since v1.0.2; owner check pending: AC-12) |
 | [SPEC-0030](SPEC-0030-windows-and-linux-foundation.md) | Windows and Linux, foundation | M7 | Done |
 | [SPEC-0031](SPEC-0031-windows-linux-metrics.md) | Windows and Linux, metrics and levels | M7 | In progress (real computers open) |
 | [SPEC-0032](SPEC-0032-windows-linux-processes-and-quit.md) | Windows and Linux, processes, app icons and quit | M7 | In progress (real computers open) |
