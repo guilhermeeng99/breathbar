@@ -30,6 +30,9 @@ anyone had installed it ([release exception](roadmap.md#release-exception-v102))
 4. **Checks on your Mac**, spec by spec. → [Checks on your Mac](#checks-on-your-mac)
 5. **Sign off the requirements** (O-7), when 4 is done. → [M6](#m6--first-public-release)
 6. **Decide** the open points, Homebrew (O-8) included. → [Decisions](#decisions)
+7. **Look at the new website** before it is published: `bun run site:dev` on the branch
+   `spec/0037-website-story`, on this Mac and on a phone. Accept it or say what to change. →
+   [SPEC-0037](specs/SPEC-0037-website-story.md) AC-10
 
 One item is the agent's: Dependabot's first PR must pass CI (SPEC-0003 AC-10).
 None had been opened by 2026-12-24.

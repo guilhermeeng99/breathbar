@@ -265,6 +265,8 @@ Specs:
 - [`SPEC-0029`](specs/SPEC-0029-memory-level.md) Memory level that matches what
   macOS reports, and a visible reason — implemented 2026-12-25, public
   since v1.0.2; owner check AC-12 (a few days of normal use) pending
+- [`SPEC-0037`](specs/SPEC-0037-website-story.md) The website opens with a story —
+  built 2026-12-28 on its branch, not published; owner review AC-10 pending
 
 Covers: FR-65, NFR-9.
 

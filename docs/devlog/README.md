@@ -23,6 +23,7 @@ Entry template:
 
 | Date | Entry |
 | --- | --- |
+| 2026-12-28 | [SPEC-0037: the website opens with a story](2026-12-28-spec-0037-website-story.md) |
 | 2026-12-27 | [Release 1.0.2](2026-12-27-release-1.0.2.md) |
 | 2026-12-26 | [One macOS job in CI](2026-12-26-one-mac-job.md) |
 | 2026-12-26 | [SPEC-0036: the three systems in public](2026-12-26-spec-0036-three-systems.md) |

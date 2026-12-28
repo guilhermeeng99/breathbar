@@ -14,6 +14,9 @@
 
 > Since 2026-12-26 the page speaks to people with a Mac, Windows or Linux, and its part
 > "Install" has a block for each: [SPEC-0036](SPEC-0036-three-systems-in-public.md).
+>
+> [SPEC-0037](SPEC-0037-website-story.md) (draft, not published) puts a story before the live
+> demo. It changes the opening, §3.4 (the icon in the header) and §3.5 (what moves).
 
 A one-page site at <https://guilhermeeng99.github.io/breathbar/>, in English, that
 shows what Breathbar does by letting people use it: the
@@ -69,7 +72,8 @@ drift from the app.
 ### 3.4 Page behaviour
 
 The level chosen changes the panel, the hover text (the app's own strings), the
-glyph in the header, and the colour and speed of the breath. Copy button with a
+glyph in the header, and the colour and speed of the breath (with SPEC-0037 the breath belongs
+to the story, and the demo changes only the first three). Copy button with a
 fallback that selects the line. Without JavaScript the demo becomes a picture and
 everything else stays.
 
@@ -77,7 +81,9 @@ everything else stays.
 
 System fonts; the app's green, with amber and red only for levels; light and dark
 from the system. The header is a macOS menu bar whose Breathbar icon sits over the
-panel's arrow. One animation, the breath, off with `prefers-reduced-motion`.
+panel's arrow. One animation, the breath, off with `prefers-reduced-motion`. With SPEC-0037
+the motion is the story, driven by the scroll; the three halos of the breath and the blur
+behind the header are gone.
 
 ### 3.6 Pictures
 
@@ -162,3 +168,4 @@ guide, page or release-note lines. The app keeps both languages (NFR-6).
 | 2026-12-24 | PR number, the note on the v1.0.0 links (§6) and this section added. No separate Test plan or Risks section: §5 says how each AC was checked | Post-release audit |
 | 2026-12-25 | Pictures rendered again from a taller frame (932 px): the "Under strain" scene has the reason line of [SPEC-0029](SPEC-0029-memory-level.md). Every scene carries the new `usage` fields | The panel changed |
 | 2026-12-26 | Note in §1: texts, "Install" and pictures for three systems | [SPEC-0036](SPEC-0036-three-systems-in-public.md) |
+| 2026-12-28 | Notes in §1, §3.4 and §3.5: the opening becomes a story, and the comparison section is part of it | [SPEC-0037](SPEC-0037-website-story.md) |
