@@ -19,13 +19,14 @@ for owner checks on a real Mac. The same is true of a spec marked "In progress
 (owner checks pending)": the process keeps a spec open until its owner checks
 are done.
 
-**Where things stand (2026-12-24).** Breathbar is public: v1.0.0 since
-2026-12-21 and v1.0.1, the current version, since 2026-12-22. Every spec from
-0001 to 0028 is implemented and merged. v1.0.0 went out before some of its
-planned owner steps were recorded as done; see the
-[release exception](#release-exception-v100). What is left is owner checks and a
-few release follow-ups, in one short list at the top of the
-[owner checklist](owner-checklist.md). In the exit criteria below, ticked boxes
+**Where things stand (2026-12-27).** Breathbar is public: v1.0.0 since
+2026-12-21, v1.0.1 since 2026-12-22 and v1.0.2, the current version, since
+2026-12-27. Every spec from 0001 to 0029 is implemented and merged. v1.0.0 went
+out before some of its planned owner steps were recorded as done, and v1.0.2
+before anyone had installed it; see the release exceptions for
+[v1.0.0](#release-exception-v100) and [v1.0.2](#release-exception-v102). What is
+left is owner checks and a few release follow-ups, in one short list at the top
+of the [owner checklist](owner-checklist.md). In the exit criteria below, ticked boxes
 are done and every open box is marked **owner step**.
 
 | Milestone | Theme | Release | Status |
@@ -36,7 +37,7 @@ are done and every open box is marked **owner step**.
 | M3 | Panel UI v1 | — | 🟨 shipped in v1.0.0; owner checks left |
 | M4 | Actions, notifications, settings, launch at login, signing identity | — | 🟨 shipped in v1.0.0; owner checks left |
 | M5 | Storage insights | — | 🟨 shipped in v1.0.0; owner checks left |
-| M6 | Release pipeline, updater, install guide | **v1.0.0** (first public release) | 🟨 v1.0.0 public 2026-12-21, v1.0.1 public 2026-12-22; owner checks left |
+| M6 | Release pipeline, updater, install guide | **v1.0.0** (first public release) | 🟨 v1.0.0 public 2026-12-21, v1.0.1 public 2026-12-22, v1.0.2 public 2026-12-27; owner checks left |
 | M7 | Windows and Linux | previews first, public on the website | 🟨 built 2026-12-25; real computers open |
 | Later | Rich hover card, history, GPU, cleanups, … | — | — |
 
@@ -238,8 +239,8 @@ Specs:
 - [`SPEC-0021`](specs/SPEC-0021-release-workflow.md) Release workflow:
   tag-driven CI, aarch64 DMG + zip signed with the project certificate, SHA-256
   checksums, `latest.json`, version-sync check. No notarization (runbook:
-  [releasing](process/releasing.md)) — implemented; it published v1.0.0 and
-  v1.0.1. Open: AC-13 (needs O-4 and the O-7 sign-off)
+  [releasing](process/releasing.md)) — implemented; it published v1.0.0,
+  v1.0.1 and v1.0.2. Open: AC-13 (needs O-4 and the O-7 sign-off)
 - [`SPEC-0022`](specs/SPEC-0022-updater.md) In-app updater (minisign) — implemented; every pre-publish AC
   passes (AC-12, AC-13 `updater-e2e.sh`; AC-15 on the owner's Mac 2026-12-20,
   which met exit criteria 2 and 3). The real v1.0.0 → v1.0.1 update ran on the
@@ -262,8 +263,8 @@ Specs:
 - [`SPEC-0028`](specs/SPEC-0028-website.md) Website with a live demo, short
   README, install guide in `docs/install.md` (site published 2026-12-22) — done
 - [`SPEC-0029`](specs/SPEC-0029-memory-level.md) Memory level that matches what
-  macOS reports, and a visible reason — implemented 2026-12-25, not in a
-  release yet; owner check AC-12 (a few days of normal use) pending
+  macOS reports, and a visible reason — implemented 2026-12-25, public
+  since v1.0.2; owner check AC-12 (a few days of normal use) pending
 
 Covers: FR-65, NFR-9.
 
@@ -283,7 +284,7 @@ Exit criteria:
 
 ### Release exception: v1.0.0
 
-This is the only full record of the exception; other docs link here.
+This is the only full record of this exception; other docs link here.
 
 SPEC-0023 §3.9 planned O-1, O-3a, O-2, O-5, O-6 and O-7 **before** publishing.
 The owner asked for v1.0.0 to be published on 2026-12-21 (PR #58) and it was
@@ -301,6 +302,27 @@ What had passed by then: the `v0.1.0-rc.1` draft installed and opened on the
 owner's Mac (SPEC-0021 AC-12) and the updater end-to-end test, with Full Disk
 Access kept (SPEC-0022 AC-15), both on 2026-12-20. v1.0.1 was published on
 2026-12-22 with the owner's approval (PR #62).
+
+### Release exception: v1.0.2
+
+This is the only full record of this exception; other docs link here.
+
+v1.0.2 was published on 2026-12-27 at 18:00 UTC. Two rules of the
+[runbook](process/releasing.md) were set aside, for this release only. The owner
+decided it in the agent's session, after being told that nobody had installed the
+version and that every Mac with v1.0.1 would be offered it:
+
+- **An agent published it**, not the owner. The rule stands: agents never publish.
+- **The checks of the draft on a Mac (§4) were skipped, not passed:**
+
+| Check of the draft | On 2026-12-27 | Now |
+| --- | --- | --- |
+| Six assets, notes and checksums | passed, from GitHub's own digests | the public files are the same |
+| Installs and runs: icon, panel, log lines | skipped | in part, after publishing: the owner's Mac updated from v1.0.1 inside the app at 18:03 UTC, and the log is normal. The icon, the panel and "no prompt" wait for the [owner's word](owner-checklist.md#v102-first-real-run) |
+| Full Disk Access still granted | skipped | not shown by that update: Full Disk Access was off before and after. It rests on SPEC-0022 AC-15 (2026-12-20) |
+
+What had passed by then: every check of the release workflow, which reads the
+signature, the version and the updater signature of the final files.
 
 ## M7 — Windows and Linux
 

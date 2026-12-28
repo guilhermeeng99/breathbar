@@ -23,6 +23,7 @@ Entry template:
 
 | Date | Entry |
 | --- | --- |
+| 2026-12-27 | [Release 1.0.2](2026-12-27-release-1.0.2.md) |
 | 2026-12-26 | [One macOS job in CI](2026-12-26-one-mac-job.md) |
 | 2026-12-26 | [SPEC-0036: the three systems in public](2026-12-26-spec-0036-three-systems.md) |
 | 2026-12-25 | [Quit for programs that live in a bundle but are not apps](2026-12-25-quit-rows-with-no-app.md) |

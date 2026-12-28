@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Status | In progress (AC-1 to AC-12 pass; v1.0.0 and v1.0.1 were published with this workflow, 2026-12-21 and 2026-12-22; only AC-13 is open: it waits for O-7 and O-4, see the [release exception](../roadmap.md#release-exception-v100)). Approved (autonomous mode, 2026-12-20) |
+| Status | In progress (AC-1 to AC-12 pass; v1.0.0, v1.0.1 and v1.0.2 were published with this workflow, 2026-12-21, 2026-12-22 and 2026-12-27; only AC-13 is open: it waits for O-7 and O-4, see the [release exception](../roadmap.md#release-exception-v100)). Approved (autonomous mode, 2026-12-20) |
 | Milestone | M6 |
 | Requirements | NFR-9 (signed release, SHA-256 checksums), FR-65 (the release side only: signed updater artifacts and `latest.json`; the in-app updater is SPEC-0022) |
 | Related ADRs | [ADR-0011](../architecture/decisions/0011-free-distribution-self-signed.md), [ADR-0005](../architecture/decisions/0005-no-telemetry.md), [ADR-0002](../architecture/decisions/0002-distribution-outside-app-store.md) |
@@ -748,3 +748,4 @@ run compiled the release binary with `--locked`). `bash -n` on every script,
 | 2026-12-21 | §3.2: the agent pushes `v*` tags (`release.sh --tag` with the owner's admin account); without a terminal `release.sh --tag` pushes only with `BREATHBAR_RELEASE_CONFIRM` equal to the tag (§3.4); publishing and secrets stay the owner's | Owner decision: the agent tags every release (first used for `v1.0.0-rc.1`) |
 | 2026-12-21 | §3.7 `assemble.sh` fallback install text points at the README's one-line installer instead of "Open Anyway" (script string changed to match) | Docs refresh: open Next item of the 2026-12-20 gatekeeper devlog; macOS 27 shows no Open Anyway |
 | 2026-12-24 | AC-13 and the header record what v1.0.0 (2026-12-21) and v1.0.1 (2026-12-22) proved, and that v1.0.0 was published with O-7 and O-3a open; AC-13 stays unticked | Owner request in PR #58; [release exception](../roadmap.md#release-exception-v100) |
+| 2026-12-27 | The header names v1.0.2: six assets, not draft, not prerelease; `/releases/latest` opens it and `latest.json` says 1.0.2. The draft check of §3.8 was done without the install, and an agent published it, both for this release only. AC-13 is about v1.0.0 and does not change | Owner decision; [release exception](../roadmap.md#release-exception-v102) |
