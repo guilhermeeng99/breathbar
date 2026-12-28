@@ -19,12 +19,15 @@ export const SCENES: Record<SceneId, Scene> = {
   hero: { window: [-2, -1, 0.22, 0.44], rest: 0 },
   load: { window: [0.85, 1.1, 2.45, 2.65], rest: 2.4 },
   noise: { window: [3.25, 3.5, 3.95, 4.15], rest: 3.8 },
-  sentence: { window: [4.41, 4.43, 5.8, 6], rest: 5.6 },
+  sentence: { window: [4.34, 4.36, 5.8, 6], rest: 5.6 },
   breathe: { window: [6.5, 6.75, 7.2, 7.4], rest: 7.1 },
-  bar: { window: [7.75, 8, 98, 99], rest: 8.2 },
+  bar: { window: [7.75, 8, 98, 99], rest: 8.25 },
 };
 
-/** Scroll length of the story, in screens. The stage unpins after it. */
+/**
+ * Scroll length of the story, in screens. After it the stage scrolls away like any page, and the big
+ * menu bar with it: that part is measured in px of that scroll (`risenAt` in geometry.ts).
+ */
 export const FILM_END = SCENES.bar.rest;
 
 export const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
@@ -70,24 +73,42 @@ export const STRAINS_AT = 0.62;
 export const levelAt = (s: number): Level => (fallenAt(DROPS.length - 1, s) > STRAINS_AT ? "strained" : "ok");
 
 /** The ring from its place in one scene to the next. The list has no ring, so it can jump there. */
-export const MOVES = { load: [0.3, 0.95], breathe: [5.9, 6.4], bar: [7.3, 8] } as const;
+export const MOVES = { load: [0.3, 0.95], breathe: [5.9, 6.4], bar: [7.35, 7.95] } as const;
 export const movedAt = (to: keyof typeof MOVES, s: number) => ramp(s, MOVES[to][0], MOVES[to][1]);
 
-/** The ring cut into the lines of the list (0 to 1), and the list gathered into the ring again. */
+/** The ring cut into the lines of the list (0 to 1). */
 export const openedAt = (s: number) => clamp01((s - 2.6) / 0.85);
-export const litAt = (s: number) => clamp01((s - 3.98) / 0.42);
-export const gatheredAt = (s: number) => clamp01((s - 4.42) / 0.72);
 /**
- * The name and the total on their way from the ring to the sentence, and then the words around them.
- * With the text below the drawing they wait until the list is out of their way.
+ * The way back, one thing at a time: the rows of one app light up, all the others go, the lit ones
+ * sink together into the lower half of the ring, and the ring closes over them.
  */
-const SPEECH = { beside: [4.74, 5.24], stacked: [4.9, 5.32] } as const;
-const speech = (stacked: boolean) => SPEECH[stacked ? "stacked" : "beside"];
-export const spokenAt = (s: number, stacked: boolean) => {
-  const [from, to] = speech(stacked);
+export const litAt = (s: number) => clamp01((s - 3.95) / 0.33);
+export const hushedAt = (s: number) => ramp(s, 4.12, 4.36);
+export const gatheredAt = (s: number) => clamp01((s - 4.44) / 0.58);
+export const closedAt = (s: number) => ramp(s, 5.02, 5.24);
+
+/**
+ * What the lit rows leave behind, as shares of the way: the two words fly to the sentence, one tile
+ * grows in the ring instead of the many in the list, and the other words appear around the two.
+ * Beside the drawing the words leave first, over an empty page, and the total is added up in the
+ * heading. Below it they can only pass over the ring, so they wait until that is one plain shape.
+ */
+const SPEECH = {
+  beside: { words: [4.36, 4.86], tile: [4.9, 5.1], said: [5.04, 5.24] },
+  stacked: { words: [4.86, 5.2], tile: [5.08, 5.28], said: [5.18, 5.38] },
+} as const;
+const part = (s: number, stacked: boolean, name: keyof (typeof SPEECH)["beside"]) => {
+  const [from, to] = SPEECH[stacked ? "stacked" : "beside"][name];
   return clamp01((s - from) / (to - from));
 };
-export const saidAt = (s: number, stacked: boolean) => ramp(s, speech(stacked)[1] - 0.08, speech(stacked)[1] + 0.16);
+export const spokenAt = (s: number, stacked: boolean) => part(s, stacked, "words");
+export const settledAt = (s: number, stacked: boolean) => ramp(part(s, stacked, "tile"), 0, 1);
+export const saidAt = (s: number, stacked: boolean) => ramp(part(s, stacked, "said"), 0, 1);
+/** The sentence names one app: the others are only a hint beside it, until it has left. */
+export const othersAt = (s: number) => (s < 3.8 ? 1 : lerp(0.28 * ramp(s, 5.36, 5.55), 1, movedAt("breathe", s)));
+
+/** The big piece of a menu bar, on its way out from behind the header. */
+export const pulledAt = (s: number) => ramp(s, 7.3, 7.8);
 
 /** How far the screen has taken the warm colour of "Under strain". */
 export const heatAt = (s: number) => ramp(fallenAt(DROPS.length - 1, s), STRAINS_AT, 1);

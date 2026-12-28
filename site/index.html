@@ -40,7 +40,7 @@
     <a class="skip" href="#try">{{nav.skip}}</a>
     <header class="menubar">
       <div class="menubar-inner">
-        <a class="brand" href="{{page.path}}" aria-current="page"><img src="/icon-64.png" alt="" width="22" height="22" />Breathbar</a>
+        <a class="brand" href="{{page.path}}" aria-current="page"><img src="/icon-64.png" alt="" width="22" height="22" /><span>Breathbar</span></a>
         <nav class="menus" aria-label="{{nav.label}}">
           <a href="#how">{{nav.how}}</a>
           <a class="always" href="#install">{{nav.install}}</a>
@@ -107,10 +107,14 @@
             </div>
           </section>
 
-          <section data-scene="bar" data-rest="8.2">
+          <section data-scene="bar" data-rest="8.25">
             <div class="caption">
               <h2>{{bar.title}}</h2>
               <p>{{bar.body}}</p>
+              <div class="invite">
+                <a class="button button--primary" href="#install">{{hero.install}}</a>
+                <p class="facts">{{hero.facts}}</p>
+              </div>
             </div>
           </section>
         </div>

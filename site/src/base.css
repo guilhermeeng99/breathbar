@@ -28,7 +28,8 @@
   --ring-strained: #e08a1a;
   --on-strained: #1d1302;
   --list-line: rgb(17 32 27 / 0.16);
-  --trail: rgb(47 111 94 / 0.38);
+  --bar: #cde1d8;
+  --bar-neighbour: #83998f;
   --warm: #fbf0dc;
   --header: 2.75rem;
 }
@@ -52,7 +53,8 @@
     --ring-ok: #4cc49a;
     --ring-strained: #ffb340;
     --list-line: rgb(237 245 241 / 0.18);
-    --trail: rgb(76 196 154 / 0.42);
+    --bar: #1f3830;
+    --bar-neighbour: #6f8a7f;
     --warm: #1f180c;
   }
 }

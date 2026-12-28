@@ -7,7 +7,9 @@ import { captionOpacity, SCENE_IDS, SCENES, type SceneId } from "./timeline";
 const EDGE = 12;
 /** Room the drawing needs above or below a text that is not beside it. */
 const DRAWING = 170;
-/** Side by side or stacked: the query of story.css, so the two can never disagree. */
+/** The same for the menu bar of the last scene, which is always above its text. */
+const MENU_BAR = 150;
+/** Side by side or stacked: the query of story-screen.css, so the two can never disagree. */
 const SIDE_BY_SIDE = "(width >= 640px) and (min-aspect-ratio: 21/20)";
 
 /** Where the reader is: in a scene or, once the story scrolls away, where its end sits on screen. */
@@ -47,7 +49,7 @@ export function contextOf(canvas: HTMLCanvasElement): CanvasRenderingContext2D {
 
 /** Sizes the canvas in device pixels. This clears it: draw again right after. */
 export function fitCanvas(ctx: CanvasRenderingContext2D, width: number, height: number): void {
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const dpr = Math.min(window.devicePixelRatio || 1, 3);
   ctx.canvas.width = Math.round(width * dpr);
   ctx.canvas.height = Math.round(height * dpr);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -60,6 +62,14 @@ function rectOf({ offsetLeft: left, offsetTop: top, offsetWidth, offsetHeight }:
   return { left, top, right: left + offsetWidth, bottom: top + offsetHeight };
 }
 
+/** A text that wraps is as wide as it may be. Where its longest line really ends, for the sentence. */
+function inkOf(caption: HTMLElement): Rect {
+  const rect = rectOf(caption);
+  // Offsets again: they leave out where the words of the sentence are on their way.
+  const ends = [...caption.querySelectorAll<HTMLElement>("h2 > span, p")].map((el) => el.offsetLeft + el.offsetWidth);
+  return { ...rect, right: rect.left + Math.max(...ends) };
+}
+
 /** Measures `el`, the stage or one still screen, and what the texts leave free in it. */
 export function readBox(el: HTMLElement): Box {
   const icon = find(".tray").getBoundingClientRect();
@@ -68,27 +78,31 @@ export function readBox(el: HTMLElement): Box {
     height: el.clientHeight,
     header: headerHeight(),
     stacked: isStacked(),
+    rem: Number.parseFloat(getComputedStyle(document.documentElement).fontSize),
     // The header never scrolls away, so its place in the window is its place on the stage.
     icon: { x: icon.left + icon.width / 2, y: icon.top + icon.height / 2, size: icon.width },
-    text: Object.fromEntries(SCENE_IDS.map((id) => [id, rectOf(captionEl(id))])) as Box["text"],
+    text: Object.fromEntries(
+      SCENE_IDS.map((id) => [id, (id === "sentence" ? inkOf : rectOf)(captionEl(id))]),
+    ) as Box["text"],
   };
 }
 
 /** Whether every text fits on one screen. If not, pinning would cut words nobody could reach. */
 export function captionsFit(screen: number): boolean {
-  const drawing = isStacked() ? DRAWING : EDGE;
-  const free = screen - headerHeight() - EDGE - drawing;
-  return SCENE_IDS.every((id) => captionEl(id).offsetHeight <= free);
+  const free = screen - headerHeight() - EDGE;
+  const drawing = (id: SceneId) => (isStacked() ? DRAWING : id === "bar" ? MENU_BAR : EDGE);
+  return SCENE_IDS.every((id) => captionEl(id).offsetHeight <= free - drawing(id));
 }
 
 /** Shows, hides and moves the texts. The first one is on the page before any script runs. */
-export function showCaptions(s: number): void {
+export function showCaptions(s: number, stacked: boolean): void {
   for (const id of SCENE_IDS) {
     const el = sceneEl(id);
     const shown = captionOpacity(id, s);
-    const leaving = s > SCENES[id].window[2] ? -1 : 1;
-    // The words of the sentence arrive by themselves, one by one.
-    const shift = id === "sentence" && leaving > 0 ? 0 : (1 - shown) * 28 * leaving;
+    const leaving = s > SCENES[id].window[2];
+    // The words of the sentence arrive by themselves. The text above the list comes from above it.
+    const from = id === "sentence" ? 0 : id === "noise" && stacked ? -1 : 1;
+    const shift = (1 - shown) * 28 * (leaving ? -1 : from);
     el.style.setProperty("--shown", shown.toFixed(3));
     el.style.setProperty("--shift", `${shift.toFixed(1)}px`);
     el.classList.toggle("is-shown", shown > 0.5);

@@ -1,7 +1,7 @@
 import type { Geometry, Pose } from "./geometry";
 import { PROCESSES } from "./processes";
-import { isCulprit, isList, type Slice, sliceAt } from "./slices";
-import { gatheredAt, lerp, litAt, openedAt, ramp } from "./timeline";
+import { isClosing, isCulprit, isList, rowMiddle, type Slice, sliceAt } from "./slices";
+import { captionOpacity, hushedAt, litAt, openedAt, ramp } from "./timeline";
 
 /** The rows of the process list: real text that rides on the slices the canvas draws. */
 
@@ -15,7 +15,7 @@ export interface Cells {
   font: number;
 }
 
-const slice: Slice = { open: 0, lit: 0, top: 0, bottom: 0, from: 0, to: 0 };
+const slice: Slice = { open: 0, wide: 0, lit: 0, top: 0, bottom: 0, from: 0, to: 0 };
 /** How often one process reports a new CPU number while the list is on screen, in seconds. */
 const TICK = 0.09;
 
@@ -64,23 +64,22 @@ export class List {
     }
     if (hidden) return;
     const { wall } = g;
-    const gathered = gatheredAt(s);
-    const closing = gathered > 0;
+    const closing = isClosing(s);
     const marking = litAt(s);
+    const others = (1 - 0.6 * marking) * (1 - hushedAt(s));
     this.head.style.opacity = (ramp(openedAt(s), 0.6, 0.85) * (1 - ramp(marking, 0.3, 1))).toFixed(3);
     for (let i = 0; i < wall.count; i++) {
       const row = this.rows[i];
       if (!row) continue;
-      const { open, lit, from, to } = sliceAt(g, pose, s, i, slice);
-      const inRing = pose.y + ((from + to) / 2) * pose.unit;
-      const y = lerp(inRing, wall.top + (i + 0.5) * wall.pitch, open) - wall.pitch / 2;
-      // As a marked row draws in from the sides, its text goes first; the others step back before that.
-      const shown = isCulprit(i) && closing ? ramp(open, 0.84, 0.99) : ramp(open, 0.72, 1) * (1 - 0.6 * marking * Number(!isCulprit(i)));
+      const { open, lit } = sliceAt(g, pose, s, i, slice);
+      const y = rowMiddle(g, pose, i, slice) - wall.pitch / 2;
+      // As a marked row draws in from the sides, its text goes first; the others are gone before that.
+      const shown = isCulprit(i) && closing ? ramp(open, 0.95, 1) : ramp(open, 0.72, 1) * (isCulprit(i) ? 1 : others);
       row.style.transform = `translateY(${y.toFixed(2)}px)`;
       row.style.opacity = shown.toFixed(3);
       row.classList.toggle("is-lit", lit > 0.5);
     }
-    this.rows[SPEAKER]?.classList.toggle("is-spoken", closing);
+    this.rows[SPEAKER]?.classList.toggle("is-spoken", captionOpacity("sentence", s) > 0);
   }
 
   /** The numbers never stand still in a real list. Only while somebody is looking. */

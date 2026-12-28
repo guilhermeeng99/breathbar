@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { type Box, buildGeometry, INNER, OUTER, type Pose, poseAt, type Rect } from "./geometry";
+import { type Box, buildGeometry, INNER, OUTER, type Pose, poseAt, type Rect, risenAt } from "./geometry";
 import { PROCESSES } from "./processes";
 import { isCulprit, isList, type Slice, sliceAt } from "./slices";
 import { FALLING, placeTiles, type Tile, waterAt } from "./tiles";
-import { FILM_END, SCENES } from "./timeline";
+import { FILM_END, hushedAt, SCENES } from "./timeline";
 
 const HEADER = 48;
 
@@ -32,14 +32,16 @@ function boxOf(width: number, height: number, stacked: boolean): Box {
         noise: middle(0.32),
         sentence: middle(0.55),
         breathe: middle(0.48),
-        bar: middle(0.48),
+        // The menu bar crosses the whole window: here the text is below it.
+        bar: { left: gutter, right: width - gutter, top: Math.max(HEADER * 2 + 40, height * 0.5), bottom: height * 0.91 },
       };
   const x = stacked ? width - 32 : gutter + (width - gutter * 2) * 0.82;
-  return { width, height, header: HEADER, stacked, icon: { x, y: HEADER / 2, size: 22 }, text };
+  return { width, height, header: HEADER, stacked, rem: 16, icon: { x, y: HEADER / 2, size: 22 }, text };
 }
 
 const WINDOWS = [
   [1920, 1080, false],
+  [1728, 1000, false],
   [1440, 900, false],
   [1024, 768, false],
   [844, 390, false],
@@ -59,7 +61,7 @@ describe.each(WINDOWS)("the drawing at %i x %i (SPEC-0037 AC-2)", (width, height
   const g = buildGeometry(box);
 
   it.each(["hero", "load", "sentence", "breathe"] as const)("keeps %s clear of its text, the header and the edges", (id) => {
-    const pose = poseAt(g, SCENES[id].rest, { x: 0, y: 0, unit: 1 });
+    const pose = poseAt(g, SCENES[id].rest, 0, { x: 0, y: 0, unit: 1 });
     const outer = OUTER * pose.unit;
     expect(outer).toBeGreaterThan(24);
     expect(touches(pose, box.text[id])).toBe(false);
@@ -69,20 +71,51 @@ describe.each(WINDOWS)("the drawing at %i x %i (SPEC-0037 AC-2)", (width, height
     expect(pose.x + outer).toBeLessThan(width);
   });
 
-  it("ends as the icon in the header", () => {
+  it("ends large, in the middle of a menu bar, between plain neighbours", () => {
+    const { strip } = g;
+    const pose = poseAt(g, FILM_END, 0, { x: 0, y: 0, unit: 1 });
+    const outer = OUTER * pose.unit;
+    expect(outer * 2).toBeGreaterThan(height < 500 ? 48 : 70);
+    expect(pose.x).toBeCloseTo(strip.ring);
+    expect(pose.y - outer).toBeGreaterThan(HEADER);
+    expect(pose.y + outer).toBeLessThan(strip.bottom);
+    expect(strip.bottom + HEADER).toBeLessThan(box.text.bar.top);
+    // Two on its right, one on its left, all inside the window and none in the ring.
+    expect(strip.wifi - strip.outer * 0.65).toBeGreaterThan(0);
+    expect(strip.wifi + strip.outer * 0.65).toBeLessThan(pose.x - outer);
+    expect(strip.battery - strip.outer * 0.8).toBeGreaterThan(pose.x + outer);
+    expect(strip.battery + strip.outer * 0.8).toBeLessThan(strip.clock - strip.outer * 2);
+    expect(strip.clock).toBeLessThan(width);
+  });
+
+  it("lands as the icon in the header, once the menu bar has scrolled into it", () => {
     const { icon } = box;
-    const pose = poseAt(g, FILM_END, { x: 0, y: 0, unit: 1 });
+    const away = g.strip.bottom - HEADER;
+    const pose = poseAt(g, FILM_END, away, { x: 0, y: 0, unit: 1 });
+    expect(risenAt(g, away)).toBe(1);
     expect(pose.x).toBeCloseTo(icon.x);
-    expect(pose.y).toBeCloseTo(icon.y);
+    // Measured on the stage, which has scrolled away by that much.
+    expect(pose.y - away).toBeCloseTo(icon.y);
     expect(pose.unit).toBeCloseTo(icon.size / 44);
+  });
+
+  it("stays below the links of the header until it is at the side of its icon", () => {
+    const away = g.strip.bottom - HEADER;
+    for (let k = 0; k <= 1; k += 0.02) {
+      const pose = poseAt(g, FILM_END, away * k, { x: 0, y: 0, unit: 1 });
+      const outer = OUTER * pose.unit;
+      if (Math.abs(pose.x - box.icon.x) > box.icon.size / 2) {
+        expect(pose.y - away * k - outer, `k = ${k}`).toBeGreaterThan(HEADER);
+      }
+    }
   });
 
   it("changes place unseen: only while the ring is a list", () => {
     const a: Pose = { x: 0, y: 0, unit: 1 };
     const b: Pose = { x: 0, y: 0, unit: 1 };
     for (let s = 0; s < FILM_END; s += 0.01) {
-      poseAt(g, s, a);
-      poseAt(g, s + 0.01, b);
+      poseAt(g, s, 0, a);
+      poseAt(g, s + 0.01, 0, b);
       if (!isList(s)) expect(Math.abs(b.unit / a.unit - 1), `s = ${s}`).toBeLessThan(0.12);
     }
   });
@@ -95,19 +128,68 @@ describe.each(WINDOWS)("the drawing at %i x %i (SPEC-0037 AC-2)", (width, height
     else expect(wall.textLeft).toBeGreaterThan(box.text.noise.right);
   });
 
-  it("cuts the ring into slices without a hole, and the app to blame is the lower half", () => {
-    const pose = poseAt(g, SCENES.sentence.rest, { x: 0, y: 0, unit: 1 });
-    const slices = Array.from({ length: g.wall.count }, (_, row) => ({ row, ...cut(g, pose, 5.139, row) }));
-    const sorted = [...slices].sort((a, b) => a.from - b.from);
-    expect(sorted[0]?.from).toBeCloseTo(-OUTER, 4);
-    expect(sorted.at(-1)?.to).toBeCloseTo(OUTER, 4);
-    sorted.slice(1).forEach((slice, i) => expect(slice.from).toBeCloseTo(sorted[i]?.to ?? NaN, 4));
-    for (const { row, from } of slices) expect(from >= -0.001).toBe(isCulprit(row));
+  it("gives the list a row of its own for text of any size", () => {
+    const large = buildGeometry({ ...box, rem: 32 });
+    expect(large.wall.pitch).toBeGreaterThanOrEqual(48);
+    expect(large.wall.count % 2).toBe(0);
+  });
+
+  it("cuts the whole ring into slices without a hole", () => {
+    const pose = poseAt(g, SCENES.load.rest, 0, { x: 0, y: 0, unit: 1 });
+    const slices = rows(g).map((row) => cut(g, pose, 2.7, row));
+    expect(covers(slices)).toEqual([-OUTER, OUTER]);
+  });
+
+  it("fills its lower half with the rows of the app to blame, and with no other", () => {
+    const pose = poseAt(g, SCENES.sentence.rest, 0, { x: 0, y: 0, unit: 1 });
+    const slices = rows(g).filter(isCulprit).map((row) => cut(g, pose, CLOSED, row));
+    expect(covers(slices)).toEqual([0, OUTER]);
+    // The last thing the list does is to be the water, exactly where the water is drawn next.
+    expect(slices.every(({ open }) => open < 0.001)).toBe(true);
+    for (const row of rows(g)) {
+      if (!isCulprit(row)) expect(hushedAt(CLOSED), `row ${row}`).toBe(1);
+    }
+  });
+
+  it("brings the bars back narrow, clear of the words that wait beside them", () => {
+    if (stacked) return;
+    for (let s = 4.7; s < CLOSED; s += 0.02) {
+      const pose = poseAt(g, s, 0, { x: 0, y: 0, unit: 1 });
+      for (const row of rows(g).filter(isCulprit)) {
+        const { wide, top, bottom } = cut(g, pose, s, row);
+        const ring = pose.x - OUTER * pose.unit;
+        const left = ring + (g.wall.left - ring) * wide;
+        const { sentence } = box.text;
+        // The two words are in the middle of the text by then, and as wide as it is.
+        if (s > 4.86 && bottom > sentence.top && top < sentence.bottom) expect(left, `s = ${s}`).toBeGreaterThan(sentence.right);
+      }
+    }
   });
 });
 
+it.each([[1920, 1080], [1728, 1000], [1440, 900]])("leaves air between the sentence and the ring at %i x %i", (width, height) => {
+  const box = boxOf(width, height, false);
+  const pose = poseAt(buildGeometry(box), SCENES.sentence.rest, 0, { x: 0, y: 0, unit: 1 });
+  const air = pose.x - OUTER * pose.unit - box.text.sentence.right;
+  expect(air).toBeGreaterThanOrEqual(width >= 1728 ? 80 : 60);
+  // As much on its other side: it stands in the middle of what the sentence leaves free.
+  expect(width - pose.x - OUTER * pose.unit).toBeCloseTo(air);
+});
+
+/** The last moment at which the ring is still a list. */
+const CLOSED = 5.0199;
+
+const rows = (g: ReturnType<typeof buildGeometry>) => Array.from({ length: g.wall.count }, (_, row) => row);
+
+/** What slices cover together, if there is no hole and no overlap between them. */
+function covers(slices: Slice[]): (number | undefined)[] {
+  const sorted = [...slices].sort((a, b) => a.from - b.from);
+  sorted.slice(1).forEach((slice, i) => expect(slice.from).toBeCloseTo(sorted[i]?.to ?? NaN, 4));
+  return [sorted[0]?.from, sorted.at(-1)?.to].map((edge) => Number(edge?.toFixed(3)));
+}
+
 function cut(g: ReturnType<typeof buildGeometry>, pose: Pose, s: number, row: number): Slice {
-  return sliceAt(g, pose, s, row, { open: 0, lit: 0, top: 0, bottom: 0, from: 0, to: 0 });
+  return sliceAt(g, pose, s, row, { open: 0, wide: 0, lit: 0, top: 0, bottom: 0, from: 0, to: 0 });
 }
 
 describe("the apps in the ring (SPEC-0037 §3.1)", () => {

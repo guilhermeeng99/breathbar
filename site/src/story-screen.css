@@ -1,0 +1,241 @@
+/* The story with JavaScript (SPEC-0037), on a screen only: styles.css. .js = one still screen for each
+   scene; .motion = one pinned stage. Colours: base.css. */
+
+.js .still-glyph {
+  display: none;
+}
+
+/* With JavaScript every scene is one screen, with its drawing behind the text. */
+.js [data-scene] {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: 100svh;
+  padding-top: calc(var(--header) + 1.5rem);
+  padding-bottom: max(1.75rem, 5svh);
+  background: color-mix(in oklab, var(--warm) calc(var(--heat, 0) * 100%), var(--bg));
+}
+
+.js [data-scene] > canvas {
+  display: block;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.js .caption {
+  position: relative;
+}
+
+.js [data-scene="noise"] {
+  justify-content: flex-start;
+}
+
+.js #list {
+  position: absolute;
+  top: 0;
+  margin: 0;
+  font-size: clamp(0.75rem, calc(var(--pitch) * 0.44), 1rem);
+}
+
+.js .row {
+  position: absolute;
+  inset: 0 0 auto;
+  display: grid;
+  height: var(--pitch);
+  padding: 0;
+  border: 0;
+}
+
+/* Room for the small tile of the app in front of the name. */
+.js .row > :first-child {
+  padding-left: calc(min(16px, var(--pitch) * 0.62) + 0.6em);
+}
+
+.js .row.is-lit {
+  color: var(--on-strained);
+  font-weight: 600;
+}
+
+/* These two are words of the sentence now: words.ts. */
+.js .row.is-spoken > :is(:first-child, :nth-child(3)) {
+  visibility: hidden;
+}
+
+/* Stacked: the words may use the whole width of a phone. */
+@media (width < 640px) {
+  .js h1 {
+    font-size: min(11.6vw, 3.4rem);
+  }
+
+  .js [data-scene] h2 {
+    font-size: min(11.2vw, 3.4rem);
+  }
+
+  .js [data-scene="sentence"] h2 {
+    font-size: min(13vw, 4.4rem);
+  }
+
+  .js [data-scene="bar"] h2 {
+    font-size: min(12.6vw, 4.4rem);
+  }
+}
+
+/* A still screen may be taller than the window, so the drawing always has room above its text. */
+.js:not(.motion) [data-scene="bar"] {
+  padding-top: calc(var(--header) * 2 + 12rem);
+}
+
+@media (width < 640px), (max-aspect-ratio: 21/20) {
+  .js:not(.motion) [data-scene]:not([data-scene="noise"]) {
+    padding-top: calc(var(--header) + 13rem);
+  }
+
+  .js:not(.motion) [data-scene="noise"] {
+    padding-bottom: 14rem;
+  }
+}
+
+/* Side by side. Same query as SIDE_BY_SIDE in src/story/page.ts. */
+@media (width >= 640px) and (min-aspect-ratio: 21/20) {
+  .js [data-scene] {
+    justify-content: safe center;
+    padding-bottom: 1.5rem;
+  }
+
+  .js .caption {
+    max-width: 51%;
+  }
+
+  .js [data-scene="load"] .caption {
+    max-width: 42%;
+    margin-left: auto;
+  }
+
+  .js [data-scene="noise"] .caption {
+    max-width: 38%;
+  }
+
+  .js [data-scene="sentence"] .caption {
+    max-width: 66%;
+  }
+
+  /* The menu bar crosses the whole window, so here the text is below it: what to do stands under it. */
+  .js [data-scene="bar"] {
+    justify-content: flex-end;
+    padding-bottom: max(1.5rem, 9svh);
+  }
+
+  .js [data-scene="bar"] .caption {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) min(24.5rem, 42%);
+    column-gap: 3rem;
+    width: 100%;
+    max-width: none;
+  }
+
+  .js [data-scene="bar"] h2 {
+    grid-column: 1 / -1;
+    max-width: 9em;
+    font-size: clamp(2.3rem, min(7vw, 13svh), 8.2rem);
+  }
+
+  .js [data-scene="bar"] .caption > p {
+    text-wrap: balance;
+  }
+}
+
+.motion #film {
+  height: calc((var(--film-end, 8.25) + 1) * 100svh);
+}
+
+.motion #stage {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  overflow: clip;
+  background: color-mix(in oklab, var(--warm) calc(var(--heat, 0) * 100%), var(--bg));
+}
+
+.motion #drawing {
+  display: block;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.motion [data-scene] {
+  position: absolute;
+  inset: 0;
+  min-height: 0;
+  background: none;
+  pointer-events: none;
+}
+
+.motion .caption {
+  opacity: var(--shown, 0);
+  translate: 0 var(--shift, 0);
+}
+
+.motion [data-scene="hero"] .caption {
+  opacity: var(--shown, 1);
+}
+
+.motion .is-shown .caption {
+  pointer-events: auto;
+}
+
+.motion .said {
+  opacity: var(--said, 1);
+}
+
+.motion [data-word] {
+  transform-origin: 0 50%;
+}
+
+.motion [data-word].is-riding {
+  color: var(--on-strained);
+}
+
+@media (height < 500px) {
+  .js [data-scene="bar"] h2 {
+    max-width: none;
+  }
+
+  .caption p:not(.facts) {
+    margin-top: 0.7rem;
+    font-size: 0.95rem;
+  }
+
+  .caption :is(.actions, .invite) {
+    margin-top: 1rem;
+  }
+
+  .caption .button {
+    min-height: 2.75rem;
+    padding-block: 0.25rem;
+  }
+
+  .caption .facts {
+    margin-top: 0.6rem;
+    font-size: 0.8125rem;
+  }
+}
+
+/* Contrast themes paint a box behind any text, even see-through text. */
+@media (forced-colors: active) {
+  .motion [data-scene]:not(.is-shown) .caption,
+  .motion .caption .said,
+  .motion .caption [data-word],
+  .js #list {
+    forced-color-adjust: none;
+    color: CanvasText;
+  }
+
+  .js .row.is-lit,
+  .motion .caption [data-word].is-riding {
+    color: HighlightText;
+  }
+}

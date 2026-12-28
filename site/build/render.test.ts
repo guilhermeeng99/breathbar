@@ -11,6 +11,8 @@ import copy from "../copy.json";
 import template from "../index.html?raw";
 import preview from "../preview.json";
 import { escapeHtml } from "../src/escape";
+import storyCss from "../src/story.css?raw";
+import styles from "../src/styles.css?raw";
 import { SYSTEMS } from "../src/system";
 import { inlineGlyph, previewLinks, REPO, renderPage } from "./render";
 
@@ -51,6 +53,25 @@ describe("page", () => {
     expect(doc.querySelector("#command")?.textContent).toBe(
       "curl -fsSL https://raw.githubusercontent.com/guilhermeeng99/breathbar/main/scripts/install.sh | bash",
     );
+  });
+});
+
+describe("the story (SPEC-0037)", () => {
+  const scene = (id: string) => doc.querySelector(`[data-scene="${id}"]`);
+
+  it("ends with the same invitation it begins with (AC-11)", () => {
+    for (const id of ["hero", "bar"]) {
+      const install = scene(id)?.querySelector(".button--primary");
+      expect(install?.getAttribute("href"), id).toBe("#install");
+      expect(install?.textContent, id).toBe(copy.hero.install);
+      expect(scene(id)?.querySelector(".facts")?.textContent, id).toBe(copy.hero.facts);
+    }
+    expect([...doc.querySelectorAll("[data-scene]")].at(-1)).toBe(scene("bar"));
+  });
+
+  it("has its screen layouts in a style sheet that paper never gets (AC-13)", () => {
+    expect(styles).toContain('@import "./story-screen.css" screen;');
+    expect(storyCss).not.toMatch(/\.js\b|\.motion\b/);
   });
 });
 

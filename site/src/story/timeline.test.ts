@@ -1,20 +1,25 @@
 import { describe, expect, it } from "vitest";
 import template from "../../index.html?raw";
-import css from "../story.css?raw";
+import css from "../story-screen.css?raw";
 import { FALLING, waterAt } from "./tiles";
 import {
   captionOpacity,
+  closedAt,
   fallenAt,
   FILM_END,
   gatheredAt,
   heatAt,
+  hushedAt,
   levelAt,
+  litAt,
   movedAt,
   MOVES,
   openedAt,
+  pulledAt,
   saidAt,
   SCENE_IDS,
   SCENES,
+  settledAt,
   spokenAt,
 } from "./timeline";
 
@@ -44,16 +49,30 @@ describe("what happens (SPEC-0037 §3.1)", () => {
       const { rest } = SCENES[id];
       const under = [
         ...FALLING.map((_, i) => fallenAt(i, rest)),
-        openedAt(rest),
-        gatheredAt(rest),
-        spokenAt(rest, true),
-        spokenAt(rest, false),
-        saidAt(rest, true),
-        saidAt(rest, false),
+        ...[openedAt, litAt, hushedAt, gatheredAt, closedAt, pulledAt].map((at) => at(rest)),
+        ...[spokenAt, settledAt, saidAt].flatMap((at) => [at(rest, true), at(rest, false)]),
         ...(Object.keys(MOVES) as (keyof typeof MOVES)[]).map((to) => movedAt(to, rest)),
       ];
       expect(under.filter((k) => k !== 0 && k !== 1), id).toEqual([]);
     }
+  });
+
+  it.each([[true], [false]])("goes from the list to the ring one thing at a time (stacked: %s)", (stacked) => {
+    const begins = (at: (s: number) => number) => moments.find((s) => at(s) > 0) ?? NaN;
+    const ends = (at: (s: number) => number) => moments.find((s) => at(s) >= 1) ?? NaN;
+    const words = (s: number) => spokenAt(s, stacked);
+    const tile = (s: number) => settledAt(s, stacked);
+    const said = (s: number) => saidAt(s, stacked);
+    // The other rows are gone before a marked one moves, and before a word leaves its row.
+    expect(ends(hushedAt)).toBeLessThan(begins(gatheredAt));
+    expect(ends(hushedAt)).toBeLessThanOrEqual(begins(words));
+    // The bars are one shape before the ring closes over it, and before the rest of the sentence.
+    expect(ends(gatheredAt)).toBeLessThanOrEqual(begins(closedAt) + 0.011);
+    expect(begins(said)).toBeGreaterThan(ends(gatheredAt));
+    // Where the words must pass over the ring, the app waits until they have.
+    if (stacked) expect(tile(5.1)).toBeLessThan(0.05);
+    expect(ends(said)).toBeLessThan(SCENES.sentence.rest);
+    expect(ends(tile)).toBeLessThan(SCENES.sentence.rest);
   });
 
   it("is under strain from the last app until that app leaves", () => {

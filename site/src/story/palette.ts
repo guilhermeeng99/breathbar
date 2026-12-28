@@ -4,18 +4,27 @@ import { TILES } from "../demo/app-icons";
 export interface Palette {
   ok: string;
   strained: string;
-  /** The colour of the icon in the menu bar while all is good. */
+  /** The colour of the icon in the header while all is good. */
   icon: string;
   line: string;
-  /** The outlines the ring leaves behind. */
-  trail: string;
+  /** The big menu bar, and what stands beside the ring in it. */
+  bar: string;
+  neighbour: string;
   /** Behind everything while the ring is under strain. */
   paper: string;
   tiles: Readonly<Record<string, readonly [colour: string, letter: string]>>;
   letter: string;
 }
 
-const NAMES = { ok: "--ring-ok", strained: "--ring-strained", icon: "--fg", line: "--list-line", trail: "--trail", paper: "--warm" } as const;
+const NAMES = {
+  ok: "--ring-ok",
+  strained: "--ring-strained",
+  icon: "--fg",
+  line: "--list-line",
+  bar: "--bar",
+  neighbour: "--bar-neighbour",
+  paper: "--warm",
+} as const;
 
 /** Windows contrast themes choose the page's colours, so the drawing takes theirs. */
 const CONTRAST: Palette = {
@@ -23,7 +32,8 @@ const CONTRAST: Palette = {
   strained: "Highlight",
   icon: "CanvasText",
   line: "GrayText",
-  trail: "GrayText",
+  bar: "Canvas",
+  neighbour: "GrayText",
   paper: "Canvas",
   tiles: Object.fromEntries(Object.entries(TILES).map(([key, [, letter]]) => [key, ["LinkText", letter]])),
   letter: "Canvas",
@@ -38,7 +48,8 @@ export function readPalette(): Palette {
     strained: read(NAMES.strained),
     icon: read(NAMES.icon),
     line: read(NAMES.line),
-    trail: read(NAMES.trail),
+    bar: read(NAMES.bar),
+    neighbour: read(NAMES.neighbour),
     paper: read(NAMES.paper),
     tiles: TILES,
     letter: "#ffffff",

@@ -1,6 +1,6 @@
 import { setStoryLevel } from "../icon";
 import { drawStory, type Moment } from "./draw";
-import { buildGeometry, type Geometry, type Pose, poseAt } from "./geometry";
+import { buildGeometry, type Geometry, type Pose, poseAt, risenAt } from "./geometry";
 import {
   contextOf,
   find,
@@ -52,7 +52,7 @@ export class Film {
   private readonly list = new List(find("#list"));
   private readonly words = new Words(find('[data-scene="sentence"] h2'));
   private readonly pose: Pose = { x: 0, y: 0, unit: 1 };
-  private readonly moment: Moment = { s: 0, time: 0, life: 1, breath: 0, intro: 0 };
+  private readonly moment: Moment = { s: 0, time: 0, life: 1, breath: 0, intro: 0, away: 0 };
   private palette: Palette = readPalette();
   private geometry: Geometry;
   private last = 0;
@@ -91,6 +91,12 @@ export class Film {
     return Math.min(FILM_END, Math.max(0, -top / Math.max(1, this.stage.clientHeight)));
   }
 
+  /** Px the stage has scrolled away. Never eased: the big menu bar moves with the page itself. */
+  private away(): number {
+    const { end } = this.kept;
+    return end === undefined ? 0 : Math.max(0, this.geometry.height - end);
+  }
+
   /** Notes where the reader is, unless the window has just changed and nothing is measured yet. */
   private remember(): void {
     if (this.stage.clientHeight !== this.geometry.height) return;
@@ -120,6 +126,8 @@ export class Film {
     onResize.observe(this.stage);
     const onView = new IntersectionObserver(([entry]) => {
       this.visible = entry?.isIntersecting ?? true;
+      // No frames are drawn out of sight: whoever comes back finds the scene that is there.
+      if (!this.visible) this.moment.s = this.goal();
       this.render();
       this.wake();
     });
@@ -203,23 +211,25 @@ export class Film {
 
   private render(): void {
     const { s } = this.moment;
+    this.moment.away = this.away();
     drawStory(this.ctx, this.geometry, this.moment, this.palette);
-    const pose = poseAt(this.geometry, s, this.pose);
+    const pose = poseAt(this.geometry, s, this.moment.away, this.pose);
     this.list.render(this.geometry, pose, s);
     this.words.render(this.geometry, pose, s);
-    showCaptions(s);
+    showCaptions(s, this.geometry.stacked);
     this.stage.style.setProperty("--heat", heatAt(s).toFixed(3));
     this.showIcon(s);
   }
 
-  /** The icon in the header follows the story, and makes room when the ring comes to take its place. */
+  /** The icon in the header follows the story, and makes room while the ring is on its way to it. */
   private showIcon(s: number): void {
-    const { end } = this.kept;
-    const past = !this.visible || (end !== undefined && end < this.geometry.height * 0.6);
+    const { geometry, visible, moment } = this;
+    const past = !visible || moment.away > geometry.height * 0.4;
     setStoryLevel(past ? null : levelAt(s));
-    document.documentElement.toggleAttribute("data-past", end !== undefined);
-    const home = movedAt("bar", s);
-    const shown = home >= 1 || past ? 1 : 1 - ramp(home, 0, 0.12);
+    // The header has no background of its own until the big menu bar has passed behind it.
+    document.documentElement.toggleAttribute("data-past", !visible || moment.away >= geometry.strip.bottom);
+    const landed = !visible || risenAt(geometry, moment.away) >= 1;
+    const shown = landed ? 1 : 1 - ramp(movedAt("bar", s), 0, 0.12);
     this.tray.style.opacity = shown === 1 ? "" : shown.toFixed(3);
   }
 }

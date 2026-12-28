@@ -1,13 +1,13 @@
-import { type Geometry, INNER, type Pose } from "./geometry";
+import { type Geometry, INNER, OUTER, type Pose } from "./geometry";
 import { countedAt } from "./processes";
 import { type Slice, sliceAt } from "./slices";
-import { gatheredAt, lerp, ramp, saidAt, spokenAt } from "./timeline";
+import { captionOpacity, clamp01, gatheredAt, lerp, ramp, saidAt, spokenAt } from "./timeline";
 import { type Cells, SPEAKER } from "./wall";
 
 /**
  * The two words of the sentence that come out of the list: the name of the app and its total.
- * They are the words of the heading itself, moved, so nothing is on the page twice. First they
- * ride on their row into the ring, while its memory is added up; then they fly to their place.
+ * They are the words of the heading itself, moved, so nothing is on the page twice. They leave
+ * from their row, or ride on it into the ring first, and the memory of all rows is added up in them.
  */
 interface Word {
   el: HTMLElement;
@@ -22,7 +22,7 @@ const RIDE = 0.8;
 /** The room between them, in px. */
 const GAP = 14;
 
-const slice: Slice = { open: 0, lit: 0, top: 0, bottom: 0, from: 0, to: 0 };
+const slice: Slice = { open: 0, wide: 0, lit: 0, top: 0, bottom: 0, from: 0, to: 0 };
 
 function placeOf(el: HTMLElement, stage: HTMLElement): { left: number; middle: number } {
   let left = 0;
@@ -69,8 +69,7 @@ export class Words {
   render(g: Geometry, pose: Pose, s: number): void {
     const flown = spokenAt(s, g.stacked);
     this.caption.style.setProperty("--said", saidAt(s, g.stacked).toFixed(3));
-    const gathered = gatheredAt(s);
-    const away = gathered > 0 && flown < 1;
+    const away = captionOpacity("sentence", s) > 0 && flown < 1;
     if (!away) {
       if (this.away) this.land();
       return;
@@ -79,26 +78,26 @@ export class Words {
     const { open, top, bottom } = sliceAt(g, pose, s, SPEAKER, slice);
     const row = (top + bottom) / 2;
     const { small, name, size, cells } = this;
-    // The total starts in its column and joins the name, so the two fly to the sentence together.
+    const total = countedAt(ramp(gatheredAt(s), 0.05, 0.95));
+    if (size.el.textContent !== total) size.el.textContent = total;
+    // On its way into the ring the row gets shorter, and the total joins the name.
     const left = pose.x - Math.max(INNER * pose.unit * RIDE, ((name.width + size.width) * small + GAP) / 2);
     const nameLeft = lerp(left, cells.nameLeft, open);
     const sizeLeft = lerp(left + name.width * small + GAP, cells.memoryRight - size.width * small, open ** 2);
-    const total = countedAt(ramp(gathered, 0.05, 0.95));
-    if (size.el.textContent !== total) size.el.textContent = total;
-    // The one with the longer way leaves first, so they never cross.
-    const first = ramp(flown, 0, 0.84);
-    const second = ramp(flown, 0.08, 1);
-    place(name, nameLeft, row, small, g.stacked ? second : first);
-    place(size, sizeLeft, row, small, g.stacked ? first : second);
-    // On the marked row they are written like the rest of it.
-    this.heading.classList.toggle("is-riding", flown < 0.12);
+    // On the marked ground of the row, or of the ring, they are written like the rest of it.
+    const ground = g.stacked ? { x: 0, y: pose.y + OUTER * pose.unit } : { x: g.wall.left, y: Number.POSITIVE_INFINITY };
+    // The name stands to the left of the total and ends above it: it moves out of its way first, and
+    // then waits for it to pass below. So the two never cross.
+    place(name, nameLeft, row, small, (g.stacked ? down : aside)(flown, 0), ground);
+    place(size, sizeLeft, row, small, (g.stacked ? down : aside)(flown, 1), ground);
   }
 
   private land(): void {
     this.away = false;
     this.name.el.style.transform = this.size.el.style.transform = "";
     this.size.el.textContent = this.total;
-    this.heading.classList.remove("is-riding");
+    this.name.el.classList.remove("is-riding");
+    this.size.el.classList.remove("is-riding");
   }
 
   stop(): void {
@@ -107,11 +106,31 @@ export class Words {
   }
 }
 
-/** `k`: 0 at (left, middle) in the size of the list, 1 at its place in the heading. */
-function place(word: Word, left: number, middle: number, small: number, k: number): void {
-  const scale = small * (1 / small) ** k;
-  // To the height of its line first, then along it: the total does not cross the name.
-  const x = (left - word.left) * (1 - k ** 1.7);
-  const y = (middle - word.middle) * (1 - k) ** 3;
+/** How far a word is on its way (0 to 1) in each direction, and in growing to the size of the heading. */
+interface Flight {
+  x: number;
+  y: number;
+  grown: number;
+}
+
+/** Beside the list: out along its own row, which is clear, and only then down and larger. `order`: 0 or 1. */
+function aside(k: number, order: 0 | 1): Flight {
+  const [out, over, from, to] = order === 0 ? [0, 0.5, 0.42, 1] : [0.1, 0.72, 0.42, 0.9];
+  return { x: 1 - (1 - clamp01((k - out) / (over - out))) ** 2.2, y: ramp(k, from, to), grown: ramp(k, from + 0.06, to) };
+}
+
+/** Below the ring: straight down through it, small, and larger once it is out. */
+function down(k: number, order: 0 | 1): Flight {
+  const own = clamp01((k - (1 - order) * 0.16) / 0.84);
+  return { x: ramp(own, 0, 1), y: 1 - (1 - own) ** 1.8, grown: ramp(own, 0.3, 1) };
+}
+
+/** `flight`: 0 at (left, middle) in the size of the list, 1 at its place in the heading. */
+function place(word: Word, left: number, middle: number, small: number, flight: Flight, ground: { x: number; y: number }): void {
+  const scale = small * (1 / small) ** flight.grown;
+  const x = (left - word.left) * (1 - flight.x);
+  const y = (middle - word.middle) * (1 - flight.y);
   word.el.style.transform = `translate(${x.toFixed(2)}px, ${y.toFixed(2)}px) scale(${scale.toFixed(4)})`;
+  const inside = word.left + x + (word.width * scale) / 2 > ground.x && word.middle + y < ground.y;
+  word.el.classList.toggle("is-riding", inside);
 }

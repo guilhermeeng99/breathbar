@@ -61,10 +61,10 @@ export class Stills {
       fitCanvas(ctx, box.width, box.height);
       const geometry = buildGeometry(box);
       el.style.setProperty("--heat", String(heatAt(rest)));
-      drawStory(ctx, geometry, { s: rest, time: 0, life: 0, breath: 0, intro: 1, still: true }, palette);
+      drawStory(ctx, geometry, { s: rest, time: 0, life: 0, breath: 0, intro: 1, away: 0 }, palette);
       if (id !== "noise") continue;
       this.list.layout(geometry);
-      this.list.render(geometry, poseAt(geometry, rest, { x: 0, y: 0, unit: 1 }), rest);
+      this.list.render(geometry, poseAt(geometry, rest, 0, { x: 0, y: 0, unit: 1 }), rest);
     }
   }
 
