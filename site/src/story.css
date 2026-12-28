@@ -109,6 +109,17 @@ h1,
   }
 }
 
+/* Text at twice the size on a phone: the name and the memory are what the list is about. */
+@media (max-width: 17rem) {
+  .row {
+    grid-template-columns: minmax(0, 1fr) 4.8rem;
+  }
+
+  .row > :nth-child(2) {
+    display: none;
+  }
+}
+
 .invite {
   margin-top: 1.75rem;
 }
@@ -117,6 +128,21 @@ h1,
 @media print {
   .skip {
     display: none;
+  }
+
+  .menubar {
+    position: static;
+    margin-bottom: 0;
+  }
+
+  h2 {
+    break-after: avoid;
+  }
+
+  /* Browsers leave backgrounds out, and white text with them. */
+  .button--primary {
+    border-color: currentColor;
+    color: var(--fg);
   }
 
   [data-scene] {

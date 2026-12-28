@@ -1,5 +1,5 @@
 import { Film } from "./film";
-import { captionsFit, restoreEnd } from "./page";
+import { captionsFit, isPrinting, restoreEnd } from "./page";
 import { Stills } from "./stills";
 
 /**
@@ -15,6 +15,15 @@ function screenHeight(): number {
   const height = probe.offsetHeight;
   probe.remove();
   return height;
+}
+
+/** The film is short on paper. When it grows again, some browsers land on another part of the page. */
+function keepPlaceAfterPrinting(): void {
+  let top = 0;
+  window.addEventListener("beforeprint", () => {
+    top = window.scrollY;
+  });
+  window.addEventListener("afterprint", () => window.scrollTo({ top, behavior: "instant" }));
 }
 
 export function startStory(): void {
@@ -40,6 +49,7 @@ export function startStory(): void {
   };
 
   const onResize = () => {
+    if (isPrinting()) return;
     // Phones also report a resize each time the address bar hides. Nothing moves then.
     const now = `${root.clientWidth}x${screenHeight()}`;
     if (now === size) return;
@@ -48,6 +58,7 @@ export function startStory(): void {
   };
 
   onResize();
+  keepPlaceAfterPrinting();
   window.addEventListener("resize", onResize);
   calm.addEventListener("change", choose);
 }

@@ -1,7 +1,7 @@
 import { setStoryLevel } from "../icon";
 import { drawStory } from "./draw";
 import { buildGeometry, poseAt } from "./geometry";
-import { contextOf, find, fitCanvas, type Place, readBox, readEnd, sceneEl } from "./page";
+import { contextOf, find, fitCanvas, isPrinting, type Place, readBox, readEnd, sceneEl } from "./page";
 import { readPalette } from "./palette";
 import { heatAt, levelAt, SCENE_IDS, SCENES, type SceneId } from "./timeline";
 import { List } from "./wall";
@@ -54,6 +54,7 @@ export class Stills {
   }
 
   refresh(): void {
+    if (isPrinting()) return;
     const palette = readPalette();
     for (const { id, el, ctx } of this.stills) {
       const box = readBox(el);

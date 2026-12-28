@@ -29,6 +29,9 @@ export const captionEl = (id: SceneId) => find(`[data-scene="${id}"] .caption`);
 export const headerHeight = () => find(".menubar").offsetHeight;
 export const isStacked = () => !matchMedia(SIDE_BY_SIDE).matches;
 
+/** On paper the page has another layout, for a moment. Nothing is measured or moved for it. */
+export const isPrinting = () => matchMedia("print").matches;
+
 /** Where the end of the story sits, in px from the top, if it has scrolled above `line`. */
 export function readEnd(line: number): number | undefined {
   const { bottom } = find("#film").getBoundingClientRect();

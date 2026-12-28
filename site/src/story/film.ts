@@ -5,6 +5,7 @@ import {
   contextOf,
   find,
   fitCanvas,
+  isPrinting,
   type Place,
   readBox,
   readEnd,
@@ -99,12 +100,13 @@ export class Film {
 
   /** Notes where the reader is, unless the window has just changed and nothing is measured yet. */
   private remember(): void {
-    if (this.stage.clientHeight !== this.geometry.height) return;
+    if (this.stage.clientHeight !== this.geometry.height || isPrinting()) return;
     this.kept = { s: this.goal(), end: readEnd(this.stage.clientHeight) };
   }
 
   /** Measures again and keeps the reader where they were: a screen of scroll has a new length. */
   refresh(): void {
+    if (isPrinting()) return;
     const { s, end } = this.kept;
     const moved = this.stage.clientHeight !== this.geometry.height;
     this.ratio = window.devicePixelRatio;
@@ -142,6 +144,9 @@ export class Film {
     for (const query of ["(prefers-color-scheme: dark)", "(forced-colors: active)"]) {
       matchMedia(query).addEventListener("change", () => this.recolour(), { signal });
     }
+    // On paper the words of the sentence stand in it, wherever they are on the screen.
+    window.addEventListener("beforeprint", () => this.words.stop(), { signal });
+    window.addEventListener("afterprint", () => this.render(), { signal });
     this.stage.addEventListener("focusin", (e) => this.showFocused(e), { signal });
   }
 

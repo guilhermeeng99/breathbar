@@ -322,3 +322,18 @@ a {
     transform: none;
   }
 }
+
+/* A phone with its text at twice the size: the logo stands for the name, and the icon stays in view. */
+@media (max-width: 17rem) {
+  .menubar-inner {
+    gap: 1rem;
+  }
+
+  .brand span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
