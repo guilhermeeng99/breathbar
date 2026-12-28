@@ -66,8 +66,8 @@ words, its made-up rows and its answer are the scenes `noise` and `sentence`.
    layout without JavaScript.
 5. **It comes to rest.** The breath runs while the reader moves and settles about 4 s after
    the last input. No frame is drawn while the page is idle, hidden or past the story.
-6. **Flat.** No glow, blur, gradient or glass; the only shadow is that of the real panel. This also removes the three halos of the
-   old opening and the blurred menu bar.
+6. **Flat.** No glow, blur, gradient or glass; the only shadow is that of the real panel. This
+   also removes the three halos of the old opening and the blurred menu bar.
 7. **True numbers.** The sentence, the level and the amounts are those of the demo's scene
    "Under strain" (`scenes.ts`): 38 processes that add up to 6.1 GB. The level turns with the
    same rule as the demo. The app waits 3 minutes before it calls a level clear
