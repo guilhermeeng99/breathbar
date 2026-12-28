@@ -107,17 +107,26 @@ function drawTile(ctx: CanvasRenderingContext2D, colors: Palette, key: string, x
   ctx.restore();
 }
 
-function drawTiles(ctx: CanvasRenderingContext2D, m: Moment, scale: number, colors: Palette): void {
+/** The header has no background of its own here: what crosses it must not run through its links. */
+function passBehindHeader(ctx: CanvasRenderingContext2D, g: Geometry): void {
+  ctx.beginPath();
+  ctx.rect(0, g.header, g.width, g.height);
+  ctx.clip();
+}
+
+function drawTiles(ctx: CanvasRenderingContext2D, g: Geometry, m: Moment, scale: number, colors: Palette): void {
   const leaving = 1 - ramp(movedAt("bar", m.s), 0, 0.4);
   // The sentence names one app: the others step back.
   const aside = ramp(gatheredAt(m.s), 0.7, 1) * (1 - movedAt("breathe", m.s));
+  ctx.save();
+  passBehindHeader(ctx, g);
   for (const [i, tile] of tiles.entries()) {
     if (fallenAt(i, m.s) <= 0) continue;
     ctx.globalAlpha = tile.key === "chrome" ? 1 : 1 - aside * 0.72;
     const px = INNER * scale;
     drawTile(ctx, colors, tile.key, pose.x + tile.x * px, pose.y + tile.y * px, tile.size * px * leaving, tile.turn);
   }
-  ctx.globalAlpha = 1;
+  ctx.restore();
 }
 
 /** Every process of an app comes out of its tile and goes back into it. */
@@ -169,10 +178,7 @@ function inBoth(ctx: CanvasRenderingContext2D, s: number, colors: Palette, paint
 function drawTrail(ctx: CanvasRenderingContext2D, g: Geometry, m: Moment, colors: Palette): void {
   const { breathe, bar } = g.poses;
   ctx.save();
-  // They pass behind the header: a link may stand right beside the icon.
-  ctx.beginPath();
-  ctx.rect(0, m.still ? 0 : g.header, g.width, g.height);
-  ctx.clip();
+  if (!m.still) passBehindHeader(ctx, g);
   ctx.strokeStyle = colors.trail;
   ctx.lineWidth = TRAIL_PEN;
   for (let i = 0; i < TRAIL; i++) {
@@ -216,7 +222,7 @@ export function drawStory(ctx: CanvasRenderingContext2D, g: Geometry, m: Moment,
     ctx.restore();
   };
   inUnits(() => inBoth(ctx, s, colors, () => drawWater(ctx, still, water, splashAt(s))));
-  drawTiles(ctx, m, scale, colors);
+  drawTiles(ctx, g, m, scale, colors);
   const glyph = () => {
     drawBreath(ctx, still, water);
     drawRing(ctx, gapAt(s, tiles));
