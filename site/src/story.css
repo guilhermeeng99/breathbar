@@ -1,0 +1,299 @@
+/* The story (SPEC-0037). Three layouts, one markup: no JavaScript = the texts one below the other;
+   .js = one still screen for each scene; .motion = one pinned stage. Colours: base.css. */
+
+#drawing {
+  display: none;
+}
+
+[data-scene] {
+  position: relative;
+  padding: calc(var(--header) + 2.5rem) max(1.25rem, calc((100% - 70rem) / 2)) 2.5rem;
+}
+
+.still-glyph {
+  display: block;
+  width: min(50vw, 15rem);
+  margin-bottom: 2rem;
+  color: var(--ring-ok);
+}
+
+.still-glyph[data-level="strained"] {
+  color: var(--ring-strained);
+}
+
+.still-glyph svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.js .still-glyph {
+  display: none;
+}
+
+.caption {
+  width: fit-content;
+}
+
+h1,
+[data-scene] h2 {
+  max-width: none;
+  font-size: clamp(2.6rem, min(6.4vw, 11.5svh), 6rem);
+  line-height: 0.99;
+  letter-spacing: -0.035em;
+}
+
+[data-scene] h2 {
+  font-size: clamp(2.3rem, min(5vw, 10svh), 4.75rem);
+  line-height: 1.02;
+}
+
+[data-scene="sentence"] h2 {
+  font-size: clamp(2.6rem, min(7vw, 13svh), 6.9rem);
+  line-height: 1.04;
+}
+
+[data-word] {
+  display: inline-block;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.caption p:not(.facts) {
+  max-width: 29em;
+  margin-top: 1.4rem;
+  color: var(--muted);
+  font-size: clamp(1.05rem, 1.55vw, 1.35rem);
+  line-height: 1.45;
+}
+
+/* The process list. Without JavaScript the first rows stand below their text. */
+#list {
+  margin-top: 2rem;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  line-height: 1.3;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 4rem 5.5rem 3.5rem;
+  align-items: center;
+  padding-block: 0.4rem;
+  border-bottom: 1px solid var(--list-line);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.row > :first-child {
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+}
+
+.row.head {
+  color: var(--fg);
+  font-weight: 600;
+}
+
+.row:nth-child(n + 10) {
+  display: none;
+}
+
+/* With JavaScript every scene is one screen, with its drawing behind the text. */
+.js [data-scene] {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: 100svh;
+  padding-top: calc(var(--header) + 1.5rem);
+  padding-bottom: max(1.75rem, 5svh);
+  background: color-mix(in oklab, var(--warm) calc(var(--heat, 0) * 100%), var(--bg));
+}
+
+.js [data-scene] > canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.js .caption {
+  position: relative;
+}
+
+.js [data-scene="noise"] {
+  justify-content: flex-start;
+}
+
+.js #list {
+  position: absolute;
+  top: 0;
+  margin: 0;
+  font-size: clamp(0.75rem, calc(var(--pitch) * 0.44), 1rem);
+}
+
+.js .row {
+  position: absolute;
+  inset: 0 0 auto;
+  display: grid;
+  height: var(--pitch);
+  padding: 0;
+  border: 0;
+}
+
+/* Room for the small tile of the app in front of the name. */
+.js .row > :first-child {
+  padding-left: calc(min(16px, var(--pitch) * 0.62) + 0.6em);
+}
+
+.js .row.is-lit {
+  color: var(--on-strained);
+  font-weight: 600;
+}
+
+/* These two are words of the sentence now: words.ts. */
+.js .row.is-spoken > :is(:first-child, :nth-child(3)) {
+  visibility: hidden;
+}
+
+/* Stacked: the words may use the whole width of a phone. */
+@media (width < 640px) {
+  .js h1 {
+    font-size: min(11.6vw, 3.4rem);
+  }
+
+  .js [data-scene] h2 {
+    font-size: min(11.2vw, 3.4rem);
+  }
+
+  .js [data-scene="sentence"] h2 {
+    font-size: min(13vw, 4.4rem);
+  }
+}
+
+/* Side by side. Same query as SIDE_BY_SIDE in src/story/page.ts. */
+@media (width >= 640px) and (min-aspect-ratio: 21/20) {
+  .js [data-scene] {
+    justify-content: safe center;
+    padding-bottom: 1.5rem;
+  }
+
+  .js .caption {
+    max-width: 51%;
+  }
+
+  .js [data-scene="load"] .caption {
+    max-width: 42%;
+    margin-left: auto;
+  }
+
+  .js [data-scene="noise"] .caption {
+    max-width: 38%;
+  }
+
+  .js [data-scene="sentence"] .caption {
+    max-width: 66%;
+  }
+}
+
+@media (width < 640px) {
+  .row {
+    grid-template-columns: minmax(0, 1fr) 3.2rem 4.8rem;
+  }
+
+  .row > :last-child {
+    display: none;
+  }
+}
+
+.motion #film {
+  height: calc((var(--film-end, 8.2) + 1) * 100svh);
+}
+
+.motion #stage {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  overflow: clip;
+  background: color-mix(in oklab, var(--warm) calc(var(--heat, 0) * 100%), var(--bg));
+}
+
+.motion #drawing {
+  display: block;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.motion [data-scene] {
+  position: absolute;
+  inset: 0;
+  min-height: 0;
+  background: none;
+  pointer-events: none;
+}
+
+.motion .caption {
+  opacity: var(--shown, 0);
+  translate: 0 var(--shift, 0);
+}
+
+.motion [data-scene="hero"] .caption {
+  opacity: var(--shown, 1);
+}
+
+.motion .is-shown .caption {
+  pointer-events: auto;
+}
+
+.motion .said {
+  opacity: var(--said, 1);
+}
+
+.motion [data-word] {
+  transform-origin: 0 50%;
+}
+
+.motion .is-riding [data-word] {
+  color: var(--on-strained);
+}
+
+@media (height < 500px) {
+  .caption p:not(.facts) {
+    margin-top: 0.7rem;
+    font-size: 0.95rem;
+  }
+
+  .caption .actions {
+    margin-top: 1rem;
+  }
+
+  .caption .button {
+    min-height: 2.75rem;
+    padding-block: 0.25rem;
+  }
+
+  .caption .facts {
+    margin-top: 0.6rem;
+    font-size: 0.8125rem;
+  }
+}
+
+/* Contrast themes paint a box behind any text, even see-through text. */
+@media (forced-colors: active) {
+  .motion [data-scene]:not(.is-shown) .caption,
+  .motion .caption .said,
+  .motion .caption [data-word],
+  .js #list {
+    forced-color-adjust: none;
+    color: CanvasText;
+  }
+
+  .js .row.is-lit,
+  .motion .caption .is-riding [data-word] {
+    color: HighlightText;
+  }
+}

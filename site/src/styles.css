@@ -1,4 +1,5 @@
 /* Order matters: base.css resets margins, the others set them. */
 @import "./base.css";
-@import "./hero.css";
+@import "./story.css";
+@import "./try.css";
 @import "./sections.css";

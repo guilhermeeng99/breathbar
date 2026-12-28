@@ -2,7 +2,7 @@
  * Neutral app tiles for the demo (SPEC-0028 §3.3): a colour and an initial,
  * never another company's logo.
  */
-const TILES: Readonly<Record<string, readonly [colour: string, letter: string]>> = {
+export const TILES: Readonly<Record<string, readonly [colour: string, letter: string]>> = {
   chrome: ["#3b78c9", "G"],
   slack: ["#7a4b86", "S"],
   figma: ["#c7593a", "F"],

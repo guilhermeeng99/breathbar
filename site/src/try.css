@@ -1,29 +1,16 @@
-/* The hero: title, breath, level switcher and demo (SPEC-0028 §3.5). Colours: base.css. */
+/* The live demo under the story: level switcher and panel (SPEC-0028 §3.3). Colours: base.css. */
 
-.hero {
-  position: relative;
+/* With the section at the top of the window, the panel hangs from the icon in the header. */
+.try {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 24.5rem;
   gap: 3rem;
-  padding-bottom: 6rem;
+  padding-block: var(--header) clamp(3rem, 7vw, 5rem);
+  scroll-margin-top: -5rem;
 }
 
-.hero-text {
-  padding-top: clamp(2.5rem, 9vh, 6.5rem);
-}
-
-h1 {
-  max-width: 11ch;
-  font-size: clamp(2.9rem, 7.2vw, 5.4rem);
-  line-height: 0.98;
-}
-
-.lede {
-  max-width: 34ch;
-  margin-top: 1.5rem;
-  color: var(--muted);
-  font-size: clamp(1.15rem, 1.9vw, 1.35rem);
-  line-height: 1.45;
+.try-text {
+  padding-top: clamp(4rem, 8vw, 7rem);
 }
 
 .actions {
@@ -39,68 +26,9 @@ h1 {
   font-size: 0.9375rem;
 }
 
-/* The breath: three rings behind the panel, like the icon's halos. */
-.breath {
-  position: absolute;
-  top: 16rem;
-  right: 12.25rem;
-  z-index: -1;
-  width: 0;
-  height: 0;
-}
-
-.breath i {
-  position: absolute;
-  width: var(--d);
-  height: var(--d);
-  margin: calc(var(--d) / -2);
-  border-radius: 50%;
-  background: var(--breath);
-  opacity: 0.13;
-  transition: background-color 0.8s;
-  animation: breathe var(--breath-time) ease-in-out infinite;
-}
-
-.breath i:nth-child(1) {
-  --d: 34rem;
-}
-
-.breath i:nth-child(2) {
-  --d: 48rem;
-  animation-delay: 0.18s;
-}
-
-.breath i:nth-child(3) {
-  --d: 64rem;
-  opacity: 0.08;
-  animation-delay: 0.36s;
-}
-
-@keyframes breathe {
-  0%,
-  100% {
-    transform: scale(0.88);
-  }
-
-  45%,
-  55% {
-    transform: scale(1.06);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
-
-  .breath i {
-    animation: none;
-  }
-}
-
-.try {
+.controls {
   max-width: 31rem;
-  margin-top: 3rem;
+  margin-top: 2.5rem;
 }
 
 .levels {
@@ -191,11 +119,11 @@ h1 {
   white-space: pre-line;
 }
 
-.stage {
+.panel {
   min-width: 0;
 }
 
-.stage iframe {
+.panel iframe {
   display: block;
   width: 392px;
   max-width: none;
@@ -204,11 +132,11 @@ h1 {
   color-scheme: light dark;
 }
 
-.stage noscript p {
+.panel noscript p {
   padding-top: 1rem;
 }
 
-.stage noscript img {
+.panel noscript img {
   max-width: 100%;
   height: auto;
 }
@@ -222,19 +150,16 @@ h1 {
 }
 
 @media (max-width: 62rem) {
-  .hero {
+  .try {
     grid-template-columns: minmax(0, 1fr);
     gap: 2.5rem;
-    padding-bottom: 3rem;
   }
 
-  .breath {
-    top: auto;
-    right: 50%;
-    bottom: 32rem;
+  .try-text {
+    padding-top: clamp(4rem, 10vw, 6rem);
   }
 
-  .stage iframe {
+  .panel iframe {
     /* The panel is 360 px plus its shadow margins: let those bleed out. */
     margin-inline: calc(50% - 196px);
   }
@@ -242,8 +167,15 @@ h1 {
 
 /* The 360 px card does not fit: 320 px phones, or a laptop at 400% zoom. */
 @media (max-width: 359px) {
-  .stage iframe {
+  .panel iframe {
     transform: scale(0.86);
     transform-origin: top center;
+  }
+}
+
+/* On a phone the reason takes two lines: room for them from the start, so nothing below moves. */
+@media (width < 30rem) {
+  .tooltip {
+    min-height: 9.9rem;
   }
 }

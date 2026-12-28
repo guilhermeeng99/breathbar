@@ -1,87 +1,14 @@
-/* Sections below the hero, top to bottom (SPEC-0028 §3.5). Colours: base.css. */
+/* Sections below the demo, top to bottom (SPEC-0028 §3.5). Colours: base.css. */
 
-.problem,
 .honest {
   background: var(--bg-2);
 }
 
-.problem > .wrap,
 .honest > .wrap,
 .how,
 .install,
 .faq {
   padding-block: clamp(4rem, 10vw, 7.5rem);
-}
-
-.versus {
-  display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-  gap: clamp(1.5rem, 5vw, 4rem);
-  align-items: center;
-  margin-top: 3rem;
-}
-
-.versus figcaption {
-  margin-bottom: 0.75rem;
-  color: var(--muted);
-  font-weight: 600;
-}
-
-.before table {
-  width: 100%;
-  border-collapse: collapse;
-  color: var(--muted);
-  font-size: 0.8125rem;
-  font-variant-numeric: tabular-nums;
-  line-height: 1.3;
-}
-
-.before th,
-.before td {
-  padding: 0.4rem 0.5rem;
-  border-bottom: 1px solid var(--line);
-  text-align: right;
-  white-space: nowrap;
-}
-
-.before th:first-child,
-.before td:first-child {
-  max-width: 0;
-  width: 100%;
-  padding-left: 0;
-  overflow: hidden;
-  text-align: left;
-  text-overflow: ellipsis;
-}
-
-.before .more {
-  margin-top: 0.6rem;
-  color: var(--muted);
-  font-size: 0.8125rem;
-}
-
-.answer {
-  font-family: var(--display);
-  font-size: clamp(1.7rem, 3.4vw, 2.5rem);
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  line-height: 1.15;
-}
-
-.glyph-inline {
-  display: block;
-  width: 3rem;
-  margin-bottom: 1rem;
-  color: var(--strained);
-}
-
-.glyph-inline svg {
-  display: block;
-}
-
-.answer-note {
-  margin-top: 1rem;
-  color: var(--muted);
 }
 
 .shapes {
@@ -317,7 +244,6 @@ dd {
 @media (max-width: 62rem) {
   .shapes,
   .gestures,
-  .versus,
   .honest-inner,
   .install-more {
     grid-template-columns: minmax(0, 1fr);

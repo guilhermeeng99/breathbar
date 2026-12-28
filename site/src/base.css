@@ -19,12 +19,18 @@
   --strained: #8a5300;
   --critical: #c4161c;
   --breath: #4cc49a;
-  --menubar: rgb(243 247 245 / 0.82);
+  --menubar: var(--bg);
   --code: #10201b;
   --code-fg: #dff3ea;
   --display: ui-rounded, "SF Pro Rounded", -apple-system, BlinkMacSystemFont, "SF Pro Display", system-ui, sans-serif;
-  /* One calm breath; each level breathes faster. */
-  --breath-time: 9s;
+  /* The story (SPEC-0037): the icon drawn big, in the colours of its levels. */
+  --ring-ok: #2f6f5e;
+  --ring-strained: #e08a1a;
+  --on-strained: #1d1302;
+  --list-line: rgb(17 32 27 / 0.16);
+  --trail: rgb(47 111 94 / 0.38);
+  --warm: #fbf0dc;
+  --header: 2.75rem;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -42,19 +48,21 @@
     --ok: #4cc49a;
     --strained: #ffb340;
     --critical: #ff8178;
-    --menubar: rgb(15 22 20 / 0.82);
-    --code: #070c0a;
+      --code: #070c0a;
+    --ring-ok: #4cc49a;
+    --ring-strained: #ffb340;
+    --list-line: rgb(237 245 241 / 0.18);
+    --trail: rgb(76 196 154 / 0.42);
+    --warm: #1f180c;
   }
 }
 
 :root[data-level="strained"] {
   --breath: #f0a63a;
-  --breath-time: 5s;
 }
 
 :root[data-level="critical"] {
   --breath: #e5484d;
-  --breath-time: 2.8s;
 }
 
 * {
@@ -67,6 +75,12 @@ html {
   -webkit-text-size-adjust: 100%;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
 body {
   margin: 0;
   background: var(--bg);
@@ -74,8 +88,8 @@ body {
   font: 1.0625rem/1.55 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
 }
 
-/* The breath and the demo frame are wider than a phone. Not on body: there it
-   would move to the viewport, and touch could still pan the page sideways. */
+/* The demo frame is wider than a phone. Not on body: there it would move to the
+   viewport, and touch could still pan the page sideways. */
 main {
   overflow-x: clip;
 }
@@ -195,16 +209,22 @@ a {
   background: var(--accent-hover);
 }
 
-/* The header is a macOS menu bar with Breathbar's icon in it. */
+/* The header is a macOS menu bar with Breathbar's icon in it. It lies over the first
+   screen instead of above it, so the story can be as tall as the window. */
 .menubar {
   position: sticky;
   top: 0;
   z-index: 10;
+  height: var(--header);
+  margin-bottom: calc(var(--header) * -1);
   border-bottom: 1px solid var(--line);
   background: var(--menubar);
-  -webkit-backdrop-filter: saturate(1.6) blur(18px);
-  backdrop-filter: saturate(1.6) blur(18px);
   font-size: 0.9375rem;
+}
+
+/* The story passes behind it, and its ring ends up in it. */
+.motion:not([data-past]) .menubar {
+  background: transparent;
 }
 
 .menubar-inner {
@@ -212,7 +232,7 @@ a {
   align-items: center;
   gap: 1.5rem;
   width: min(100% - 2.5rem, 70rem);
-  min-height: 2.75rem;
+  height: 100%;
   margin-inline: auto;
 }
 
@@ -283,12 +303,16 @@ a {
 
 @media (max-width: 62rem) {
   .menus {
+    margin-left: auto;
+  }
+
+  .menus a:not(.always) {
     display: none;
   }
 
   .extras {
     width: auto;
-    gap: 1rem;
+    margin-left: 0;
   }
 
   .tray {
