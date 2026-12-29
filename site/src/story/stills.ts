@@ -57,9 +57,9 @@ export class Stills {
     if (isPrinting()) return;
     const palette = readPalette();
     for (const { id, el, ctx } of this.stills) {
-      const box = readBox(el);
+      const box = readBox(el, ctx.canvas);
       const { rest } = SCENES[id];
-      fitCanvas(ctx, box.width, box.height);
+      fitCanvas(ctx, box.width, box.reach);
       const geometry = buildGeometry(box);
       el.style.setProperty("--heat", String(heatAt(rest)));
       drawStory(ctx, geometry, { s: rest, time: 0, life: 0, breath: 0, intro: 1, away: 0 }, palette);

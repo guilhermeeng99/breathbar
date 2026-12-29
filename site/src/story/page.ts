@@ -73,12 +73,13 @@ function inkOf(caption: HTMLElement): Rect {
   return { ...rect, right: rect.left + Math.max(...ends) };
 }
 
-/** Measures `el`, the stage or one still screen, and what the texts leave free in it. */
-export function readBox(el: HTMLElement): Box {
+/** Measures `el`, the stage or one still screen with its canvas, and what the texts leave free in it. */
+export function readBox(el: HTMLElement, canvas: HTMLCanvasElement): Box {
   const icon = find(".tray").getBoundingClientRect();
   return {
     width: el.clientWidth,
     height: el.clientHeight,
+    reach: canvas.clientHeight,
     header: headerHeight(),
     stacked: isStacked(),
     rem: Number.parseFloat(getComputedStyle(document.documentElement).fontSize),

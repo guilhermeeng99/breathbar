@@ -36,7 +36,7 @@ function boxOf(width: number, height: number, stacked: boolean): Box {
         bar: { left: gutter, right: width - gutter, top: Math.max(HEADER * 2 + 40, height * 0.5), bottom: height * 0.91 },
       };
   const x = stacked ? width - 32 : gutter + (width - gutter * 2) * 0.82;
-  return { width, height, header: HEADER, stacked, rem: 16, icon: { x, y: HEADER / 2, size: 22 }, text };
+  return { width, height, reach: height, header: HEADER, stacked, rem: 16, icon: { x, y: HEADER / 2, size: 22 }, text };
 }
 
 const WINDOWS = [
@@ -126,6 +126,16 @@ describe.each(WINDOWS)("the drawing at %i x %i (SPEC-0037 AC-2)", (width, height
     expect(wall.count).toBeLessThanOrEqual(PROCESSES.length);
     if (stacked) expect(wall.top - wall.pitch).toBeGreaterThanOrEqual(box.text.noise.bottom);
     else expect(wall.textLeft).toBeGreaterThan(box.text.noise.right);
+  });
+
+  it("takes the list to the end of a screen without its address bar, and moves nothing else", () => {
+    const taller = buildGeometry({ ...box, reach: height + 90 });
+    for (const { reach, wall } of [g, taller]) {
+      expect(wall.top + wall.count * wall.pitch).toBeGreaterThanOrEqual(Math.min(reach, wall.top + PROCESSES.length * wall.pitch));
+    }
+    expect(taller.wall.count).toBeGreaterThan(g.wall.count);
+    expect({ ...taller.wall, count: 0, opening: 0, closing: 0 }).toEqual({ ...g.wall, count: 0, opening: 0, closing: 0 });
+    expect([taller.poses, taller.strip, taller.icon]).toEqual([g.poses, g.strip, g.icon]);
   });
 
   it("gives the list a row of its own for text of any size", () => {

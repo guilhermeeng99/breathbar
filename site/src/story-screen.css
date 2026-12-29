@@ -146,16 +146,18 @@
   }
 }
 
+/* A phone hides its address bar on the first scroll, and then shows more than 100svh. The stage keeps
+   that height, so that no text and no scene moves; the colour is on the track, and the drawing and
+   the list go on below the stage, to the end of the larger screen. */
 .motion #film {
   height: calc((var(--film-end, 8.25) + 1) * 100svh);
+  background: color-mix(in oklab, var(--warm) calc(var(--heat, 0) * 100%), var(--bg));
 }
 
 .motion #stage {
   position: sticky;
   top: 0;
   height: 100svh;
-  overflow: clip;
-  background: color-mix(in oklab, var(--warm) calc(var(--heat, 0) * 100%), var(--bg));
 }
 
 .motion #drawing {
@@ -163,7 +165,8 @@
   position: absolute;
   inset: 0;
   width: 100%;
-  height: 100%;
+  height: 100lvh;
+  pointer-events: none;
 }
 
 .motion [data-scene] {

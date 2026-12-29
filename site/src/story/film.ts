@@ -79,8 +79,8 @@ export class Film {
   }
 
   private measure(): Geometry {
-    const box = readBox(this.stage);
-    fitCanvas(this.ctx, box.width, box.height);
+    const box = readBox(this.stage, this.ctx.canvas);
+    fitCanvas(this.ctx, box.width, box.reach);
     const geometry = buildGeometry(box);
     this.list.layout(geometry);
     this.words.measure(this.stage, this.list.cells(geometry));
@@ -126,6 +126,7 @@ export class Film {
     const { signal } = this.off;
     const onResize = new ResizeObserver(() => this.refresh());
     onResize.observe(this.stage);
+    onResize.observe(this.ctx.canvas);
     const onView = new IntersectionObserver(([entry]) => {
       this.visible = entry?.isIntersecting ?? true;
       // No frames are drawn out of sight: whoever comes back finds the scene that is there.
@@ -222,7 +223,7 @@ export class Film {
     this.list.render(this.geometry, pose, s);
     this.words.render(this.geometry, pose, s);
     showCaptions(s, this.geometry.stacked);
-    this.stage.style.setProperty("--heat", heatAt(s).toFixed(3));
+    this.track.style.setProperty("--heat", heatAt(s).toFixed(3));
     this.showIcon(s);
   }
 

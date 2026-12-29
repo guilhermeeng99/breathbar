@@ -36,6 +36,16 @@ describe("the texts (SPEC-0037 AC-1)", () => {
     expect(crowded).toEqual([]);
   });
 
+  // The stage is as tall as the smallest screen of a phone. Once the address bar has hidden there is
+  // more to see: it had another colour, and the list was cut in the middle of a row.
+  it("paints a phone's screen to its end when the address bar hides, and measures without it", () => {
+    const rule = (selector: string) => css.split(`\n${selector} {`)[1]?.split("}")[0] ?? "";
+    expect(rule(".motion #film")).toMatch(/background: color-mix\(.*var\(--heat/);
+    expect(rule(".motion #drawing")).toContain("height: 100lvh;");
+    expect(rule(".motion #stage")).toContain("height: 100svh;");
+    expect(rule(".motion #stage")).not.toMatch(/background|overflow/);
+  });
+
   it("agrees with the page and its style sheet on when a scene rests and the story ends", () => {
     const rests = [...template.matchAll(/data-scene="(\w+)" data-rest="([\d.]+)"/g)].map(([, id, rest]) => [id, Number(rest)]);
     expect(rests).toEqual(SCENE_IDS.map((id) => [id, SCENES[id].rest]));

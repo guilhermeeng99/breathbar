@@ -39,7 +39,7 @@ function swell(m: Breath, full: number): number {
 function behindHeader(ctx: CanvasRenderingContext2D, g: Geometry, paint: () => void): void {
   ctx.save();
   ctx.beginPath();
-  ctx.rect(0, g.header, g.width, g.height);
+  ctx.rect(0, g.header, g.width, g.reach - g.header);
   ctx.clip();
   paint();
   ctx.restore();
@@ -102,7 +102,7 @@ function drawWhole(ctx: CanvasRenderingContext2D, g: Geometry, m: Moment, colors
 
 export function drawStory(ctx: CanvasRenderingContext2D, g: Geometry, m: Moment, colors: Palette): void {
   const { s, away } = m;
-  ctx.clearRect(0, 0, g.width, g.height);
+  ctx.clearRect(0, 0, g.width, g.reach);
   poseAt(g, s, away, pose);
   placeTiles(s, pose.y / (pose.unit * INNER), tiles);
   if (isList(s)) {

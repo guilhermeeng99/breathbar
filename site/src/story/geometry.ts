@@ -21,6 +21,8 @@ export interface Pose {
 export interface Box {
   width: number;
   height: number;
+  /** How far down the drawing is seen: past `height` once a phone has hidden its address bar. */
+  reach: number;
   /** Height the fixed header covers. */
   header: number;
   /** Text below or above the drawing, instead of beside it. */
@@ -74,6 +76,8 @@ export interface Strip {
 export interface Geometry {
   width: number;
   height: number;
+  /** See `Box`. */
+  reach: number;
   /** Height the fixed header covers. */
   header: number;
   stacked: boolean;
@@ -175,15 +179,14 @@ function slicesOf(count: number): Pick<Wall, "opening" | "closing"> {
 }
 
 function buildWall(box: Box): Wall {
-  const { width: w, height: h, header, text } = box;
+  const { width: w, height: h, reach, header, text } = box;
   const gutter = box.stacked ? text.noise.left : MARGIN;
   const left = box.stacked ? 0 : text.noise.right + MARGIN * 1.6;
   const top = box.stacked ? text.noise.bottom + 18 : header;
-  const free = h - top;
   // Whole pixels, so every line comes out equally thick.
-  const pitch = Math.round(Math.max(LOWEST_ROW * box.rem, free / ROWS_WANTED));
+  const pitch = Math.round(Math.max(LOWEST_ROW * box.rem, (h - top) / ROWS_WANTED));
   // Enough rows to pass the bottom of the window, and an even number: see `slicesOf`.
-  const fits = Math.min(PROCESSES.length, Math.max(8, Math.ceil(free / pitch)));
+  const fits = Math.min(PROCESSES.length, Math.max(8, Math.ceil((reach - top) / pitch)));
   const count = fits - (fits % 2);
   return {
     left,
@@ -198,11 +201,12 @@ function buildWall(box: Box): Wall {
 }
 
 export function buildGeometry(box: Box): Geometry {
-  const { width, height, header, stacked, icon } = box;
+  const { width, height, reach, header, stacked, icon } = box;
   const strip = buildStrip(box);
   return {
     width,
     height,
+    reach,
     header,
     stacked,
     poses: { ...buildPoses(box), bar: poseIn(strip.ring, strip.middle, strip.outer) },
