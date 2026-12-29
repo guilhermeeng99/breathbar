@@ -44,6 +44,5 @@ not make a stranger feel the problem.
 | On small phones in the dark theme "Google Chrome" turned white on amber for a moment | The words took the colour of the marked row only down to the bottom of the ring. In a low window their row is still below it | The marked ground reaches at least to the end of the row they ride on |
 
 ## Next
-- The owner reviews the running page (AC-10). Nothing is published before that.
-- Try it on a real phone, in Safari and in Firefox: only Chrome was used here. How to open it on a
-  phone is in the [owner checklist](../owner-checklist.md).
+- Try it on a real phone, in Safari and in Firefox: only Chrome was used here. The phone is in the
+  [owner checklist](../owner-checklist.md).

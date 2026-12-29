@@ -30,12 +30,9 @@ anyone had installed it ([release exception](roadmap.md#release-exception-v102))
 4. **Checks on your Mac**, spec by spec. → [Checks on your Mac](#checks-on-your-mac)
 5. **Sign off the requirements** (O-7), when 4 is done. → [M6](#m6--first-public-release)
 6. **Decide** the open points, Homebrew (O-8) included. → [Decisions](#decisions)
-7. **Look at the new website** before it is published, on the branch `spec/0037-website-story`:
-   - On this Mac: run `bun run site:dev` and open the "Local" address it prints.
-   - On a phone on the same Wi-Fi: stop it, run `bun run site:dev --host`, and open the "Network"
-     address it prints. If it prints two, the one that ends in `en0` is usually the Wi-Fi.
-
-   Accept it or say what to change. → [SPEC-0037](specs/SPEC-0037-website-story.md) AC-10
+7. **Open the website on your phone**, <https://guilhermeeng99.github.io/breathbar/>, and scroll to
+   the end. You approved it on a computer; nobody has tried it on a real phone yet. Tell the agent if
+   anything looks wrong. → [SPEC-0037](specs/SPEC-0037-website-story.md)
 
 One item is the agent's: Dependabot's first PR must pass CI (SPEC-0003 AC-10).
 None had been opened by 2026-12-24.

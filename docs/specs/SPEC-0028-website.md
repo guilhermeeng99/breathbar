@@ -15,7 +15,7 @@
 > Since 2026-12-26 the page speaks to people with a Mac, Windows or Linux, and its part
 > "Install" has a block for each: [SPEC-0036](SPEC-0036-three-systems-in-public.md).
 >
-> [SPEC-0037](SPEC-0037-website-story.md) (draft, not published) puts a story before the live
+> Since 2026-12-29 [SPEC-0037](SPEC-0037-website-story.md) puts a story before the live
 > demo. It changes the opening, §3.4 (the icon in the header) and §3.5 (what moves).
 
 A one-page site at <https://guilhermeeng99.github.io/breathbar/>, in English, that

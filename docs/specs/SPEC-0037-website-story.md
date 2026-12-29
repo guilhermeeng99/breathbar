@@ -2,13 +2,13 @@
 
 | Field | Value |
 | --- | --- |
-| Status | Draft: built at the owner's request, waiting for his review of the running page |
+| Status | Done |
 | Milestone | Post-M6 polish |
 | Requirements | NFR-5 (shape + colour), ADR-0005 (no telemetry) |
 | Related ADRs | ADR-0005 |
 | Depends on | SPEC-0027 (icon), SPEC-0028 (website), SPEC-0036 (three systems) |
-| Branch / PR | `spec/0037-website-story` / not opened |
-| Created / Done | 2026-12-28 / – |
+| Branch / PR | `spec/0037-website-story` / #84 |
+| Created / Done | 2026-12-28 / 2026-12-29 |
 
 ## 1. Summary
 
@@ -18,7 +18,7 @@ ring and one breath line, drawn big, that change shape while the page scrolls. T
 where the app lives, in the menu bar at the top of the page, and hands over to the live panel.
 
 The owner asked for this on 2026-12-28, after the same work on another project of his. He
-reviews the running page; until then this spec is not approved.
+saw the running page and approved it on 2026-12-29.
 
 ## 2. Scope
 
@@ -130,7 +130,7 @@ words, its made-up rows and its answer are the scenes `noise` and `sentence`.
 - [x] AC-8: Light, dark and Windows contrast themes work.
 - [x] AC-9: What SPEC-0028 and SPEC-0036 promise still holds: the demo, the switcher, the copy
       button, the three systems and links to them.
-- [ ] AC-10: The owner has seen the running page and accepts it.
+- [x] AC-10: The owner has seen the running page and accepts it.
 - [x] AC-11: The story ends with the install button and the line about systems, the same as at
       the top.
 - [x] AC-12: With the browser's text at twice the size no text is cut, and the icon in the header
@@ -179,7 +179,7 @@ automated in CI.
 | AC-7 | No frame after 8.5 s without input; no request to another host. The scripts of one frame take 0.3 ms on average in the busiest part |
 | AC-8 | Pictures of both themes and of a light and a dark contrast theme. Text contrast is at least 6.0 : 1 |
 | AC-9 | Tests pass; in the browser: the switcher, quitting Google Chrome, the copy button, the three systems, `#how`, `#install`, `#install-windows` and `#faq` |
-| AC-10 | Open |
+| AC-10 | Seen in his Chrome on 2026-12-29 and accepted |
 | AC-11 | Unit test passes; seen at 9 sizes |
 | AC-12 | At 320 to 1024 px wide with text of 16, 20, 24 and 32 px: no sideways scroll, the icon is inside the window |
 | AC-13 | A PDF made from the middle of the story: 8 pages for the whole page, every text there, and the reader still at the same scene |
@@ -211,3 +211,4 @@ automated in CI.
 | 2026-12-28 | §2: no changelog entry. §3.1: the outlines, and a shorter title for `load`. §3.2: the layout also follows a changed setting. §3.3: files as built | Found while building |
 | 2026-12-28 | §3.1: the last scene is a large menu bar with the install button, without outlines; `noise` and `sentence` one thing at a time. §3.2: paper, curves, when the icon changes. §3.3: files. AC-11 to AC-13 | Two reviews of the running page |
 | 2026-12-29 | §3.2: rule 9, and one colour at a time in rule 6. AC-14 | Third review of the running page |
+| 2026-12-29 | Approved and done, no change to the page | The owner saw the running page (AC-10) |

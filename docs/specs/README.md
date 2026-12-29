@@ -47,4 +47,4 @@ Done when they are ticked.
 | [SPEC-0034](SPEC-0034-windows-linux-storage.md) | Windows and Linux, storage scan and system links | M7 | In progress (real computers open) |
 | [SPEC-0035](SPEC-0035-windows-linux-packages.md) | Windows and Linux, notifications, launch at login, preview packages | M7 | In progress (real computers open) |
 | [SPEC-0036](SPEC-0036-three-systems-in-public.md) | Mac, Windows and Linux in the README, the website and the docs | M7 | Done |
-| [SPEC-0037](SPEC-0037-website-story.md) | The website opens with a story | Post-M6 | Draft (built, waiting for the owner's review: AC-10) |
+| [SPEC-0037](SPEC-0037-website-story.md) | The website opens with a story | Post-M6 | Done |
