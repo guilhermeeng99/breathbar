@@ -93,6 +93,12 @@ const ROWS_WANTED = 30;
 /** In rem, so that large text still has a row of its own. */
 const LOWEST_ROW = 1.5625;
 
+/** Up to the first width the ring of `breathe` fills what its text leaves; from the second on it has air. */
+const FULL = 1440;
+const AIRY = 1512;
+/** The least of that air, on both sides of the ring. */
+const BREATHE_AIR = 64;
+
 /** The largest ring around (x, y) that keeps its distance from every edge given. */
 function poseIn(x: number, y: number, outer: number): Pose {
   return { x, y, unit: Math.max(1, outer) / OUTER };
@@ -123,11 +129,16 @@ function buildPoses(box: Box): Omit<Geometry["poses"], "bar"> {
   const rest = (w - text.sentence.right) / 2;
   const air = Math.min(96, Math.max(MARGIN, w * 0.055));
   const loadOuter = Math.min(free * 0.36, (text.load.left - MARGIN * 2) / 2.2);
+  // A wide window has room to spare on the right: there the ring moves away from its text.
+  const wide = clamp01((w - FULL) / (AIRY - FULL));
+  const half = (w - text.breathe.right) / 2;
+  const breatheOuter = Math.min(beside(text.breathe.right, 0.4).unit * OUTER, half - lerp(MARGIN, BREATHE_AIR, wide));
+  const aside = Math.max(axis, text.breathe.right + Math.min(half, air + breatheOuter));
   return {
     hero: beside(text.hero.right, 0.37),
     load: poseIn(Math.max(loadOuter + MARGIN, text.load.left * 0.52), header + free * 0.55, loadOuter),
     sentence: poseIn(text.sentence.right + rest, middle, Math.min(free * 0.32, rest - air)),
-    breathe: beside(text.breathe.right, 0.4),
+    breathe: poseIn(lerp(axis, aside, wide), middle, breatheOuter),
   };
 }
 

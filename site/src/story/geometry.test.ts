@@ -31,7 +31,7 @@ function boxOf(width: number, height: number, stacked: boolean): Box {
         load: middle(0.36, width - gutter - (width - gutter * 2) * 0.36),
         noise: middle(0.32),
         sentence: middle(0.55),
-        breathe: middle(0.48),
+        breathe: middle(0.51),
         // The menu bar crosses the whole window: here the text is below it.
         bar: { left: gutter, right: width - gutter, top: Math.max(HEADER * 2 + 40, height * 0.5), bottom: height * 0.91 },
       };
@@ -184,6 +184,20 @@ it.each([[1920, 1080], [1728, 1000], [1440, 900]])("leaves air between the sente
   expect(air).toBeGreaterThanOrEqual(width >= 1728 ? 80 : 60);
   // As much on its other side: it stands in the middle of what the sentence leaves free.
   expect(width - pose.x - OUTER * pose.unit).toBeCloseTo(air);
+});
+
+// The ring stood 28 px from this text in every window, however much of the page was empty behind it.
+it.each([[2560, 1440], [1920, 1080], [1728, 1000], [1600, 900], [1536, 864], [1512, 858]])("leaves air between the text of breathe and the ring at %i x %i", (width, height) => {
+  const box = boxOf(width, height, false);
+  const pose = poseAt(buildGeometry(box), SCENES.breathe.rest, 0, { x: 0, y: 0, unit: 1 });
+  const air = pose.x - OUTER * pose.unit - box.text.breathe.right;
+  expect(air).toBeGreaterThanOrEqual(width >= 1728 ? 80 : 64 - 1e-6);
+  expect(width - pose.x - OUTER * pose.unit).toBeGreaterThanOrEqual(air - 1e-6);
+});
+
+it.each([[1440, 900], [1280, 720], [1024, 768]])("keeps the ring of breathe under its icon at %i x %i", (width, height) => {
+  const box = boxOf(width, height, false);
+  expect(buildGeometry(box).poses.breathe.x).toBeCloseTo(box.icon.x);
 });
 
 /** The last moment at which the ring is still a list. */
