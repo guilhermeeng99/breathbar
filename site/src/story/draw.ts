@@ -45,23 +45,35 @@ function behindHeader(ctx: CanvasRenderingContext2D, g: Geometry, paint: () => v
   ctx.restore();
 }
 
-/** Paints in the colour of "All good", then again inside the circle the other colour has reached. */
-function inBoth(ctx: CanvasRenderingContext2D, s: number, colors: Palette, paint: () => void): void {
+/**
+ * Paints in the colour of "All good", and in the other one inside the circle that it has reached. Never
+ * one on top of the other: the first would show as a thin line along every soft edge of the second.
+ */
+function inBoth(ctx: CanvasRenderingContext2D, s: number, unit: number, colors: Palette, paint: () => void): void {
   const spread = ramp(fallenAt(CHROME, s), STRAINS_AT - 0.12, 0.98);
-  if (spread < 1) {
-    ctx.fillStyle = ctx.strokeStyle = colors.ok;
+  const radius = spread * SPREAD;
+  const middle = (tiles[CHROME]?.y ?? 0) * INNER;
+  const within = (color: string, clip?: () => void) => {
+    ctx.save();
+    if (clip) {
+      ctx.beginPath();
+      clip();
+      ctx.clip("evenodd");
+    }
+    ctx.fillStyle = ctx.strokeStyle = color;
     paint();
-  }
-  if (spread <= 0) return;
-  ctx.save();
-  if (spread < 1) {
-    ctx.beginPath();
-    ctx.arc(0, (tiles[CHROME]?.y ?? 0) * INNER, spread * SPREAD, 0, TAU);
-    ctx.clip();
-  }
-  ctx.fillStyle = ctx.strokeStyle = colors.strained;
-  paint();
-  ctx.restore();
+    ctx.restore();
+  };
+  if (spread <= 0) return within(colors.ok);
+  // They share one px where they meet, or the page would show between their soft edges.
+  const hole = Math.max(0, radius - 1 / unit);
+  if (hole >= Math.abs(middle) + OUTER) return within(colors.strained);
+  within(colors.ok, () => {
+    ctx.rect(-SPREAD, -SPREAD, SPREAD * 2, SPREAD * 2);
+    ctx.moveTo(hole, middle);
+    ctx.arc(0, middle, hole, 0, TAU);
+  });
+  within(colors.strained, () => ctx.arc(0, middle, radius, 0, TAU));
 }
 
 /** The surface lies flat where it becomes the edge of a slice, and where slices become the water. */
@@ -82,7 +94,7 @@ function drawWhole(ctx: CanvasRenderingContext2D, g: Geometry, m: Moment, colors
     paint();
     ctx.restore();
   };
-  inUnits(() => inBoth(ctx, s, colors, () => drawWater(ctx, calm, water, rippleAt(s), splashAt(s))));
+  inUnits(() => inBoth(ctx, s, scale, colors, () => drawWater(ctx, calm, water, rippleAt(s), splashAt(s))));
   behindHeader(ctx, g, () => drawTiles(ctx, g, pose, tiles, s, scale, 1 - ramp(home, 0, 0.4), colors));
   // After the list the ring closes over the water, from both sides to the top.
   const open = s < 3.8 ? 0 : (1 - closedAt(s)) * (Math.PI / 2);
@@ -91,7 +103,7 @@ function drawWhole(ctx: CanvasRenderingContext2D, g: Geometry, m: Moment, colors
     drawRing(ctx, Math.max(open, gapAt(s, tiles)), open > 0);
   };
   inUnits(() => {
-    inBoth(ctx, s, colors, glyph);
+    inBoth(ctx, s, scale, colors, glyph);
     // In the header the icon is black or white, as in a real menu bar.
     if (risen <= 0) return;
     ctx.globalAlpha = ramp(risen, 0.3, 1);
