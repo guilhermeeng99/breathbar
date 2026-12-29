@@ -8,3 +8,6 @@
 *.icns -text
 *.ico -text
 *.cer -text
+
+# The website before SPEC-0037 is finished output, not source code of this project.
+site/public/old/** linguist-vendored
