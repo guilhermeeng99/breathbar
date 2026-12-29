@@ -1,5 +1,7 @@
 import { flatten } from "../../src/lib/locale-parity";
 import preview from "../preview.json";
+import { escapeHtml } from "../src/escape";
+import { processRowsHtml } from "../src/story/processes";
 
 /** Pure page rendering (SPEC-0028 §3.2), used by the Vite plugin and the tests. */
 export const ORIGIN = "https://guilhermeeng99.github.io";
@@ -9,10 +11,6 @@ export const COMMAND =
   "curl -fsSL https://raw.githubusercontent.com/guilhermeeng99/breathbar/main/scripts/install.sh | bash";
 
 export type Glyphs = Readonly<Record<string, string>>;
-
-export function escapeHtml(text: string): string {
-  return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-}
 
 /**
  * The addresses of the preview for Windows and Linux (SPEC-0036 §3.3). The file names are
@@ -42,6 +40,7 @@ const PAGE: Readonly<Record<string, string>> = {
   "page.guideLinux": `${REPO}/blob/main/docs/install-linux.md`,
   "page.testers": `${REPO}/blob/main/docs/test-preview.md`,
   "page.command": COMMAND,
+  "page.rowsHtml": processRowsHtml(),
   ...previewLinks(preview),
 };
 

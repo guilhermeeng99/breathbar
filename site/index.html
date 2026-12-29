@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-level="strained">
+<html lang="en" data-level="ok">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -23,16 +23,27 @@
     <meta property="og:image:alt" content="{{meta.ogAlt}}" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="stylesheet" href="/src/styles.css" />
+    <script>
+      // Before the first paint, so the pinned layout never flashes in. `js`: scripts run. `motion`:
+      // the visitor accepts movement. If the story has not started in 4 s, the plain page returns.
+      (function (c) {
+        c.add("js");
+        if (!matchMedia("(prefers-reduced-motion: reduce)").matches) c.add("motion");
+        setTimeout(function () {
+          if (!document.documentElement.dataset.story) c.remove("js", "motion");
+        }, 4000);
+      })(document.documentElement.classList);
+    </script>
     <script type="module" src="/src/main.ts"></script>
   </head>
   <body>
-    <a class="skip" href="#content">{{nav.skip}}</a>
+    <a class="skip" href="#try">{{nav.skip}}</a>
     <header class="menubar">
       <div class="menubar-inner">
-        <a class="brand" href="{{page.path}}" aria-current="page"><img src="/icon-64.png" alt="" width="22" height="22" />Breathbar</a>
+        <a class="brand" href="{{page.path}}" aria-current="page"><img src="/icon-64.png" alt="" width="22" height="22" /><span>Breathbar</span></a>
         <nav class="menus" aria-label="{{nav.label}}">
           <a href="#how">{{nav.how}}</a>
-          <a href="#install">{{nav.install}}</a>
+          <a class="always" href="#install">{{nav.install}}</a>
           <a href="#faq">{{nav.faq}}</a>
           <a href="{{page.repo}}">GitHub</a>
         </nav>
@@ -47,18 +58,73 @@
     </header>
 
     <main id="content">
-      <section class="hero wrap">
-        <div class="breath" aria-hidden="true"><i></i><i></i><i></i></div>
-        <div class="hero-text">
-          <h1>{{hero.title}}</h1>
-          <p class="lede">{{hero.lede}}</p>
-          <div class="actions">
-            <a class="button button--primary" href="#install">{{hero.install}}</a>
-            <a class="button" href="{{page.repo}}">{{hero.source}}</a>
-          </div>
-          <p class="facts">{{hero.facts}}</p>
+      <div id="film">
+        <div id="stage">
+          <canvas id="drawing" aria-hidden="true"></canvas>
 
-          <div class="try js-only">
+          <section data-scene="hero" data-rest="0">
+            <span class="still-glyph" aria-hidden="true">{{glyph.ok}}</span>
+            <div class="caption">
+              <h1>{{hero.title}}</h1>
+              <p>{{hero.lede}}</p>
+              <div class="actions">
+                <a class="button button--primary" href="#install">{{hero.install}}</a>
+                <a class="button" href="{{page.repo}}">{{hero.source}}</a>
+              </div>
+              <p class="facts">{{hero.facts}}</p>
+            </div>
+          </section>
+
+          <section data-scene="load" data-rest="2.4">
+            <div class="caption">
+              <h2>{{load.title}}</h2>
+              <p>{{load.body}}</p>
+            </div>
+          </section>
+
+          <section data-scene="noise" data-rest="3.8">
+            <div class="caption">
+              <h2>{{noise.title}}</h2>
+              <p>{{noise.body}}</p>
+            </div>
+            <div id="list" aria-hidden="true">
+              <div class="row head"><span>{{noise.colProcess}}</span><span>% CPU</span><span>{{noise.colMemory}}</span><span>PID</span></div>{{page.rowsHtml}}
+            </div>
+          </section>
+
+          <section data-scene="sentence" data-rest="5.6">
+            <span class="still-glyph" data-level="strained" aria-hidden="true">{{glyph.strained}}</span>
+            <div class="caption">
+              <h2>{{sentence.titleHtml}}</h2>
+              <p class="said">{{sentence.body}}</p>
+            </div>
+          </section>
+
+          <section data-scene="breathe" data-rest="7.1">
+            <div class="caption">
+              <h2>{{breathe.title}}</h2>
+              <p>{{breathe.body}}</p>
+            </div>
+          </section>
+
+          <section data-scene="bar" data-rest="8.25">
+            <div class="caption">
+              <h2>{{bar.title}}</h2>
+              <p>{{bar.body}}</p>
+              <div class="invite">
+                <a class="button button--primary" href="#install">{{hero.install}}</a>
+                <p class="facts">{{hero.facts}}</p>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <section id="try" class="try wrap">
+        <div class="try-text">
+          <h2>{{try.title}}</h2>
+          <p class="section-lede js-only">{{try.body}}</p>
+          <div class="controls js-only">
             <fieldset class="levels">
               <legend>{{demo.legend}}</legend>
               <label><input type="radio" name="level" value="ok" /><span>{{glyph.ok}}{{demo.ok}}</span></label>
@@ -69,45 +135,14 @@
             <p id="tooltip" class="tooltip"></p>
           </div>
         </div>
-        <div class="stage">
-          <iframe id="panel" class="js-only" title="{{demo.panelTitle}}" data-src="/breathbar/demo/index.html?scene=strained" width="392" height="850"></iframe>
+        <div class="panel">
+          <iframe id="panel" class="js-only" title="{{demo.panelTitle}}" data-src="/breathbar/demo/index.html?scene=strained" width="392" height="932"></iframe>
           <p id="demo-note" class="demo-note js-only" data-note="{{demo.note}}" data-try-quit="{{demo.tryQuit}}" data-quit="{{demo.quit}}" data-outside="{{demo.outside}}">{{demo.tryQuit}}</p>
           <p id="demo-status" class="sr-only" role="status"></p>
           <noscript>
             <p>{{demo.noscript}}</p>
             <img src="/panel.png" alt="{{demo.imageAlt}}" width="392" />
           </noscript>
-        </div>
-      </section>
-
-      <section class="problem">
-        <div class="wrap">
-          <h2>{{problem.title}}</h2>
-          <p class="section-lede">{{problem.body}}</p>
-          <div class="versus">
-            <figure class="before">
-              <figcaption>{{problem.before}}</figcaption>
-              <table>
-                <thead><tr><th scope="col">{{problem.colProcess}}</th><th scope="col">% CPU</th><th scope="col">{{problem.colMemory}}</th><th scope="col">PID</th></tr></thead>
-                <tbody>
-                  <tr><td>WindowServer</td><td>11.4</td><td>1.12 GB</td><td>402</td></tr>
-                  <tr><td>Google Chrome Helper (Renderer)</td><td>6.2</td><td>812.4 MB</td><td>7713</td></tr>
-                  <tr><td>Google Chrome Helper (Renderer)</td><td>0.8</td><td>640.9 MB</td><td>7729</td></tr>
-                  <tr><td>kernel_task</td><td>4.1</td><td>598.3 MB</td><td>0</td></tr>
-                  <tr><td>Google Chrome Helper (GPU)</td><td>3.3</td><td>511.0 MB</td><td>7698</td></tr>
-                  <tr><td>mds_stores</td><td>2.7</td><td>388.2 MB</td><td>611</td></tr>
-                  <tr><td>Google Chrome Helper (Renderer)</td><td>0.1</td><td>371.6 MB</td><td>7802</td></tr>
-                  <tr><td>com.apple.WebKit.WebContent</td><td>0.4</td><td>342.7 MB</td><td>9120</td></tr>
-                </tbody>
-              </table>
-              <p class="more">{{problem.tableNote}}</p>
-            </figure>
-            <figure class="after">
-              <figcaption>{{problem.after}}</figcaption>
-              <p class="answer"><span class="glyph-inline">{{glyph.strained}}</span>{{problem.answer}}</p>
-              <p class="answer-note">{{problem.answerNote}}</p>
-            </figure>
-          </div>
         </div>
       </section>
 

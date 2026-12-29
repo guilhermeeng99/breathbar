@@ -10,8 +10,11 @@ import previewLib from "../../scripts/preview/lib.sh?raw";
 import copy from "../copy.json";
 import template from "../index.html?raw";
 import preview from "../preview.json";
+import { escapeHtml } from "../src/escape";
+import storyCss from "../src/story.css?raw";
+import styles from "../src/styles.css?raw";
 import { SYSTEMS } from "../src/system";
-import { escapeHtml, inlineGlyph, previewLinks, REPO, renderPage } from "./render";
+import { inlineGlyph, previewLinks, REPO, renderPage } from "./render";
 
 const glyphs = { ok, strained, critical, "critical-disk": criticalDisk };
 const page = renderPage(template, copy, glyphs);
@@ -53,6 +56,25 @@ describe("page", () => {
   });
 });
 
+describe("the story (SPEC-0037)", () => {
+  const scene = (id: string) => doc.querySelector(`[data-scene="${id}"]`);
+
+  it("ends with the same invitation it begins with (AC-11)", () => {
+    for (const id of ["hero", "bar"]) {
+      const install = scene(id)?.querySelector(".button--primary");
+      expect(install?.getAttribute("href"), id).toBe("#install");
+      expect(install?.textContent, id).toBe(copy.hero.install);
+      expect(scene(id)?.querySelector(".facts")?.textContent, id).toBe(copy.hero.facts);
+    }
+    expect([...doc.querySelectorAll("[data-scene]")].at(-1)).toBe(scene("bar"));
+  });
+
+  it("has its screen layouts in a style sheet that paper never gets (AC-13)", () => {
+    expect(styles).toContain('@import "./story-screen.css" screen;');
+    expect(storyCss).not.toMatch(/\.js\b|\.motion\b/);
+  });
+});
+
 describe("three systems (SPEC-0036)", () => {
   const block = (system: string) => doc.querySelector(`#install-${system}`);
   const hrefs = (system: string) => [...(block(system)?.querySelectorAll("a") ?? [])].map((a) => a.getAttribute("href"));
@@ -60,11 +82,11 @@ describe("three systems (SPEC-0036)", () => {
   it("speaks of the Mac only where it means the Mac (AC-1)", () => {
     // Sentences that are about a Mac, or that name the three systems.
     const allowed =
-      /^(mac\.|meta\.description$|hero\.facts$|demo\.(note|tryQuit|noscript)$|problem\.body$|how\.body$|honest\.dataText$|faq\.(systemsA|safeQ|safeA|slowA|fdaA|removeAHtml)$|footer\.independent$)/;
+      /^(mac\.|meta\.description$|hero\.facts$|demo\.(note|tryQuit|noscript)$|noise\.body$|bar\.body$|honest\.dataText$|faq\.(systemsA|safeQ|safeA|slowA|fdaA|removeAHtml)$|footer\.independent$)/;
     const word = /\b(Macs?|macOS|Apple|menu bar|Finder|Trash|Terminal|Activity Monitor|Dock)\b/;
     const wrong = [...flatten(copy)].filter(([key, text]) => word.test(String(text)) && !allowed.test(key));
     expect(wrong).toEqual([]);
-    for (const text of [copy.meta.description, copy.hero.facts, copy.how.body, copy.faq.systemsA]) {
+    for (const text of [copy.meta.description, copy.hero.facts, copy.bar.body, copy.faq.systemsA]) {
       for (const name of [/\bMacs?\b/, /\bWindows\b/, /\bLinux\b/]) expect(text).toMatch(name);
     }
   });

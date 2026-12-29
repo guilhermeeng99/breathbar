@@ -3,11 +3,22 @@ import type { PanelSnapshot } from "@/lib/ipc";
 import { isFromDemo, type ToDemo } from "./demo/messages";
 import { CULPRIT, isSceneName, type SceneName } from "./demo/scenes";
 import { tooltipLines } from "./demo/tooltip";
+import { setDemoLevel } from "./icon";
+import { startStory } from "./story/story";
 import { isSystem, type System, systemOfBrowser, systemOfHash } from "./system";
 
-/** The landing page's behaviour (SPEC-0028 §3.4). Without it the page still reads. */
+/** The landing page's behaviour (SPEC-0028 §3.4, SPEC-0037). Without it the page still reads. */
 const root = document.documentElement;
 const t = createTranslator("en");
+
+try {
+  // The head script gives up after 4 s: past that, the plain page is already on show.
+  if (root.classList.contains("js")) startStory();
+  root.dataset.story = "on";
+} catch (error) {
+  root.classList.remove("js", "motion");
+  console.error(error);
+}
 
 function byId<T extends HTMLElement>(id: string): T {
   const el = document.getElementById(id);
@@ -15,11 +26,16 @@ function byId<T extends HTMLElement>(id: string): T {
   return el as T;
 }
 
+// A link may glide to its section. The Tab key must not: the next control can be nine screens away.
+window.addEventListener("keydown", (event) => {
+  if (event.key === "Tab") root.style.scrollBehavior = "auto";
+});
+window.addEventListener("click", () => root.style.removeProperty("scroll-behavior"), { capture: true });
+
 const panel = byId<HTMLIFrameElement>("panel");
 const note = byId("demo-note");
 const demoStatus = byId("demo-status");
 const tooltip = byId("tooltip");
-const tray = document.querySelector<HTMLElement>(".tray");
 const radios = [...document.querySelectorAll<HTMLInputElement>('input[name="level"]')];
 
 let scene: SceneName = "strained";
@@ -34,14 +50,10 @@ function setNote(key: "note" | "tryQuit" | "quit" | "outside", announce = false)
 
 function showSnapshot(snapshot: PanelSnapshot) {
   const level = snapshot.health.verdict;
-  root.dataset.level = level;
   const lines = tooltipLines(snapshot, "en", t);
   const text = lines.join("\n");
   if (tooltip.textContent !== text) tooltip.textContent = text;
-  if (tray) {
-    tray.title = text;
-    tray.setAttribute("aria-label", t("tray.a11y.ok", { verdict: t(`tray.level.${level}`) }));
-  }
+  setDemoLevel(level, text);
   // The Mac recovered because the visitor closed an app.
   if (verdict !== "ok" && level === "ok" && scene !== "ok") {
     setNote("quit", true);

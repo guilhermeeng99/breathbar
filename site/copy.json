@@ -5,7 +5,7 @@
     "ogAlt": "The Breathbar panel open under its icon, with the question: Is your computer out of breath?"
   },
   "nav": {
-    "skip": "Skip to content",
+    "skip": "Skip to the live demo",
     "label": "Main",
     "how": "How it works",
     "install": "Install",
@@ -18,6 +18,32 @@
     "install": "Install Breathbar",
     "source": "View on GitHub",
     "facts": "Free and open source. For Mac, and as a preview for Windows and Linux."
+  },
+  "load": {
+    "title": "Every app takes room",
+    "body": "One more tab, one more app. It all fits, until it doesn't. Then everything gets slow, and nothing tells you why."
+  },
+  "noise": {
+    "title": "The answer is in here somewhere",
+    "body": "Activity Monitor and Task Manager have it, spread over several tabs and hundreds of process names. You shouldn't have to read a table to know what's wrong.",
+    "colProcess": "Process Name",
+    "colMemory": "Memory"
+  },
+  "sentence": {
+    "titleHtml": "<span class=\"said\">Low memory:</span> <span data-word=\"name\">Google Chrome</span> <span class=\"said\">uses</span> <span data-word=\"size\">6.1 GB</span>",
+    "body": "38 processes, one name you know. Breathbar reads the table for you and gives you the sentence."
+  },
+  "breathe": {
+    "title": "Close it, and breathe",
+    "body": "Quit the app right from the panel and your computer has room again. Breathbar waits three minutes to be sure, then its icon goes quiet."
+  },
+  "bar": {
+    "title": "Then it gets out of the way",
+    "body": "Breathbar lives up there: in the menu bar of a Mac, or near the clock on Windows and Linux. Most of the time you'll forget it is there."
+  },
+  "try": {
+    "title": "Now try it yourself",
+    "body": "Pick a level and see what changes: the icon at the top of this page, its text, and the panel."
   },
   "demo": {
     "legend": "See how it reacts",
@@ -33,20 +59,9 @@
     "noscript": "The live demo needs JavaScript. This is what the panel looks like on a Mac:",
     "imageAlt": "The Breathbar panel: memory, processor and storage, each with what uses the most"
   },
-  "problem": {
-    "title": "You shouldn't have to read a table to know what's wrong",
-    "body": "Activity Monitor and Task Manager have the answer, spread over several tabs and hundreds of process names. Breathbar reads it for you and gives you the sentence.",
-    "before": "What a process list shows you",
-    "after": "What Breathbar tells you",
-    "colProcess": "Process Name",
-    "colMemory": "Memory",
-    "tableNote": "and 412 more",
-    "answer": "Low memory: Google Chrome uses 6.1 GB",
-    "answerNote": "38 processes, one name you know."
-  },
   "how": {
     "title": "Quiet until it matters",
-    "body": "Breathbar sits in the menu bar of a Mac, or near the clock on Windows and Linux. Most of the time you'll forget it is there. Each level has its own shape, so you never depend on color alone.",
+    "body": "Each level has its own shape, so you never depend on color alone.",
     "okName": "All good",
     "okText": "A plain icon that blends in with the others beside it.",
     "strainedName": "Under strain",
