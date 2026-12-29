@@ -16,6 +16,8 @@ not make a stranger feel the problem.
 5. Tests for the clock, the geometry, the numbers and the icon in the header.
 6. Two reviewers looked at the running page. Then: a new last scene, a calmer way from the list to
    the sentence, smooth curves, paper and large text. The drawing got a file for each of its parts.
+7. A third review on 2026-12-29 found three small things, the last three rows below. Every fix has a
+   test that fails without it.
 
 ## Problems and solutions
 | Problem (symptom) | Cause | Solution |
@@ -36,6 +38,9 @@ not make a stranger feel the problem.
 | Coming back up into the story, a scene that had passed long ago flashed by | No frame is drawn out of sight, so the eased position was still the old one | Out of sight, the story jumps to where the page is |
 | With large text the icon was pushed out of the header, and the list showed one letter of each name | Both are laid out in the size of the text, on a phone that does not grow | The logo stands for the name, the CPU column goes, and a row is as high as its text needs |
 | In short still windows the ring was a dot, or lay on the title | A still screen gave the drawing only what the text left free | It always has room above the text, and grows taller than the window if it must |
+| On a phone a pale strip appeared under the amber scenes, and the list ended in half a row | The stage is `100svh` high and had the colour itself. The address bar hides on the first scroll, and the window is then higher than the stage | The colour is on the track of the film; the canvas is `100lvh` high, and the list has rows to its end. All else is still measured in `100svh`. To see it without a phone: `Emulation.setSmallViewportHeightDifferenceOverride` in Chromium |
+| In wide windows the ring almost touched the text of `breathe`, with the right side empty | It stood under its icon and grew until it was 28 px from the text | From 1440 px on it moves to the right, until it has 64 to 96 px of air |
+| A thin dark circle in the amber water while Google Chrome landed and left | The whole picture was painted green, then amber on top: the green showed through the soft edge of the amber | Green is painted only outside the circle that the amber has reached. They share one px, or the page would show between them |
 
 ## Next
 - The owner reviews the running page (AC-10). Nothing is published before that.
