@@ -102,6 +102,7 @@ words, its made-up rows and its answer are the scenes `noise` and `sentence`.
 | `site/src/story.css`, `story-screen.css` | The layout without JavaScript, also for paper; the two layouts with it, for screens only. They replace `hero.css` |
 | `site/src/try.css` | The section with the demo |
 | `site/src/escape.ts` | Moved out of `render.ts`, for the rows |
+| `site/public/old/` | The page as it was before this spec, kept to look back at: <https://guilhermeeng99.github.io/breathbar/old/>. Finished output, built from `5e61a7a` with `/breathbar/old/` as its base, so later changes to `site/` or to the app do not touch it. No link leads to it, and search engines are asked to leave it out |
 
 ### 3.4 Alternatives considered
 
@@ -212,3 +213,4 @@ automated in CI.
 | 2026-12-28 | §3.1: the last scene is a large menu bar with the install button, without outlines; `noise` and `sentence` one thing at a time. §3.2: paper, curves, when the icon changes. §3.3: files. AC-11 to AC-13 | Two reviews of the running page |
 | 2026-12-29 | §3.2: rule 9, and one colour at a time in rule 6. AC-14 | Third review of the running page |
 | 2026-12-29 | Approved and done, no change to the page | The owner saw the running page (AC-10) |
+| 2026-12-29 | §3.3: `site/public/old/`, the page before the story | Owner request: to compare the two later |
