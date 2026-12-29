@@ -35,6 +35,15 @@ function placeOf(el: HTMLElement, stage: HTMLElement): { left: number; middle: n
   return { left, middle: top + el.offsetHeight / 2 };
 }
 
+/**
+ * Where the marked colour is under the two words: from `x` on, and down to `y`. In a low window the
+ * row they ride on is still below the ring, so the ground reaches at least to the end of that row.
+ */
+export function groundOf(g: Geometry, pose: Pose, rowBottom: number): { x: number; y: number } {
+  if (!g.stacked) return { x: g.wall.left, y: Number.POSITIVE_INFINITY };
+  return { x: 0, y: Math.max(pose.y + OUTER * pose.unit, rowBottom) };
+}
+
 export class Words {
   private readonly name: Word;
   private readonly size: Word;
@@ -85,7 +94,7 @@ export class Words {
     const nameLeft = lerp(left, cells.nameLeft, open);
     const sizeLeft = lerp(left + name.width * small + GAP, cells.memoryRight - size.width * small, open ** 2);
     // On the marked ground of the row, or of the ring, they are written like the rest of it.
-    const ground = g.stacked ? { x: 0, y: pose.y + OUTER * pose.unit } : { x: g.wall.left, y: Number.POSITIVE_INFINITY };
+    const ground = groundOf(g, pose, bottom);
     // The name stands to the left of the total and ends above it: it moves out of its way first, and
     // then waits for it to pass below. So the two never cross.
     place(name, nameLeft, row, small, (g.stacked ? down : aside)(flown, 0), ground);

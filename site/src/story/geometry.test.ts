@@ -3,7 +3,9 @@ import { type Box, buildGeometry, INNER, OUTER, type Pose, poseAt, type Rect, ri
 import { PROCESSES } from "./processes";
 import { isCulprit, isList, type Slice, sliceAt } from "./slices";
 import { FALLING, placeTiles, type Tile, waterAt } from "./tiles";
-import { FILM_END, hushedAt, SCENES } from "./timeline";
+import { FILM_END, hushedAt, SCENES, spokenAt } from "./timeline";
+import { SPEAKER } from "./wall";
+import { groundOf } from "./words";
 
 const HEADER = 48;
 
@@ -247,5 +249,22 @@ describe("the apps in the ring (SPEC-0037 §3.1)", () => {
   it("begin above the screen", () => {
     for (const { key, y, size } of at(0)) expect(y + size / 2, key).toBeLessThan(-2);
     expect(INNER).toBeLessThan(OUTER);
+  });
+});
+
+describe("the words that ride on the marked row (SPEC-0037 AC-2)", () => {
+  it.each([
+    [390, 844],
+    [360, 740],
+    [375, 667],
+    [360, 650],
+    [360, 640],
+  ])("are on the marked ground until they leave it, at %i x %i", (width, height) => {
+    const g = buildGeometry(boxOf(width, height, true));
+    for (let s = 4.3; spokenAt(s, true) === 0; s += 0.01) {
+      const pose = poseAt(g, s, 0, { x: 0, y: 0, unit: 1 });
+      const { top, bottom } = cut(g, pose, s, SPEAKER);
+      expect((top + bottom) / 2, `s ${s.toFixed(2)}`).toBeLessThan(groundOf(g, pose, bottom).y);
+    }
   });
 });
